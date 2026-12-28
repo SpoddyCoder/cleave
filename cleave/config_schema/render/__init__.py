@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 from cleave.config_schema.descriptors import (
-    ParseCtx,
     PersistCtx,
     as_mapping,
     dump_section_fields,
@@ -204,9 +203,7 @@ from cleave.config_schema.render.stack import (
     default_visual_limiter_runtime_values,
 )
 
-def parse_render_section(
-    data: dict[str, Any], ctx: ParseCtx | None = None
-) -> Any | None:
+def parse_render_section(data: dict[str, Any]) -> Any | None:
     from cleave.config import RenderConfig
 
     render = data.get("render")
@@ -217,9 +214,7 @@ def parse_render_section(
     post_fx_raw = render_map.get("post_fx")
     layout_raw = render_map.get("layout")
     overlays = (
-        parse_render_overlays_section(
-            as_mapping(overlays_raw, "render.overlays"), ctx
-        )
+        parse_render_overlays_section(as_mapping(overlays_raw, "render.overlays"))
         if overlays_raw is not None
         else None
     )

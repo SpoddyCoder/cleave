@@ -12,5 +12,5 @@ STEPS = setup(60.0) + best_of("pages", seek, (45.0, 60.0, 90.0, 125.0, 160.0, 20
     # Raise pulse and grit a little so the Effects page shows values.
     *opened(f"layer:{VOCALS}:effects"), ("key", "down"), ("wait", 4),
     *[("key", "right")] * 6, *[("key", "down")] * 3, *[("key", "right")] * 3, ("wait", 30), ("shot", "effects"),
-    ("call", seek(9.0)), *opened("overlay.text_layer:opening_card"), ("call", preview_cards), ("wait", 60), ("shot", "overlay_card"),
+    ("call", seek(9.0)), *opened("overlay.text_layer:text_1"), ("call", preview_cards), ("wait", 60), ("shot", "overlay_card"),
 ]

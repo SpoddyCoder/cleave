@@ -23,7 +23,7 @@ from cleave.viz.tuning_view_state import (
     TimelineFadeGroupBlock,
     TuningViewState,
 )
-from tests.support.overlay_cards import CLOSING, OPENING, card_layers
+from tests.support.overlay_cards import CARD_2, CARD_1, card_layers
 from tests.support.viz import (
     make_track_block,
     minimal_view_state,
@@ -87,7 +87,7 @@ def test_action_row_value_color() -> None:
 
 
 def _card_blocks(animation_type: str = "fade") -> dict[str, TextLayerBlock]:
-    """The opening and closing cards as the panel sees them."""
+    """Two cards as the panel sees them."""
     blocks = {}
     for layer in card_layers():
         layer = replace(layer, animation=replace(layer.animation, type=animation_type))
@@ -104,7 +104,7 @@ def _inspector_kinds(state, node_id: str) -> list[RowKind]:
 
 def test_overlay_inspector_includes_header_and_sub_rows_when_expanded() -> None:
     state = minimal_view_state(overlays=OverlaysBlock(text_layers=_card_blocks()))
-    opening = _inspector_kinds(state, f"overlay.{OPENING}")
+    first = _inspector_kinds(state, f"overlay.{CARD_1}")
     for kind in (
         RowKind.TEXT_LAYER_ANIMATION_HEADER,
         RowKind.TEXT_LAYER_SCALE,
@@ -118,9 +118,9 @@ def test_overlay_inspector_includes_header_and_sub_rows_when_expanded() -> None:
         RowKind.TEXT_LAYER_TITLE_FONT_SIZE,
         RowKind.TEXT_LAYER_BODY_FONT_SIZE,
     ):
-        assert kind in opening
-    assert RowKind.TEXT_CLIP_START in opening
-    assert RowKind.TEXT_CLIP_END in opening
+        assert kind in first
+    assert RowKind.TEXT_CLIP_START in first
+    assert RowKind.TEXT_CLIP_END in first
 
 
 def test_overlay_animation_rows_when_expanded() -> None:
@@ -129,7 +129,7 @@ def test_overlay_animation_rows_when_expanded() -> None:
             text_layers=_card_blocks(animation_type="slide")
         ),
     )
-    kinds = _inspector_kinds(state, f"overlay.{OPENING}")
+    kinds = _inspector_kinds(state, f"overlay.{CARD_1}")
     assert RowKind.TEXT_LAYER_ANIMATION_TYPE in kinds
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION in kinds
 
@@ -140,14 +140,14 @@ def test_overlay_animation_hides_slide_direction_for_fade() -> None:
             text_layers=_card_blocks(animation_type="fade")
         ),
     )
-    kinds = _inspector_kinds(state, f"overlay.{OPENING}")
+    kinds = _inspector_kinds(state, f"overlay.{CARD_1}")
     assert RowKind.TEXT_LAYER_ANIMATION_TYPE in kinds
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION not in kinds
 
 
 def test_overlay_title_and_body_font_rows_when_expanded() -> None:
     state = minimal_view_state(overlays=OverlaysBlock(text_layers=_card_blocks()))
-    kinds = _inspector_kinds(state, f"overlay.{OPENING}")
+    kinds = _inspector_kinds(state, f"overlay.{CARD_1}")
     for kind in (
         RowKind.TEXT_LAYER_TITLE_FONT_SIZE,
         RowKind.TEXT_LAYER_TITLE_FONT,
@@ -166,10 +166,10 @@ def test_overlay_title_and_body_font_rows_when_expanded() -> None:
 
 def test_overlay_root_has_switches_and_cards_have_settings() -> None:
     state = minimal_view_state(overlays=OverlaysBlock(text_layers=_card_blocks()))
-    opening = _inspector_kinds(state, f"overlay.{OPENING}")
-    closing = _inspector_kinds(state, f"overlay.{CLOSING}")
-    assert RowKind.TEXT_LAYER_SCALE in opening
-    assert RowKind.TEXT_LAYER_SCALE in closing
+    first = _inspector_kinds(state, f"overlay.{CARD_1}")
+    second = _inspector_kinds(state, f"overlay.{CARD_2}")
+    assert RowKind.TEXT_LAYER_SCALE in first
+    assert RowKind.TEXT_LAYER_SCALE in second
     assert _inspector_kinds(state, "overlay") == [
         RowKind.PAGE_GENERAL_HEADER,
         RowKind.OVERLAYS_PREVIEW,

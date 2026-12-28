@@ -68,8 +68,8 @@ from cleave.viz.tuning_view_state import (
 )
 from tests.support.config import TEST_LAYER_STEMS
 from tests.support.overlay_cards import (
-    CLOSING,
-    OPENING,
+    CARD_2,
+    CARD_1,
     add_cards,
     card,
     card_layer,
@@ -662,7 +662,7 @@ def test_format_row_value_settings() -> None:
 
 
 def test_format_row_value_track_and_render() -> None:
-    layer = card_layer("opening_card", TextClip(1.0, 2.0, "X\nY\rZ", "A\nB\rC"))
+    layer = card_layer("card_1", TextClip(1.0, 2.0, "X\nY\rZ", "A\nB\rC"))
     look = replace(
         text_layer_look(layer),
         placement=CardPlacement("left", 0.123, 0.5, 1.5, True, 0.4),
@@ -692,7 +692,7 @@ def test_format_row_value_track_and_render() -> None:
             )
         },
         overlays=OverlaysBlock(
-            text_layers={OPENING: TextLayerBlock(layer, look, layer.clips[0], 100.0)}
+            text_layers={CARD_1: TextLayerBlock(layer, look, layer.clips[0], 100.0)}
         ),
         post_fx=PostFxBlock(
             fade=FadeBlock(fade_in=FadeSideBlock(start=2.5))),
@@ -705,45 +705,45 @@ def test_format_row_value_track_and_render() -> None:
     assert format_row_value(state, duration_desc) == "45s"
     assert format_row_value(
         state,
-        RowDescriptor(RowKind.TEXT_LAYER_SCALE, text_layer=OPENING),
+        RowDescriptor(RowKind.TEXT_LAYER_SCALE, text_layer=CARD_1),
     ) == "150%"
     assert format_row_value(
         state,
-        RowDescriptor(RowKind.TEXT_CLIP_TITLE, text_layer=OPENING),
+        RowDescriptor(RowKind.TEXT_CLIP_TITLE, text_layer=CARD_1),
     ) == "A B C"
     assert format_row_value(
         state,
-        RowDescriptor(RowKind.TEXT_LAYER_TITLE_COLOUR, text_layer=OPENING),
+        RowDescriptor(RowKind.TEXT_LAYER_TITLE_COLOUR, text_layer=CARD_1),
     ) == "#ff0000"
     assert format_row_value(
         state,
         RowDescriptor(
-            RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR, text_layer=OPENING
+            RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR, text_layer=CARD_1
         ),
     ) == "#00ff00"
     assert format_row_value(
         state,
-        RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=OPENING),
+        RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=CARD_1),
     ) == "X Y Z"
     assert format_row_value(
         state,
-        RowDescriptor(RowKind.TEXT_LAYER_BODY_COLOUR, text_layer=OPENING),
+        RowDescriptor(RowKind.TEXT_LAYER_BODY_COLOUR, text_layer=CARD_1),
     ) == "#0000ff"
     assert format_row_value(
         state,
         RowDescriptor(
-            RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR, text_layer=OPENING
+            RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR, text_layer=CARD_1
         ),
     ) == "none"
     assert format_row_value(
         state,
         RowDescriptor(
-            RowKind.TEXT_LAYER_BACKGROUND_COLOUR, text_layer=OPENING
+            RowKind.TEXT_LAYER_BACKGROUND_COLOUR, text_layer=CARD_1
         ),
     ) == "#010203"
     assert format_row_value(
         state,
-        RowDescriptor(RowKind.TEXT_LAYER_BORDER_COLOUR, text_layer=OPENING),
+        RowDescriptor(RowKind.TEXT_LAYER_BORDER_COLOUR, text_layer=CARD_1),
     ) == "#040506"
     for kind, value in (
         (RowKind.TEXT_LAYER_X, "32.3%"),
@@ -753,18 +753,18 @@ def test_format_row_value_track_and_render() -> None:
         (RowKind.TEXT_LAYER_WRAP_WIDTH, "40%"),
     ):
         assert (
-            format_row_value(state, RowDescriptor(kind, text_layer=OPENING)) == value
+            format_row_value(state, RowDescriptor(kind, text_layer=CARD_1)) == value
         )
     assert format_row_value(
         state,
         RowDescriptor(
-            RowKind.TEXT_LAYER_BACKGROUND_PADDING, text_layer=OPENING
+            RowKind.TEXT_LAYER_BACKGROUND_PADDING, text_layer=CARD_1
         ),
     ) == "20px"
     assert (
         format_row_value(
             state,
-            RowDescriptor(RowKind.TEXT_LAYER_OPACITY, text_layer=OPENING),
+            RowDescriptor(RowKind.TEXT_LAYER_OPACITY, text_layer=CARD_1),
         )
         == "80%"
     )
@@ -835,7 +835,7 @@ def test_apply_field_horizontal_mixer_channel_steps_opacity() -> None:
 def test_apply_field_horizontal_overlay_opacity() -> None:
     controls = make_controls()
     add_cards(controls.session)
-    desc = RowDescriptor(RowKind.TEXT_LAYER_OPACITY, text_layer=OPENING)
+    desc = RowDescriptor(RowKind.TEXT_LAYER_OPACITY, text_layer=CARD_1)
     before = card(controls.session).opacity_pct
 
     assert apply_field_horizontal(controls, desc, True, False) is True
@@ -846,7 +846,7 @@ def test_apply_field_horizontal_overlay_background_padding() -> None:
     controls = make_controls()
     add_cards(controls.session)
     desc = RowDescriptor(
-        RowKind.TEXT_LAYER_BACKGROUND_PADDING, text_layer=OPENING
+        RowKind.TEXT_LAYER_BACKGROUND_PADDING, text_layer=CARD_1
     )
     before = card(controls.session).background_padding
 
@@ -862,33 +862,33 @@ def test_overlay_cards_share_kinds_and_isolate_runtime() -> None:
     controls = make_controls()
     add_cards(controls.session)
     view = controls.build_view_state(paused=False)
-    opening_desc = RowDescriptor(
-        RowKind.TEXT_LAYER_SCALE, text_layer=OPENING
+    first_desc = RowDescriptor(
+        RowKind.TEXT_LAYER_SCALE, text_layer=CARD_1
     )
-    closing_desc = RowDescriptor(
-        RowKind.TEXT_LAYER_SCALE, text_layer=CLOSING
+    second_desc = RowDescriptor(
+        RowKind.TEXT_LAYER_SCALE, text_layer=CARD_2
     )
-    assert opening_desc.kind == RowKind.TEXT_LAYER_SCALE
-    assert closing_desc.kind == RowKind.TEXT_LAYER_SCALE
-    assert opening_desc.text_layer == OPENING
-    assert closing_desc.text_layer == CLOSING
-    assert opening_desc != closing_desc
+    assert first_desc.kind == RowKind.TEXT_LAYER_SCALE
+    assert second_desc.kind == RowKind.TEXT_LAYER_SCALE
+    assert first_desc.text_layer == CARD_1
+    assert second_desc.text_layer == CARD_2
+    assert first_desc != second_desc
     cards = {
         row.descriptor.text_layer
-        for node_id in (f"overlay.{OPENING}", f"overlay.{CLOSING}")
+        for node_id in (f"overlay.{CARD_1}", f"overlay.{CARD_2}")
         for row in build_inspector_rows(view, node_id)
         if row.descriptor is not None
         and row.descriptor.kind is RowKind.TEXT_LAYER_SCALE
     }
-    assert cards == {OPENING, CLOSING}
+    assert cards == {CARD_1, CARD_2}
 
-    opening_before = card(controls.session).placement
-    closing_before = card(controls.session, "closing_card").placement
-    assert apply_field_horizontal(controls, opening_desc, True, False) is True
-    assert card(controls.session).placement != opening_before
-    assert card(controls.session, "closing_card").placement == closing_before
-    assert apply_field_horizontal(controls, closing_desc, True, False) is True
-    assert card(controls.session, "closing_card").placement != closing_before
+    first_before = card(controls.session).placement
+    second_before = card(controls.session, "card_2").placement
+    assert apply_field_horizontal(controls, first_desc, True, False) is True
+    assert card(controls.session).placement != first_before
+    assert card(controls.session, "card_2").placement == second_before
+    assert apply_field_horizontal(controls, second_desc, True, False) is True
+    assert card(controls.session, "card_2").placement != second_before
 
 
 def test_apply_field_horizontal_adjusts_notification_display() -> None:
@@ -1235,7 +1235,7 @@ def test_row_spec_callbacks_use_public_controls_api() -> None:
         desc = RowDescriptor(
             kind,
             slot="layer_1",
-            text_layer=OPENING,
+            text_layer=CARD_1,
             effect_id="pulse",
             driver_slug="onset",
             marker_index=0,

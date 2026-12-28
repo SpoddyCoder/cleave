@@ -1092,7 +1092,7 @@ def test_render_calls_overlay_compositing_when_enabled(
     duration_sec = 2.0
     frame_count = math.ceil(duration_sec * fps)
 
-    overlay_layer = card_layer("opening_card", TextClip(0.0, 30.0, "Words", "Title"))
+    overlay_layer = card_layer("card_1", TextClip(0.0, 30.0, "Words", "Title"))
     base_cfg = load_config(project / VIZ_CONFIG_FILENAME, repo_root())
     mock_load_config.return_value = replace(
         base_cfg,
@@ -1406,7 +1406,7 @@ def test_render_overlay_frame_order_uses_content_dims(
     duration_sec = 2.0
     frame_count = math.ceil(duration_sec * fps)
 
-    overlay_layer = card_layer("opening_card", TextClip(0.0, 30.0, "Words", "Title"))
+    overlay_layer = card_layer("card_1", TextClip(0.0, 30.0, "Words", "Title"))
     base_cfg = load_config(project / VIZ_CONFIG_FILENAME, repo_root())
     mock_load_config.return_value = replace(
         base_cfg,

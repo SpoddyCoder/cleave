@@ -16,7 +16,7 @@ from cleave.viz.session import (
     session_from_cfg,
 )
 from cleave.viz.wiring import LayerManager
-from tests.support.overlay_cards import OPENING, add_cards, card
+from tests.support.overlay_cards import CARD_1, add_cards, card
 from tests.support.viz import make_playlist, make_test_cfg
 
 
@@ -189,7 +189,7 @@ def test_view_state_reflects_session_mutation_without_block_writes() -> None:
     view = controls.build_view_state(paused=False)
     block = view.tracks["layer_1"]
     assert block.runtime is runtime
-    assert view.overlays.text_layer(OPENING).layer is (
+    assert view.overlays.text_layer(CARD_1).layer is (
         controls.session.overlays.text_layers[0]
     )
     assert {field.name for field in fields(TrackBlock)} == {
@@ -238,7 +238,7 @@ def test_view_state_reflects_session_mutation_without_block_writes() -> None:
     ) == "add, 41%"
     assert format_row_value(
         view,
-        RowDescriptor(RowKind.TEXT_LAYER_SCALE, text_layer=OPENING),
+        RowDescriptor(RowKind.TEXT_LAYER_SCALE, text_layer=CARD_1),
     ) == "150%"
 
 

@@ -24,7 +24,7 @@ from cleave.viz.shell_placement import (
     handle_point,
     reachable_rect,
 )
-from tests.support.overlay_cards import OPENING, add_cards
+from tests.support.overlay_cards import CARD_1, add_cards
 from tests.support.shell import headless_shell_host, mouse_down, mouse_motion
 from tests.support.viz import make_controls
 
@@ -237,7 +237,7 @@ def test_setting_a_cards_border_hides_its_box_until_pointed_at(
 ) -> None:
     controls = host.context.controls
     add_cards(controls.session)
-    controls.navigator.select(f"overlay.{OPENING}")
+    controls.navigator.select(f"overlay.{CARD_1}")
     focus = controls.shell_focus
     target = controls.placement.target()
     assert target is not None
@@ -251,16 +251,16 @@ def test_setting_a_cards_border_hides_its_box_until_pointed_at(
 
     assert shown()
     focus.region = ShellRegion.INSPECTOR
-    focus.inspector_cursor = RowDescriptor(kind, text_layer=OPENING)
+    focus.inspector_cursor = RowDescriptor(kind, text_layer=CARD_1)
     assert not shown()
     assert shown(_screen(host, box.x, box.y))
     assert not shown()
     controls.open_placement_grid()
     assert shown()
     controls.placement_grid.close()
-    focus.inspector_cursor = RowDescriptor(RowKind.TEXT_LAYER_OPACITY, text_layer=OPENING)
+    focus.inspector_cursor = RowDescriptor(RowKind.TEXT_LAYER_OPACITY, text_layer=CARD_1)
     assert shown()
-    focus.inspector_cursor = RowDescriptor(kind, text_layer=OPENING)
+    focus.inspector_cursor = RowDescriptor(kind, text_layer=CARD_1)
     focus.region = ShellRegion.PREVIEW
     assert shown()
 

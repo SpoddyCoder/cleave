@@ -122,7 +122,6 @@ from cleave.config_schema.project_resolution import (
     DEFAULT_RESOLUTION_HEIGHT,
     DEFAULT_RESOLUTION_WIDTH,
 )
-from cleave.signals import analysed_song_duration
 from cleave.song_length import SongLengthUnit
 from cleave.stem_presence import StemSnap
 from cleave.config_schema.render import (
@@ -807,18 +806,6 @@ def _manifest_for_config(
     return None
 
 
-def _song_duration(config_path: Path, project_root: Path | None) -> float | None:
-    """The project's song length, or None before the song is analysed."""
-    directories = [config_path.parent]
-    if project_root is not None:
-        directories.append(project_root)
-    for directory in directories:
-        duration = analysed_song_duration(directory)
-        if duration is not None:
-            return duration
-    return None
-
-
 def load_config(
     config_path: Path | None = None,
     project_root: Path | None = None,
@@ -844,9 +831,7 @@ def load_config(
 
     paths = _parse_paths(data, user_cfg)
     editor = editor_config_from_settings(user_cfg.editor)
-    render = parse_render_section(
-        data, ParseCtx(song_duration=lambda: _song_duration(path, project_root))
-    )
+    render = parse_render_section(data)
     layers, parse_ctx = _parse_layers(data, paths.preset_root, path.parent)
     layer_z_order = parse_layer_z_order_section(data, parse_ctx)
     timeline = parse_timeline_section(data, parse_ctx)

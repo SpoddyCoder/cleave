@@ -427,13 +427,13 @@ def test_a_card_placement_edit_carries_the_overlay_scope_and_undoes() -> None:
     history = EditHistory(session, scope_locked=lambda scope: scope in locked)
     moved = CardPlacement("bottom-left", 0.2, 0.95, 1.5, True, 0.3)
     with history.recording("Move card", scope=OVERLAY_SCOPE):
-        card(session, "closing_card").placement = moved
+        card(session, "card_2").placement = moved
     assert history.undo_scopes == {OVERLAY_SCOPE}
     locked.add(OVERLAY_SCOPE)
     assert history.undo_locks == {OVERLAY_SCOPE}
     history.undo()
-    assert card(session, "closing_card").placement == CARD
+    assert card(session, "card_2").placement == CARD
     history.redo()
-    assert card(session, "closing_card").placement == moved
+    assert card(session, "card_2").placement == moved
     card(session).placement = moved
     assert not history.can_undo

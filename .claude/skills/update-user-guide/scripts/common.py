@@ -63,7 +63,7 @@ def opened(node_id):
     Ids: layout, layout.mixer, layout.washout_guards, layers, layer:<slot>,
     layer:<slot>:milkdrop_preset / preset_list / effects, timeline,
     timeline.grid / clip_cuts / song_markers, post_fx.<mirror|bloom|colour|fade>,
-    overlay.text_layer:opening_card / :closing_card. Slots are layer_1.. in the project
+    overlay.text_layer:<id> (text_1 is a new project's card). Slots are layer_1.. in the project
     YAML, not the stack order shown in the navigator.
     """
     return [("call", nav(node_id, enter=True)), ("wait", 12)]

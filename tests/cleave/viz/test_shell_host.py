@@ -84,7 +84,7 @@ from cleave.viz.shell_widgets import drag_handle_lead
 from cleave.viz.shell_windows import scroll_clip_span
 from cleave.viz.material_icons import FILE_GLYPH, FOLDER_GLYPH
 from cleave.viz.theme import palette
-from tests.support.overlay_cards import CLOSING, OPENING, add_cards, card
+from tests.support.overlay_cards import CARD_2, CARD_1, add_cards, card
 from tests.support.viz import make_controls
 
 
@@ -285,10 +285,10 @@ def test_header_toggle_changes_the_header_flag() -> None:
     overlays = RowDescriptor(RowKind.OVERLAYS_HEADER)
     activate_header_toggle(controls, "preview", overlays)
     assert controls.session.overlay_preview is True
-    header = RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=OPENING)
+    header = RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=CARD_1)
     activate_header_toggle(controls, "enabled", header)
     assert card(controls.session).enabled is False
-    assert card(controls.session, "closing_card").enabled is True
+    assert card(controls.session, "card_2").enabled is True
 
 
 def test_curation_layer_shows_only_the_controls_out_of_the_ordinary() -> None:
@@ -403,9 +403,9 @@ def test_inspector_selectable_id_changes_with_effect_and_preset() -> None:
     other_group = replace(group, slot="layer_2")
     card = RowDescriptor(
         RowKind.TEXT_LAYER_HEADER,
-        text_layer=OPENING,
+        text_layer=CARD_1,
     )
-    other_card = replace(card, text_layer=CLOSING)
+    other_card = replace(card, text_layer=CARD_2)
 
     effect_id = inspector_selectable_id(effect)
     preset_id = inspector_selectable_id(preset)
@@ -582,12 +582,12 @@ def test_page_toggle_buttons_draw_solo_and_preview_like_navigator_icons() -> Non
 
 
 def test_page_toggle_buttons_show_a_parent_that_is_off_or_locked() -> None:
-    card = PageToggle(NavToggle(TOGGLE_ENABLED, True), f"overlay.{OPENING}", "Opening Card")
+    card = PageToggle(NavToggle(TOGGLE_ENABLED, True), f"overlay.{CARD_1}", "Card 1")
     (on,) = page_toggle_buttons((card,), PageStatus(off_by="Overlay"))
     assert on.fill == palette().nav_on_bg and on.fill_alpha == 0.5
     assert "Overlay is turned on" in on.tooltip()
     blocked = PageToggle(
-        NavToggle(TOGGLE_ENABLED, True, blocked=True), f"overlay.{OPENING}", "Opening Card"
+        NavToggle(TOGGLE_ENABLED, True, blocked=True), f"overlay.{CARD_1}", "Card 1"
     )
     (refused,) = page_toggle_buttons((blocked,), PageStatus(locked_by="Overlay"))
     assert not refused.enabled

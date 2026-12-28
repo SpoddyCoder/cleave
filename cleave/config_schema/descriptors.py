@@ -51,8 +51,6 @@ class ParseCtx:
     preset_root: Path | None = None
     layer_slots: tuple[str, ...] | None = None
     cfg_dir: Path | None = None
-    # Seconds, or None before the song is analysed. Asked only when needed.
-    song_duration: Callable[[], float | None] | None = None
 
 
 @dataclass

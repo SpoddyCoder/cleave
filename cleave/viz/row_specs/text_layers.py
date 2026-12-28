@@ -623,7 +623,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Add Card",
         help_entries=(("Enter", "add a card at the playhead"),),
         help_description=(
-            "Adds a text layer with a title above its words, in the look of a new project's opening card. It starts at the playhead, in the bottom left, with its title open for typing and then its words.",
+            "Adds a text layer with a title above its words, in the look of a new project's card. It starts at the playhead, in the bottom left, with its title open for typing and then its words.",
         ),
         blocked_by_section_lock=True,
     ),
@@ -1042,7 +1042,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Title",
         help_description=(
-            "A line above the words, in a style of its own. A text layer with its title on is a card, such as the opening and closing cards of a new project.",
+            "A line above the words, in a style of its own. A text layer with its title on is a card, such as the one a new project starts with.",
             "Each clip has its own title text, set under Clip.",
         ),
         parent_group="overlay",

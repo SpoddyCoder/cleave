@@ -11,8 +11,8 @@ from cleave.viz.controls import TuningControls
 from cleave.viz.navigator import layer_node_id
 from cleave.text_layers import TextClip
 from tests.support.overlay_cards import (
-    CLOSING,
-    OPENING,
+    CARD_2,
+    CARD_1,
     add_cards,
     card,
     card_layer,
@@ -27,11 +27,11 @@ WIDE = 16 / 9
 def controls() -> TuningControls:
     made = make_controls(("layer_1",))
     add_cards(made.session)
-    for each in (card(made.session), card(made.session, "closing_card")):
+    for each in (card(made.session), card(made.session, "card_2")):
         each.placement = START
-    card(made.session, "closing_card").enabled = False
+    card(made.session, "card_2").enabled = False
     card(made.session).text = "Place anything you like here\nLike musician names"
-    made.shell_focus.selected_id = f"overlay.{OPENING}"
+    made.shell_focus.selected_id = f"overlay.{CARD_1}"
     return made
 
 
@@ -40,7 +40,7 @@ def _card(controls: TuningControls) -> CardPlacement:
 
 
 def _box(controls: TuningControls) -> Placement:
-    return controls.overlays.text_layers.layer("opening_card").box()
+    return controls.overlays.text_layers.layer("card_1").box()
 
 
 def _drag(controls: TuningControls, handle, dx: float, dy: float, near=None) -> None:
@@ -63,10 +63,10 @@ def test_the_open_card_has_a_box_while_it_is_on(controls: TuningControls) -> Non
     assert Handle(0, 1) not in target.handles
     controls.shell_focus.selected_id = "overlay"
     assert controls.placement.target() is None
-    controls.shell_focus.selected_id = f"overlay.{CLOSING}"
+    controls.shell_focus.selected_id = f"overlay.{CARD_2}"
     assert controls.placement.target() is None
     controls.session.settings.editor_mode = "preset_curation"
-    controls.shell_focus.selected_id = f"overlay.{OPENING}"
+    controls.shell_focus.selected_id = f"overlay.{CARD_1}"
     assert controls.placement.target() is None
 
 
@@ -170,19 +170,19 @@ def test_the_open_card_is_held_but_animates_in_its_own_time(
 ) -> None:
     placement = controls.placement
     controls.session.overlays.text_layers[0] = card_layer(
-        "opening_card", TextClip(10.0, 15.0, "Words", "Title")
+        "card_1", TextClip(10.0, 15.0, "Words", "Title")
     )
-    for now, held in ((0.0, "opening_card"), (12.0, None), (16.0, "opening_card")):
+    for now, held in ((0.0, "card_1"), (12.0, None), (16.0, "card_1")):
         monkeypatch.setattr(placement, "_now", lambda now=now: now)
         assert placement.held_text_layer(paused=False) == held
-        assert placement.held_text_layer(paused=True) == "opening_card"
+        assert placement.held_text_layer(paused=True) == "card_1"
     monkeypatch.setattr(placement, "_now", lambda: 12.0)
     placement.begin_drag(None)
-    assert placement.held_text_layer(paused=False) == "opening_card"
+    assert placement.held_text_layer(paused=False) == "card_1"
     placement.end_drag()
     controls.shell_focus.selected_id = "overlay"
     assert placement.held_text_layer(paused=True) is None
-    controls.shell_focus.selected_id = f"overlay.{CLOSING}"
+    controls.shell_focus.selected_id = f"overlay.{CARD_2}"
     assert placement.held_text_layer(paused=True) is None
 
 
@@ -197,7 +197,7 @@ def test_the_open_card_is_held_but_animates_in_its_own_time(
 def test_a_card_grows_away_from_the_edges_it_was_moved_near(
     controls: TuningControls, x: float, y: float, anchor: str, held: tuple[int, ...]
 ) -> None:
-    layer = controls.overlays.text_layers.layer("opening_card")
+    layer = controls.overlays.text_layers.layer("card_1")
     layer.set_x(x)
     layer.set_y(y)
     before = _box(controls)
@@ -221,7 +221,7 @@ def test_a_drag_and_a_nudge_change_the_anchor_too(controls: TuningControls) -> N
 def test_x_stops_with_the_middle_of_the_card_on_the_frame(
     controls: TuningControls,
 ) -> None:
-    layer = controls.overlays.text_layers.layer("opening_card")
+    layer = controls.overlays.text_layers.layer("card_1")
     layer.set_x(5.0)
     assert _box(controls).x == pytest.approx(1.0, abs=1e-4)
     layer.set_x(-5.0)
@@ -236,7 +236,7 @@ def test_wrap_starts_narrow_enough_to_see(controls: TuningControls) -> None:
     card(controls.session).text = LONG_LINE
     before = _box(controls)
     assert before.width > 0.4
-    controls.overlays.text_layers.layer("opening_card").set_wrap(True)
+    controls.overlays.text_layers.layer("card_1").set_wrap(True)
     assert _card(controls).wrap_width == 0.4
     assert _box(controls).width == pytest.approx(0.4, abs=1e-3)
     assert _box(controls).height > before.height
@@ -247,13 +247,13 @@ def test_wrap_leaves_the_lines_of_a_narrow_card_whole(controls: TuningControls) 
     overlay.title, overlay.text = "Artist", "Title"
     before = _box(controls)
     assert before.width < 0.4
-    controls.overlays.text_layers.layer("opening_card").set_wrap(True)
+    controls.overlays.text_layers.layer("card_1").set_wrap(True)
     assert _card(controls).wrap_width == pytest.approx(before.width, abs=1e-4)
     assert _box(controls).height == pytest.approx(before.height)
 
 
 def test_wrap_comes_back_at_the_width_it_had(controls: TuningControls) -> None:
-    layer, before = controls.overlays.text_layers.layer("opening_card"), _box(controls)
+    layer, before = controls.overlays.text_layers.layer("card_1"), _box(controls)
     layer.set_wrap(True)
     layer.set_wrap_width(0.12)
     wrapped = _box(controls)
@@ -280,6 +280,6 @@ def test_a_corner_scales_the_width_kept_while_wrap_is_off(
 
 def test_steps_on_the_page_fold_into_one_undo(controls: TuningControls) -> None:
     for step in range(1, 5):
-        controls.overlays.text_layers.layer("opening_card").set_x(0.3 + step / 100)
+        controls.overlays.text_layers.layer("card_1").set_x(0.3 + step / 100)
     controls.edit_history.undo()
     assert _card(controls) == START

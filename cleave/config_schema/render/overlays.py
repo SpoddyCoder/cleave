@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-import re
 from dataclasses import asdict, replace
 from typing import Any, Literal
 
@@ -22,7 +21,6 @@ from cleave.config_schema.descriptors import (
     parse_non_negative_int,
     parse_section_fields,
 )
-from cleave.config_schema.render.overlay_cards import cards_to_text_layers
 from cleave.placement import (
     CARD_ANCHORS,
     PLACEMENT_SAFE_MARGIN,
@@ -133,7 +131,7 @@ NEW_TEXT_CLIP_TEXT = "Text"
 NEW_TEXT_CLIP_TITLE = "Title"
 NEW_TEXT_CLIP_SEC = 5.0
 NEW_TEXT_LAYER_SPOT: CardAnchor = "centre"
-# What Add card makes, as a project file has it: the look of the cards a new
+# What Add card makes, as a project file has it: the look of the card a new
 # project starts with (assets/project-templates).
 NEW_CARD_LAYER: dict[str, Any] = {
     "title": {
@@ -152,11 +150,6 @@ NEW_CARD_LAYER: dict[str, Any] = {
         "border": {"colour": "#5b6fd6", "width": 2},
     },
 }
-# A clip time counted back from the end of the song: "end", or "end-30". A save
-# writes the time it stands for.
-_SONG_END_TIME = re.compile(r"end(?:-(\d+(?:\.\d+)?))?")
-# Stands in for the length of a song that has not been analysed.
-_UNKNOWN_SONG_SEC = 240.0
 
 
 def _parse_card_anchor(value: Any, ctx: ParseCtx, label: str) -> CardAnchor:
@@ -474,24 +467,10 @@ def _parse_text_layer_string(raw: Any, ctx: ParseCtx, label: str) -> str:
     return raw
 
 
-def song_end_sec(song_duration: float | None) -> float:
-    """The song's last whole second, which "end" stands for.
-
-    Rounding down keeps a clip's animation inside the audio, so it is gone
-    before the song stops rather than cut off a fraction of a second early.
-    """
-    if song_duration is None:
-        song_duration = _UNKNOWN_SONG_SEC
-    return float(math.floor(song_duration)) or song_duration
-
-
 def _parse_text_clip_time(
-    clip_map: dict[str, Any], key: str, ctx: ParseCtx, label: str
+    clip_map: dict[str, Any], key: str, label: str
 ) -> float:
     raw = clip_map.get(key)
-    if isinstance(raw, str) and (match := _SONG_END_TIME.fullmatch(raw.strip())):
-        length = None if ctx.song_duration is None else ctx.song_duration()
-        return max(0.0, song_end_sec(length) - float(match[1] or 0.0))
     if isinstance(raw, bool) or not isinstance(raw, (int, float)):
         raise ValueError(f"{label}.{key} must be a number")
     if not math.isfinite(raw) or raw < 0:
@@ -506,8 +485,8 @@ def _parse_text_clips(raw: Any, ctx: ParseCtx, label: str) -> TextClips:
     for index, item in enumerate(raw):
         clip_label = f"{label}[{index}]"
         clip_map = as_mapping(item, clip_label)
-        start = _parse_text_clip_time(clip_map, "start", ctx, clip_label)
-        end = _parse_text_clip_time(clip_map, "end", ctx, clip_label)
+        start = _parse_text_clip_time(clip_map, "start", clip_label)
+        end = _parse_text_clip_time(clip_map, "end", clip_label)
         if end <= start:
             raise ValueError(f"{clip_label}.end must be after its start")
         text = _parse_overlay_content(clip_map.get("text"), ctx, f"{clip_label}.text")
@@ -626,8 +605,8 @@ def new_text_layer(layer_id: str, name: str, clips: TextClips) -> Any:
 
 
 def new_card_layer(layer_id: str, name: str, clips: TextClips) -> Any:
-    """A text layer with its title on, in the look and corner of a new project's
-    opening card."""
+    """A text layer with its title on, in the look and corner of the card a new
+    project starts with."""
     layer = _new_layer({"id": layer_id, "name": name, **NEW_CARD_LAYER})
     return replace(layer, clips=clips)
 
@@ -650,14 +629,9 @@ RENDER_OVERLAYS_FIELDS: tuple[SchemaField, ...] = (
 )
 
 
-def parse_render_overlays_section(
-    overlays_map: dict[str, Any], ctx: ParseCtx | None = None
-) -> Any:
+def parse_render_overlays_section(overlays_map: dict[str, Any]) -> Any:
     parsed = parse_section_fields(
-        cards_to_text_layers(overlays_map),
-        RENDER_OVERLAYS_FIELDS,
-        ctx or ParseCtx(),
-        "render.overlays",
+        overlays_map, RENDER_OVERLAYS_FIELDS, ParseCtx(), "render.overlays"
     )
     return _build_render_overlays_config(parsed)
 

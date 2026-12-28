@@ -18,7 +18,7 @@ from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import apply_field_horizontal, apply_field_nav_button
 from cleave.viz.shell_focus import ShellRegion
 from tests.support.confirm import confirm
-from tests.support.overlay_cards import CLOSING, OPENING, add_cards
+from tests.support.overlay_cards import CARD_2, CARD_1, add_cards
 from tests.support.viz import (
     keydown,
     layer_page_id_for_row,
@@ -66,11 +66,11 @@ def test_node_header_descriptor_maps_render_and_layer_ids() -> None:
         RowKind.LAYOUT_HEADER
     )
     assert header("timeline") == RowDescriptor(RowKind.TIMELINE_HEADER)
-    assert header(f"overlay.{OPENING}") == (
-        RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=OPENING)
+    assert header(f"overlay.{CARD_1}") == (
+        RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=CARD_1)
     )
-    assert header(f"overlay.{CLOSING}") == (
-        RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=CLOSING)
+    assert header(f"overlay.{CARD_2}") == (
+        RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=CARD_2)
     )
     assert header("overlay.other") is None
     assert header("render") is None
@@ -91,8 +91,8 @@ def test_node_control_descriptor_resolves_to_the_owner() -> None:
     assert row_hotkeys.node_control_descriptor("timeline.grid") == RowDescriptor(
         RowKind.TIMELINE_HEADER
     )
-    assert row_hotkeys.node_control_descriptor(f"overlay.{CLOSING}") == RowDescriptor(
-        RowKind.TEXT_LAYER_HEADER, text_layer=CLOSING
+    assert row_hotkeys.node_control_descriptor(f"overlay.{CARD_2}") == RowDescriptor(
+        RowKind.TEXT_LAYER_HEADER, text_layer=CARD_2
     )
     assert row_hotkeys.node_control_descriptor(
         layer_page_node_id("layer_1", "effects")
@@ -394,7 +394,7 @@ def test_card_enabled_row_steps_one_card_and_respects_the_lock() -> None:
     controls = make_controls(("layer_1",))
     add_cards(controls.session)
     overlays = controls.session.overlays
-    row = RowDescriptor(RowKind.TEXT_LAYER_ENABLED, text_layer=OPENING)
+    row = RowDescriptor(RowKind.TEXT_LAYER_ENABLED, text_layer=CARD_1)
 
     assert apply_field_horizontal(controls, row, False, False) is True
     assert overlays.text_layers[0].enabled is False

@@ -42,7 +42,7 @@ from cleave.viz.help_content import (
 from cleave.viz.shell_focus import CycleStop, ShellFocusState, ShellRegion
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import ROW_SPECS, RowSpec, row_choice_kind
-from tests.support.overlay_cards import CLOSING, add_cards, card
+from tests.support.overlay_cards import CARD_2, add_cards, card
 from tests.support.shell import closed_placement_grid, no_placement
 from tests.support.viz import make_controls
 
@@ -1117,10 +1117,10 @@ def test_preview_stop_lists_the_box_gestures_while_a_box_shows() -> None:
 def test_the_preview_box_help_follows_the_open_card() -> None:
     controls = make_controls()
     add_cards(controls.session)
-    controls.shell_focus.selected_id = f"overlay.{CLOSING}"
+    controls.shell_focus.selected_id = f"overlay.{CARD_2}"
     state = controls.build_view_state(paused=False)
     assert _box_on_preview(state, controls.shell_focus) == "text"
-    card(controls.session, "closing_card").enabled = False
+    card(controls.session, "card_2").enabled = False
     state = controls.build_view_state(paused=False)
     assert _box_on_preview(state, controls.shell_focus) is None
 

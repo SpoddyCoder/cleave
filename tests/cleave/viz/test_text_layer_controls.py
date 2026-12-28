@@ -798,10 +798,10 @@ def test_text_layers_line_up_with_each_other(controls) -> None:
     placed = CardPlacement("centre", 0.4, 0.3)
     _layers(controls).append(text_layer(ONE))
     _layers(controls).append(
-        text_layer(FAR, layer_id="opening_card", placement=placed, title=True)
+        text_layer(FAR, layer_id="card_1", placement=placed, title=True)
     )
     _open(controls)
-    box = controls.overlays.text_layers.layer("opening_card").box()
+    box = controls.overlays.text_layers.layer("card_1").box()
     card_left = box.x - box.width / 2
     text = controls.placement.target().box()
     to_line_up = card_left - (text.x - text.width / 2)

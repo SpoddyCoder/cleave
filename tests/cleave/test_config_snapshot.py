@@ -655,45 +655,6 @@ def test_write_session_snapshot_omits_all_zero_effects() -> None:
         assert "effects" not in data["layers"]["layer_3"]
 
 
-def _opening_card_yaml() -> dict:
-    return {
-        "enabled": True,
-        "title": {
-            "content": "My Title",
-            "font-size": 24,
-            "font-colour": "#ffffff",
-            "background-colour": "#3333ff",
-            "margin-bottom": 10,
-        },
-        "body": {
-            "content": "Line one\nLine two\n",
-            "font-size": 18,
-            "colour": "#ffffff",
-            "background-colour": "#3333ff",
-        },
-        "animation": {
-            "type": "fade",
-            "slide-direction": "left",
-            "appear-at": 10,
-            "display-time": 30,
-        },
-        "placement": {
-                                "anchor": "bottom-left",
-                                "x": 0.05,
-                                "y": 0.95,
-                                "scale": 1.0,
-                                "wrap": True,
-                                "wrap-width": 0.4,
-                            },
-        "background": {
-            "padding": 10,
-            "colour": "#223344",
-            "opacity": 1.0,
-            "border": {"colour": "#223344", "width": 2},
-        },
-    }
-
-
 def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path]:
     root = tmp_path
     preset_root = root / "presets"
@@ -727,42 +688,6 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
                             },
                         },
                     },
-                    "overlays": {
-                        "opening-card": _opening_card_yaml(),
-                        "closing-card": {
-                            "enabled": True,
-                            "title": {
-                                "content": "Closing",
-                                "font-size": 24,
-                                "font-colour": "#ffffff",
-                            },
-                            "body": {
-                                "content": "End\n",
-                                "font-size": 18,
-                                "colour": "#ffffff",
-                            },
-                            "animation": {
-                                "type": "fade",
-                                "slide-direction": "left",
-                                "ends-at": "end",
-                                "display-time": 30,
-                            },
-                            "placement": {
-                                "anchor": "bottom-left",
-                                "x": 0.05,
-                                "y": 0.95,
-                                "scale": 1.0,
-                                "wrap": True,
-                                "wrap-width": 0.4,
-                            },
-                            "background": {
-                                "padding": 10,
-                                "colour": "#223344",
-                                "opacity": 1.0,
-                                "border": {"colour": "#223344", "width": 2},
-                            },
-                        },
-                    },
                 },
             }
         ),
@@ -786,9 +711,9 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
             post_fx=default_post_fx_config(),
         ),
     )
-    opening = with_look(
+    first = with_look(
         card_layer(
-            "opening_card", TextClip(20.0, 60.0, "Line one\nLine two", "My Title")
+            "card_1", TextClip(20.0, 60.0, "Line one\nLine two", "My Title")
         ),
         replace(
             text_layer_look(card_layer()),
@@ -815,7 +740,7 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
             ),
         ),
         overlays=OverlaysRuntime(
-            text_layers=[opening, card_layer("closing_card")]
+            text_layers=[first, card_layer("card_2")]
         ),
         layers={
             slot: LayerRuntime(
@@ -830,20 +755,19 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
 
 
 def test_write_session_snapshot_persists_overlay(tmp_path: Path) -> None:
-    """The file had the two cards of an older project, which the save drops."""
     cfg, session, out_path = _snapshot_fixture(tmp_path)
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
     overlays = data["render"]["overlays"]
     assert set(overlays) == {"locked", "text-layers"}
-    opening, closing = overlays["text-layers"]
-    assert (opening["id"], closing["id"]) == ("opening_card", "closing_card")
-    assert opening["enabled"] is True
-    assert opening["clips"] == [
+    first, second = overlays["text-layers"]
+    assert (first["id"], second["id"]) == ("card_1", "card_2")
+    assert first["enabled"] is True
+    assert first["clips"] == [
         {"start": 20.0, "end": 60.0, "title": "My Title", "text": "Line one\nLine two\n"}
     ]
-    assert opening["placement"] == {
+    assert first["placement"] == {
         "anchor": "top-right",
         "x": 0.9,
         "y": 0.1,
@@ -851,15 +775,15 @@ def test_write_session_snapshot_persists_overlay(tmp_path: Path) -> None:
         "wrap": False,
         "wrap-width": None,
     }
-    assert opening["title"]["enabled"] is True
-    assert opening["title"]["font-size"] == 14
-    assert opening["title"]["font"] == "dejavusans"
-    assert opening["title"]["margin-bottom"] == 6
-    assert opening["text"]["font-size"] == 18
-    assert opening["text"]["font"] == "ubuntumono"
-    assert opening["background"]["padding"] == 9
-    assert opening["background"]["opacity"] == 0.75
-    assert opening["background"]["border"]["width"] == 4
+    assert first["title"]["enabled"] is True
+    assert first["title"]["font-size"] == 14
+    assert first["title"]["font"] == "dejavusans"
+    assert first["title"]["margin-bottom"] == 6
+    assert first["text"]["font-size"] == 18
+    assert first["text"]["font"] == "ubuntumono"
+    assert first["background"]["padding"] == 9
+    assert first["background"]["opacity"] == 0.75
+    assert first["background"]["border"]["width"] == 4
 
     round_trip = parse_render_section(data)
     assert round_trip is not None and round_trip.overlays is not None
@@ -1151,9 +1075,9 @@ def test_write_session_snapshot_overlay_without_cfg_render(tmp_path: Path) -> No
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    opening = data["render"]["overlays"]["text-layers"][0]
-    assert opening["clips"][0]["title"] == "My Title"
-    assert opening["placement"]["anchor"] == "top-right"
+    first = data["render"]["overlays"]["text-layers"][0]
+    assert first["clips"][0]["title"] == "My Title"
+    assert first["placement"]["anchor"] == "top-right"
 
 
 def test_write_session_snapshot_persists_timeline_at_bottom(tmp_path: Path) -> None:
@@ -1452,75 +1376,21 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                         },
                     },
                     "overlays": {
-                        "opening-card": {
-                            "enabled": True,
-                            "animation": {
-                                "type": "fade",
-                                "slide-direction": "left",
-                                "appear-at": 10,
-                                "display-time": 30,
-                            },
-                            "placement": {
-                                "anchor": "bottom-left",
-                                "x": 0.05,
-                                "y": 0.95,
-                                "scale": 1.0,
-                                "wrap": True,
-                                "wrap-width": 0.4,
-                            },
-                            "title": {
-                                "content": "Round Trip Title",
-                                "font-size": 24,
-                                "font-colour": "#ffffff",
-                                "margin-bottom": 10,
-                            },
-                            "body": {
-                                "content": "Round trip body",
-                                "font-size": 18,
-                                "colour": "#ffffff",
-                            },
-                            "background": {
-                                "margin": 40,
-                                "padding": 20,
-                                "colour": "#000000",
-                                "opacity": 0.7,
-                                "border": {"colour": "#ffffff", "width": 4},
-                            },
-                        },
-                        "closing-card": {
-                            "enabled": True,
-                            "animation": {
-                                "type": "fade",
-                                "slide-direction": "left",
-                                "ends-at": "end",
-                                "display-time": 30,
-                            },
-                            "placement": {
-                                "anchor": "bottom-left",
-                                "x": 0.05,
-                                "y": 0.95,
-                                "scale": 1.0,
-                                "wrap": True,
-                                "wrap-width": 0.4,
-                            },
-                            "title": {
-                                "content": "Closing",
-                                "font-size": 24,
-                                "font-colour": "#ffffff",
-                            },
-                            "body": {
-                                "content": "End",
-                                "font-size": 18,
-                                "colour": "#ffffff",
-                            },
-                            "background": {
-                                "margin": 40,
-                                "padding": 20,
-                                "colour": "#000000",
-                                "opacity": 0.7,
-                                "border": {"colour": "#ffffff", "width": 4},
-                            },
-                        },
+                        "text-layers": [
+                            {
+                                "id": "card_1",
+                                "name": "Card 1",
+                                "title": {"enabled": True, "font-size": 24},
+                                "clips": [
+                                    {
+                                        "start": 10,
+                                        "end": 40,
+                                        "title": "Round Trip Title",
+                                        "text": "Round trip body",
+                                    }
+                                ],
+                            }
+                        ],
                     },
                 },
                 "timeline": {

@@ -37,7 +37,7 @@ def test_overlay_card_layout_uses_output_size() -> None:
     session = TuningSession(layer_z_order=[])
     session.project.resolution.width = 1080
     session.project.resolution.height = 1920
-    session.overlays.text_layers = [card_layer("opening_card")]
+    session.overlays.text_layers = [card_layer("card_1")]
 
     with patch("cleave.viz.frame_finish.composite_overlay_with_alpha") as composite:
         _composite_overlay(

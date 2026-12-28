@@ -95,10 +95,10 @@ def card_cfg(
 
 
 def card_layer(
-    key: str = "opening_card", *clips: TextClip, enabled: bool = True
+    key: str = "card_1", *clips: TextClip, enabled: bool = True
 ) -> RenderTextLayerConfig:
     """A card as a new project has it: a text layer whose title shows."""
-    name = {"opening_card": "Opening Card", "closing_card": "Closing Card"}.get(key, key)
+    name = {"card_1": "Card 1", "card_2": "Card 2"}.get(key, key)
     layer = new_card_layer(
         key, name, clips or (TextClip(5.0, 35.0, "Line one\nLine two", "Title"),)
     )
@@ -106,19 +106,19 @@ def card_layer(
 
 
 def card_layers() -> tuple[RenderTextLayerConfig, ...]:
-    """The opening and closing cards, in that order."""
+    """Two cards, front to back."""
     return (
-        card_layer("opening_card"),
-        card_layer("closing_card", TextClip(70.0, 100.0, "Words", "Credits")),
+        card_layer("card_1"),
+        card_layer("card_2", TextClip(70.0, 100.0, "Words", "Credits")),
     )
 
 
-OPENING = "text_layer:opening_card"
-CLOSING = "text_layer:closing_card"
+CARD_1 = "text_layer:card_1"
+CARD_2 = "text_layer:card_2"
 
 
 def add_cards(session: TuningSession) -> None:
-    """Give *session* the opening and closing cards of a new project."""
+    """Put two cards in front of the text layers in *session*."""
     session.overlays.text_layers[:0] = card_layers()
 
 
@@ -155,7 +155,7 @@ class CardEdit:
         swap_text_layer(self._session.overlays, layer)
 
 
-def card(session: TuningSession, layer_id: str = "opening_card") -> CardEdit:
+def card(session: TuningSession, layer_id: str = "card_1") -> CardEdit:
     return CardEdit(session, layer_id)
 
 

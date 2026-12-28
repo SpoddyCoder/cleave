@@ -10,7 +10,6 @@ import yaml
 
 from cleave.config import CleaveConfig, dump_yaml
 from cleave.config_schema.persist import persisted_session_payload
-from cleave.config_schema.render.overlay_cards import CARD_YAML_KEYS
 from cleave.viz.session import TuningSession
 
 
@@ -52,14 +51,6 @@ def _snapshot_render(
             key: value
             for key, value in orig_post_fx.items()
             if key not in _LEGACY_POST_FX_KEYS
-        }
-    orig_overlays = orig.get("overlays")
-    if isinstance(orig_overlays, dict):
-        # The session has them as text layers.
-        orig["overlays"] = {
-            key: value
-            for key, value in orig_overlays.items()
-            if key not in CARD_YAML_KEYS
         }
     return _deep_merge_dicts(orig, render_payload)
 

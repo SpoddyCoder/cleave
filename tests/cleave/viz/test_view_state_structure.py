@@ -15,7 +15,7 @@ from cleave.viz.row_spec import row_available
 from cleave.viz.theme import palette
 from cleave.viz.tuning_view_state import view_state_structure_signature
 from tests.support.overlay_cards import (
-    OPENING,
+    CARD_1,
     add_cards,
     card,
     text_layer,
@@ -222,12 +222,12 @@ def test_structure_signature_invalidates_on_title_enabled() -> None:
 def test_wrap_width_row_stays_and_dims_while_wrap_is_off() -> None:
     controls = make_controls(("layer_1",))
     add_cards(controls.session)
-    desc = RowDescriptor(RowKind.TEXT_LAYER_WRAP_WIDTH, text_layer=OPENING)
-    controls.overlays.text_layers.layer("opening_card").set_enabled(True)
+    desc = RowDescriptor(RowKind.TEXT_LAYER_WRAP_WIDTH, text_layer=CARD_1)
+    controls.overlays.text_layers.layer("card_1").set_enabled(True)
     for on, colour in ((False, palette().disabled), (True, palette().value)):
-        controls.overlays.text_layers.layer("opening_card").set_wrap(on)
+        controls.overlays.text_layers.layer("card_1").set_wrap(on)
         state = controls.build_view_state(paused=False)
-        assert desc.kind in _inspector_kinds(state, f"overlay.{OPENING}")
+        assert desc.kind in _inspector_kinds(state, f"overlay.{CARD_1}")
         assert row_available(state, desc) is on
         assert row_value_color_for(state, desc) == colour
 
@@ -243,7 +243,7 @@ def test_builder_rebuilds_layout_when_animation_type_changes() -> None:
     session = controls.session
     card(session).animation_type = "fade"
     view_fade = controls.build_view_state(paused=False)
-    node = f"overlay.{OPENING}"
+    node = f"overlay.{CARD_1}"
     fade_page = _inspector_kinds(view_fade, node)
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION not in fade_page
     fade_structure = controls._view_state._structure

@@ -705,75 +705,6 @@ def test_load_config_validation_errors(
         load_config(project_root=project_dir)
 
 
-_OVERLAY_YAML = """\
-render:
-  overlays:
-    opening-card:
-      enabled: true
-      title:
-        content: |
-          Cleave Final Render
-        font-size: 24
-        font-colour: "#ffffff"
-        background-colour: "#3333ff"
-        margin-bottom: 10
-      body:
-        content: |
-          Place anything you like here
-          Like musician names, year of release etc.
-          Edit the cleave-viz.yaml to modify this message, colours etc.
-        font-size: 18
-        colour: "#ffffff"
-        background-colour: "#3333ff"
-      animation:
-        type: fade
-        slide-direction: left
-        appear-at: 10
-        display-time: 30
-      placement:
-        anchor: bottom-left
-        x: 0.1
-        y: 1.02
-        scale: 9
-      background:
-        padding: 20
-        colour: "#000000"
-        opacity: 0.7
-        border:
-          colour: "#ffffff"
-          width: 4
-    closing-card:
-      enabled: true
-      title:
-        content: |
-          Closing
-        font-size: 24
-        font-colour: "#ffffff"
-      body:
-        content: |
-          End credits
-        font-size: 18
-        colour: "#ffffff"
-      animation:
-        type: fade
-        slide-direction: left
-        ends-at: end
-        display-time: 30
-      placement:
-        anchor: bottom-left
-        x: 0.1
-        y: 1.02
-        scale: 9
-      background:
-        padding: 20
-        colour: "#000000"
-        opacity: 0.7
-        border:
-          colour: "#ffffff"
-          width: 4
-"""
-
-
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
@@ -787,16 +718,13 @@ def testparse_hex_colour(value: str, expected: tuple[int, int, int]) -> None:
 
 
 def test_parse_overlay_locked_defaults_false() -> None:
-    data = yaml.safe_load(_OVERLAY_YAML)
-    render = parse_render_section(data)
+    render = parse_render_section({"render": {"overlays": {}}})
     assert render is not None and render.overlays is not None
     assert render.overlays.locked is False
 
 
 def test_parse_overlay_locked_true() -> None:
-    data = yaml.safe_load(_OVERLAY_YAML)
-    data["render"]["overlays"]["locked"] = True
-    render = parse_render_section(data)
+    render = parse_render_section({"render": {"overlays": {"locked": True}}})
     assert render is not None and render.overlays is not None
     assert render.overlays.locked is True
 

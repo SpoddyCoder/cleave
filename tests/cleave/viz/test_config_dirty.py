@@ -14,7 +14,7 @@ from cleave.viz.commands import command_by_id
 from cleave.viz.controls import TuningControls
 from cleave.viz.timeline_controls import TimelineControls
 from cleave.viz.row_kinds import RowDescriptor, RowKind
-from tests.support.overlay_cards import OPENING, card_layers
+from tests.support.overlay_cards import CARD_1, card_layers
 from tests.support.viz import (
     keydown,
     make_controls,
@@ -36,7 +36,7 @@ def _expand_overlay(controls: TuningControls) -> None:
     press_main_row(controls, keydown(pygame.K_RIGHT))
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.TEXT_LAYER_HEADER, text_layer=OPENING
+        RowKind.TEXT_LAYER_HEADER, text_layer=CARD_1
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -134,7 +134,7 @@ def _mutate_overlay_scale(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.TEXT_LAYER_SCALE, text_layer=OPENING
+        RowKind.TEXT_LAYER_SCALE, text_layer=CARD_1
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -143,7 +143,7 @@ def _mutate_overlay_title_font_size(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.TEXT_LAYER_TITLE_FONT_SIZE, text_layer=OPENING
+        RowKind.TEXT_LAYER_TITLE_FONT_SIZE, text_layer=CARD_1
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -152,7 +152,7 @@ def _mutate_overlay_title_font(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.TEXT_LAYER_TITLE_FONT, text_layer=OPENING
+        RowKind.TEXT_LAYER_TITLE_FONT, text_layer=CARD_1
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -161,23 +161,23 @@ def _mutate_overlay_title_margin_bottom(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.TEXT_LAYER_TITLE_MARGIN_BOTTOM, text_layer=OPENING
+        RowKind.TEXT_LAYER_TITLE_MARGIN_BOTTOM, text_layer=CARD_1
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
 def _mutate_overlay_title_content(controls: TuningControls) -> None:
-    controls.overlays.text_layers.layer("opening_card").set_clip_title(
+    controls.overlays.text_layers.layer("card_1").set_clip_title(
         controls.session.overlays.text_layers[0].clips[0], "Custom overlay title"
     )
 
 
 def _mutate_overlay_title_colour(controls: TuningControls) -> None:
-    controls.overlays.text_layers.layer("opening_card").set_title_colour((255, 0, 0))
+    controls.overlays.text_layers.layer("card_1").set_title_colour((255, 0, 0))
 
 
 def _mutate_overlay_body_content(controls: TuningControls) -> None:
-    controls.overlays.text_layers.layer("opening_card").set_clip_text(
+    controls.overlays.text_layers.layer("card_1").set_clip_text(
         controls.session.overlays.text_layers[0].clips[0], "Custom overlay body"
     )
 
@@ -186,7 +186,7 @@ def _mutate_overlay_body_font_size(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.TEXT_LAYER_BODY_FONT_SIZE, text_layer=OPENING
+        RowKind.TEXT_LAYER_BODY_FONT_SIZE, text_layer=CARD_1
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -195,7 +195,7 @@ def _mutate_overlay_body_font(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.TEXT_LAYER_BODY_FONT, text_layer=OPENING
+        RowKind.TEXT_LAYER_BODY_FONT, text_layer=CARD_1
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -204,7 +204,7 @@ def _mutate_overlay_opacity(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.TEXT_LAYER_OPACITY, text_layer=OPENING
+        RowKind.TEXT_LAYER_OPACITY, text_layer=CARD_1
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -213,7 +213,7 @@ def _mutate_overlay_border_width(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.TEXT_LAYER_BORDER_WIDTH, text_layer=OPENING
+        RowKind.TEXT_LAYER_BORDER_WIDTH, text_layer=CARD_1
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -222,7 +222,7 @@ def _mutate_overlay_background_padding(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.TEXT_LAYER_BACKGROUND_PADDING, text_layer=OPENING
+        RowKind.TEXT_LAYER_BACKGROUND_PADDING, text_layer=CARD_1
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -231,7 +231,7 @@ def _mutate_overlay_clip_start(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.TEXT_CLIP_START, text_layer=OPENING
+        RowKind.TEXT_CLIP_START, text_layer=CARD_1
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -240,7 +240,7 @@ def _mutate_overlay_clip_end(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.TEXT_CLIP_END, text_layer=OPENING
+        RowKind.TEXT_CLIP_END, text_layer=CARD_1
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 

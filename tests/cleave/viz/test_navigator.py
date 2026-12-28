@@ -41,7 +41,7 @@ from cleave.viz.navigator import (
 from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.viz.theme import palette
 from cleave.viz.shell_focus import ShellRegion
-from tests.support.overlay_cards import CLOSING, OPENING, add_cards, card
+from tests.support.overlay_cards import CARD_2, CARD_1, add_cards, card
 from tests.support.viz import (
     keydown,
     make_controls,
@@ -99,8 +99,8 @@ def test_tree_rails_mark_tees_and_closing_elbows() -> None:
     rails = dict(zip((node.id for node in nodes), navigator_tree_rails(nodes)))
 
     assert rails["overlay"] == ()
-    assert rails[f"overlay.{OPENING}"] == (True,)
-    assert rails[f"overlay.{CLOSING}"] == (False,)
+    assert rails[f"overlay.{CARD_1}"] == (True,)
+    assert rails[f"overlay.{CARD_2}"] == (False,)
     assert rails["layers"] == ()
 
 
@@ -191,8 +191,8 @@ def test_full_tree_order_and_labels() -> None:
         "Colour",
         "Fade",
         "Overlay",
-        "Opening Card",
-        "Closing Card",
+        "Card 1",
+        "Card 2",
     )
     assert "render" not in {node.id for node in nodes}
 
@@ -228,7 +228,7 @@ def test_default_tree_opens_only_layers() -> None:
 
 def _all_switches_off(session: TuningSession) -> TuningSession:
     card(session).enabled = False
-    card(session, "closing_card").enabled = False
+    card(session, "card_2").enabled = False
     session.post_fx.fade.enabled = False
     session.layout.highlight_rolloff.enabled = False
     session.layout.chroma_boost.enabled = False
@@ -252,7 +252,7 @@ def test_initial_tree_opens_roots_that_are_on() -> None:
 
 def test_initial_tree_opens_roots_with_a_child_that_is_on() -> None:
     session = _all_switches_off(_two_layers())
-    card(session, "closing_card").enabled = True
+    card(session, "card_2").enabled = True
     session.post_fx.fade.enabled = True
     assert initial_expanded_ids(session) == {"layers", "layout", "overlay", "post_fx"}
 
@@ -434,7 +434,7 @@ def _toggles(node) -> dict[str, NavToggle]:
 def test_root_toggles_follow_session_and_replace_marks() -> None:
     session = _session()
     card(session).enabled = False
-    card(session, "closing_card").enabled = False
+    card(session, "card_2").enabled = False
     session.layout.mode = "stack"
     session.timeline.enabled = False
     session.overlay_preview = True
@@ -467,10 +467,10 @@ def test_cards_have_their_own_enabled_toggle() -> None:
     card(session).enabled = False
     nodes = {node.id: node for node in build_navigator(session, {"overlay"})}
 
-    assert nodes[f"overlay.{OPENING}"].toggles == (
+    assert nodes[f"overlay.{CARD_1}"].toggles == (
         NavToggle(TOGGLE_ENABLED, False),
     )
-    assert nodes[f"overlay.{CLOSING}"].toggles == (
+    assert nodes[f"overlay.{CARD_2}"].toggles == (
         NavToggle(TOGGLE_ENABLED, True),
     )
 
@@ -580,7 +580,7 @@ def test_tree_up_down_does_not_wrap() -> None:
         assert focus.region is ShellRegion.NAVIGATOR
 
     assert seen == [node.id for node in build_navigator(controls.session, focus.nav_expanded)]
-    last = f"overlay.{CLOSING}"
+    last = f"overlay.{CARD_2}"
     assert seen[-1] == last
     nav.handle_keydown(keydown(pygame.K_DOWN))
     assert focus.selected_id == last
@@ -684,10 +684,10 @@ def test_page_status_names_the_nearest_off_and_locked_owner() -> None:
     add_cards(session)
     card(session).enabled = False
     assert page_status(session, "overlay").off_by is None
-    assert page_status(session, f"overlay.{OPENING}").off_by == "Opening Card"
-    assert page_status(session, f"overlay.{CLOSING}") == PageStatus()
+    assert page_status(session, f"overlay.{CARD_1}").off_by == "Card 1"
+    assert page_status(session, f"overlay.{CARD_2}") == PageStatus()
     session.overlays.locked = True
-    assert page_status(session, f"overlay.{CLOSING}").locked_by == "Overlay"
+    assert page_status(session, f"overlay.{CARD_2}").locked_by == "Overlay"
     assert page_status(session, "settings.ui") == PageStatus()
 
 
@@ -705,8 +705,8 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
         (TOGGLE_ENABLED, "post_fx.fade"),
         (TOGGLE_LOCK, "post_fx"),
     ]
-    assert owners(f"overlay.{OPENING}") == [
-        (TOGGLE_ENABLED, f"overlay.{OPENING}"),
+    assert owners(f"overlay.{CARD_1}") == [
+        (TOGGLE_ENABLED, f"overlay.{CARD_1}"),
         (TOGGLE_PREVIEW, "overlay"),
         (TOGGLE_LOCK, "overlay"),
     ]

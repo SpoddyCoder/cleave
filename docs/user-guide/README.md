@@ -1350,9 +1350,9 @@ How long the regions take to reshape when a layer comes or goes is the **transit
 
 ## Credits cards and text (Overlay)
 
-The **Overlay** puts words on the video: a credits card with the track title and artist, a label, a caption, or a few lines of lyrics. A new project starts with two cards, one near the start of the song and one near the end.
+The **Overlay** puts words on the video: a credits card with the track title and artist, a label, a caption, or a few lines of lyrics. A new project starts with one card, **Card 1**, which shows the track title near the start of the song and the credits at the end.
 
-![The opening and closing cards held on screen with preview](images/overlay-card.png)
+![A credits card held on screen with preview](images/overlay-card.png)
 
 ### Text layers
 
@@ -1401,9 +1401,12 @@ A card is a text layer with **show title** on. Each clip's title sits above its 
 
 You can turn any text into a card, or a card into plain text, with **show title** on its page. Turning it off keeps the titles for when you turn it on again. Leave a clip's title empty to show only its words, or its words empty to show only the title.
 
-A new project's **Opening Card** sits in the bottom left and cascades in from the left. Its **Closing Card** sits in the bottom right with the title Credits and slide-fades in from the right; change its text to suit. It is timed to finish on the song's last whole second, so its animation is over before the music stops.
+A new project has one card, **Card 1**, in the bottom left. It has two clips of 30 seconds each; change their words to suit:
 
-The opening and closing cards of a project from an earlier version open as text layers, with the same look, place, and times.
+- **Your Track Title**, from 5 seconds in, for the track's title, artist, and album.
+- **Credits**, at the end. It finishes on the song's last whole second, so its animation is over before the music stops.
+
+A clip that does not fit is left out: a song under 65 seconds has no Credits clip, and one under 35 seconds starts with an empty card. For credits in another place or look, add another card.
 
 ### Placing text
 
