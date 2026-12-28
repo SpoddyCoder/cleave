@@ -170,6 +170,12 @@ def test_hard_fades_start_at_a_beat_soft_fades_and_glide_at_four() -> None:
     assert (tl.glide_unit, tl.glide) == ("beats", 4.0)
 
 
+def test_only_hard_cut_fades_start_on() -> None:
+    tl = TuningSession(layer_z_order=[]).timeline
+    assert tl.hard_cut_fades.enabled is True
+    assert tl.soft_cut_fades.enabled is False
+
+
 def test_fades_and_glide_follow_the_song_tempo() -> None:
     session = _session("stack", "soft")
     for fades in (session.timeline.hard_cut_fades, session.timeline.soft_cut_fades):

@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING
 from cleave.timeline import (
     LEVEL_EPS,
     SlotCue,
-    TimelineFadeGroup,
     TimelineLane,
     copy_lane,
     lane_blend_at,
@@ -23,7 +22,6 @@ from cleave.timeline import (
     strip_lane_range,
     whole_song_lane,
 )
-from cleave.song_length import song_length_seconds
 from cleave.viz.clip_fades import clip_fade_groups, clip_glide_seconds
 from cleave.viz.placement_snap import snap_active
 from cleave.viz.preset_schedule import strip_presets
@@ -292,33 +290,15 @@ def stem_presence_playing(session: TuningSession, slot: str, t_sec: float) -> bo
     return lane_level_at(lane, t_sec) > LEVEL_EPS
 
 
-def stem_presence_fades(session: TuningSession, slot: str) -> TimelineFadeGroup:
-    """How *slot* fades as its stem comes and goes.
-
-    A stacked or placed layer fades over the Layout's transition: in lands on
-    the bar, out starts on it. A layer in the split steps on the bar, and the
-    Regions wipe does the animating.
-    """
-    layout = session.layout
-    fade = 0.0
-    if not session.layer_in_split(slot):
-        fade = song_length_seconds(
-            layout.transition, layout.transition_unit, session.song_tempo
-        )
-    return TimelineFadeGroup(enabled=fade > 0.0, fade_in=fade, fade_out=fade)
-
-
 def stem_presence_level(session: TuningSession, slot: str, t_sec: float) -> float:
     """*slot*'s level in ``[0, 1]`` as its stem comes and goes."""
     lane = stem_presence_lane(session, slot)
-    fades = stem_presence_fades(session, slot)
-    signals = session.signals
-    duration = signals.duration_sec if signals is not None else t_sec
+    hard_cut_fades, soft_cut_fades = clip_fade_groups(session, slot)
     breakpoints = lane_level_breakpoints(
         lane,
-        hard_cut_fades=fades,
-        soft_cut_fades=fades,
-        duration_sec=max(duration, t_sec) + fades.fade_out + 1.0,
+        hard_cut_fades=hard_cut_fades,
+        soft_cut_fades=soft_cut_fades,
+        duration_sec=t_sec + 1.0,
     )
     return lane_level_envelope(t_sec, breakpoints)
 
@@ -511,13 +491,7 @@ def build_timeline_view_state(
     )
     rows = strip_lanes(session)
     derived_slots = frozenset(slot for slot in slots if rows[slot].derived)
-    cut_fades = {}
-    for slot in slots:
-        if slot in derived_slots:
-            fades = stem_presence_fades(session, slot)
-            cut_fades[slot] = (fades, fades)
-        else:
-            cut_fades[slot] = clip_fade_groups(session, slot)
+    cut_fades = {slot: clip_fade_groups(session, slot) for slot in slots}
     # A selection made on stored clips says nothing about derived ones.
     selection = tl.clip_selection
     for slot in derived_slots.intersection(selection.slots()):

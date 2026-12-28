@@ -34,7 +34,10 @@ from cleave.timeline import SlotCue, TimelineLane, canonicalize, clamp_level
 DEFAULT_TIMELINE_ENABLED = True
 DEFAULT_TIMELINE_LOCKED = False
 
-DEFAULT_TIMELINE_FADES_ENABLED = False
+# A stem's clips have hard cuts, so with these on a layer fades as its stem
+# comes and goes.
+DEFAULT_TIMELINE_HARD_FADES_ENABLED = True
+DEFAULT_TIMELINE_SOFT_FADES_ENABLED = False
 # Hard cut fades start at a beat, soft ones and glide at one bar of 4/4.
 DEFAULT_TIMELINE_FADE_UNIT: SongLengthUnit = "beats"
 DEFAULT_TIMELINE_HARD_FADE_IN = 1.0
@@ -123,6 +126,7 @@ def _parse_timeline_fade_group(
     raw: Any,
     label: str,
     *,
+    enabled_default: bool,
     fade_in_default: float,
     fade_out_default: float,
     crossfade_default: bool,
@@ -131,6 +135,7 @@ def _parse_timeline_fade_group(
 
     if raw is None:
         return TimelineFadeGroupConfig(
+            enabled=enabled_default,
             fade_in=fade_in_default,
             fade_out=fade_out_default,
             crossfade=crossfade_default,
@@ -140,7 +145,7 @@ def _parse_timeline_fade_group(
         group_map.get("fade_unit", DEFAULT_TIMELINE_FADE_UNIT), f"{label}.fade_unit"
     )
     return TimelineFadeGroupConfig(
-        enabled=bool(group_map.get("enabled", DEFAULT_TIMELINE_FADES_ENABLED)),
+        enabled=bool(group_map.get("enabled", enabled_default)),
         fade_in=clamp_timeline_fade(
             require_non_negative_number(
                 group_map.get("fade_in", fade_in_default),
@@ -210,6 +215,7 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
             hard=_parse_timeline_fade_group(
                 cuts_map.get("hard"),
                 "timeline.cuts.hard",
+                enabled_default=DEFAULT_TIMELINE_HARD_FADES_ENABLED,
                 fade_in_default=DEFAULT_TIMELINE_HARD_FADE_IN,
                 fade_out_default=DEFAULT_TIMELINE_HARD_FADE_OUT,
                 crossfade_default=DEFAULT_TIMELINE_HARD_CROSSFADE,
@@ -217,6 +223,7 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
             soft=_parse_timeline_fade_group(
                 cuts_map.get("soft"),
                 "timeline.cuts.soft",
+                enabled_default=DEFAULT_TIMELINE_SOFT_FADES_ENABLED,
                 fade_in_default=DEFAULT_TIMELINE_SOFT_FADE_IN,
                 fade_out_default=DEFAULT_TIMELINE_SOFT_FADE_OUT,
                 crossfade_default=DEFAULT_TIMELINE_SOFT_CROSSFADE,

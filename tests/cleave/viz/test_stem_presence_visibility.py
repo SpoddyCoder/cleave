@@ -17,11 +17,11 @@ from cleave.timeline import (
     lane_level_envelope,
 )
 from cleave.viz.layer import StemLayer
+from cleave.viz.clip_fades import clip_fade_groups
 from cleave.viz.layer_visibility import (
     apply_layer_visibility,
     effective_layer_enabled,
     stem_presence_applies,
-    stem_presence_fades,
     strip_lanes,
 )
 from cleave.viz.material_icons import POWER_GLYPH
@@ -80,8 +80,9 @@ def _session(*, mode: str = "stack", timeline: bool = False) -> TuningSession:
     session.layout.mode = mode
     session.layout.auto_visibility = True
     session.layout.stem_hold_bars = 1
-    session.layout.transition = 1.0
-    session.layout.transition_unit = "bars"
+    fades = session.timeline.hard_cut_fades
+    fades.fade_unit = "bars"
+    fades.fade_in = fades.fade_out = 1.0
     return session
 
 
@@ -97,7 +98,7 @@ def _layers() -> dict[str, StemLayer]:
     }
 
 
-def test_stack_fades_in_over_the_transition_and_lands_on_the_bar() -> None:
+def test_stack_fades_in_over_the_hard_cut_fade_and_lands_on_the_bar() -> None:
     session = _session()
     layers = _layers()
     vocals = layers["layer_3"]
@@ -113,6 +114,44 @@ def test_stack_fades_in_over_the_transition_and_lands_on_the_bar() -> None:
     apply_layer_visibility(session, layers, VOCALS_IN_AT)
     assert vocals.visibility_level == pytest.approx(1.0)
     assert layers["layer_1"].visibility_level == pytest.approx(1.0)
+
+
+def test_default_fades_last_a_beat_into_and_out_of_the_change() -> None:
+    session = _session()
+    session.timeline.hard_cut_fades = TimelineRuntime().hard_cut_fades
+    # The transition is the split's alone.
+    session.layout.transition = 4.0
+    session.signals = bar_signals(
+        {
+            "drums": [ON] * 6,
+            "bass": [ON] * 6,
+            "vocals": [OFF, OFF, ON, ON, OFF, OFF],
+            "other": [ON] * 6,
+        }
+    )
+    layers = _layers()
+    beat = BAR_SEC / 4
+    out_at = 4 * BAR_SEC
+    for t_sec, level in (
+        (VOCALS_IN_AT - beat - 0.01, 0.0),
+        (VOCALS_IN_AT - beat / 2, 0.5),
+        (VOCALS_IN_AT, 1.0),
+        (out_at - 0.01, 1.0),
+        (out_at + beat / 2, 0.5),
+        (out_at + beat + 0.01, 0.0),
+    ):
+        apply_layer_visibility(session, layers, t_sec)
+        assert layers["layer_3"].visibility_level == pytest.approx(level), t_sec
+
+
+def test_hard_cut_fades_off_steps_a_stems_clips() -> None:
+    session = _session()
+    session.timeline.hard_cut_fades.enabled = False
+    layers = _layers()
+    apply_layer_visibility(session, layers, VOCALS_IN_AT - 0.01)
+    assert layers["layer_3"].visibility_level == 0.0
+    apply_layer_visibility(session, layers, VOCALS_IN_AT + 0.01)
+    assert layers["layer_3"].visibility_level == 1.0
 
 
 def test_split_steps_on_the_bar_for_the_regions_wipe() -> None:
@@ -299,11 +338,11 @@ def test_strip_level_is_the_level_on_the_picture(mode: str) -> None:
         t_sec = step / 10 + 0.05
         apply_layer_visibility(session, layers, t_sec)
         for slot, layer in layers.items():
-            fades = stem_presence_fades(session, slot)
+            hard, soft = clip_fade_groups(session, slot)
             points = lane_level_breakpoints(
                 rows[slot].lane,
-                hard_cut_fades=fades,
-                soft_cut_fades=fades,
+                hard_cut_fades=hard,
+                soft_cut_fades=soft,
                 duration_sec=SONG_SEC,
             )
             assert lane_level_envelope(t_sec, points) == pytest.approx(

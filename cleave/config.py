@@ -186,7 +186,8 @@ from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_HARD_CROSSFADE,
     DEFAULT_TIMELINE_SOFT_CROSSFADE,
     DEFAULT_TIMELINE_ENABLED,
-    DEFAULT_TIMELINE_FADES_ENABLED,
+    DEFAULT_TIMELINE_HARD_FADES_ENABLED,
+    DEFAULT_TIMELINE_SOFT_FADES_ENABLED,
     DEFAULT_TIMELINE_HARD_FADE_IN,
     DEFAULT_TIMELINE_HARD_FADE_OUT,
     DEFAULT_TIMELINE_SOFT_FADE_IN,
@@ -519,7 +520,7 @@ class RenderConfig:
 
 @dataclass(frozen=True)
 class TimelineFadeGroupConfig:
-    enabled: bool = DEFAULT_TIMELINE_FADES_ENABLED
+    enabled: bool = DEFAULT_TIMELINE_SOFT_FADES_ENABLED
     fade_in: float = DEFAULT_TIMELINE_SOFT_FADE_IN
     fade_out: float = DEFAULT_TIMELINE_SOFT_FADE_OUT
     fade_unit: SongLengthUnit = DEFAULT_TIMELINE_FADE_UNIT
@@ -528,6 +529,7 @@ class TimelineFadeGroupConfig:
 
 def default_hard_timeline_fade_group_config() -> TimelineFadeGroupConfig:
     return TimelineFadeGroupConfig(
+        enabled=DEFAULT_TIMELINE_HARD_FADES_ENABLED,
         fade_in=DEFAULT_TIMELINE_HARD_FADE_IN,
         fade_out=DEFAULT_TIMELINE_HARD_FADE_OUT,
         crossfade=DEFAULT_TIMELINE_HARD_CROSSFADE,
@@ -536,6 +538,7 @@ def default_hard_timeline_fade_group_config() -> TimelineFadeGroupConfig:
 
 def default_soft_timeline_fade_group_config() -> TimelineFadeGroupConfig:
     return TimelineFadeGroupConfig(
+        enabled=DEFAULT_TIMELINE_SOFT_FADES_ENABLED,
         fade_in=DEFAULT_TIMELINE_SOFT_FADE_IN,
         fade_out=DEFAULT_TIMELINE_SOFT_FADE_OUT,
         crossfade=DEFAULT_TIMELINE_SOFT_CROSSFADE,

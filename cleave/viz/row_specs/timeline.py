@@ -1221,7 +1221,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Clip Cuts",
         help_description=(
-            "Fade lengths at clip edges, set separately for hard and soft cuts. In split the regions wipe on the cut instead, over the transition on the Layout page, so the fades play only on placed layers and are dimmed when there are none.",
+            "Fade lengths at clip edges, set separately for hard and soft cuts. A layer that follows its stem uses the hard cut fades. In split the regions wipe on the cut instead, over the transition on Layout > Regions, so the fades play only on placed layers and are dimmed when there are none.",
         ),
     ),
     RowKind.TIMELINE_HARD_CUTS_HEADER: RowSpec(
@@ -1264,7 +1264,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Hard Cuts",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Applies a fade at hard-cut clip edges. Off makes them instant.",
+            "Applies a fade at hard-cut clip edges, and where a layer that follows its stem comes in or goes out. Off makes them instant.",
         ),
         repeatable=True,
         blocked_by_section_lock=True,

@@ -938,7 +938,7 @@ Under the split layout each layer gets its own region of the frame, and every ti
 - Every song marker changes the layers, and the wipe starts on the marker. Where only one stem is playing, the layers that stay on get a new preset instead, or a quiet layer wipes in if their presets do not change on each clip. A drop is the exception: its wipe finishes on the marker, so the new picture lands with the drop. With a transition of more than two bars, or too little room before the drop, it starts on the marker like the others.
 - The big moments between markers get a wipe too: a stem coming in wipes its layer in, a stem dropping out wipes its layer out, and a jump in the whole song adds or removes a layer. The frame holds still for a bar or more before the biggest ones.
 - Between those, layers come and go as often as the section's intensity asks. With layer changes at normal, the frame holds still after each wipe for two or three bars when very calm, about a bar when normal, and a beat or two when intense or very intense. Holds are longer where the song is quiet and shorter where it is full. Only an intense or very intense section shows every layer at once; otherwise one is kept out for the next wipe to bring in.
-- Each change waits until the last wipe has finished, so a longer transition on the Layout page means fewer changes. A transition of one bar always starts on a downbeat. Generate uses the transition the Layout page has; set it there before you generate.
+- Each change waits until the last wipe has finished, so a longer transition on the [Regions](#regions) page means fewer changes. A transition of one bar always starts on a downbeat. Generate uses the transition the Regions page has; set it there before you generate.
 
 The marker type sets how the layers move:
 
@@ -1115,13 +1115,13 @@ The button is lit blue while anything snaps, and pointing at it says what. **G**
 
 Each clip begins and ends with a **cut**:
 
-- **hard:** a short fade, 1 beat to start with.
+- **hard:** a short fade, 1 beat to start with. [Layers that follow their stems](#layers-that-follow-their-stems) come in and go out with it too.
 - **soft:** a longer, gentler fade, 4 beats to start with, centred on the clip edge.
 - **none:** instant, with no fade.
 
-Fade lengths for hard and soft cuts are set on **Timeline > Clip Cuts**, where **Hard cuts** and **Soft cuts** each have an **enabled** switch; with it off, those clips cut in and out with no fade. **Generate timeline** and **Set cut type on clips** turn on the types they give clips, and the line under each dialog's settings says when they will.
+Fade lengths for hard and soft cuts are set on **Timeline > Clip Cuts**, where **Hard cuts** and **Soft cuts** each have an **enabled** switch; with it off, those clips cut in and out with no fade. In a new project it is on for hard cuts and off for soft. **Generate timeline** and **Set cut type on clips** turn on the types they give clips, and the line under each dialog's settings says when they will.
 
-These fades are for the stack layout, and for [placed layers](#placement) in either. In split any other layer comes in or goes out with a wipe that starts on the cut, whatever the cut type, and takes the **transition** on the [Layout page](#layout-stack-or-split), so the fade settings are dimmed when there are no placed layers.
+These fades are for the stack layout, and for [placed layers](#placement) in either. In split any other layer comes in or goes out with a wipe that starts on the cut, whatever the cut type, and takes the **transition** on [Layout > Regions](#regions), so the fade settings are dimmed when there are no placed layers.
 
 Each type has these settings:
 
@@ -1234,16 +1234,13 @@ Layout sits at the top of the navigator, with its current mode after its name, s
 
 Layout lists **Mixer** in both modes, then the pages for its current mode: **Washout Guards** while it is stack, **Regions** while it is split.
 
-The Layout page itself holds the mode, then **Automatic layer visibility** (see [Layers that follow their stems](#layers-that-follow-their-stems)), then **Layer in / out**, which both modes use when a layer comes in or goes out:
-
-- **transition in:** what the length is counted in. beats (the default) and bars follow the song's tempo, so a change keeps time with the music; time counts in seconds. Switching keeps the length as close as it can.
-- **transition:** how long a layer takes to come in or go out: 1/4, 1/2, 1 (the default), 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or 0.0 to 5.0 seconds. 0 is instant. In split it is how long the regions take to wipe. In stack it is how long a layer that follows its stem takes to fade. Timeline clips in stack fade by their own cuts instead (Timeline > Clip Cuts), so the row dims while the timeline is on in stack.
+The Layout page itself holds the mode, then **Automatic layer visibility** (see [Layers that follow their stems](#layers-that-follow-their-stems)).
 
 ### Layers that follow their stems
 
 With the timeline off and **enabled** on under **Automatic layer visibility** on the Layout page (it is on in a new project), each layer comes in while its stem is playing and goes out while it is quiet, with no timeline to build: a vocal layer waits for the singer, and a bass layer drops out with the bass. Turn **enabled** off and every layer that is on plays the whole song. Cleave works out where each stem plays from the song's analysis when the project opens, so it costs nothing while you play.
 
-Changes use the Layout's **Layer in / out** transition. In split the regions wipe to make room, so the frame opens up as parts come in and closes down as they drop out. In stack a layer fades in over the transition, arriving fully at the change, and fades out from it, so the stack thins and fills with the music.
+In split the regions wipe to make room, over the **transition** on the [Regions](#regions) page, so the frame opens up as parts come in and closes down as they drop out. In stack a layer fades, so the stack thins and fills with the music: it arrives fully at the change, and fades out from it. The fades are those of a hard cut, 1 beat to start with, set under **Hard cuts** on **Timeline > Clip Cuts** (see [Cuts and fades](#cuts-and-fades)); turn **enabled** off there and layers switch at once.
 
 These settings, shown once it is on, tune it:
 
@@ -1251,7 +1248,7 @@ These settings, shown once it is on, tune it:
 - **change on:** where a layer may come in or go out.
   - **bar** (the default): on any bar, so changes keep time with the music.
   - **song marker:** only at your [song markers](#song-markers), showing a layer for a whole section when its stem plays for most of it. With no markers, layers change on the bar.
-  - **any time:** as soon as the stem starts or stops, without waiting for a bar. Use it for music without a steady beat, or when Cleave did not find the song's bars. Pair it with **transition in** set to time.
+  - **any time:** as soon as the stem starts or stops, without waiting for a bar. Use it for music without a steady beat, or when Cleave did not find the song's bars. Pair it with a length set in time: **transition in** on the Regions page in split, or **fade lengths in** for hard cuts on Clip Cuts in stack.
 - **hold:** how long a stem must play, or stay quiet, before its layer changes. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines. It counts in bars (1, 2, 4, or 8) when changing on the bar, and in seconds (0.5 to 8) when changing at any time or when the song has no bars. Song markers need no hold, so the row hides.
 
 A layer driven by the full mix always plays, and a layer whose stem is silent in the song never does. The frame never goes fully dark: when every stem is quiet, the layers that were showing stay, or at the start of the song the one closest to playing. Mute (M on the [Mixer](#mixer), or the layer's on/off icon) still takes a layer out, and solo still shows only one. While a layer is out, its Mixer card dims, and hovering its dimmed name says the stem is quiet.
@@ -1337,7 +1334,7 @@ None of these run while the Layout is split. Each pixel of a split is a mix of t
 
 ### Regions
 
-While the Layout is split, its **Regions** page holds the shape of the split, under **Shape**:
+While the Layout is split, its **Regions** page holds the shape of the split and how it changes. Under **Shape**:
 
 - **pattern:** the shape of the regions: strips, bars, radial, checker, or plasma. Radial cuts the frame into slices from the centre, sized so that each covers the same area whatever the shape of the video. Checker gives every layer the same number of tiles.
 - **density:** how many times the pattern repeats across the frame. At 1.0x each layer gets a single region. Checker may use more tiles than that, to keep them close to square. Plasma starts at 5.0x and the other patterns at 1.0x: changing the pattern moves density to its starting value, unless you have set your own.
@@ -1345,7 +1342,12 @@ While the Layout is split, its **Regions** page holds the shape of the split, un
 - **seed** (plasma only): pick a different plasma shape.
 - **feather:** how soft the edges between regions are, from hard lines at 0% to the most overlap at 100%. A new project starts at 40%.
 
-How long the regions take to reshape when a layer comes or goes is the **transition** on the [Layout page](#layout-stack-or-split), shared with stack. Wipes play only as the song plays: when you seek, move the playhead while paused, or turn a layer on or off while paused, the frame shows the new regions at once.
+Under **Transition**, set how long the regions take to wipe when a layer comes in or goes out:
+
+- **transition in:** what the length is counted in. beats (the default) and bars follow the song's tempo, so a wipe keeps time with the music; time counts in seconds. Switching keeps the length as close as it can.
+- **transition:** 1/4, 1/2, 1 (the default), 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or 0.0 to 5.0 seconds. 0 is instant.
+
+Placed layers, and every layer in stack, fade by their [cuts](#cuts-and-fades) instead. Wipes play only as the song plays: when you seek, move the playhead while paused, or turn a layer on or off while paused, the frame shows the new regions at once.
 
 ---
 

@@ -1270,7 +1270,7 @@ def test_write_session_snapshot_persists_timeline_disabled_without_cues(
         "glide_unit": "beats",
             "cuts": {
                 "hard": {
-                    "enabled": False,
+                    "enabled": True,
                     "fade_in": 1.0,
                     "fade_out": 1.0,
                     "fade_unit": "beats",

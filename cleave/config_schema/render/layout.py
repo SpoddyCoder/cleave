@@ -1,7 +1,7 @@
 """Render layout YAML parse, serialize, and defaults.
 
 The mode (stack or split), automatic layer visibility while the timeline is
-off, the transition both modes share, the split's regions, and the stack-only
+off, the split's regions and their transition, and the stack-only
 highlight rolloff, chroma boost, and visual limiter.
 """
 

@@ -956,12 +956,23 @@ LAYOUT_SHAPE_SECTION = SectionDef(
     ),
 )
 
+# How long the regions take to wipe.
+LAYOUT_TRANSITION_SECTION = SectionDef(
+    header_kind=RowKind.LAYOUT_TRANSITION_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.LAYOUT_TRANSITION_UNIT),
+        SectionNode(leaf_kind=RowKind.LAYOUT_TRANSITION),
+    ),
+)
+
 # The Regions page, listed in the navigator only while the layout is split.
 LAYOUT_REGIONS_SECTION = SectionDef(
     header_kind=RowKind.LAYOUT_REGIONS_HEADER,
     context="global",
     children=(
         SectionNode(subsection=LAYOUT_SHAPE_SECTION),
+        SectionNode(subsection=LAYOUT_TRANSITION_SECTION),
     ),
 )
 
@@ -1043,17 +1054,7 @@ LAYOUT_AUTO_VISIBILITY_SECTION = SectionDef(
     ),
 )
 
-# The transition both modes use to bring a layer in or out.
-LAYOUT_LAYER_IN_OUT_SECTION = SectionDef(
-    header_kind=RowKind.LAYOUT_LAYER_IN_OUT_HEADER,
-    context="global",
-    children=(
-        SectionNode(leaf_kind=RowKind.LAYOUT_TRANSITION_UNIT),
-        SectionNode(leaf_kind=RowKind.LAYOUT_TRANSITION),
-    ),
-)
-
-# The Layout page: the mode, automatic layer visibility, then layer in / out.
+# The Layout page: the mode, then automatic layer visibility.
 LAYOUT_PAGE_SECTION = SectionDef(
     header_kind=None,
     context="global",
@@ -1063,7 +1064,6 @@ LAYOUT_PAGE_SECTION = SectionDef(
             RowKind.LAYOUT_LOCKED,
         ),
         SectionNode(subsection=LAYOUT_AUTO_VISIBILITY_SECTION),
-        SectionNode(subsection=LAYOUT_LAYER_IN_OUT_SECTION),
     ),
 )
 

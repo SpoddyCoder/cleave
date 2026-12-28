@@ -124,7 +124,8 @@ from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_HARD_CROSSFADE,
     DEFAULT_TIMELINE_SOFT_CROSSFADE,
     DEFAULT_TIMELINE_ENABLED,
-    DEFAULT_TIMELINE_FADES_ENABLED,
+    DEFAULT_TIMELINE_HARD_FADES_ENABLED,
+    DEFAULT_TIMELINE_SOFT_FADES_ENABLED,
     DEFAULT_TIMELINE_HARD_FADE_IN,
     DEFAULT_TIMELINE_HARD_FADE_OUT,
     DEFAULT_TIMELINE_SOFT_FADE_IN,
@@ -587,7 +588,7 @@ class LayoutBlock:
 
 @dataclass
 class TimelineFadeGroupBlock:
-    enabled: bool = DEFAULT_TIMELINE_FADES_ENABLED
+    enabled: bool = DEFAULT_TIMELINE_SOFT_FADES_ENABLED
     fade_in: float = DEFAULT_TIMELINE_SOFT_FADE_IN
     fade_out: float = DEFAULT_TIMELINE_SOFT_FADE_OUT
     fade_unit: SongLengthUnit = DEFAULT_TIMELINE_FADE_UNIT
@@ -606,6 +607,7 @@ class TimelineFadeGroupBlock:
 
 def default_hard_timeline_fade_group_block() -> TimelineFadeGroupBlock:
     return TimelineFadeGroupBlock(
+        enabled=DEFAULT_TIMELINE_HARD_FADES_ENABLED,
         fade_in=DEFAULT_TIMELINE_HARD_FADE_IN,
         fade_out=DEFAULT_TIMELINE_HARD_FADE_OUT,
         crossfade=DEFAULT_TIMELINE_HARD_CROSSFADE,
@@ -614,6 +616,7 @@ def default_hard_timeline_fade_group_block() -> TimelineFadeGroupBlock:
 
 def default_soft_timeline_fade_group_block() -> TimelineFadeGroupBlock:
     return TimelineFadeGroupBlock(
+        enabled=DEFAULT_TIMELINE_SOFT_FADES_ENABLED,
         fade_in=DEFAULT_TIMELINE_SOFT_FADE_IN,
         fade_out=DEFAULT_TIMELINE_SOFT_FADE_OUT,
         crossfade=DEFAULT_TIMELINE_SOFT_CROSSFADE,

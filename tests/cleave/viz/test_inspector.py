@@ -168,8 +168,6 @@ def test_layout_page_opens_with_its_switches() -> None:
         RowKind.LAYOUT_MODE,
         RowKind.LAYOUT_LOCKED,
         RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED,
-        RowKind.LAYOUT_TRANSITION_UNIT,
-        RowKind.LAYOUT_TRANSITION,
     ]
 
 
@@ -183,8 +181,6 @@ def test_layout_page_lists_stem_rows_while_layers_follow_stems() -> None:
         RowKind.LAYOUT_STEM_SENSITIVITY,
         RowKind.LAYOUT_STEM_SNAP,
         RowKind.LAYOUT_STEM_HOLD_BARS,
-        RowKind.LAYOUT_TRANSITION_UNIT,
-        RowKind.LAYOUT_TRANSITION,
     ]
 
 
@@ -224,6 +220,8 @@ def test_layout_regions_page_holds_every_split_setting() -> None:
         RowKind.LAYOUT_INVERT,
         RowKind.LAYOUT_SEED,
         RowKind.LAYOUT_FEATHER,
+        RowKind.LAYOUT_TRANSITION_UNIT,
+        RowKind.LAYOUT_TRANSITION,
     ]
 
 
@@ -641,6 +639,7 @@ def test_clip_cuts_page_ends_with_set_cut_type() -> None:
 
 def test_clip_cuts_page_follows_enabled_flags() -> None:
     state = _view_state()
+    state.timeline.hard_cut_fades.enabled = False
     assert _kinds(build_inspector_rows(state, "timeline.clip_cuts")) == [
         RowKind.TIMELINE_HARD_CUTS,
         RowKind.TIMELINE_SOFT_CUTS,
@@ -1065,15 +1064,26 @@ def test_layout_page_headings() -> None:
     assert [row.descriptor.kind for row in headings] == [
         RowKind.PAGE_GENERAL_HEADER,
         RowKind.LAYOUT_AUTO_VISIBILITY_HEADER,
-        RowKind.LAYOUT_LAYER_IN_OUT_HEADER,
     ]
     kinds = [row.descriptor.kind for row in rows if row.descriptor is not None]
     assert kinds.index(RowKind.LAYOUT_AUTO_VISIBILITY_HEADER) + 1 == kinds.index(
         RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED
     )
-    assert kinds.index(RowKind.LAYOUT_LAYER_IN_OUT_HEADER) + 1 == kinds.index(
-        RowKind.LAYOUT_TRANSITION_UNIT
-    )
+
+
+def test_regions_page_ends_with_the_transition() -> None:
+    state = _view_state()
+    state.layout.mode = "split"
+    rows = build_inspector_rows(state, "layout.regions")
+    assert _headings(rows) == [
+        RowKind.LAYOUT_SHAPE_HEADER,
+        RowKind.LAYOUT_TRANSITION_HEADER,
+    ]
+    assert [row.descriptor.kind for row in rows if row.descriptor is not None][-3:] == [
+        RowKind.LAYOUT_TRANSITION_HEADER,
+        RowKind.LAYOUT_TRANSITION_UNIT,
+        RowKind.LAYOUT_TRANSITION,
+    ]
 
 
 def test_colour_page_groups_its_settings_under_headings() -> None:

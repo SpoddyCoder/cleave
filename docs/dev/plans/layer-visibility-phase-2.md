@@ -2,7 +2,7 @@
 
 The plan for phase 2 of the [layers and clips proposal](layer-visibility-proposal.md). A layer shows when it is on and one of its clips is under the playhead. The timeline switch, Automatic layer visibility, and the takeover all go.
 
-Status: steps 1 and 2 are done, 2026-12-28. Step 3 is next.
+Status: steps 1 to 3 are done, 2026-12-28. Step 4 is next.
 
 **Done when** nothing in `cleave/` asks whether the timeline is on, and giving a row its own clips leaves every frame the same.
 
@@ -103,13 +103,21 @@ What the next steps can use:
 - A row in the take keeps the blend and role its clip had where the take began, until its first press. Presses carry neither, like the clips the take leaves.
 - Preset changes do not follow the take. `clip_switch` reads the row's own clips until the take stops.
 
-### 3. One set of fades
+### 3. One set of fades (done)
 
 - Clips placed by Cleave use the hard cut fades through `clip_fade_groups`. Remove `stem_presence_fades`.
 - Turn hard cut fades on by default.
 - Move Layout's **transition** to **Layout > Regions**, for the split wipe only.
 
 Tests: with the default settings, a stem's fades match those from before this step, in stack; the split still steps on the cut and wipes.
+
+What the next steps can use:
+
+- `clip_fade_groups(session, slot)` gives the fades of every row, whoever placed its clips. Both are off for a layer in the split.
+- `stem_presence_level` differs from `timeline_level_multiplier` only in the lane it reads, the take, and the glide, which a stem's clips never need. Once `row_lanes` gives the lane, step 4 can remove it.
+- `DEFAULT_TIMELINE_HARD_FADES_ENABLED` is on and `DEFAULT_TIMELINE_SOFT_FADES_ENABLED` is off, for new projects and for files that do not say.
+- The split's transition is on **Layout > Regions** under its own heading (`LAYOUT_TRANSITION_SECTION`). It is still `render.layout.transition` in the file. The Layout page now has only the mode, the lock, and Automatic layer visibility, which step 4 removes.
+- The guide and help say that a layer following its stem uses the hard cut fades. Step 4 only has to change where they mention the timeline being off.
 
 ### 4. Follow stem on each layer
 

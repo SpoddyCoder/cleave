@@ -116,9 +116,7 @@ def test_timeline_off_rows_are_derived_and_carry_no_timeline_state() -> None:
 def test_timeline_off_rows_fade_as_the_picture_does(mode: str) -> None:
     session = _session()
     session.layout.mode = mode
-    # Clip fades of another length, which must not show.
-    session.timeline.hard_cut_fades.enabled = True
-    session.timeline.hard_cut_fades.fade_in = 7.0
+    session.timeline.hard_cut_fades.fade_in = 3.0
     points = bar_level_breakpoints_for_row(_state(session), "layer_3")
     for step in range(int(SONG_SEC * 10)):
         t_sec = step / 10 + 0.05
@@ -176,8 +174,8 @@ def _switch_off(session: TuningSession) -> None:
     session.layers["layer_3"].enabled = False
 
 
-def _transition(session: TuningSession) -> None:
-    session.layout.transition = 2.0
+def _hard_cut_fade(session: TuningSession) -> None:
+    session.timeline.hard_cut_fades.fade_in = 2.0
 
 
 def _timeline_on(session: TuningSession) -> None:
@@ -186,7 +184,7 @@ def _timeline_on(session: TuningSession) -> None:
 
 @pytest.mark.parametrize(
     "change",
-    (_set_hold, _set_bar_phase, _add_marker, _solo, _switch_off, _transition, _timeline_on),
+    (_set_hold, _set_bar_phase, _add_marker, _solo, _switch_off, _hard_cut_fade, _timeline_on),
 )
 def test_the_strip_redraws_on(change: Callable[[TuningSession], None]) -> None:
     session = _session()

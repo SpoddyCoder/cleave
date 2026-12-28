@@ -1,4 +1,4 @@
-"""Layout row specs: the Layout page (mode, automatic layer visibility, layer in / out) and the Regions page for split."""
+"""Layout row specs: the Layout page (mode, automatic layer visibility) and the Regions page for split (shape, transition)."""
 
 from __future__ import annotations
 
@@ -100,12 +100,6 @@ def stem_hold_sec_display(seconds: float) -> str:
 def _auto_visibility_available(state: TuningViewState, _desc: RowDescriptor) -> bool:
     """The timeline decides which layers show while it is on."""
     return not state.timeline.enabled
-
-
-def _transition_available(state: TuningViewState, _desc: RowDescriptor) -> bool:
-    """Split wipes always use it; stack fades only while automatic layer visibility is on."""
-    layout = state.layout
-    return layout.split or (layout.auto_visibility and not state.timeline.enabled)
 
 
 def _apply_auto_visibility(
@@ -351,7 +345,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Regions",
         help_description=(
-            "The regions split divides the frame into: their pattern, how often it repeats, and how soft their edges are. How quickly they reshape when a layer comes or goes is the transition on the Layout page.",
+            "The regions split divides the frame into: their pattern, how often it repeats, how soft their edges are, and how quickly they reshape when a layer comes or goes.",
         ),
         parent_group="layout",
     ),
@@ -377,14 +371,14 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         parent_group="layout",
     ),
-    RowKind.LAYOUT_LAYER_IN_OUT_HEADER: RowSpec(
+    RowKind.LAYOUT_TRANSITION_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Layer in / out",
+        panel_label="Transition",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Layer In / Out",
+        help_title="Transition",
         help_description=(
-            "How long a layer takes to come in or go out: the wipe between regions in split, and in stack the fade of a layer that follows its stem.",
+            "How long the regions take to wipe when a layer comes in or goes out.",
         ),
         parent_group="layout",
     ),
@@ -496,11 +490,10 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Transition In",
         help_entries=(("Left/Right", "beats / bars / time"),),
         help_description=(
-            "What the transition is counted in. beats and bars follow the song's tempo, so a wipe or fade keeps time with the music; time sets it in seconds. Switching keeps the length as close as it can.",
+            "What the transition is counted in. beats and bars follow the song's tempo, so a wipe keeps time with the music; time sets it in seconds. Switching keeps the length as close as it can.",
         ),
         repeatable=True,
         parent_group="layout",
-        available=_transition_available,
     ),
     RowKind.LAYOUT_TRANSITION: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -515,12 +508,11 @@ SPECS: dict[RowKind, RowSpec] = {
             ("PgUp/PgDn", "+/- 1s, in time"),
         ),
         help_description=(
-            "How long a layer takes to come in or go out: 1/4, 1/2, 1, 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or up to 5.0s in time. 0 is instant.",
-            "In split the regions wipe over this length. In stack a layer that follows its stem fades in over it, arriving fully at the change, and fades out over it from the change. Timeline clips in stack use the fades on Timeline > Clip Cuts instead, so this row is dimmed while the timeline is on in stack.",
+            "How long the regions take to wipe when a layer comes in or goes out: 1/4, 1/2, 1, 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or up to 5.0s in time. 0 is instant.",
+            "Placed layers, and every layer in stack, use the fades on Timeline > Clip Cuts instead.",
         ),
         repeatable=True,
         parent_group="layout",
-        available=_transition_available,
     ),
     RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -537,7 +529,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_description=(
             "Whether layers follow their stems while the timeline is off. With the timeline on, its clips decide, and this row is dimmed.",
-            "The changes use the Layer in / out transition below: a wipe in split, a fade in stack. Mute still hides a layer, and solo still shows only one.",
+            "In split the regions wipe, over the transition on the Regions page. In stack a layer fades by the Hard cuts settings on Timeline > Clip Cuts. Mute still hides a layer, and solo still shows only one.",
         ),
         repeatable=True,
         parent_group="layout",

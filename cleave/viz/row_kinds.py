@@ -173,7 +173,7 @@ class RowKind(Enum):
     LAYOUT_REGIONS_HEADER = auto()
     LAYOUT_SHAPE_HEADER = auto()
     LAYOUT_AUTO_VISIBILITY_HEADER = auto()
-    LAYOUT_LAYER_IN_OUT_HEADER = auto()
+    LAYOUT_TRANSITION_HEADER = auto()
     WASHOUT_GUARDS_HEADER = auto()
     MIXER_HEADER = auto()
     MIXER_CHANNEL = auto()
