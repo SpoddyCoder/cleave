@@ -186,6 +186,27 @@ def row_presets(session: TuningSession, slot: str) -> RowPresets:
     )
 
 
+def strip_presets(session: TuningSession, slot: str) -> RowPresets:
+    """How a layer's presets change on the clips its strip row shows.
+
+    With the timeline off, a layer whose presets change on each clip holds the
+    one it is playing, and the clips shown carry none.
+    """
+    presets = row_presets(session, slot)
+    if session.timeline.enabled or presets.trigger != "timeline":
+        return presets
+    layer = session.layers[slot]
+    held = layer.auto_preset_path or layer.playlist.current
+    if held is None:
+        return RowPresets()
+    # A list entry's file is a project copy; the row names its original.
+    name = next(
+        (e.display_name for e in layer.preset_list if e.file.name == held.name),
+        held.name,
+    )
+    return RowPresets(layer_preset=name)
+
+
 @dataclass(frozen=True)
 class RowLabel:
     """Part of a clip and what the row writes on it.
@@ -206,16 +227,11 @@ class RowLabel:
 
 
 def row_labels(
-    clips: Sequence[TimelineClip], presets: RowPresets, *, timeline_enabled: bool
+    clips: Sequence[TimelineClip], presets: RowPresets
 ) -> list[RowLabel]:
-    """What a row writes on its clips.
-
-    With the timeline off only an each-clip row names its presets.
-    """
+    """What a row writes on its clips."""
     if presets.trigger == "timeline":
         return [_each_clip_label(clips, clip) for clip in clips]
-    if not timeline_enabled:
-        return []
     if presets.trigger == "timer":
         return _timer_labels(clips, presets)
     if presets.trigger == "projectm":

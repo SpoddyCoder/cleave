@@ -26,6 +26,7 @@ from cleave.viz.theme import (
 )
 from cleave.viz.timeline_panel_cache import timeline_static_signature
 from cleave.viz.timeline_strip_flash import selected_clip_flash_color
+from cleave.viz.timeline_strip_static import derived_clip_color, dimmed_clip_color
 from tests.support.timeline import strip_view_state
 
 _SOURCE_ROOT = Path(__file__).resolve().parents[3] / "cleave"
@@ -304,6 +305,23 @@ def test_clip_names_read_on_every_clip_colour() -> None:
         for track in (*p.timeline_track_colors, p.timeline_text_clip)
         if _contrast(p.timeline_clip_text, track) < 3.0
     ]
+    assert failures == []
+
+
+def test_clip_names_read_on_derived_and_dimmed_clips() -> None:
+    failures = []
+    for p in BUILTIN_PALETTES:
+        with _live(p):
+            fills = [
+                (p.value, derived_clip_color(layer))
+                for layer in range(len(p.timeline_track_colors))
+            ]
+            fills.append((p.label, dimmed_clip_color()))
+        failures += [
+            f"{p.id}: {text} on {fill} is {_contrast(text, fill):.2f}"
+            for text, fill in fills
+            if _contrast(text, fill) < 3.0
+        ]
     assert failures == []
 
 

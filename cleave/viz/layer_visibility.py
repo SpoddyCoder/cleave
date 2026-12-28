@@ -27,7 +27,7 @@ from cleave.timeline import (
 from cleave.song_length import song_length_seconds
 from cleave.viz.clip_fades import clip_fade_groups, clip_glide_seconds
 from cleave.viz.placement_snap import snap_active
-from cleave.viz.preset_schedule import row_presets
+from cleave.viz.preset_schedule import strip_presets
 from cleave.viz.editor_mode_controls import (
     is_preset_curation_mode,
     render_sections_active,
@@ -449,6 +449,19 @@ def apply_layer_visibility(
                 layer.fbo.blend_mode = "screen"
 
 
+def _strip_dimmed_slots(session: TuningSession) -> frozenset[str]:
+    """The layers whose clips draw grey: every one but the soloed one, else
+    the ones that are off while their switch decides."""
+    solo = session.solo_slot
+    if solo is not None:
+        return frozenset(slot for slot in session.layer_z_order if slot != solo)
+    if session.timeline.enabled:
+        return frozenset()
+    return frozenset(
+        slot for slot in session.layer_z_order if not session.layers[slot].enabled
+    )
+
+
 def build_timeline_view_state(
     session: TuningSession,
     position_sec: float,
@@ -476,10 +489,32 @@ def build_timeline_view_state(
     focus_row = tl.focus_row
     if strip_focused and isinstance(focus_cursor, TimelineFocus):
         focus_row = focus_cursor.row
+    slots = session.layer_z_order
+    # With the timeline off nothing can be armed, taken over, or recorded, and
+    # each eye is the layer's own switch.
+    own_clips = tl.enabled
+    recording = tl.recording and own_clips
     monitor_visible = {
-        slot: layer_enabled_in_mix(session, slot, position_sec)
-        for slot in session.layer_z_order
+        slot: (
+            layer_enabled_in_mix(session, slot, position_sec)
+            if own_clips
+            else session.layers[slot].enabled
+        )
+        for slot in slots
     }
+    rows = strip_lanes(session)
+    derived_slots = frozenset(slot for slot in slots if rows[slot].derived)
+    cut_fades = {}
+    for slot in slots:
+        if slot in derived_slots:
+            fades = stem_presence_fades(session, slot)
+            cut_fades[slot] = (fades, fades)
+        else:
+            cut_fades[slot] = clip_fade_groups(session, slot)
+    # A selection made on stored clips says nothing about derived ones.
+    selection = tl.clip_selection
+    for slot in derived_slots.intersection(selection.slots()):
+        selection = selection.without_slot(slot)
     view_start_sec, view_end_sec = tl.strip_view.window(duration_sec)
     shown = text_row_keys(session)
     text_rows = tuple(
@@ -497,10 +532,9 @@ def build_timeline_view_state(
         layer_z_order=list(session.layer_z_order),
         text_rows=text_rows,
         text_locked=session.overlays.locked,
-        lanes={
-            slot: copy_lane(_lane_for_slot(session, slot))
-            for slot in session.layer_z_order
-        },
+        lanes={slot: copy_lane(rows[slot].lane) for slot in slots},
+        derived_slots=derived_slots,
+        dimmed_slots=_strip_dimmed_slots(session),
         defaults=timeline_defaults(session),
         position_sec=position_sec,
         duration_sec=duration_sec,
@@ -508,9 +542,9 @@ def build_timeline_view_state(
         monitor_visible=monitor_visible,
         solo_slot=session.solo_slot,
         slot_stems={slot: session.layers[slot].stem for slot in session.layer_z_order},
-        override_slots=set(tl.override_slots),
-        armed_slots=set(tl.armed_slots),
-        recording=tl.recording,
+        override_slots=set(tl.override_slots) if own_clips else set(),
+        armed_slots=set(tl.armed_slots) if own_clips else set(),
+        recording=recording,
         paused=paused,
         locked=tl.locked,
         hover_row_target=(
@@ -533,16 +567,15 @@ def build_timeline_view_state(
         },
         record_high_water_mark=tl.record_high_water_mark,
         presets={
-            slot: row_presets(session, slot) for slot in session.layer_z_order
+            slot: strip_presets(session, slot) for slot in slots
         },
-        enabled=tl.enabled,
         submenu_focused=submenu_focused,
         browse_slot=browse_slot,
-        arm_flash_start_ms=dict(tl.arm_flash_start_ms),
+        arm_flash_start_ms=dict(tl.arm_flash_start_ms) if own_clips else {},
         show_bar_grid=tl.show_bar_grid,
         snap_on=snap_active(tl, has_grid=bool(beat_times)),
         show_preset_names=tl.show_preset_names,
-        glide=clip_glide_seconds(session),
+        glide=clip_glide_seconds(session) if own_clips else 0.0,
         bar_grid_times=phased_bar_times(
             bar_times, beat_times, tl.bar_phase_offset
         ),
@@ -558,10 +591,8 @@ def build_timeline_view_state(
         song_marker_flash_start_ms=(
             markers.selected_flash_start_ms if selected_marker is not None else None
         ),
-        cut_fades={
-            slot: clip_fade_groups(session, slot) for slot in session.layer_z_order
-        },
-        clip_selection=tl.clip_selection,
+        cut_fades=cut_fades,
+        clip_selection=selection,
         selected_clip_flash_start_ms=tl.selected_clip_flash_start_ms,
         hover_clip=tl.strip_hover_clip,
         hover_song_marker_index=tl.strip_hover_marker,

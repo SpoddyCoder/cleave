@@ -276,11 +276,7 @@ def timer_preset_entries(
     """Replace the preset the timer plays at *t_sec*, or make the presets clips."""
     session = editor.session
     label = label_at(
-        row_labels(
-            editor.clips(slot),
-            row_presets(session, slot),
-            timeline_enabled=session.timeline.enabled,
-        ),
+        row_labels(editor.clips(slot), row_presets(session, slot)),
         t_sec,
     )
     index = None if label is None else label.index

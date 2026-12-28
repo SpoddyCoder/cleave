@@ -8,12 +8,14 @@ from dataclasses import replace
 import pytest
 
 from cleave.viz.clip_selection import ClipSelection
+from cleave.preset_list_entry import PresetListEntry
 from cleave.timeline import SlotCue, TimelineLane, clip_at, lane_clips
 from cleave.viz.clip_presets import CONTINUES_GLYPH
 from cleave.viz.preset_schedule import (
     PROJECTM_LABEL,
     RowPresets,
     row_presets,
+    strip_presets,
     bake_timer_slices,
     clip_preset_row,
     label_at,
@@ -60,7 +62,7 @@ def test_a_clip_opening_inside_a_shown_slice_continues() -> None:
     texts = [
         (lab.start, lab.text)
         for lab in row_labels(
-            _clips(), RowPresets("timer", 60.0, (A, B)), timeline_enabled=True
+            _clips(), RowPresets("timer", 60.0, (A, B))
         )
     ]
     assert texts == [
@@ -81,7 +83,7 @@ def test_a_preset_that_played_another_in_the_gap_is_named_again() -> None:
         ],
     )
     labels = row_labels(
-        _clips(lane), RowPresets("timer", 10.0, (A, B)), timeline_enabled=True
+        _clips(lane), RowPresets("timer", 10.0, (A, B))
     )
     assert labels[1].start == 20.0 and labels[1].text == "a"
 
@@ -94,14 +96,13 @@ def test_a_preset_that_played_another_in_the_gap_is_named_again() -> None:
     ],
 )
 def test_never_and_projectm_name_the_first_clip_only(presets, first) -> None:
-    labels = row_labels(_clips(), presets, timeline_enabled=True)
+    labels = row_labels(_clips(), presets)
     assert [lab.text for lab in labels] == [first, CONTINUES_GLYPH, CONTINUES_GLYPH]
-    assert row_labels(_clips(), presets, timeline_enabled=False) == []
 
 
 @pytest.mark.parametrize("trigger", ["timer", "projectm"])
 def test_an_empty_list_names_nothing(trigger) -> None:
-    assert row_labels(_clips(), RowPresets(trigger, 10.0), timeline_enabled=True) == []
+    assert row_labels(_clips(), RowPresets(trigger, 10.0)) == []
 
 
 @pytest.mark.parametrize("trigger", ["timer", "projectm"])
@@ -118,6 +119,27 @@ def test_a_switching_layer_with_an_empty_list_names_its_own_preset(trigger) -> N
     assert row_presets(session, "layer_1").trigger == "timeline"
 
 
+def test_a_timeline_clip_layer_names_the_preset_it_holds_with_the_timeline_off() -> None:
+    session = make_controls(("layer_1",)).session
+    layer = session.layers["layer_1"]
+    layer.preset_switching, layer.preset_switching_trigger = "on", "timeline"
+    copy = PresetListEntry("/proj/presets/a-2.milk", source="/packs/a.milk")
+    layer.preset_list = [B, copy]
+
+    # Before the live layer has said what it plays.
+    layer.auto_preset_path = None
+    assert strip_presets(session, "layer_1") == RowPresets(
+        layer_preset=layer.playlist.current.name
+    )
+    # A project copy reads as the preset it came from.
+    layer.auto_preset_path = copy.file
+    assert strip_presets(session, "layer_1") == RowPresets(layer_preset="a.milk")
+    assert row_labels(_clips(), strip_presets(session, "layer_1"))[0].text == "a"
+
+    session.timeline.enabled = True
+    assert strip_presets(session, "layer_1") == row_presets(session, "layer_1")
+
+
 def test_each_clip_marks_empty_clips_apart_from_continuing_ones() -> None:
     lane = TimelineLane(
         baseline=0.0,
@@ -127,7 +149,7 @@ def test_each_clip_marks_empty_clips_apart_from_continuing_ones() -> None:
             SlotCue(t=20.0, level=1.0, recast=True),
         ],
     )
-    labels = row_labels(_clips(lane), RowPresets("timeline"), timeline_enabled=False)
+    labels = row_labels(_clips(lane), RowPresets("timeline"))
     assert [lab.text for lab in labels] == ["a", CONTINUES_GLYPH, CONTINUES_GLYPH]
     assert [lab.empty for lab in labels] == [False, False, True]
     assert label_at(labels, 25.0) is labels[2]
@@ -180,7 +202,6 @@ def test_the_strip_draws_names_and_redraws_when_they_change(trigger, monkeypatch
             focus_row=0,
             monitor_visible={"layer_1": True},
             slot_stems={"layer_1": "drums"},
-            enabled=True,
             presets={"layer_1": presets},
         )
 
@@ -201,17 +222,14 @@ def test_the_strip_draws_names_and_redraws_when_they_change(trigger, monkeypatch
     # The playhead blinks on the pygame clock; hold it so draws compare equal.
     monkeypatch.setattr(pygame.time, "get_ticks", lambda: 0)
 
-    def pixels(presets: RowPresets, *, enabled: bool = True) -> bytes:
+    def pixels(presets: RowPresets) -> bytes:
         surface = pygame.Surface((1280, 400), pygame.SRCALPHA)
-        view = state(presets)
-        view.enabled = enabled
-        TimelineOverlay().draw(surface, view)
+        TimelineOverlay().draw(surface, state(presets))
         return pygame.image.tobytes(surface, "RGBA")
 
     unnamed = RowPresets(trigger)
     if trigger != "timeline":
         assert pixels(base) != pixels(unnamed)
-        assert pixels(base, enabled=False) == pixels(unnamed, enabled=False)
     else:
         # These clips hold no preset: the red hooked arrow shows either way.
         assert pixels(base) != pixels(RowPresets("off"))

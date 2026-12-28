@@ -973,19 +973,10 @@ def test_hit_at_reports_song_marker_on_ruler_and_rows() -> None:
     assert overlay.hit_at(px + 10, row_y).marker_index is None
 
 
-def test_draw_when_disabled() -> None:
-    pygame.init()
-    overlay = TimelineOverlay()
-    state = strip_view_state(enabled=False)
-    surface = pygame.Surface((640, 360), pygame.SRCALPHA)
-    _draw(overlay, surface, state)
-    assert overlay.panel_rect is not None
-
-
 def test_draw_skipped_when_visibility_zero() -> None:
     pygame.init()
     overlay = TimelineOverlay()
-    state = strip_view_state(enabled=True)
+    state = strip_view_state()
     composed = overlay.compose_panel(
         state,
         viewport_width=640,

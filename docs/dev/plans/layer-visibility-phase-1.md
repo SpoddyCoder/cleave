@@ -2,14 +2,14 @@
 
 The plan for phase 1 of the [layers and clips proposal](layer-visibility-proposal.md). The strip stops depending on the timeline switch, and its rows show what plays while the timeline is off.
 
-Status: step 1 is done, 2026-12-28, with the full test suite passing. Step 2 is next.
+Status: steps 1 and 2 are done, 2026-12-28, with the full test suite passing. Step 3 is next.
 
 **Done when** text can be timed whatever the timeline switch says, and the strip matches the picture in every state.
 
 ## Picking this up
 
-- Check that `strip_lanes` is in `cleave/viz/layer_visibility.py` before starting.
-- Nothing uses `strip_lanes` yet, so the editor looks and behaves as before.
+- Check that `derived_slots` is in `cleave/viz/timeline_strip_state.py` before starting.
+- The strip draws from `strip_lanes`, but it still closes with the timeline, so the only change in the editor is that solo greys the other layers' clips.
 - Do one step at a time, in order. Do not open the strip with the timeline off before step 4.
 - The full test suite takes over two minutes in one go. Run it as two parts at the same time: `python -m pytest tests/cleave/viz`, and `python tests/run_unit_tests.py --ignore=tests/cleave/viz`, with the Python that [AGENTS.md](../../../AGENTS.md) names.
 
@@ -40,7 +40,7 @@ The timeline switch, Automatic layer visibility, the takeover, and the project f
 1. **`timeline.panel_open` stays, with one meaning: the strip is on screen now.** It is filled from a new editor preference, `show_timeline_strip` (on by default), instead of from `timeline.enabled`. Preset curation and the latency calibrations still close the strip for a while, without touching the preference. Keeping the field leaves about 130 uses in tests alone.
 2. **One function picks a row's lane.** `strip_lanes(session)` in `layer_visibility.py` returns every row's lane, and whether Cleave worked it out (`derived`) or it is the row's own. Only the strip reads it in this phase. Phase 2 moves the frame path and the rest onto it.
 3. **It ignores solo.** `stem_presence_applies` turns false during solo, so the strip cannot use it to choose a lane, or every row would jump to a whole-song clip.
-4. **The eye is the layer's own switch while the timeline is off**, as Mute already is, and so are the strip's number keys. Today both would start a takeover that does nothing. The eye then shows the switch, not whether the stem is playing at this moment, as a text row's eye does. A locked layer refuses.
+4. **The eye is the layer's own switch while the timeline is off**, as Mute already is, and so are the strip's number keys. Today both would start a takeover that does nothing. The eye then shows the switch (drawn since step 2), not whether the stem is playing at this moment, as a text row's eye does. A locked layer refuses.
 5. **Read-only means the row says why.** Edits, arming, and R on a layer row give one message: "Turn the timeline on to edit layer clips", or "to record".
 
 ## Traps found in the code
@@ -72,14 +72,23 @@ What was built:
 
 Tests, in `test_stem_presence_visibility.py`: each line of the table above; an off layer's lane has gaps and does not move the others; solo changes no lane; and for layers that are on, the strip's level equals the picture's at sampled times, in stack and split, with fades.
 
-### 2. Draw them
+### 2. Draw them (done)
 
-- `build_timeline_view_state`: use `strip_lanes`, the matching fades, and no glide with the timeline off. Pass on which rows are placed by Cleave and which are dimmed. Leave out armed rows and takeovers while the timeline is off.
-- `timeline_strip_state.py`, `timeline_panel_cache.py`: the new fields, also in the static signature, or the strip will not redraw.
-- `timeline_strip_static.py`: the placed-by-Cleave look, and grey clips.
-- `preset_schedule.py`: `row_labels` names presets whatever the switch says, and loses `timeline_enabled`. While the timeline is off, a timeline clip layer names the preset it holds. From reading the code that is `auto_preset_path`, or else `playlist.current`, but check it: nothing tests it yet. `row_labels` is also called from `clip_context_menu.py`.
+What step 3 can use:
 
-Tests: the signature changes with a stem setting, the bar phase, a song marker, solo, and a layer's switch. Then draw the strip to images with `TimelineOverlay.draw` for each state, in a dark and a light theme and at 75% UI scale, and look at them.
+- `TimelineViewState` has `derived_slots` (rows whose clips Cleave placed) and `dimmed_slots` (rows drawn grey). While the timeline is off it also leaves out armed rows, takeovers, recording, and the selection on layer rows, whatever the session holds.
+- The eye already shows the layer's own switch while the timeline is off. Step 3 only has to make pressing it change that switch.
+- Derived rows draw no trim handles.
+- `strip_presets(session, slot)` in `preset_schedule.py` names a timeline clip layer's preset for the strip. `row_presets` still reads the stored clips, for the inspector and the clip menu.
+
+Choices made on the way:
+
+- Solo decides alone while it lasts: a soloed layer that is off is not grey, since the picture shows it.
+- Grey wins over the placed-by-Cleave look, and has no outline. It is the same grey as a text row that is off.
+- In a light theme the placed-by-Cleave fill is paler, with a darker outline, because it mixes toward the empty row's colour.
+- `auto_preset_path`, or else `playlist.current`, was right for the preset a layer holds. A project copy is named after the preset it came from.
+
+Tests are in `tests/cleave/viz/test_timeline_strip_rows.py`, with name contrast on the new fills in `test_palette.py`. The strip was also drawn to images for six states, in a dark and a light theme and at 75% UI scale, and looked at.
 
 ### 3. Make layer rows read-only while the timeline is off
 
@@ -88,6 +97,15 @@ Tests: the signature changes with a stem setting, the bar phase, a song marker, 
 - `timeline_controls.py`: refuse arming, recording, and takeovers with the message. The eye and number keys switch the layer. `strip_target_pressable` agrees with all of it.
 - `timeline_pointer.py`, `shell_strip.py`, `timeline_context_menu.py`, `clip_context_menu.py`: no trim handles or move cursor, matching tooltips, and a menu that disables what does not apply and says why.
 - `help_content.py`: the strip's help leaves out layer clip and recording keys while the timeline is off.
+
+From reading the code, for whoever picks this up:
+
+- `clip_edits_allowed` has two uses in `song_marker_controls.py`: whether markers carry clips with them, and whether a marker can be dragged. Both need the new check.
+- `strip_clips` serves text rows too. Only layer rows go empty.
+- `TimelineControls.handle_keydown` swallows most keys while the timeline is locked, before the number keys are read. With the timeline off, the number keys switch layers whatever that lock says. It is the layer's own lock that refuses.
+- Mute already does what the eye needs: `toggle_mute` in `mixer_controls.py` calls `LayerMutations.set_enabled` while the timeline is off. `set_enabled` does not check the layer's lock itself.
+- `test_clip_selection.py` calls `clip_edits_allowed` directly, and its session may need the timeline turned on. Expect the same in other clip and recording tests.
+- The strip cannot be opened with the timeline off yet, so tests build that state themselves. `tests/cleave/viz/test_timeline_strip_rows.py` has a session that follows its stems.
 
 Tests: no pointer, key, or menu route changes a stored lane while the timeline is off; every text clip edit works with the timeline off, and with it locked; markers drag with it off; and stored clips come back unchanged when it is turned on.
 

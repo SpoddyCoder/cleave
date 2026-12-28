@@ -64,7 +64,6 @@ class TimelineViewState:
     record_baseline: dict[str, float] = field(default_factory=dict)
     record_buffer: dict[str, list[SlotCue]] = field(default_factory=dict)
     record_high_water_mark: float | None = None
-    enabled: bool = False
     submenu_focused: bool = False
     # The layer an open preset browser plays on; its row shows as selected.
     browse_slot: str | None = None
@@ -86,6 +85,10 @@ class TimelineViewState:
     cut_fades: dict[str, tuple[TimelineFadeGroup, TimelineFadeGroup]] = field(
         default_factory=dict
     )
+    # Layer rows whose clips Cleave placed, so they cannot be edited here.
+    derived_slots: frozenset[str] = frozenset()
+    # Layer rows drawn grey: off, or hidden by another layer's solo.
+    dimmed_slots: frozenset[str] = frozenset()
     clip_selection: ClipSelection = EMPTY_SELECTION
     selected_clip_flash_start_ms: int | None = None
     # Clip under the pointer: (row, clip start, edge or None for the body).

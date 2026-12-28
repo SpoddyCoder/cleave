@@ -71,8 +71,13 @@ from cleave.viz.ui_tint import blit_hover, blit_row_band, draw_row_edge
 # Dim end of the level-bar colour ramp sits this far from off toward the
 # track colour (quarter beds stay readable).
 _BAR_LEVEL_DIM_MIX: float = 0.4
-# A text that is off draws its clips this far from off toward the text colour.
-_TEXT_OFF_MIX: float = 0.35
+# A row that is off, or hidden by a solo, draws its clips this far from off
+# toward the text colour: grey on a text row and a layer row alike.
+_DIMMED_MIX: float = 0.35
+# Clips Cleave placed fill this far from off toward the track colour, inside
+# an outline of the track colour itself.
+_DERIVED_FILL_MIX: float = 0.45
+DERIVED_OUTLINE_WIDTH: int = 2
 # Grid lines over the rows stay weaker than the ticks that mark cuts.
 GRID_BAR_ALPHA: int = 80
 GRID_BEAT_ALPHA: int = 35
@@ -136,6 +141,20 @@ def track_color(layer_index: int) -> tuple[int, int, int]:
     return palette().timeline_track_colors[layer_index % len(palette().timeline_track_colors)]
 
 
+def dimmed_clip_color() -> tuple[int, int, int]:
+    """Clip fill of a row that is off, or hidden by another layer's solo."""
+    return _lerp_rgb(
+        palette().timeline_off_segment, palette().timeline_text_clip, _DIMMED_MIX
+    )
+
+
+def derived_clip_color(layer_index: int) -> tuple[int, int, int]:
+    """Clip fill of a layer row whose clips Cleave placed."""
+    return _lerp_rgb(
+        palette().timeline_off_segment, track_color(layer_index), _DERIVED_FILL_MIX
+    )
+
+
 def section_color(section_type: str) -> tuple[int, int, int]:
     """Colour of a section type's name and row tint."""
     colors = palette().song_section_colors
@@ -175,40 +194,48 @@ def bar_level_y(bar_rect: pygame.Rect, level: float) -> int:
     return bar_rect.bottom - int(round(filled))
 
 
-def _draw_level_bar(
-    panel: pygame.Surface,
-    *,
+@dataclass(frozen=True)
+class _LevelSegment:
+    """One sloped part of a level bar in pixels, cut at the window's edges."""
+
+    x0: int
+    y0: int
+    x1: int
+    y1: int
+    mean_level: float
+    # The bar runs on past the window at this end.
+    cut_start: bool
+    cut_end: bool
+
+
+def _level_segments(
     breakpoints: list[tuple[float, float]],
+    *,
     bar_left: int,
     bar_width: int,
     view_start_sec: float,
     view_end_sec: float,
     bar_rect: pygame.Rect,
-    on_color: tuple[int, int, int],
-    tints: list[tuple[int, int, tuple[int, int, int]]],
-) -> None:
-    pygame.draw.rect(panel, palette().timeline_off_segment, bar_rect)
-    for left, right, color in tints:
-        pygame.draw.rect(
-            panel, color, pygame.Rect(left, bar_rect.y, right - left, bar_rect.h)
-        )
-    if view_end_sec <= view_start_sec or len(breakpoints) < 2:
-        return
-    dim_color = _lerp_rgb(palette().timeline_off_segment, on_color, _BAR_LEVEL_DIM_MIX)
+) -> list[_LevelSegment]:
+    """The parts of a level bar in view where the level is above zero."""
+    if view_end_sec <= view_start_sec:
+        return []
     # Polygon fills include their vertices; Rect.bottom/right are exclusive.
     bottom = bar_rect.bottom - 1
     right = bar_rect.right - 1
+    segments: list[_LevelSegment] = []
     for index in range(len(breakpoints) - 1):
         t0, level0 = breakpoints[index]
         t1, level1 = breakpoints[index + 1]
         if t1 <= t0 or t1 <= view_start_sec or t0 >= view_end_sec:
             continue
         # Cut a segment that crosses a window edge at that edge.
+        cut_start, cut_end = t0 < view_start_sec, t1 > view_end_sec
         slope = (level1 - level0) / (t1 - t0)
-        if t1 > view_end_sec:
+        if cut_end:
             level1 = level0 + slope * (view_end_sec - t0)
             t1 = view_end_sec
-        if t0 < view_start_sec:
+        if cut_start:
             level0 = level0 + slope * (view_start_sec - t0)
             t0 = view_start_sec
         x0 = time_to_x(t0, bar_left, bar_width, view_start_sec, view_end_sec)
@@ -219,14 +246,80 @@ def _draw_level_bar(
             continue
         if level0 <= LEVEL_EPS and level1 <= LEVEL_EPS:
             continue
-        y0 = min(bar_level_y(bar_rect, level0), bottom)
-        y1 = min(bar_level_y(bar_rect, level1), bottom)
-        mean_level = 0.5 * (level0 + level1)
-        color = _lerp_rgb(dim_color, on_color, mean_level)
+        segments.append(
+            _LevelSegment(
+                x0,
+                min(bar_level_y(bar_rect, level0), bottom),
+                x1,
+                min(bar_level_y(bar_rect, level1), bottom),
+                0.5 * (level0 + level1),
+                cut_start,
+                cut_end,
+            )
+        )
+    return segments
+
+
+def _draw_level_outline(
+    panel: pygame.Surface,
+    segments: Sequence[_LevelSegment],
+    *,
+    bar_rect: pygame.Rect,
+    color: tuple[int, int, int],
+) -> None:
+    """Outline each unbroken run of a level bar, open where the window cuts it."""
+    bottom = bar_rect.bottom - 1
+    runs: list[list[_LevelSegment]] = []
+    for segment in segments:
+        if runs and runs[-1][-1].x1 == segment.x0:
+            runs[-1].append(segment)
+        else:
+            runs.append([segment])
+    width = DERIVED_OUTLINE_WIDTH
+    for run in runs:
+        first, last = run[0], run[-1]
+        for segment in run:
+            for down in range(width):
+                pygame.draw.line(
+                    panel,
+                    color,
+                    (segment.x0, min(bottom, segment.y0 + down)),
+                    (segment.x1, min(bottom, segment.y1 + down)),
+                )
+        sides = [(first.x0, bottom - width + 1, last.x1 - first.x0 + 1, width)]
+        if not first.cut_start:
+            sides.append((first.x0, first.y0, width, bottom - first.y0 + 1))
+        if not last.cut_end:
+            sides.append((last.x1 - width + 1, last.y1, width, bottom - last.y1 + 1))
+        for side in sides:
+            pygame.draw.rect(panel, color, side)
+
+
+def _draw_level_bar(
+    panel: pygame.Surface,
+    *,
+    segments: Sequence[_LevelSegment],
+    bar_rect: pygame.Rect,
+    on_color: tuple[int, int, int],
+    tints: list[tuple[int, int, tuple[int, int, int]]],
+) -> None:
+    pygame.draw.rect(panel, palette().timeline_off_segment, bar_rect)
+    for left, right, color in tints:
+        pygame.draw.rect(
+            panel, color, pygame.Rect(left, bar_rect.y, right - left, bar_rect.h)
+        )
+    dim_color = _lerp_rgb(palette().timeline_off_segment, on_color, _BAR_LEVEL_DIM_MIX)
+    bottom = bar_rect.bottom - 1
+    for segment in segments:
         pygame.draw.polygon(
             panel,
-            color,
-            [(x0, y0), (x1, y1), (x1, bottom), (x0, bottom)],
+            _lerp_rgb(dim_color, on_color, segment.mean_level),
+            [
+                (segment.x0, segment.y0),
+                (segment.x1, segment.y1),
+                (segment.x1, bottom),
+                (segment.x0, bottom),
+            ],
         )
 
 
@@ -501,15 +594,19 @@ def _draw_text_row_clips(
     bar_rect = layout.bar_rect(layout.row_y(row_index))
     color = palette().timeline_text_clip
     if not row.enabled:
-        color = _lerp_rgb(palette().timeline_off_segment, color, _TEXT_OFF_MIX)
+        color = dimmed_clip_color()
     breakpoints = text_row_breakpoints(row, state.duration_sec)
-    _draw_level_bar(
-        panel,
-        breakpoints=breakpoints,
+    segments = _level_segments(
+        breakpoints,
         bar_left=layout.bar_left,
         bar_width=layout.bar_width,
         view_start_sec=view_start,
         view_end_sec=view_end,
+        bar_rect=bar_rect,
+    )
+    _draw_level_bar(
+        panel,
+        segments=segments,
         bar_rect=bar_rect,
         on_color=color,
         tints=tints,
@@ -735,15 +832,31 @@ def build_static_panel(
             )
 
         breakpoints = bar_level_breakpoints_for_row(state, slot)
-        _draw_level_bar(
-            panel,
-            breakpoints=breakpoints,
+        derived = slot in state.derived_slots
+        # Grey wins: a row that does not show looks the same whoever placed
+        # its clips.
+        dimmed = slot in state.dimmed_slots
+        clip_color = track_color(layer_index)
+        clip_text_color = palette().timeline_clip_text
+        if dimmed:
+            clip_color = dimmed_clip_color()
+            clip_text_color = palette().label
+        elif derived:
+            clip_color = derived_clip_color(layer_index)
+            clip_text_color = palette().value
+        segments = _level_segments(
+            breakpoints,
             bar_left=bar_left,
             bar_width=bar_width,
             view_start_sec=view_start,
             view_end_sec=view_end,
             bar_rect=bar_rect,
-            on_color=track_color(layer_index),
+        )
+        _draw_level_bar(
+            panel,
+            segments=segments,
+            bar_rect=bar_rect,
+            on_color=clip_color,
             tints=tints,
         )
         _draw_row_grid(
@@ -755,12 +868,13 @@ def build_static_panel(
             view_end_sec=view_end,
         )
 
+        if derived and not dimmed:
+            _draw_level_outline(
+                panel, segments, bar_rect=bar_rect, color=track_color(layer_index)
+            )
+
         row_clips = row_clips_for_view(state, slot)
-        labels = row_labels(
-            row_clips,
-            state.presets.get(slot, RowPresets()),
-            timeline_enabled=state.enabled,
-        )
+        labels = row_labels(row_clips, state.presets.get(slot, RowPresets()))
         soft_starts = {label.start for label in labels if label.soft}
         cue_times = [cue.t for cue in bar_cues_for_row(state, slot)]
         # Cue ticks mark every clip boundary, so butted clips show a divider;
@@ -788,7 +902,7 @@ def build_static_panel(
                 color=(
                     palette().button_danger_bg
                     if label.empty
-                    else palette().timeline_clip_text
+                    else clip_text_color
                 ),
                 font_size=font_size,
                 row_growth=layout.row_h / max(1, layout.icon_h),
@@ -804,7 +918,7 @@ def build_static_panel(
             row_clips,
             key=slot,
             row_index=row_index,
-            editable=not state.locked and not state.recording,
+            editable=not state.locked and not state.recording and not derived,
         )
 
         if focused:

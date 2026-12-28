@@ -969,7 +969,7 @@ Each layer row's header holds:
 
 - the layer **number** and stem
 - **arm**, for recording takes (see below)
-- **S** (solo), to isolate the layer
+- **S** (solo), to isolate the layer; the other layers' clips turn grey while it lasts
 - the **eye**, which shows whether the layer is visible right now
 
 Play / pause, record, and grid buttons sit in the top-left corner. Play / pause is lit blue while the song plays, and record flashes red while you record. The grid button opens a menu for showing the beat grid and choosing what clips snap to, and is lit blue while snap is on; see [Snapping](#snapping).

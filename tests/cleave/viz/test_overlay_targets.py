@@ -72,7 +72,6 @@ def test_draw_timeline_overlay_uses_display_target() -> None:
         record_start_sec=0.0,
         record_baseline={},
         record_buffer={},
-        enabled=True,
     )
 
     OverlayDrawer.draw_timeline(
@@ -113,7 +112,6 @@ def test_draw_timeline_overlay_applies_visibility_alpha() -> None:
         record_start_sec=0.0,
         record_baseline={},
         record_buffer={},
-        enabled=True,
     )
 
     OverlayDrawer.draw_timeline(
