@@ -158,7 +158,7 @@ Makes a label possible without the strip.
 
 **Rows**
 
-- A text row has a text icon and the track's name, cut to fit, where a layer has its number and stem. Its eye is the track's on/off switch. It has no arm, solo, or back-to-timeline button.
+- A text row has the track's name, cut to fit, where a layer has its number and stem. Its eye is the track's on/off switch. It has no arm, solo, or back-to-timeline button.
 - Clips show their words, cut to fit, in one colour set apart from the layer colours. Hover shows the full line.
 
 **Editing**

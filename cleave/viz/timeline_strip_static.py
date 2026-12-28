@@ -22,13 +22,11 @@ from cleave.song_markers import (
     SongIntensity,
     SongSection,
 )
-from cleave.viz.icon_button import icon_gap
 from cleave.viz.preset_schedule import RowPresets, row_labels
 from cleave.viz.material_icons import (
     RECORD_GLYPH,
     REPLAY_GLYPH,
     SOLO_GLYPH,
-    TEXT_GLYPH,
 )
 from cleave.viz.overlay_primitives import overlay_font, overlay_panel_surface
 from cleave.viz.row_present_renderers import (
@@ -469,22 +467,20 @@ def _draw_text_row_header(
     row_y: int,
     lit: bool,
 ) -> None:
-    """A text icon, the track's name, and its on/off eye."""
-    icon_y = layout.icon_y(row_y)
+    """The track's name, and its on/off eye."""
     color = _row_label_color(lit=lit, off=not row.enabled)
-    icon = render_header_toggle(TEXT_GLYPH, color=color, line_height=layout.icon_h)
-    panel.blit(icon, (layout.padding, icon_y))
-    name_x = layout.padding + icon.get_width() + int(icon_gap())
-    room = layout.padding + layout.text_label_width - name_x
-    name = fit_text_to_width(font, row.name, room) if room > 0 else ""
+    # One character in, in line with the layer numbers.
+    indent = font.size(" ")[0]
+    name = fit_text_to_width(font, row.name, layout.text_label_width - indent)
     if name:
         surf = font.render(name, True, color)
-        panel.blit(surf, (name_x, row_y + max(0, (layout.row_h - surf.get_height()) // 2)))
+        name_y = row_y + max(0, (layout.row_h - surf.get_height()) // 2)
+        panel.blit(surf, (layout.padding + indent, name_y))
     panel.blit(
         render_visibility_icon(
             enabled=row.enabled, override=False, line_height=layout.icon_h
         ),
-        (layout.header_button_x("eye"), icon_y),
+        (layout.header_button_x("eye"), layout.icon_y(row_y)),
     )
 
 
