@@ -2,15 +2,13 @@
 
 The plan for phase 1 of the [layers and clips proposal](layer-visibility-proposal.md). The strip stops depending on the timeline switch, and its rows show what plays while the timeline is off.
 
-Status: steps 1 to 4 are done, 2026-12-28, with the full test suite passing. Step 5 is next.
+Status: phase 1 is done, 2026-12-28. The full test suite passed after step 4, and the "Check in the editor" list found no problems.
 
 **Done when** text can be timed whatever the timeline switch says, and the strip matches the picture in every state.
 
 ## Picking this up
 
-- Check that `show_timeline_strip` is in `cleave/viz/controls.py` before starting.
-- Steps 1 to 4 are committed on `0.6.0`. Only step 5 is left, and it is documents only. It lists the passages to look at.
-- If the "Check in the editor" list has not been done, ask for it first. What it finds could change what the documents say.
+- Nothing is left in this phase. "Left for phase 2" lists what comes next.
 - The full test suite takes over two minutes in one go. Run it as two parts at the same time: `python -m pytest tests/cleave/viz`, and `python tests/run_unit_tests.py --ignore=tests/cleave/viz`. (`run_unit_tests.py` always adds the whole `tests` folder, so naming files does not narrow it.) Use the Python that [AGENTS.md](../../../AGENTS.md) names.
 
 ## What changes for the user
@@ -121,9 +119,9 @@ Choices made on the way:
 - Hiding during a take is refused with "Stop recording to hide the timeline strip". The menu item stays enabled, so it can say so.
 - Turning the timeline off from the strip leaves the focus on the strip.
 
-Tests are in `tests/cleave/viz/test_show_timeline_strip.py`, with the default and round trip in `test_user_config.py`. Nobody has looked at the strip in the running editor yet: see "Check in the editor".
+Tests are in `tests/cleave/viz/test_show_timeline_strip.py`, with the default and round trip in `test_user_config.py`.
 
-### 5. Documents
+### 5. Documents (done)
 
 - [User guide](../../user-guide/README.md): read the parts step 4 corrected once more, then:
   - Text layers and the opening steps: say that text can be timed with the timeline off, wherever they send the reader to turn it on first.
@@ -137,9 +135,9 @@ Tests are in `tests/cleave/viz/test_show_timeline_strip.py`, with the default an
 - Status lines here and in the proposal: phase 1 is done.
 - Screenshots of the whole window with the timeline off will be out of date. Retake them after phase 2, not now.
 
-## Check in the editor
+## Check in the editor (done)
 
-The tests cannot settle these, and two earlier builds passed theirs and failed in use:
+All five were fine, 2026-12-28. The tests cannot settle these, and two earlier builds passed theirs and failed in use:
 
 1. In a new project, time a credits card without turning the timeline on.
 2. Play a song that follows its stems and watch rows and picture change together, in stack and in split.

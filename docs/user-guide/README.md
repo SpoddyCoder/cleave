@@ -974,7 +974,7 @@ Each layer row's header holds:
 - **S** (solo), to isolate the layer; the other layers' clips turn grey while it lasts
 - the **eye**, which shows whether the layer is visible right now (with the timeline off, it is the layer's own on/off switch)
 
-With the timeline off, each layer's row shows when it plays: where its stem plays if [layers follow their stems](#layers-that-follow-their-stems), or one clip for the whole song. Cleave places these clips, so they have a darker fill and a bright outline, and you cannot edit them or record until you turn the timeline on. A layer that is off has grey clips. Your own clips are kept, and come back with the timeline. Text clips and song markers can be edited whether the timeline is on or off.
+With the timeline off, each layer's row shows when it plays: where its stem plays if [layers follow their stems](#layers-that-follow-their-stems), or one clip for the whole song. Cleave places these clips, so they have a muted fill and an outline, and you cannot edit them or record until you turn the timeline on. A layer that is off has grey clips. Your own clips are kept, and come back with the timeline. Text clips and song markers can be edited whether the timeline is on or off.
 
 Play / pause, record, and grid buttons sit in the top-left corner. Play / pause is lit blue while the song plays, and record flashes red while you record. The grid button opens a menu for showing the beat grid and choosing what clips snap to, and is lit blue while snap is on; see [Snapping](#snapping).
 
@@ -1050,7 +1050,7 @@ Every row shows what its layer's presets do, depending on the layer's **preset s
 
 A timer or projectM layer with an empty preset list plays its own preset, so its row looks as it does for never.
 
-Names are shortened to fit. On a clip below 50% opacity the name gets smaller, down to a minimum size. Drag the timeline taller and the names grow a little with the rows. Click a clip to see its preset in the inspector. With the timeline off, a timeline clip layer plays one preset throughout, so its row names that one.
+Names are shortened to fit. On a clip below 50% opacity the name gets smaller, down to a minimum size. Drag the timeline taller and the names grow a little with the rows. With the timeline on, click a clip to see its preset in the inspector. With it off, a timeline clip layer plays one preset throughout, so its row names that one.
 
 To take the names and hooked arrows (red ones too) off the strip, set **preset names on clips** to hide, under **General** on the **Timeline** page. The lines between presets stay, and clicking a clip still shows its preset in the inspector.
 
@@ -1290,7 +1290,7 @@ The two meters show what the controls are working with. The **audio** meter (gre
 
 To change the layer order, drag the handle in front of a card's number (or the number itself) up or down, the same as a layer row in the navigator. Press Esc while dragging to put the layer back. A locked layer's handle cannot be dragged.
 
-**S** (solo) shows only this layer; press it again to bring the others back. **M** (mute) hides the layer. With the timeline off, M is the layer's own on/off switch, and a muted layer stays out even when its stem plays. With the timeline on, M hides the layer over the timeline, the same as an override from its eye on the strip, and lights yellow; press it again to hand the layer back to the timeline. **FX** opens the layer's Effects page, where its Cleave Effects are.
+**S** (solo) shows only this layer; press it again to bring the others back. **M** (mute) hides the layer. With the timeline off, M is the layer's own on/off switch, the same one as its eye and its number key on the strip, and a muted layer stays out even when its stem plays. With the timeline on, M hides the layer over the timeline, the same as an override from its eye on the strip, and lights yellow; press it again to hand the layer back to the timeline. **FX** opens the layer's Effects page, where its Cleave Effects are.
 
 Keys on a selected card: Left/Right and PgUp/PgDn for opacity, B and Shift+B for the next and previous blend mode, S for solo, M (or E) for mute, and A to show or hide the audio controls.
 
@@ -1366,6 +1366,8 @@ Words live in **text layers**, listed under **Overlay** in the navigator, much a
 - For another look or place, or for words on screen at the same time as others, add a **text layer**.
 
 A text layer that shows a title above its words is a [card](#cards).
+
+Text follows its own times whether the [timeline](#the-timeline) is on or off, so you do not need to turn the timeline on to add or time it.
 
 To add your first text:
 
@@ -1707,7 +1709,7 @@ These work anywhere in the editor. Press H to see the keys for whatever you are 
 2. Press H, then browse presets on each layer's **Milkdrop Preset** page until the mix works.
 3. Drop song markers (Ctrl+Enter) where each section starts as the song plays, then set their types (verse, chorus, drop) on **Timeline > Song Markers**.
 4. Turn the timeline on and choose **Generate timeline**.
-5. Refine clips on the strip, add credits cards, and set a fade in and out.
+5. Refine clips on the strip, add credits cards (these work with the timeline off too), and set a fade in and out.
 6. Save, then **Project > Render**.
 
 ### No visuals appear

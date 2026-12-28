@@ -56,7 +56,8 @@ A steps module sets `STEPS`, a list of tuples (the full list is in the harness d
 | `opened(node_id)` | Select a navigator row and open its page. Ids are listed in its docstring; layer slots (`layer_3`) are the YAML names, not the stack order. |
 | `run(command_id)` | Run a menu or inspector command, such as `project.render` or `timeline.generate` (ids in `cleave/viz/commands.py`). |
 | `menu(name)` | Open a menu bar menu by clicking its title. |
-| `generate()`, `strip_open` | Generate a timeline and open the strip. |
+| `generate()` | Generate a timeline, with the strip showing. |
+| `strip_open` | Show the strip, in case the saved preference hides it. `generate()` calls it. |
 | `click_clip(slot, sec, button)` | Seek into the clip nearest `sec` on a strip row and click (1) or right-click (3) it. Generated timelines are random, so never click a fixed point on the strip. |
 | `best_of(name, go, times)` | Try `go(t)` at each time and stay at the one with the most colourful preview. |
 | `preview_cards` | Hold the credits cards on screen. |
@@ -67,7 +68,6 @@ Prefer a `call` into controls (`run`, `opened`, `seek`) over clicking at coordin
 
 ## Known quirks
 
-- Generate timeline on a project whose timeline was off leaves the strip closed (a backlogged bug), so `generate()` calls `strip_open`. Drop that once the bug is fixed.
 - Generate timeline is random, so each `shots_main.py` run gives a different arrangement and preview. `best_of` picks the most colourful of a few clips for the overview; if none looks good, rerun.
 - A projectM warning toast from the project's presets can sit over the top of the preview, and a seek that loads a preset can bring it back; `setup()`, `generate()`, and the overview step dismiss it.
 - The project remembers whether the Mixer's audio line shows; check the shot rather than toggling it blindly.
