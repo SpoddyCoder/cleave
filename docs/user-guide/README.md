@@ -1418,12 +1418,13 @@ To add your first text:
 2. Open **Overlay > Text Layers** and choose **Add text layer**. The green **+** on that row, and after the text layers' [tabs](#page-tabs), does the same. You can also right-click the Overlay row and choose it there.
 3. Type the words and choose **Confirm**. They can run over several lines.
 
-New text layers are named **Text 1**, **Text 2**, and so on, and go at the end of the list, behind the ones before them. The first clip sits in the middle of the frame for 5 seconds from the playhead, and the layer's page opens so you can change it. The page has one clip's settings at the top, and below them the ones every clip shares:
+New text layers are named **Text 1**, **Text 2**, and so on, and go at the end of the list, behind the ones before them. The first clip sits in the middle of the frame for 5 seconds from the playhead, and the layer's page opens so you can change it. The page has the layer's switch at the top, then one clip's settings, then the ones every clip shares:
 
 | Heading | What you set |
 | --- | --- |
+| General | Whether the text layer is on. Off hides all its clips. |
 | Clip | One clip: which one you are editing (**2 of 5**), its words, and when they start and end. Step **clip** to go to another, or double-click it to type a number. **Add clip** and **Delete clip**, which asks first, are here too. |
-| Shared by all 5 clips | Whether the text layer is on. Everything from here down applies to every clip. |
+| Shared by every clip on this text layer | A label: everything from here down applies to every clip. |
 | Placement, Text wrapping | Where the text sits, how big it is, and where long lines break, as on a [card](#placing-a-card). |
 | Animation | How each clip comes on and goes off. When it is on screen for less time than that takes, the animation speeds up to fit. |
 | Text | Font, size, colour, and background, and **align**: which side the lines line up on. |

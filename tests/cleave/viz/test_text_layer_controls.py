@@ -274,8 +274,9 @@ def test_the_page_groups_run_in_order_and_share_the_cards_rows(controls) -> None
     _open(controls)
     headings = [kind for kind in _kinds(controls) if kind.name.endswith("_HEADER")]
     assert [row_spec(kind).panel_label for kind in headings] == [
+        "General",
         "Clip",
-        "Shared by",
+        "Shared by every clip on this text layer",
         "Placement",
         "Text wrapping",
         "Animation",
@@ -350,15 +351,12 @@ def _index(controls: TuningControls) -> str:
     return format_row_value(_view(controls), _row(RowKind.TEXT_CLIP_INDEX))
 
 
-def test_the_page_says_which_clip_it_shows_and_how_many_share_the_rest(controls) -> None:
+def test_the_page_says_which_clip_it_shows_of_how_many(controls) -> None:
     _layers(controls).append(text_layer(ONE))
     _open(controls)
-    shared = _row(RowKind.TEXT_LAYER_SHARED_HEADER)
     assert _index(controls) == "1 of 1"
-    assert format_row_value(_view(controls), shared) == "every clip"
     _layers(controls)[0] = replace(_layers(controls)[0], clips=(ONE, TWO, FAR))
     assert _index(controls) == "1 of 3"
-    assert format_row_value(_view(controls), shared) == "all 3 clips"
 
 
 def test_stepping_the_clip_selects_it_on_the_strip_too(controls) -> None:

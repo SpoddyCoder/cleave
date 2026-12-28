@@ -73,12 +73,6 @@ def _clip_number(controls: TuningControls, desc: RowDescriptor) -> float:
     return 0.0 if clip is None else layer.clips().index(clip) + 1
 
 
-def _format_shared_by(state: TuningViewState, desc: RowDescriptor) -> str:
-    """Ends the heading "Shared by"."""
-    count = len(_block(state, desc).layer.clips)
-    return "every clip" if count < 2 else f"all {count} clips"
-
-
 def _open_layer(controls: TuningControls, desc: RowDescriptor) -> None:
     from cleave.viz.navigator import overlay_node_id
 
@@ -268,9 +262,8 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.TEXT_LAYER_SHARED_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Shared by",
+        panel_label="Shared by every clip on this text layer",
         present_style=RowPresentStyle.HEADING,
-        format_value=_format_shared_by,
         fit_strategy=FitStrategy.NONE,
         help_title="Shared Settings",
         help_description=(

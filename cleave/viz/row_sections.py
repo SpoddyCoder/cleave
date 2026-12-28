@@ -626,8 +626,8 @@ def _build_overlay_card_section(card: str) -> SectionDef:
 def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
     """The page of the text layer with the overlay item key *item*.
 
-    One clip's own settings come first, then what every clip shares, starting
-    with the layer's switch. Those are the cards' rows. The clip rows show
+    The layer's switch, then one clip's own settings, then a heading over the
+    groups every clip shares, which are the cards' rows. The clip rows show
     while there is a clip.
     """
     clip_rows = (
@@ -655,10 +655,9 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
         context="global",
         card=item,
         children=(
+            _general_section(RowKind.OVERLAY_CARD_ENABLED, card=item),
             SectionNode(subsection=clip),
-            _overlay_item_section(
-                item, RowKind.TEXT_LAYER_SHARED_HEADER, RowKind.OVERLAY_CARD_ENABLED
-            ),
+            _overlay_item_section(item, RowKind.TEXT_LAYER_SHARED_HEADER),
             *_overlay_place_sections(item),
             _overlay_animation_section(item),
             _overlay_item_section(

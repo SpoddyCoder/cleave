@@ -54,13 +54,6 @@ _PAGE_NAMES: dict[str, str] = {
 }
 
 
-# Groups that hold the page's switches. A text layer's page opens with one
-# clip, so its switch heads what every clip shares.
-_SWITCH_GROUPS = frozenset(
-    {RowKind.PAGE_GENERAL_HEADER, RowKind.TEXT_LAYER_SHARED_HEADER}
-)
-
-
 def _flat(nodes: tuple[SectionNode, ...]) -> Iterator[SectionNode]:
     """*nodes* with each conditional group's rows in its place."""
     for node in nodes:
@@ -108,7 +101,7 @@ def test_general_group_comes_first(page: str) -> None:
 @pytest.mark.parametrize("page", sorted(_PAGES))
 def test_page_switches_sit_in_the_general_group(page: str) -> None:
     for group in _groups(_PAGES[page]):
-        if group.header_kind not in _SWITCH_GROUPS:
+        if group.header_kind is not RowKind.PAGE_GENERAL_HEADER:
             assert not SECTION_SWITCH_KINDS & set(_leaves(group))
 
 
@@ -129,7 +122,12 @@ def test_only_general_may_hold_one_row(page: str, group: SectionDef) -> None:
     # A heading over a button alone, such as Overlay's Text, holds no settings.
     if not _leaves(group) and any(node.commands for node in group.children):
         return
-    if group.header_kind not in {*_SWITCH_GROUPS, *_ONE_COUNT_GROUPS}:
+    if group.header_kind not in {
+        RowKind.PAGE_GENERAL_HEADER,
+        # A label over the groups after it, with no rows of its own.
+        RowKind.TEXT_LAYER_SHARED_HEADER,
+        *_ONE_COUNT_GROUPS,
+    }:
         assert len(_leaves(group)) >= 2
 
 
