@@ -22,7 +22,7 @@ button_bg: "#202040"
   - `button_sheen`, `button_shade`, and `button_gloss` take 0 to 1. `button_gloss` is the shine on the rewind, play, and fast-forward buttons.
   - `icon_lit_hover_lift` and `icon_lit_hover_edge_lift` take -1 to 1: positive values lighten a lit icon under the pointer, negative values darken it.
 - `subheading` is the heading over a group of rows, in the inspector and in dialogs, and over the Mouse and Keyboard lists in help.
-- `timeline_track_colors` is a list of up to eight colours, one per timeline row.
+- `timeline_track_colors` is a list of up to eight colours, one per layer row on the timeline.
 - `song_section_colors` is a list of eight colours, one per section type: intro, verse, build, chorus, drop, breakdown, bridge, outro. Each colours the section's name on the time ruler and, faintly, its rows.
 
 ## Window colours
@@ -64,7 +64,7 @@ Every key a theme can set, grouped by where it appears:
 | Rows | `hover`, `hover_bg_alpha`, `row_select_tint`, `row_selected_alpha`, `row_selected_bar`, `row_focused_alpha`, `row_focused_bar`, `row_focus_edge` |
 | Text fields | `text_selection_bg` |
 | Icon hover | `icon_hover_fg`, `icon_hover_bg`, `icon_hover_bg_alpha`, `icon_hover_edge`, `icon_lit_hover_lift`, `icon_lit_hover_edge_lift` |
-| Timeline strip | `timeline_track_colors`, `timeline_off_segment`, `timeline_clip_text`, `bar_grid`, `song_bound`, `playhead`, `playhead_flash`, `song_marker`, `song_marker_selected`, `song_section_colors`, `timeline_scroll_rail`, `timeline_scroll_thumb` |
+| Timeline strip | `timeline_track_colors`, `timeline_off_segment`, `timeline_clip_text`, `timeline_text_clip`, `bar_grid`, `song_bound`, `playhead`, `playhead_flash`, `song_marker`, `song_marker_selected`, `song_section_colors`, `timeline_scroll_rail`, `timeline_scroll_thumb` |
 | Calibration | `calibration_flash` |
 | Mixer | `fader_track`, `meter_audio`, `meter_light`, `meter_reduction`, `meter_clip` |
 | Scrollbars | `scrollbar_track`, `scrollbar_thumb`, `scrollbar_thumb_hover` |
@@ -211,6 +211,7 @@ timeline_track_colors:
   - "#80e8d8"
 timeline_off_segment: "#282828"
 timeline_clip_text: "#101014"
+timeline_text_clip: "#bac2d6"
 bar_grid: "#465f82"
 song_bound: "#3a4254"
 playhead: "#5a3282"

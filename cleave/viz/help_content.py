@@ -514,7 +514,9 @@ def timeline_strip_section(
                 ("Drag selected clip", "move every selected clip"),
                 ("Drag song marker", "move it (on the ruler or in a gap)"),
                 ("Alt while dragging", "ignore snap"),
-                ("Dbl-click row", "add clip; on a clip, seek"),
+                ("Dbl-click layer row", "seek; hold and drag to scrub"),
+                ("Dbl-click text row", "add clip; on a clip, edit its words"),
+                ("Click text's eye", "turn the text on / off"),
                 row_menu,
                 ("Click/Drag ruler", "seek / scrub"),
             )

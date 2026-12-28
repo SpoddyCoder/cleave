@@ -2,7 +2,7 @@
 
 Labels and lyrics on the video, timed on the timeline strip. One feature covers two roadmap items: lyrics overlay cards, and the text items left over from placement.
 
-Status: phases 1 to 3 are built. The rest is proposed.
+Status: phases 1 to 4 are built. The rest is proposed.
 
 Related: [roadmap.md](../roadmap.md), [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md), [architecture-principles](../../../.claude/rules/architecture-principles.md).
 
@@ -179,6 +179,15 @@ Makes a label possible without the strip.
 - Every gesture works on a text row, with undo, and layer rows behave as before.
 - Six text tracks over eight layers scroll and draw at full frame rate.
 - Tests cover row mapping with and without text tracks, locks, mixed selections, and each command that must leave text alone.
+
+**Found while building**
+
+- Rows are named by key: a layer slot, or `text_track:<id>`. `cleave/viz/strip_rows.py` holds the one ordered list. `focus_row` stays a number, so anything that adds, removes, or reorders a track runs inside `keeping_focus_row`, undo included.
+- `TimelineControls.editor_for(key)` picks `ClipEditor` or `TextClipEditor` (`timeline_text_edits.py`), so the pointer has one set of gestures. The selection is the same `ClipSelection`, with text keys in it. Setting it also sets `overlays.selected_text_clip`.
+- A clip picked on the strip while another plays has to stay picked, or it could not be edited during playback. `TextTracksControls.tick` drops it only when the playhead enters another clip, and never during a drag.
+- Double-click on a layer row seeks, and on a text row edits or adds. While text cannot be edited it seeks, as on a layer row.
+- Paste writes over the clips under it, as on layer rows. It is the one edit that can remove part of another text clip.
+- With six text tracks over eight layers at 1920 wide, composing the strip takes about 0.45 ms a frame while playing or scrolling, and 5.4 ms on a frame that pans (3.3 ms with no text), so the static panel did not need splitting up. This was timed without a display. The upload of six panels at 4K was not measured again (see phase 2), so a texture per track is still an open choice.
 
 ## Phase 5: Paste lyrics
 

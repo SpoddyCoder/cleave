@@ -8,14 +8,14 @@ from dataclasses import dataclass
 import pygame
 
 from cleave.song_markers import marker_index_near
-from cleave.timeline import ClipGrip, TimelineClip
+from cleave.timeline import ClipGrip
 from cleave.viz.theme import timeline_ui_metrics
 from cleave.viz.timeline_ruler import ruler_tick_top
 from cleave.viz.timeline_strip_layout import (
     CORNER_BUTTONS,
     StripLayout,
     StripTarget,
-    row_header_target_at,
+    TimeSpan,
     scrollbar_thumb_span,
     time_in_view,
     time_to_x,
@@ -39,7 +39,7 @@ class StripHit:
     the bar span (row labels and buttons). ``tolerance_sec`` is
     ``STRIP_HIT_PX`` in song time. ``target`` names a control: the corner
     ``CORNER_BUTTONS``, a row's ``"label"`` (layer number and
-    stem abbreviation), one of its ``ROW_HEADER_BUTTONS`` (``"arm"``,
+    stem abbreviation, or a text's name), one of its ``ROW_HEADER_BUTTONS`` (``"arm"``,
     ``"solo"``, ``"eye"``, ``"release"``), or the scrollbar's
     ``"scroll_thumb"`` / ``"scroll_track"``, or ``"rows_thumb"`` /
     ``"rows_track"`` on the one beside the rows. On the scrollbar under the
@@ -60,7 +60,7 @@ class StripHit:
 
 
 def clip_hit_at_x(
-    clips: Sequence[TimelineClip],
+    clips: Sequence[TimeSpan],
     x: float,
     *,
     bar_left: int,
@@ -77,7 +77,7 @@ def clip_hit_at_x(
     never takes more than a third of a narrow clip, so its body stays
     grabbable.
     """
-    spans: list[tuple[TimelineClip, float, float, float]] = []
+    spans: list[tuple[TimeSpan, float, float, float]] = []
     for clip in clips:
         if clip.end < view_start_sec or clip.start > view_end_sec:
             continue
@@ -130,10 +130,10 @@ class StripHitMap:
     view: tuple[float, float]
     markers: tuple[float, ...]
     # Each row's clips, by display row.
-    clips: tuple[tuple[TimelineClip, ...], ...]
+    clips: tuple[tuple[TimeSpan, ...], ...]
 
     def hit_at(self, x: float, y: float) -> StripHit | None:
-        """Ruler or layer row under a screen point."""
+        """Ruler or row under a screen point."""
         layout = self.layout
         local_x = x - layout.panel_x
         local_y = y - layout.panel_y
@@ -196,13 +196,6 @@ class StripHitMap:
                 tolerance_sec=tolerance,
                 target="rows_thumb" if on_thumb else "rows_track",
             )
-        header_target = row_header_target_at(
-            local_x,
-            padding=layout.padding,
-            label_width=layout.label_width,
-            slot_w=layout.slot_w,
-            buttons=layout.header_buttons,
-        )
         for display_i in range(layout.row_count):
             row_y = layout.row_y(display_i)
             if row_y <= local_y < row_y + layout.row_h:
@@ -222,7 +215,7 @@ class StripHitMap:
                     row=display_i,
                     t_sec=t_sec,
                     tolerance_sec=tolerance,
-                    target=header_target,
+                    target=layout.header_target_at(display_i, local_x),
                     marker_index=marker_index,
                     clip_start=None if clip_hit is None else clip_hit[0],
                     clip_grip=None if clip_hit is None else clip_hit[1],
@@ -236,7 +229,7 @@ class StripHitMap:
         return (layout.panel_x + x, layout.panel_y - layout.badge_reserve + y, w, h)
 
     def row_label_rect(self, row: int) -> tuple[int, int, int, int] | None:
-        """Screen rect of the visible part of *row*'s label (number and stem).
+        """Screen rect of the visible part of *row*'s label.
 
         A row scrolled out of view gives an empty rect at the edge it is past.
         """
@@ -251,7 +244,7 @@ class StripHitMap:
         return (
             layout.panel_x + layout.padding,
             layout.panel_y + top,
-            layout.label_width,
+            layout.row_label_width(row),
             bottom - top,
         )
 

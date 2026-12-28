@@ -48,9 +48,9 @@ from cleave.viz.navigator import (
     overlay_item_of,
     page_toggles,
 )
-from cleave.viz.overlay_items import text_track_id_of
 from cleave.viz.preset_context_menu import preset_list_page_menu
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
+from cleave.viz.text_track_menu import text_track_items
 
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
@@ -93,7 +93,11 @@ def navigator_node_menu_entries(
             [
                 _owner_switch_items(controls, node, nodes),
                 _page_action_items(controls, node),
-                _text_track_items(controls, node),
+                text_track_items(
+                    controls.overlays.text_tracks,
+                    overlay_item_of(node.id),
+                    "navigator.text",
+                ),
             ]
         )
     layer_row = _is_layer_row(controls, node)
@@ -364,59 +368,6 @@ def _add_text_item(controls: TuningControls) -> ContextMenuItem:
         disabled_hint=_LOCKED_HINT,
     )
 
-
-def _text_track_items(
-    controls: TuningControls, node: NavNode
-) -> tuple[ContextMenuEntry, ...]:
-    """Name, copy, order, and remove, on a text track's row."""
-    track_id = text_track_id_of(overlay_item_of(node.id))
-    if track_id is None:
-        return ()
-    tracks = controls.overlays.text_tracks
-    index = tracks.index_of(track_id)
-    if index is None:
-        return ()
-    last = len(controls.session.overlays.text_tracks) - 1
-    hint = _LOCKED_HINT if tracks.locked else None
-    return (
-        ContextMenuItem(
-            id="navigator.text.rename",
-            label="Rename…",
-            run=lambda: tracks.prompt_rename(track_id),
-            enabled=hint is None,
-            hint=hint,
-        ),
-        ContextMenuItem(
-            id="navigator.text.duplicate",
-            label="Duplicate",
-            run=lambda: tracks.duplicate(track_id),
-            enabled=hint is None,
-            hint=hint,
-        ),
-        ContextMenuItem(
-            id="navigator.text.move_up",
-            label="Move up",
-            run=lambda: tracks.step(track_id, -1),
-            enabled=hint is None and index > 0,
-            hint=hint or (None if index > 0 else "Already the first text"),
-        ),
-        ContextMenuItem(
-            id="navigator.text.move_down",
-            label="Move down",
-            run=lambda: tracks.step(track_id, 1),
-            enabled=hint is None and index < last,
-            hint=hint or (None if index < last else "Already the last text"),
-        ),
-        CONTEXT_SEPARATOR,
-        ContextMenuItem(
-            id="navigator.text.delete",
-            label="Delete…",
-            run=lambda: tracks.prompt_delete(track_id),
-            enabled=hint is None,
-            shortcut="Delete",
-            hint=hint,
-        ),
-    )
 
 
 def _is_layer_row(controls: TuningControls, node: NavNode) -> bool:

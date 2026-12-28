@@ -66,6 +66,7 @@ from cleave.viz.modal import ModalHost
 from cleave.viz.overlay_draw import OverlayDrawer
 from cleave.viz.loading import LoadingWindow, open_loading_window, usable_area
 from cleave.viz.loading_job import run_loading_job
+from cleave.viz.strip_rows import strip_row_count
 from cleave.viz.theme import palette_for_theme, set_palette, set_ui_scale_percent
 from cleave.viz.user_themes import install_user_themes
 from cleave.viz.tooltips import set_tooltips_enabled
@@ -698,7 +699,7 @@ def live_shell_layout(runtime: LiveVisualizerRuntime) -> ShellLayout:
         requested_tl = editor.timeline_height
         if shell is not None and shell.timeline_height is not None:
             requested_tl = shell.timeline_height
-        rows = len(runtime.seed.session.layer_z_order)
+        rows = strip_row_count(runtime.seed.session)
         bar_lane = runtime.controls.bar_lane_shown
         timeline_h = clamp_timeline_band_height(
             requested_tl,

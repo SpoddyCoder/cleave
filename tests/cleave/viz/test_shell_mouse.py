@@ -371,7 +371,11 @@ def _host() -> Iterator[ShellHost]:
             set_navigator_height=MagicMock(),
             set_timeline_height=MagicMock(),
         ),
-        session=SimpleNamespace(layer_z_order=["layer_1", "layer_2"]),
+        session=SimpleNamespace(
+            layer_z_order=["layer_1", "layer_2"],
+            settings=SimpleNamespace(editor_mode="visualizer"),
+            overlays=SimpleNamespace(text_tracks=[]),
+        ),
         bar_lane_shown=False,
         set_shell_region=MagicMock(),
         disarm_value_nudge=MagicMock(),
@@ -1165,9 +1169,12 @@ def _strip_host(
     )
     host.context.controls.session = SimpleNamespace(
         layer_z_order=(),
+        settings=SimpleNamespace(editor_mode="visualizer"),
+        overlays=SimpleNamespace(text_tracks=[]),
         timeline=SimpleNamespace(
             panel_open=True,
             strip_hover=hover,
+            strip_hover_clip=None,
             strip_hover_marker=None,
             recording=False,
             armed_slots=set(),

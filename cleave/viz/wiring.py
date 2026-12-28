@@ -325,6 +325,14 @@ def make_timeline_controls(
         beat_times=list(signals.beat_times) if signals is not None else (),
         bar_times=list(signals.downbeat_times) if signals is not None else (),
         clip_editor=tuning_controls.clip_editor if tuning_controls is not None else None,
+        text_clip_editor=(
+            tuning_controls.text_clip_editor if tuning_controls is not None else None
+        ),
+        text_tracks=(
+            tuning_controls.overlays.text_tracks
+            if tuning_controls is not None
+            else None
+        ),
         clip_clipboard=(
             tuning_controls.clip_clipboard if tuning_controls is not None else None
         ),

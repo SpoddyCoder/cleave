@@ -50,6 +50,7 @@ from cleave.viz.session import (
     OverlaysRuntime,
     TuningSession,
 )
+from cleave.viz.strip_rows import keeping_focus_row
 from cleave.viz.text_track_names import restored_name
 
 _MAX_ENTRIES = 100
@@ -522,6 +523,10 @@ class EditHistory:
         )
 
     def _restore(self, snapshot: EditSnapshot, *, restores_browse: bool = False) -> None:
+        with keeping_focus_row(self.session):
+            self._restore_state(snapshot, restores_browse=restores_browse)
+
+    def _restore_state(self, snapshot: EditSnapshot, *, restores_browse: bool) -> None:
         session = self.session
         session.timeline.lanes = {
             slot: copy_lane(lane) for slot, lane in snapshot.lanes.items()

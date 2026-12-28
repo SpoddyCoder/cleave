@@ -14,7 +14,9 @@ time in a gap. Cut out needs an end cue of the clip's own, so it is disabled
 on a clip that butts the next one or runs to the song end. With several
 clips selected, ``clip_group_menu_entries`` lists only the items that act on
 all of them: Split at playhead, Cut in, Cut out, and Delete clips.
-``clipboard_entries`` adds Cut, Copy, Duplicate, and Paste here.
+``clipboard_entries`` adds Cut, Copy, Duplicate, and Paste here, for layer and
+text clips. ``text_clip_menu_entries`` is the text row's list: Edit text in
+place of the presets and cuts, which words do not have.
 """
 
 from __future__ import annotations
@@ -39,12 +41,12 @@ from cleave.viz.context_menu import (
     ContextSubmenu,
 )
 from cleave.viz.preset_schedule import label_at, row_labels, row_presets
-from cleave.viz.session import TuningSession
+from cleave.viz.overlay_items import text_track_id_of
 from cleave.viz.timeline_clip_edits import (
     ClipEditor,
-    clip_edits_allowed,
     cut_out_unavailable_hint,
 )
+from cleave.viz.timeline_text_edits import TextClipEditor
 
 # The most spares the Preset submenu lists; the Preset List page has them all.
 MAX_SPARE_ITEMS = 12
@@ -72,7 +74,7 @@ def clip_menu_entries(
     clip = editor.selected(slot)
     if clip is None:
         return clip_group_menu_entries(editor, slot, playhead_sec, split_at_playhead)
-    edit_hint = clip_edit_hint(session)
+    edit_hint = clip_edit_hint(editor)
     editable = edit_hint is None
     cut_out_hint = edit_hint
     if editable and not clip.has_end_cue:
@@ -206,7 +208,7 @@ def clip_group_menu_entries(
     if len(targets) < 2 or lead is None:
         return ()
     session = editor.session
-    edit_hint = clip_edit_hint(session)
+    edit_hint = clip_edit_hint(editor)
     editable = edit_hint is None
     playhead = playhead_sec()
     can_split = any(_inside(clip.start, clip.end, playhead) for _, clip in targets)
@@ -425,9 +427,104 @@ def _spare_items(
     return tuple(items)
 
 
+def text_clip_menu_entries(
+    editor: TextClipEditor,
+    key: str,
+    seek_to: Callable[[float], None],
+    playhead_sec: Callable[[], float],
+    split_at_playhead: Callable[[], None],
+    edit_words: Callable[[str], None],
+    split_t: float | None = None,
+) -> tuple[ContextMenuEntry, ...]:
+    """Items for the text row *key*'s selected clips, or () when it has none."""
+    targets = editor.targets(key)
+    track_id = text_track_id_of(key)
+    if not targets or track_id is None:
+        return ()
+    edit_hint = clip_edit_hint(editor)
+    playhead = playhead_sec()
+    split_hint = edit_hint
+    if split_hint is None and not any(
+        _inside(clip.start, clip.end, playhead) for _, clip in targets
+    ):
+        split_hint = "Move the playhead inside a selected clip"
+    several = len(targets) > 1
+    delete = ContextMenuItem(
+        id="timeline.clip.delete",
+        label="Delete clips" if several else "Delete clip",
+        run=lambda: editor.delete_selected(key),
+        enabled=edit_hint is None,
+        shortcut="Delete",
+        hint=edit_hint,
+    )
+    if several:
+        return (
+            ContextMenuItem(
+                id="timeline.clip.split",
+                label="Split at playhead",
+                run=split_at_playhead,
+                enabled=split_hint is None,
+                shortcut="Ctrl+K",
+                hint=split_hint,
+            ),
+            delete,
+        )
+    clip = targets[0][1]
+    here_hint = edit_hint
+    if here_hint is None and (
+        split_t is None or not _inside(clip.start, clip.end, split_t)
+    ):
+        here_hint = (
+            "Right-click inside the clip to split there"
+            if split_t is None
+            else "Too close to the clip's edge"
+        )
+    return (
+        ContextMenuItem(
+            id="timeline.clip.edit_text",
+            label="Edit text\u2026",
+            run=lambda: edit_words(track_id),
+            enabled=edit_hint is None,
+            hint=edit_hint,
+        ),
+        ContextMenuItem(
+            id="timeline.clip.go_to",
+            label="Go to clip start",
+            run=lambda: seek_to(clip.start),
+            shortcut="Enter",
+        ),
+        ContextSubmenu(
+            id="timeline.clip.split_menu",
+            label="Split",
+            items=(
+                ContextMenuItem(
+                    id="timeline.clip.split",
+                    label="At playhead",
+                    run=split_at_playhead,
+                    enabled=split_hint is None,
+                    shortcut="Ctrl+K",
+                    hint=split_hint,
+                ),
+                ContextMenuItem(
+                    id="timeline.clip.split_here",
+                    label="Here",
+                    run=lambda: editor.split_at(key, split_t)
+                    if split_t is not None
+                    else None,
+                    enabled=here_hint is None,
+                    hint=here_hint,
+                ),
+            ),
+            enabled=edit_hint is None,
+            hint=edit_hint,
+        ),
+        delete,
+    )
+
+
 def clipboard_entries(
     clipboard: ClipClipboard,
-    editor: ClipEditor,
+    editor: ClipEditor | TextClipEditor,
     slot: str,
     *,
     clip: bool,
@@ -439,7 +536,7 @@ def clipboard_entries(
     Paste here pastes at *paste_t*, the right-clicked time; a menu opened
     from the keyboard has none, so it offers Paste at the playhead instead.
     """
-    edit_hint = clip_edit_hint(editor.session)
+    edit_hint = clip_edit_hint(editor)
     has_targets = clip and bool(editor.targets(slot))
     items: list[ContextMenuEntry] = []
     if has_targets:
@@ -493,13 +590,13 @@ def clipboard_entries(
 
 
 def add_clip_entry(
-    editor: ClipEditor,
+    editor: ClipEditor | TextClipEditor,
     slot: str,
     t_sec: float,
     add_clip_at: Callable[[str, float], None],
 ) -> ContextMenuItem:
     """Item that adds a clip on *slot* from *t_sec*."""
-    edit_hint = clip_edit_hint(editor.session)
+    edit_hint = clip_edit_hint(editor)
     return ContextMenuItem(
         id="timeline.clip.add",
         label="Add clip here",
@@ -514,11 +611,14 @@ def _inside(start: float, end: float, t_sec: float) -> bool:
     return start + MIN_CLIP_SEC <= t_sec <= end - MIN_CLIP_SEC
 
 
-def clip_edit_hint(session: TuningSession) -> str | None:
-    if clip_edits_allowed(session):
+def clip_edit_hint(editor: ClipEditor | TextClipEditor) -> str | None:
+    """Why *editor*'s clips cannot be edited now, or None when they can."""
+    if editor.allowed:
         return None
-    if session.timeline.recording:
+    if editor.session.timeline.recording:
         return "Stop recording to edit clips"
+    if isinstance(editor, TextClipEditor):
+        return "Unlock the Overlay to edit text"
     return "Unlock the timeline to edit clips"
 
 

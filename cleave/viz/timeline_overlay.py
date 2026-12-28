@@ -43,7 +43,7 @@ from cleave.viz.timeline_strip_live import (
 )
 from cleave.viz.timeline_strip_state import (
     TimelineViewState,
-    row_clips_for_view,
+    clips_for_key,
     view_window,
 )
 from cleave.viz.timeline_strip_static import (
@@ -114,7 +114,7 @@ class TimelineOverlay:
 
     @property
     def row_layout(self) -> list[RowLayoutEntry]:
-        """Last draw layout: ``(row_index, x, y, w, h, stem)`` in panel coordinates."""
+        """Last draw layout: ``(row_index, x, y, w, h, row key)`` in panel coordinates."""
         return list(self._row_layout)
 
     @property
@@ -123,7 +123,7 @@ class TimelineOverlay:
         return None if self._hits is None else self._hits.layout
 
     def hit_at(self, x: float, y: float) -> StripHit | None:
-        """Ruler or layer row under a screen point, from the last compose."""
+        """Ruler or row under a screen point, from the last compose."""
         return None if self._hits is None else self._hits.hit_at(x, y)
 
     def grid_button_rect(self) -> tuple[int, int, int, int] | None:
@@ -131,7 +131,7 @@ class TimelineOverlay:
         return None if self._hits is None else self._hits.grid_button_rect()
 
     def row_label_rect(self, row: int) -> tuple[int, int, int, int] | None:
-        """Screen rect of *row*'s label (number and stem), from the last compose."""
+        """Screen rect of *row*'s label, from the last compose."""
         return None if self._hits is None else self._hits.row_label_rect(row)
 
     def time_at_x(self, x: float) -> float | None:
@@ -169,7 +169,7 @@ class TimelineOverlay:
     def rows_extent(self, state: TimelineViewState, band_h: int) -> RowsExtent:
         """The rows and their area as a compose in a band *band_h* tall lays them out."""
         return strip_rows_extent(
-            len(state.layer_z_order),
+            len(state.row_keys),
             band_h,
             font_size=self._font_size,
             padding=self._padding,
@@ -210,7 +210,7 @@ class TimelineOverlay:
             return None
 
         layout = compute_strip_layout(
-            len(state.layer_z_order),
+            len(state.row_keys),
             font=overlay_font(self._font_size),
             font_size=self._font_size,
             padding=self._padding,
@@ -221,6 +221,7 @@ class TimelineOverlay:
             any_override=bool(state.override_slots),
             bar_lane=state.bar_lane,
             row_offset=state.row_offset,
+            text_rows=len(state.text_rows),
         )
         if layout is None:
             return None
@@ -328,7 +329,7 @@ class TimelineOverlay:
             view=(view_start, view_end),
             markers=state.song_marker_times,
             clips=tuple(
-                tuple(row_clips_for_view(state, slot)) for slot in state.layer_z_order
+                tuple(clips_for_key(state, key)) for key in state.row_keys
             ),
         )
         sx, sy, sw, sh = screen_bounds

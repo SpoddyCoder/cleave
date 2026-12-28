@@ -43,6 +43,9 @@ class _Geometry:
         return 2.0
 
 
+_LAYERS = ("layer_1", "layer_2")
+
+
 class _Actions:
     duration_sec = 100.0
 
@@ -108,13 +111,22 @@ class _Actions:
     def release_row_override(self, row: int) -> None:
         self.calls.append(("release", row))
 
+    def row_key(self, row: int) -> str | None:
+        return _LAYERS[row] if row < len(_LAYERS) else None
+
+    def editor_for(self, key: str) -> SimpleNamespace:
+        return SimpleNamespace(allowed=True, dragging=False, session=_session())
+
+    def open_text_at(self, key: str, t_sec: float) -> bool:
+        return False
+
     def strip_target_pressable(self, target: str, row: int | None) -> bool:
         return target != "eye" or self.eye_usable
 
 
 def _session(panel_open: bool = True, view: StripView | None = None):
     return SimpleNamespace(
-        layer_z_order=["layer_1", "layer_2"],
+        layer_z_order=list(_LAYERS),
         song_markers=SimpleNamespace(markers=[SimpleNamespace(time=30.0)]),
         timeline=SimpleNamespace(
             panel_open=panel_open,
@@ -575,7 +587,7 @@ class _MenuGeometry(_Geometry):
 
 
 class _MenuActions(_Actions):
-    def row_slot(self, row: int) -> str | None:
+    def row_key(self, row: int) -> str | None:
         return ("layer_1", "layer_2")[row] if 0 <= row < 2 else None
 
     def row_solo(self, row: int) -> bool:
@@ -646,13 +658,15 @@ class _TimeMenu:
         )
 
 
-def _row_slot_actions(**kwargs) -> _MenuActions:
+def _row_menu_actions(**kwargs) -> _MenuActions:
     actions = _MenuActions(**kwargs)
     # The row menu reads these; the pointer tests only check entry order.
     actions.row_arm_available = lambda row: True  # type: ignore[attr-defined]
     actions.toggle_override = lambda slot: None  # type: ignore[attr-defined]
     actions.release_all_overrides = lambda: None  # type: ignore[attr-defined]
-    actions.clip_editor = SimpleNamespace(session=_menu_session())  # type: ignore[attr-defined]
+    editor = SimpleNamespace(session=_menu_session(), allowed=True)
+    actions.clip_editor = editor  # type: ignore[attr-defined]
+    actions.editor_for = lambda key: editor  # type: ignore[method-assign]
     actions.playhead_sec = lambda: 0.0  # type: ignore[attr-defined]
     actions.clip_clipboard = SimpleNamespace(  # type: ignore[attr-defined]
         paste_hint=lambda slot: "No clips copied"
@@ -696,7 +710,7 @@ def test_row_gap_leads_with_time_items() -> None:
     time_menu = _TimeMenu()
     provider = TimelinePointer(
         _MenuGeometry(StripHit(0, 5.0, 0.2)),
-        _row_slot_actions(),
+        _row_menu_actions(),
         _menu_session(),
         time_menu=time_menu,
     ).context_menu_at(0, 0)
@@ -716,7 +730,7 @@ def test_row_on_a_cue_has_no_time_items() -> None:
     time_menu = _TimeMenu()
     provider = TimelinePointer(
         _MenuGeometry(StripHit(0, None, 0.2, target="label")),
-        _row_slot_actions(clip_hit=True),
+        _row_menu_actions(clip_hit=True),
         _menu_session(),
         time_menu=time_menu,
     ).context_menu_at(0, 0)
@@ -739,7 +753,7 @@ def test_row_on_a_clip_keeps_the_clicked_time_items(monkeypatch) -> None:
 
     monkeypatch.setattr(timeline_pointer, "timeline_row_menu", fake_row_menu)
     time_menu = _TimeMenu()
-    actions = _row_slot_actions(clip_hit=True)
+    actions = _row_menu_actions(clip_hit=True)
     TimelinePointer(
         _MenuGeometry(StripHit(0, 30.0, 0.2, marker_index=0)),
         actions,
@@ -840,7 +854,7 @@ def test_right_click_on_a_marker_selects_it_and_asks_for_its_items() -> None:
     assert time_menu.calls == [(30.0, 0.2, True, 0)]
 
     row_menu = _TimeMenu()
-    row_actions = _row_slot_actions()
+    row_actions = _row_menu_actions()
     provider = TimelinePointer(
         _MenuGeometry(StripHit(0, 30.0, 0.2, marker_index=0)),
         row_actions,

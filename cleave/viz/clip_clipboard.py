@@ -7,7 +7,9 @@ whatever clips are there (``cleave.timeline.overwrite_span``), as one undo
 step, then selects them. A preset comes along only onto a layer whose
 presets change on each clip, where the layer's list picks it up as the edit
 is recorded. Duplicate pastes a copy of the selection straight after it
-without touching the clipboard. The clipboard lasts for the editor session
+without touching the clipboard. Text clips copy and paste the same way
+between text rows, with their words in place of a look, and the clipboard
+holds one kind at a time: each pastes only onto its own kind of row. The clipboard lasts for the editor session
 and is separate from the copied preset (``PresetClipboard``).
 """
 
@@ -20,6 +22,7 @@ from cleave.blend_modes import BlendMode
 from cleave.cue_roles import CueRole
 from cleave.cut_types import CutType
 from cleave.preset_list_entry import PresetListEntry
+from cleave.text_tracks import TextClip, paste_text_clip
 from cleave.timeline import (
     MIN_CLIP_SEC,
     TimelineClip,
@@ -30,15 +33,29 @@ from cleave.timeline import (
 )
 from cleave.viz.clip_presets import is_each_clip, layer_inherit, start_new_clips
 from cleave.viz.clip_selection import ClipSelection
+from cleave.viz.edit_history import OVERLAY_SCOPE, TIMELINE_SCOPE
+from cleave.viz.strip_rows import is_text_key, rows_like
 from cleave.viz.timeline_clip_edits import (
     ClipEditor,
-    clip_edits_allowed,
-    selected_clips,
     set_clip_selection,
 )
+from cleave.viz.timeline_text_edits import TextClipEditor
 
 NOTHING_COPIED_HINT = "No clips copied"
 NO_ROOM_BELOW_HINT = "Not enough layers below this one to paste into"
+NO_TEXT_BELOW_HINT = "Not enough texts below this one to paste into"
+TEXT_COPIED_HINT = "Text clips paste onto a text row"
+LAYER_COPIED_HINT = "Layer clips paste onto a layer row"
+
+
+@dataclass(frozen=True)
+class CopiedText:
+    # Rows below the topmost copied text, in stack order.
+    row: int
+    # Seconds after the earliest copied start.
+    offset: float
+    length: float
+    text: str
 
 
 @dataclass(frozen=True)
@@ -64,22 +81,29 @@ class ClipClipboard:
     def __init__(
         self,
         editor: ClipEditor,
+        text_editor: TextClipEditor | None = None,
         *,
         seek_to: Callable[[float], None] | None = None,
         on_notification: Callable[[str], None] | None = None,
     ) -> None:
         self._editor = editor
+        self._text_editor = (
+            text_editor if text_editor is not None else TextClipEditor(editor)
+        )
         self._seek_to = seek_to
         self._notify = on_notification
-        self._clips: tuple[CopiedClip, ...] = ()
+        self._clips: tuple[CopiedClip | CopiedText, ...] = ()
 
     @property
     def has_clips(self) -> bool:
         return bool(self._clips)
 
     @property
-    def copied(self) -> tuple[CopiedClip, ...]:
+    def copied(self) -> tuple[CopiedClip | CopiedText, ...]:
         return self._clips
+
+    def _editor_for(self, slot: str) -> ClipEditor | TextClipEditor:
+        return self._text_editor if is_text_key(slot) else self._editor
 
     def copy(self, slot: str) -> bool:
         """Copy the selection when it touches *slot*'s row. False with nothing to copy."""
@@ -93,11 +117,10 @@ class ClipClipboard:
 
     def cut(self, slot: str) -> bool:
         """Copy the selection, then delete it."""
-        if not clip_edits_allowed(self._editor.session):
+        editor = self._editor_for(slot)
+        if not editor.allowed or not self.copy(slot):
             return False
-        if not self.copy(slot):
-            return False
-        self._editor.delete_selected(slot, label="Cut clips")
+        editor.delete_selected(slot, label="Cut clips")
         return True
 
     def paste(self, slot: str, t_sec: float, *, seek_after: bool = True) -> bool:
@@ -122,9 +145,8 @@ class ClipClipboard:
         copied = self._capture(slot)
         if not copied:
             return False
-        session = self._editor.session
-        found = selected_clips(session, self._editor.duration_sec)
-        order = list(session.layer_z_order)
+        found = self._editor_for(slot).targets(slot)
+        order = rows_like(self._editor.session, slot)
         top_slot = order[min(order.index(target) for target, _ in found)]
         after = max(clip.end for _, clip in found)
         return self._place(top_slot, after, copied, "Duplicate clips") is not None
@@ -133,20 +155,27 @@ class ClipClipboard:
         """Why Paste cannot run on *slot*'s row now, or None when it can."""
         if not self._clips:
             return NOTHING_COPIED_HINT
-        if slot is None:
-            return None
-        order = list(self._editor.session.layer_z_order)
+        return None if slot is None else self._row_hint(slot, self._clips)
+
+    def _row_hint(
+        self, slot: str, clips: Sequence[CopiedClip | CopiedText]
+    ) -> str | None:
+        """Why *clips* cannot go on the rows from *slot* down, or None."""
+        text = is_text_key(slot)
+        if text != isinstance(clips[0], CopiedText):
+            return LAYER_COPIED_HINT if text else TEXT_COPIED_HINT
+        order = rows_like(self._editor.session, slot)
         if slot not in order:
             return None
-        if order.index(slot) + max(clip.row for clip in self._clips) >= len(order):
-            return NO_ROOM_BELOW_HINT
+        if order.index(slot) + max(clip.row for clip in clips) >= len(order):
+            return NO_TEXT_BELOW_HINT if text else NO_ROOM_BELOW_HINT
         return None
 
-    def _capture(self, slot: str) -> tuple[CopiedClip, ...]:
-        targets = self._editor.targets(slot)
+    def _capture(self, slot: str) -> tuple[CopiedClip | CopiedText, ...]:
+        targets = self._editor_for(slot).targets(slot)
         if not targets:
             return ()
-        order = list(self._editor.session.layer_z_order)
+        order = rows_like(self._editor.session, slot)
         top = min(order.index(target) for target, _ in targets)
         earliest = min(clip.start for _, clip in targets)
         return tuple(
@@ -160,31 +189,34 @@ class ClipClipboard:
         self,
         top_slot: str,
         start: float,
-        clips: Sequence[CopiedClip],
+        clips: Sequence[CopiedClip | CopiedText],
         label: str,
     ) -> float | None:
         """Write *clips* from *start* on rows from *top_slot*; the pasted span's end, or None."""
-        editor = self._editor
+        editor = self._editor_for(top_slot)
         session = editor.session
-        if not clip_edits_allowed(session):
+        order = rows_like(session, top_slot)
+        if not editor.allowed or top_slot not in order:
             return None
-        order = list(session.layer_z_order)
-        if top_slot not in order:
+        hint = self._row_hint(top_slot, clips)
+        if hint is not None:
+            self._say(hint)
             return None
         top = order.index(top_slot)
-        if top + max(clip.row for clip in clips) >= len(order):
-            self._say(NO_ROOM_BELOW_HINT)
-            return None
+        scope = OVERLAY_SCOPE if is_text_key(top_slot) else TIMELINE_SCOPE
         duration = editor.duration_sec
         placed: list[tuple[str, float, float]] = []
-        with editor.history.recording(label) as edit:
+        with editor.history.recording(label, scope=scope) as edit:
             for clip in clips:
                 slot = order[top + clip.row]
                 clip_start = start + clip.offset
                 clip_end = min(clip_start + clip.length, duration)
                 if clip_end - clip_start < MIN_CLIP_SEC:
                     continue
-                self._write(slot, clip, clip_start, clip_end)
+                if isinstance(clip, CopiedText):
+                    self._write_text(slot, clip, clip_start, clip_end)
+                else:
+                    self._write(slot, clip, clip_start, clip_end)
                 placed.append((slot, clip_start, clip_end))
             if not placed:
                 return None
@@ -198,6 +230,19 @@ class ClipClipboard:
         if edit.refused is not None:
             return None
         return max(clip_end for _, _, clip_end in placed)
+
+    def _write_text(
+        self, key: str, clip: CopiedText, start: float, end: float
+    ) -> None:
+        editor = self._text_editor
+        editor.write(
+            key,
+            paste_text_clip(
+                editor.clips(key),
+                TextClip(start, end, clip.text),
+                editor.duration_sec,
+            ),
+        )
 
     def _write(
         self, slot: str, clip: CopiedClip, start: float, end: float
@@ -239,7 +284,11 @@ class ClipClipboard:
             self._notify(message)
 
 
-def _copied(clip: TimelineClip, row: int, offset: float) -> CopiedClip:
+def _copied(
+    clip: TimelineClip | TextClip, row: int, offset: float
+) -> CopiedClip | CopiedText:
+    if isinstance(clip, TextClip):
+        return CopiedText(row, offset, clip.end - clip.start, clip.text)
     return CopiedClip(
         row=row,
         offset=offset,

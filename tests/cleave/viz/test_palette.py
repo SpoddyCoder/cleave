@@ -297,11 +297,11 @@ def test_subheadings_stand_apart_with_red_green_colour_blindness() -> None:
     assert failures == []
 
 
-def test_clip_names_read_on_every_track_colour() -> None:
+def test_clip_names_read_on_every_clip_colour() -> None:
     failures = [
         f"{p.id}: clip text on {track} is {_contrast(p.timeline_clip_text, track):.2f}"
         for p in BUILTIN_PALETTES
-        for track in p.timeline_track_colors
+        for track in (*p.timeline_track_colors, p.timeline_text_clip)
         if _contrast(p.timeline_clip_text, track) < 3.0
     ]
     assert failures == []

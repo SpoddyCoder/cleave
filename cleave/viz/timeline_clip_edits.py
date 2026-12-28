@@ -8,7 +8,8 @@ has no baseline; nothing is cached on the session. The selection
 
 Selection helpers are plain functions on the session. Every clip edit goes
 through ``ClipEditor``, which turns it into cue operations and records it in
-``EditHistory`` so it can be undone. The strip calls it for its focused
+``EditHistory`` so it can be undone. The selection helpers also take a text
+row's key; ``TextClipEditor`` (``timeline_text_edits.py``) edits those clips. The strip calls it for its focused
 row; the inspector for the row page's slot; the clip context menu for the
 row it opened on.
 """
@@ -65,9 +66,12 @@ from cleave.viz.clip_presets import (
     start_new_clips,
 )
 from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
+from cleave.text_tracks import TextClip
+from cleave.viz.overlay_items import find_text_track, text_track_id_of
 from cleave.viz.placement_snap import marker_snap_start
 from cleave.viz.session import TuningSession
 from cleave.viz.edit_history import EditHistory, EditSnapshot
+from cleave.viz.strip_rows import is_text_key, rows_like
 
 # Length of a new clip, and the large trim step, when the song has no bar grid.
 DEFAULT_BAR_SEC = 2.0
@@ -84,6 +88,12 @@ def clip_edits_allowed(session: TuningSession) -> bool:
     """Clip edits need an unlocked timeline that is not recording."""
     tl = session.timeline
     return not tl.locked and not tl.recording
+
+
+def text_edits_allowed(session: TuningSession) -> bool:
+    """Text clip edits need an unlocked Overlay, whatever the timeline's lock
+    and switch say, and no take running."""
+    return not session.overlays.locked and not session.timeline.recording
 
 
 def snap_for_session(
@@ -130,6 +140,17 @@ def row_clips(
         inherit=_inherit(session, slot),
         duration_sec=duration_sec,
     )
+
+
+def strip_clips(
+    session: TuningSession, key: str, duration_sec: float
+) -> Sequence[TimelineClip] | Sequence[TextClip]:
+    """The clips on the strip row *key*, a layer's or a text's, in time order."""
+    track_id = text_track_id_of(key)
+    if track_id is None:
+        return row_clips(session, key, duration_sec)
+    track = find_text_track(session.overlays, track_id)
+    return () if track is None else track.clips
 
 
 ClipEdgeRef = tuple[str, TimelineClip, ClipEdge]
@@ -211,7 +232,8 @@ def selected_clip(
 def selected_clips(
     session: TuningSession, duration_sec: float
 ) -> list[tuple[str, TimelineClip]]:
-    """Every selected clip that still exists, in time order, with its slot."""
+    """Every selected layer clip that still exists, in time order, with its
+    slot. Empty while text clips are selected."""
     found: list[tuple[str, TimelineClip]] = []
     selection = session.timeline.clip_selection
     for slot in selection.slots():
@@ -232,11 +254,21 @@ def selection_touches(session: TuningSession, slot: str) -> bool:
 
 
 def set_clip_selection(session: TuningSession, selection: ClipSelection) -> None:
-    """Replace the selection; a new anchor starts its flash and title swipe."""
+    """Replace the selection; a new anchor starts its flash and title swipe.
+
+    A text clip that becomes the anchor is the one its page shows, and leaving
+    text clips lets that go.
+    """
     tl = session.timeline
-    if tl.clip_selection == selection:
+    before = tl.clip_selection
+    track_id = text_track_id_of(None if selection.anchor is None else selection.anchor[0])
+    if track_id is not None and selection.anchor is not None:
+        session.overlays.selected_text_clip = (track_id, selection.anchor[1])
+    elif before.anchor is not None and is_text_key(before.anchor[0]):
+        session.overlays.selected_text_clip = None
+    if before == selection:
         return
-    anchor_changed = tl.clip_selection.anchor != selection.anchor
+    anchor_changed = before.anchor != selection.anchor
     tl.clip_selection = selection
     if selection.empty:
         tl.selected_clip_flash_start_ms = None
@@ -254,8 +286,22 @@ def clear_clip_selection(session: TuningSession) -> None:
     set_clip_selection(session, EMPTY_SELECTION)
 
 
+def _starting_at(
+    clips: Sequence[TimelineClip] | Sequence[TextClip], start: float
+) -> TimelineClip | TextClip | None:
+    return next((clip for clip in clips if clip.start == start), None)
+
+
 def toggle_clip_selected(session: TuningSession, slot: str, start: float) -> None:
-    """Add the clip to the selection (as its anchor), or take it out (Ctrl+click)."""
+    """Add the clip to the selection (as its anchor), or take it out (Ctrl+click).
+
+    A selection holds layer clips or text clips, never both, so a clip of the
+    other kind starts a new one.
+    """
+    anchor = session.timeline.clip_selection.anchor
+    if anchor is not None and is_text_key(anchor[0]) != is_text_key(slot):
+        select_clip(session, slot, start)
+        return
     set_clip_selection(session, session.timeline.clip_selection.toggled(slot, start))
 
 
@@ -265,15 +311,15 @@ def extend_clip_selection(
     """Select every clip over the time span from the anchor clip to this one,
     on the rows from the anchor's row to this one (Shift+click).
 
-    With no anchor, selects only this clip.
+    With no anchor, or one of the other kind, selects only this clip.
     """
     anchor = session.timeline.clip_selection.anchor
-    order = list(session.layer_z_order)
+    order = rows_like(session, slot)
     if anchor is None or anchor[0] not in order or slot not in order:
         select_clip(session, slot, start)
         return
-    anchor_clip = clip_starting_at(row_clips(session, anchor[0], duration_sec), anchor[1])
-    clicked = clip_starting_at(row_clips(session, slot, duration_sec), start)
+    anchor_clip = _starting_at(strip_clips(session, anchor[0], duration_sec), anchor[1])
+    clicked = _starting_at(strip_clips(session, slot, duration_sec), start)
     if anchor_clip is None or clicked is None:
         select_clip(session, slot, start)
         return
@@ -283,7 +329,7 @@ def extend_clip_selection(
     keys = [
         (row_slot, clip.start)
         for row_slot in order[first : last + 1]
-        for clip in row_clips(session, row_slot, duration_sec)
+        for clip in strip_clips(session, row_slot, duration_sec)
         if clip.start < high and clip.end > low
     ]
     selection = ClipSelection.of(keys, anchor)
@@ -292,12 +338,14 @@ def extend_clip_selection(
         tl.clip_selection = selection
 
 
-def select_all_clips(session: TuningSession, duration_sec: float) -> None:
-    """Select every clip on every row (Ctrl+A)."""
+def select_all_clips(
+    session: TuningSession, rows: Sequence[str], duration_sec: float
+) -> None:
+    """Select every clip on *rows*: every layer, or every text (Ctrl+A)."""
     keys = [
-        (slot, clip.start)
-        for slot in session.layer_z_order
-        for clip in row_clips(session, slot, duration_sec)
+        (key, clip.start)
+        for key in rows
+        for clip in strip_clips(session, key, duration_sec)
     ]
     anchor = session.timeline.clip_selection.anchor
     set_clip_selection(session, ClipSelection.of(keys, anchor))
@@ -327,7 +375,7 @@ def step_clip_selection(
     """
     if not clip_selection_allowed(session):
         return
-    starts = [clip.start for clip in row_clips(session, slot, duration_sec)]
+    starts = [clip.start for clip in strip_clips(session, slot, duration_sec)]
     if not starts:
         return
     anchor = session.timeline.clip_selection.anchor
@@ -391,6 +439,10 @@ class ClipEditor:
             self.session, t_sec, self._beat_times, self._bar_times
         )
 
+    @property
+    def allowed(self) -> bool:
+        return clip_edits_allowed(self.session)
+
     def clips(self, slot: str) -> list[TimelineClip]:
         return row_clips(self.session, slot, self.duration_sec)
 
@@ -451,9 +503,11 @@ class ClipEditor:
         return edit.refused is None
 
     def select_all(self) -> None:
-        """Select every clip on every row (Ctrl+A); not while recording."""
+        """Select every clip on every layer (Ctrl+A); not while recording."""
         if clip_selection_allowed(self.session):
-            select_all_clips(self.session, self.duration_sec)
+            select_all_clips(
+                self.session, self.session.layer_z_order, self.duration_sec
+            )
 
     def targets(self, slot: str) -> list[tuple[str, TimelineClip]]:
         """The selected clips an edit from *slot*'s row acts on.
@@ -819,7 +873,7 @@ class ClipEditor:
         )
         return True
 
-    def _drag_snap(
+    def drag_snap(
         self, t_sec: float, offsets: Sequence[float], marker_tolerance_sec: float
     ) -> float:
         """Snap a dragged point: onto a song marker near one of *offsets* from
@@ -857,7 +911,7 @@ class ClipEditor:
             t_sec -= drag.grab_offset
             offsets = (0.0, drag.clip.end - drag.clip.start)
         if snap:
-            t_sec = self._drag_snap(t_sec, offsets, marker_tolerance_sec)
+            t_sec = self.drag_snap(t_sec, offsets, marker_tolerance_sec)
         if drag.grip is None:
             self._move_group(drag, t_sec - drag.clip.start)
         elif drag.grip == "roll":

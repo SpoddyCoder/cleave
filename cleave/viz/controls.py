@@ -133,6 +133,7 @@ from cleave.viz.navigator import (
     initial_expanded_ids,
     initial_selected_id,
     layer_node_id,
+    ancestor_ids,
     layer_page_node_id,
     layer_slot_of,
     overlay_item_of,
@@ -153,7 +154,9 @@ from cleave.viz.overlay_items import find_text_track, text_track_id_of, text_tra
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import section_lock_blocks_mutation
 from cleave.viz.session import TuningSession
+from cleave.viz.strip_rows import is_text_key, strip_row_count, strip_row_key
 from cleave.viz.text_track_controls import TextTracksControls
+from cleave.viz.timeline_text_edits import TextClipEditor
 from cleave.viz.tuning_view_state import TuningViewState, TuningViewStateBuilder
 from cleave.viz.visualiser_resolution import (
     LayerCanvasSync,
@@ -400,6 +403,7 @@ class TuningControls:
             bar_times=bar_times,
             pick_preset=self._clip_preset_pick,
         )
+        self.text_clip_editor = TextClipEditor(self.clip_editor)
         self._timeline_presets = TimelinePresetController(
             session,
             self._modal_host,
@@ -462,6 +466,7 @@ class TuningControls:
                 on_open=self._show_text_track,
                 on_removed=self._leave_text_track,
                 on_notification=self.show_notification,
+                clip_held=lambda: self.text_clip_editor.dragging,
             ),
         )
         self.post_fx = PostFxControls(session)
@@ -649,6 +654,7 @@ class TuningControls:
         )
         self.clip_clipboard = ClipClipboard(
             self.clip_editor,
+            self.text_clip_editor,
             seek_to=self.seek_to,
             on_notification=self.show_notification,
         )
@@ -1177,11 +1183,20 @@ class TuningControls:
             self.song_markers.sync_focus(cursor.descriptor)
 
     def _select_timeline_row_page(self, row: int) -> None:
-        """Show the strip row at *row* in the inspector, like a navigator row."""
-        order = self.session.layer_z_order
-        if not 0 <= row < len(order):
+        """Show the strip row at *row* in the inspector: a layer row's clip page,
+        or a text row's own page under Overlay."""
+        key = strip_row_key(self.session, row)
+        if key is None:
             return
-        self.shell_focus.selected_id = timeline_row_node_id(order[row])
+        page_id = overlay_node_id(key) if is_text_key(key) else timeline_row_node_id(key)
+        self.shell_focus.nav_expanded |= ancestor_ids(page_id)
+        self.shell_focus.selected_id = page_id
+
+    def _follow_strip_rows(self) -> None:
+        """Keep a focused strip on its row after an undo or redo moved the rows,
+        or on the row that took its place."""
+        if isinstance(self.focus_cursor, TimelineFocus):
+            self._apply_focus_cursor(TimelineFocus(self._clamped_timeline_focus_row()))
 
     def _leave_timeline_row_page(self) -> None:
         """Return a timeline row page to the Timeline page once the strip closes."""
@@ -1216,7 +1231,7 @@ class TuningControls:
         )
 
     def _normalize_focus_cursor(self) -> None:
-        row_count = len(self.session.layer_z_order)
+        row_count = strip_row_count(self.session)
         if isinstance(self.focus_cursor, TimelineFocus):
             if row_count == 0:
                 self._apply_focus_cursor(TimelineFocus(0))
@@ -1328,7 +1343,7 @@ class TuningControls:
         self._clamp_timeline_focus_row()
 
     def _clamp_timeline_focus_row(self) -> None:
-        row_count = len(self.session.layer_z_order)
+        row_count = strip_row_count(self.session)
         if isinstance(self.focus_cursor, TimelineFocus):
             if row_count <= 0:
                 self._apply_focus_cursor(TimelineFocus(0))
@@ -1582,9 +1597,9 @@ class TuningControls:
 
     def paste_clips_at_playhead(self) -> None:
         """Paste copied clips at the playhead, topmost on the focused strip row (Ctrl+V)."""
-        slot = self.strip_clip_slot()
-        if slot is not None:
-            self.clip_clipboard.paste(slot, self.playhead_sec())
+        row = self.strip_clip_row()
+        if row is not None:
+            self.clip_clipboard.paste(row, self.playhead_sec())
 
     def seek_to(self, position_sec: float) -> None:
         """Absolute seek; routes through ``on_seek`` (PCM flush + preset re-apply)."""
@@ -1629,17 +1644,18 @@ class TuningControls:
     def prompt_set_cut_type(self) -> None:
         self._timeline_cuts.prompt()
 
-    def strip_clip_slot(self) -> str | None:
-        """The focused strip row's slot while the strip has the keys, for clip Cut, Copy, and Paste."""
+    def strip_clip_row(self) -> str | None:
+        """The focused strip row's key while the strip has the keys, for clip Cut, Copy, and Paste."""
         if self.shell_focus.region is not ShellRegion.TIMELINE:
             return None
         timeline = self.session.timeline
         if not timeline.panel_open or timeline.recording:
             return None
-        order = self.session.layer_z_order
-        if not 0 <= timeline.focus_row < len(order):
-            return None
-        return order[timeline.focus_row]
+        return strip_row_key(self.session, timeline.focus_row)
+
+    def clip_editor_for(self, row: str | None) -> ClipEditor | TextClipEditor:
+        """What edits the clips on strip row *row*: layer clips, or a text's."""
+        return self.text_clip_editor if is_text_key(row) else self.clip_editor
 
     def preset_edit_target(self) -> PresetEditTarget | None:
         """The focused preset list entry or Milkdrop Preset row, for Cut, Copy, and Paste."""
@@ -1683,6 +1699,7 @@ class TuningControls:
             return
         label = self.edit_history.undo()
         if label is not None:
+            self._follow_strip_rows()
             self._leave_undone_text_track()
             self.show_notification(f"Undid {label}")
 
@@ -1708,6 +1725,7 @@ class TuningControls:
             return
         label = self.edit_history.redo()
         if label is not None:
+            self._follow_strip_rows()
             self._leave_undone_text_track()
             self.show_notification(f"Redid {label}")
 
@@ -1735,7 +1753,7 @@ class TuningControls:
     def set_shell_region(self, region: ShellRegion) -> None:
         """Give *region* keyboard scope and keep the strip cursor in sync.
 
-        Entering Timeline selects the stored lane, clamped to the layer count.
+        Entering Timeline selects the stored lane, clamped to the row count.
         Leaving Timeline replaces a ``TimelineFocus`` cursor with the timeline
         header stand-in and leaves the stored lane in place.
         """
@@ -1752,7 +1770,7 @@ class TuningControls:
         self.shell_focus.region = region
 
     def _clamped_timeline_focus_row(self) -> int:
-        row_count = len(self.session.layer_z_order)
+        row_count = strip_row_count(self.session)
         row = self.session.timeline.focus_row
         if row_count <= 0 or row < 0:
             return 0

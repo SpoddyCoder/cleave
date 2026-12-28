@@ -13,7 +13,6 @@ from cleave.timeline import (
     LEVEL_EPS,
     SlotCue,
     canonicalize,
-    clip_at,
     empty_lane,
     lane_last_on_level,
     should_accept_toggle,
@@ -44,18 +43,27 @@ from cleave.viz.playback import (
 from cleave.viz.timeline_clip_edits import (
     ClipEditor,
     clear_clip_selection,
-    clip_edits_allowed,
     clip_selection_allowed,
     extend_clip_selection,
     select_clip,
     set_clip_selection,
     snap_for_session,
     step_clip_selection,
+    strip_clips,
     toggle_clip_selected,
 )
 from cleave.viz.clip_clipboard import ClipClipboard
 from cleave.viz.clip_presets import clip_preset_lock_reason, start_new_clips
 from cleave.viz.edit_history import EditHistory
+from cleave.viz.overlay_items import text_track_id_of
+from cleave.viz.strip_rows import (
+    is_text_key,
+    strip_row_count,
+    strip_row_key,
+    strip_row_layer,
+)
+from cleave.viz.text_track_controls import TextTrackControls, TextTracksControls
+from cleave.viz.timeline_text_edits import TextClipEditor
 
 def _next_option(options: tuple, current: object) -> object:
     """Option after *current*, wrapping; the first when *current* is not listed."""
@@ -86,6 +94,12 @@ _LAYER_KEY_INDEX: dict[int, int] = {
 }
 
 
+# Arm, opacity, blend, and cut act on a layer row only.
+_LAYER_ROW_KEYS = frozenset(
+    (pygame.K_a, pygame.K_COMMA, pygame.K_PERIOD, pygame.K_b, pygame.K_c)
+)
+
+
 class TimelineControls:
     """Keyboard focus for the bottom timeline strip when the panel is open."""
 
@@ -107,6 +121,8 @@ class TimelineControls:
         beat_times: Sequence[float] = (),
         bar_times: Sequence[float] = (),
         clip_editor: ClipEditor | None = None,
+        text_clip_editor: TextClipEditor | None = None,
+        text_tracks: TextTracksControls | None = None,
         clip_clipboard: ClipClipboard | None = None,
         layer_mutations: LayerMutations | None = None,
     ) -> None:
@@ -136,11 +152,23 @@ class TimelineControls:
                 bar_times=bar_times,
             )
         )
+        self.text_clip_editor = (
+            text_clip_editor
+            if text_clip_editor is not None
+            else TextClipEditor(self.clip_editor)
+        )
+        self.text_tracks = (
+            text_tracks
+            if text_tracks is not None
+            else TextTracksControls(session, duration_sec, self.clip_editor.history)
+        )
         self.clip_clipboard = (
             clip_clipboard
             if clip_clipboard is not None
             else ClipClipboard(
-                self.clip_editor, on_notification=lambda message: self._notify(message)
+                self.clip_editor,
+                self.text_clip_editor,
+                on_notification=lambda message: self._notify(message),
             )
         )
         self.playback = playback
@@ -181,9 +209,10 @@ class TimelineControls:
 
     def handle_keydown(self, event: pygame.event.Event) -> bool:
         if event.key == pygame.K_ESCAPE:
-            if self.clip_editor.dragging:
+            if self.clip_editor.dragging or self.text_clip_editor.dragging:
                 # Esc during a drag puts the clip back and stays on the strip.
                 self.clip_editor.cancel_drag()
+                self.text_clip_editor.cancel_drag()
             elif not self.session.timeline.recording:
                 self._exit_submenu()
             return True
@@ -199,6 +228,9 @@ class TimelineControls:
                     -1 if key == pygame.K_UP else 1
                 ),
             )
+            return True
+
+        if is_text_key(self._focused_row()) and self._handle_text_row_key(event):
             return True
 
         if self.session.timeline.locked:
@@ -262,7 +294,7 @@ class TimelineControls:
 
         if event.key == pygame.K_RETURN and mod_shift(event.mod):
             if not self.session.timeline.recording:
-                self.toggle_override(self._focused_slot())
+                self.toggle_override(self._focused_row())
             return True
 
         if event.key == pygame.K_RETURN:
@@ -271,7 +303,7 @@ class TimelineControls:
             return True
 
         if event.key == pygame.K_a:
-            self._toggle_arm(self._focused_slot())
+            self._toggle_arm(self._focused_row())
             return True
 
         if event.key == pygame.K_g:
@@ -282,7 +314,7 @@ class TimelineControls:
             self._nudge_selected_clip_level(
                 forward=False, large=mod_ctrl(event.mod)
             )
-            if self._clip_edits_allowed():
+            if self.clip_editor.allowed:
                 self._key_repeat.on_keydown(
                     event.key,
                     event.mod,
@@ -296,7 +328,7 @@ class TimelineControls:
             self._nudge_selected_clip_level(
                 forward=True, large=mod_ctrl(event.mod)
             )
-            if self._clip_edits_allowed():
+            if self.clip_editor.allowed:
                 self._key_repeat.on_keydown(
                     event.key,
                     event.mod,
@@ -319,10 +351,23 @@ class TimelineControls:
             return True
 
         if delete_key_pressed(event):
-            self.clip_editor.delete_selected(self._focused_slot())
+            self.clip_editor.delete_selected(self._focused_row())
             return True
 
         return True
+
+    def _handle_text_row_key(self, event: pygame.event.Event) -> bool:
+        """Clip keys on a text row, which follow the Overlay lock and not the
+        timeline's. Keys for what only a layer has do nothing there."""
+        if event.key == pygame.K_k and mod_ctrl(event.mod):
+            self.split_at_playhead()
+            return True
+        if delete_key_pressed(event):
+            self.text_clip_editor.delete_selected(self._focused_row())
+            return True
+        if event.key == pygame.K_RETURN:
+            return mod_shift(event.mod)
+        return event.key in _LAYER_ROW_KEYS
 
     def handle_keyup(self, event: pygame.event.Event) -> None:
         if event.type == pygame.KEYUP:
@@ -354,8 +399,8 @@ class TimelineControls:
             self._on_exit_submenu()
 
     def _step_focus_row(self, delta: int) -> None:
-        """Move the strip lane within ``layer_z_order``. Does not wrap."""
-        count = len(self.session.layer_z_order)
+        """Move the strip lane to the row above or below. Does not wrap."""
+        count = strip_row_count(self.session)
         if count <= 0:
             return
         row = self.session.timeline.focus_row
@@ -378,7 +423,7 @@ class TimelineControls:
 
     def focus_row(self, row: int) -> None:
         """Put the strip lane on *row* (clamped), as a pointer click does."""
-        count = len(self.session.layer_z_order)
+        count = strip_row_count(self.session)
         if count <= 0:
             return
         row = max(0, min(count - 1, row))
@@ -447,15 +492,39 @@ class TimelineControls:
     def _clip_start_at(self, slot: str, t_sec: float) -> float | None:
         if not clip_selection_allowed(self.session):
             return None
-        clip = clip_at(self.clip_editor.clips(slot), t_sec)
-        return None if clip is None else clip.start
+        for clip in strip_clips(self.session, slot, self.duration_sec):
+            if clip.start <= t_sec < clip.end:
+                return clip.start
+        return None
 
     def add_clip_at(self, slot: str, t_sec: float) -> None:
         """Add a clip on *slot* from *t_sec*, snapped, and select it."""
-        if not clip_edits_allowed(self.session):
-            return
-        if not self.clip_editor.add_clip_at(slot, t_sec):
+        editor = self.editor_for(slot)
+        if editor.allowed and not editor.add_clip_at(slot, t_sec):
             self._notify("No room for a clip there")
+
+    def editor_for(self, key: str) -> ClipEditor | TextClipEditor:
+        """What edits the clips on the row *key*."""
+        return self.text_clip_editor if is_text_key(key) else self.clip_editor
+
+    def text_track(self, key: str) -> TextTrackControls | None:
+        """The text on the row *key*, or None on a layer's."""
+        track_id = text_track_id_of(key)
+        return None if track_id is None else self.text_tracks.track(track_id)
+
+    def open_text_at(self, key: str, t_sec: float) -> bool:
+        """Edit the words of the text clip at *t_sec*, or add one in a gap and
+        edit its words. False on a layer row, and where text cannot be edited."""
+        track_id = text_track_id_of(key)
+        if track_id is None or not self.text_clip_editor.allowed:
+            return False
+        if self.select_clip_at(key, t_sec):
+            self.text_tracks.prompt_clip_text(track_id)
+        elif self.text_clip_editor.add_clip_at(key, t_sec):
+            self.text_tracks.prompt_clip_text(track_id, select_all=True)
+        else:
+            self._notify("No room for a clip there")
+        return True
 
     def playhead_sec(self) -> float:
         return current_sec(self.playback, self.duration_sec)
@@ -481,15 +550,16 @@ class TimelineControls:
         With several clips selected, splits each selected clip the playhead
         crosses instead.
         """
-        if not clip_edits_allowed(self.session):
+        slot = self._focused_row()
+        editor = self.editor_for(slot)
+        if not editor.allowed:
             return
         playhead = current_sec(self.playback, self.duration_sec)
-        slot = self._focused_slot()
-        if self.session.timeline.clip_selection.multiple and self.clip_editor.targets(slot):
-            if not self.clip_editor.split_selected_at(slot, playhead):
+        if self.session.timeline.clip_selection.multiple and editor.targets(slot):
+            if not editor.split_selected_at(slot, playhead):
                 self._notify("No selected clip to split at the playhead")
             return
-        if not self.clip_editor.split_at(slot, playhead):
+        if not editor.split_at(slot, playhead):
             self._notify("No clip to split at the playhead")
 
     @property
@@ -518,21 +588,27 @@ class TimelineControls:
         self.focus_row(row)
         if self.session.timeline.locked:
             return
-        slot = self._slot_for_layer_index(row)
+        slot = strip_row_layer(self.session, row)
         if slot is not None:
             self._toggle_arm(slot)
 
     def toggle_row_visibility(self, row: int) -> None:
-        """Focus *row* and toggle its visibility, as its number key does."""
+        """Focus *row* and toggle its visibility, as its number key does, or
+        turn its text on or off."""
         self.focus_row(row)
-        slot = self._slot_for_layer_index(row)
+        text = self.text_track(self.row_key(row) or "")
+        if text is not None:
+            if not self.text_tracks.locked:
+                text.set_enabled(not text.look().enabled)
+            return
+        slot = strip_row_layer(self.session, row)
         if slot is not None:
             self._toggle_slot_visibility(slot)
 
     def toggle_row_solo(self, row: int) -> None:
         """Focus *row* and solo its layer, or end the solo if it has it."""
         self.focus_row(row)
-        slot = self._slot_for_layer_index(row)
+        slot = strip_row_layer(self.session, row)
         if slot is None:
             return
         if self.session.solo_slot == slot:
@@ -544,7 +620,7 @@ class TimelineControls:
         """Focus *row* and hand it back to the timeline if it is overridden."""
         self.focus_row(row)
         if self.row_override_releasable(row):
-            slot = self._slot_for_layer_index(row)
+            slot = strip_row_layer(self.session, row)
             assert slot is not None
             self.toggle_override(slot)
 
@@ -555,14 +631,19 @@ class TimelineControls:
         unlocked and an armed row, or a take to stop. A row's arm button follows
         ``row_arm_available``, its solo button always acts, its eye follows
         ``row_visibility_toggleable``, and its back-to-timeline button
-        ``row_override_releasable``. A row label only selects.
+        ``row_override_releasable``. A text row's eye needs the Overlay
+        unlocked. A row label only selects.
         """
         tl = self.session.timeline
         if target in ("play", "grid"):
             return True
         if target == "record":
             return not tl.locked and (tl.recording or bool(tl.armed_slots))
-        if row is None or self._slot_for_layer_index(row) is None:
+        if row is None:
+            return False
+        if is_text_key(self.row_key(row)):
+            return target == "eye" and not self.text_tracks.locked
+        if strip_row_layer(self.session, row) is None:
             return False
         if target == "arm":
             return self.row_arm_available(row)
@@ -581,7 +662,7 @@ class TimelineControls:
         override. An armed row waits for the take. While recording, only an
         armed row.
         """
-        slot = self._slot_for_layer_index(row)
+        slot = strip_row_layer(self.session, row)
         if slot is None:
             return False
         tl = self.session.timeline
@@ -591,20 +672,20 @@ class TimelineControls:
 
     def row_override_releasable(self, row: int) -> bool:
         """Whether *row* has an override to hand back, outside a take."""
-        slot = self._slot_for_layer_index(row)
+        slot = strip_row_layer(self.session, row)
         tl = self.session.timeline
         return slot is not None and not tl.recording and slot in tl.override_slots
 
     def row_solo(self, row: int) -> bool:
         """Whether *row*'s layer is the soloed one."""
-        slot = self._slot_for_layer_index(row)
+        slot = strip_row_layer(self.session, row)
         return slot is not None and self.session.solo_slot == slot
 
     def row_arm_available(self, row: int) -> bool:
         """Whether ``toggle_arm_row`` would arm or disarm *row* right now."""
         if self.session.timeline.locked:
             return False
-        slot = self._slot_for_layer_index(row)
+        slot = strip_row_layer(self.session, row)
         if slot is None:
             return False
         return (
@@ -612,13 +693,13 @@ class TimelineControls:
             or clip_preset_lock_reason(self.session, slot) is None
         )
 
-    def row_slot(self, row: int) -> str | None:
-        """The layer slot drawn on strip *row*, or None past the last layer."""
-        return self._slot_for_layer_index(row)
+    def row_key(self, row: int) -> str | None:
+        """The key of strip *row* (``strip_rows``), or None past the last one."""
+        return strip_row_key(self.session, row)
 
     def row_visible(self, row: int) -> bool:
         """Whether *row*'s layer shows at the playhead right now."""
-        slot = self._slot_for_layer_index(row)
+        slot = strip_row_layer(self.session, row)
         if slot is None:
             return False
         return layer_enabled_in_mix(
@@ -680,17 +761,15 @@ class TimelineControls:
             return None
         return z_order[index]
 
-    def _focused_slot(self) -> str:
-        return self.session.layer_z_order[self.session.timeline.focus_row]
-
-    def _clip_edits_allowed(self) -> bool:
-        return clip_edits_allowed(self.session)
+    def _focused_row(self) -> str:
+        """The focused row's key: a layer's slot, or a text's."""
+        return strip_row_key(self.session, self.session.timeline.focus_row) or ""
 
     def _step_selected_clip(self, *, forward: bool) -> None:
         self.session.timeline.strip_view.reveal_row(self.session.timeline.focus_row)
         step_clip_selection(
             self.session,
-            self._focused_slot(),
+            self._focused_row(),
             forward=forward,
             playhead_sec=current_sec(self.playback, self.duration_sec),
             duration_sec=self.duration_sec,
@@ -699,7 +778,8 @@ class TimelineControls:
     def _seek_to_selected_clip(self) -> None:
         if not clip_selection_allowed(self.session):
             return
-        clip = self.clip_editor.selected(self._focused_slot())
+        row = self._focused_row()
+        clip = self.editor_for(row).selected(row)
         if clip is None:
             return
         current = current_sec(self.playback, self.duration_sec)
@@ -711,10 +791,10 @@ class TimelineControls:
 
     def _nudge_selected_clip_level(self, *, forward: bool, large: bool) -> None:
         """Adjust the selected clip's opacity (multiplies into layer opacity)."""
-        self.clip_editor.nudge_level(self._focused_slot(), forward=forward, large=large)
+        self.clip_editor.nudge_level(self._focused_row(), forward=forward, large=large)
 
     def _cycle_selected_clip_blend(self) -> None:
-        slot = self._focused_slot()
+        slot = self._focused_row()
         clip = self.clip_editor.lead(slot)
         if clip is None:
             return
@@ -723,7 +803,7 @@ class TimelineControls:
 
     def _cycle_selected_clip_cut(self, *, out: bool) -> None:
         """Cycle the selected clips' cut in, or cut out when *out*, from the anchor clip's."""
-        slot = self._focused_slot()
+        slot = self._focused_row()
         clip = self.clip_editor.lead(slot)
         if clip is None:
             return

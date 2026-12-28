@@ -6,10 +6,18 @@ import pygame
 from imgui_bundle import imgui
 
 from cleave.song_markers import DEFAULT_SONG_MARKER_TYPE, format_marker_time
+from cleave.config import RenderTextTrackConfig
+from cleave.text_tracks import TextClips
+from cleave.viz.overlay_items import (
+    find_text_track,
+    text_track_id_of,
+    text_track_label,
+)
 from cleave.viz.pointer_cursor import PointerShape
 from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_widgets import rect_has_point
+from cleave.viz.strip_rows import strip_row_key, strip_row_layer
 from cleave.viz.timeline_pointer import TimelinePointer
 from cleave.viz.tooltips import show_tooltip
 
@@ -33,6 +41,13 @@ def strip_arm_tooltip(*, armed: bool, locked: bool) -> str:
 def strip_solo_tooltip(*, solo: bool) -> str:
     """Hover text for a strip row's solo button."""
     return "End solo" if solo else "Solo this layer"
+
+
+def strip_text_eye_tooltip(*, enabled: bool, locked: bool) -> str:
+    """Hover text for a text row's on/off eye."""
+    if locked:
+        return "Locked: unlock the Overlay to turn text on or off"
+    return "Turn this text off" if enabled else "Turn this text on"
 
 
 def strip_eye_tooltip(*, overridden: bool, recording: bool, armed: bool) -> str:
@@ -128,7 +143,8 @@ class StripPointerRouter:
             self.pointer.clear_hover()
 
     def show_button_tooltip(self) -> None:
-        """Say what a row header button does on click."""
+        """Say what a row header button does on click, or give a text row's
+        words or name in full."""
         pointer = self.pointer
         if pointer is None or pointer.scrubbing or pointer.panning:
             return
@@ -146,6 +162,12 @@ class StripPointerRouter:
         if timeline.strip_hover_marker is not None:
             self._show_marker_tooltip(timeline.strip_hover_marker)
             return
+        if timeline.strip_hover_clip is not None:
+            row, start, _grip = timeline.strip_hover_clip
+            for clip in self._text_clips(row):
+                if clip.start == start:
+                    show_tooltip(clip.text)
+            return
         if hover is None:
             return
         target, row = hover
@@ -161,12 +183,22 @@ class StripPointerRouter:
                 )
             )
             return
+        text = self._text_track(row)
+        if text is not None:
+            if target == "label":
+                show_tooltip(text_track_label(text))
+            elif target == "eye":
+                show_tooltip(
+                    strip_text_eye_tooltip(
+                        enabled=text.enabled, locked=session.overlays.locked
+                    )
+                )
+            return
         if target not in ("arm", "solo", "eye", "release") or row is None:
             return
-        z_order = session.layer_z_order
-        if not 0 <= row < len(z_order):
+        slot = strip_row_layer(session, row)
+        if slot is None:
             return
-        slot = z_order[row]
         if target == "arm":
             text = strip_arm_tooltip(
                 armed=slot in timeline.armed_slots,
@@ -187,6 +219,16 @@ class StripPointerRouter:
         else:
             return
         show_tooltip(text)
+
+    def _text_track(self, row: int | None) -> RenderTextTrackConfig | None:
+        """The text on strip *row*, or None on a layer row."""
+        session = self._ctx.controls.session
+        track_id = text_track_id_of(None if row is None else strip_row_key(session, row))
+        return None if track_id is None else find_text_track(session.overlays, track_id)
+
+    def _text_clips(self, row: int) -> TextClips:
+        track = self._text_track(row)
+        return () if track is None else track.clips
 
     def _show_marker_tooltip(self, index: int) -> None:
         """Say when song marker *index* is, and its type when it has one."""

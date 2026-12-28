@@ -36,6 +36,7 @@ from cleave.viz.card_look_controls import (
     end_empty_preview,
     recording_overlay,
 )
+from cleave.viz.clip_selection import EMPTY_SELECTION
 from cleave.viz.edit_history import EditHistory
 from cleave.viz.modal import ModalHost
 from cleave.viz.overlay_items import (
@@ -51,6 +52,7 @@ from cleave.viz.overlay_items import (
     with_look,
 )
 from cleave.viz.session import TuningSession
+from cleave.viz.strip_rows import keeping_focus_row
 from cleave.viz.text_track_names import close_name_gap
 
 # How far an edge steps with no grid to step by.
@@ -143,6 +145,7 @@ class TextTrackControls(CardLookControls):
             trimmed,
             trimmed[index].start,
             part=("trim", edge),
+            moved_from=clip.start,
         )
 
     def step_edge(self, edge: ClipEdge, *, forward: bool, large: bool) -> None:
@@ -157,12 +160,20 @@ class TextTrackControls(CardLookControls):
         selected_start: float,
         *,
         part: tuple[str, ...] | None = None,
+        moved_from: float | None = None,
     ) -> None:
+        """Swap in *clips*. With *moved_from*, the clip that started there now
+        starts at *selected_start*, and stays selected on the strip if it was."""
         overlays = self.session.overlays
+        timeline = self.session.timeline
         merge_key = None if part is None else ("text_clip", self.track_id, *part)
         with recording_overlay(self._history, label, merge_key):
             swap_text_track(overlays, replace(self._track(), clips=clips))
             overlays.selected_text_clip = (self.track_id, selected_start)
+            if moved_from is not None:
+                timeline.clip_selection = timeline.clip_selection.remapped(
+                    self.key, {moved_from: selected_start}
+                )
 
 
 class TextTracksControls:
@@ -180,8 +191,10 @@ class TextTracksControls:
         on_open: Callable[[str], None] | None = None,
         on_removed: Callable[[str, str | None], None] | None = None,
         on_notification: Callable[[str], None] | None = None,
+        clip_held: Callable[[], bool] = lambda: False,
     ) -> None:
         """``on_open`` shows a track's page, with its words focused.
+        ``clip_held`` is true while a clip is dragged on the strip.
         ``on_removed`` runs after a delete with the track's id and that of the
         track now nearest, or None when it was the last."""
         self.session = session
@@ -193,6 +206,7 @@ class TextTracksControls:
         self._on_open = on_open
         self._on_removed = on_removed
         self._on_notification = on_notification
+        self._clip_held = clip_held
         self._last_number = 0
         self._seen_at: float | None = None
         self.move_mode_track: str | None = None
@@ -217,19 +231,31 @@ class TextTracksControls:
         )
 
     def tick(self) -> None:
-        """Let go of the selected clip once the playhead moves onto another."""
-        now = self._now()
-        if now == self._seen_at:
+        """Let go of the selected clip once the playhead moves onto another.
+
+        One picked while the playhead is already on another stays until the
+        playhead reaches the next, so a clip can be picked while the song
+        plays. The strip lets go of it too when it is the only one selected.
+        """
+        now, before = self._now(), self._seen_at
+        if now == before:
             return
         self._seen_at = now
         overlays = self.session.overlays
-        if overlays.selected_text_clip is None:
+        if overlays.selected_text_clip is None or self._clip_held():
             return
         track_id, start = overlays.selected_text_clip
         track = find_text_track(overlays, track_id)
         clip = None if track is None else text_clip_at(track.clips, now)
-        if track is None or (clip is not None and clip.start != start):
-            overlays.selected_text_clip = None
+        if track is not None:
+            if clip is None or clip.start == start:
+                return
+            if before is not None and text_clip_at(track.clips, before) == clip:
+                return
+        overlays.selected_text_clip = None
+        timeline = self.session.timeline
+        if timeline.clip_selection.sole_start(text_track_key(track_id)) == start:
+            timeline.clip_selection = EMPTY_SELECTION
 
     def add(self) -> None:
         """Add a track with one clip at the playhead, and open its words."""
@@ -274,9 +300,16 @@ class TextTracksControls:
             return
         self._note_ids()
         index = self._tracks.index(track)
-        with recording_overlay(self._history, "Delete text"):
+        timeline = self.session.timeline
+        with (
+            keeping_focus_row(self.session),
+            recording_overlay(self._history, "Delete text"),
+        ):
             self._tracks.remove(track)
             self._tracks[:] = close_name_gap(self._tracks, track)
+            timeline.clip_selection = timeline.clip_selection.without_slot(
+                text_track_key(track_id)
+            )
         if self.move_mode_track == track_id:
             self.confirm_move_mode()
         end_empty_preview(self.session)
@@ -335,6 +368,10 @@ class TextTracksControls:
         with recording_overlay(self._history, "Reorder text"):
             self._reorder(order)
 
+    @property
+    def count(self) -> int:
+        return len(self._tracks)
+
     def index_of(self, track_id: str) -> int | None:
         order = [track.id for track in self._tracks]
         return order.index(track_id) if track_id in order else None
@@ -369,11 +406,12 @@ class TextTracksControls:
 
     def _reorder(self, order: Sequence[str]) -> None:
         place = {track_id: index for index, track_id in enumerate(order)}
-        self._tracks.sort(key=lambda track: place.get(track.id, len(place)))
+        with keeping_focus_row(self.session):
+            self._tracks.sort(key=lambda track: place.get(track.id, len(place)))
 
     def _insert(self, label: str, index: int, track: RenderTextTrackConfig) -> None:
         self.confirm_move_mode()
-        with recording_overlay(self._history, label):
+        with keeping_focus_row(self.session), recording_overlay(self._history, label):
             self._tracks.insert(index, track)
             clip = nearest_text_clip(track.clips, self._now())
             if clip is not None:

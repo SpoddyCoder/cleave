@@ -176,13 +176,13 @@ def test_edit_commands_follow_the_strip_row() -> None:
             "edit.duplicate",
         )
     )
-    none = CommandContext(clip_slot="layer_1")
+    none = CommandContext(clip_row="layer_1")
     assert not any(c.enabled(none) for c in (cut, copy, paste, paste_after, duplicate))
-    selected = CommandContext(clip_slot="layer_1", clip_targets=2, clip_paste_hint=None)
+    selected = CommandContext(clip_row="layer_1", clip_targets=2, clip_paste_hint=None)
     assert all(c.enabled(selected) for c in (cut, copy, paste, duplicate))
     assert not paste_after.enabled(selected)
     locked = CommandContext(
-        clip_slot="layer_1", clip_targets=2, clip_paste_hint=None, timeline_locked=True
+        clip_row="layer_1", clip_targets=2, clip_paste_hint=None, clip_locked=True
     )
     assert copy.enabled(locked)
     assert not any(c.enabled(locked) for c in (cut, paste, duplicate))

@@ -18,7 +18,7 @@ class MainFocus:
 
 @dataclass(frozen=True)
 class TimelineFocus:
-    row: int  # 0..N-1 into layer_z_order
+    row: int  # 0..N-1 into strip_rows.strip_row_keys
 
 
 FocusCursor = MainFocus | TimelineFocus

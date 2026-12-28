@@ -7,9 +7,11 @@ import pytest
 from cleave.text_tracks import (
     TextClip,
     add_text_clip,
-    move_text_clip,
+    move_text_clips,
     ordered_clips,
+    paste_text_clip,
     remove_text_clip,
+    roll_text_clips,
     split_text_clip,
     text_clip_at,
     trim_text_clip,
@@ -66,21 +68,82 @@ def test_removing_a_clip() -> None:
 
 
 @pytest.mark.parametrize(
-    ("start", "moved"),
-    [(6.0, (6.0, 8.0)), (0.0, (3.0, 5.0)), (7.5, (6.0, 8.0)), (4.5, (4.5, 6.5))],
+    ("shift", "moved"),
+    [(3.0, (6.0, 8.0)), (-3.0, (3.0, 5.0)), (4.5, (6.0, 8.0)), (1.5, (4.5, 6.5))],
 )
-def test_a_moved_clip_stops_at_its_neighbours(start: float, moved: tuple) -> None:
-    assert move_text_clip(CLIPS, B, start, SONG) == (A, TextClip(*moved, "b"), C)
+def test_a_moved_clip_stops_at_its_neighbours(shift: float, moved: tuple) -> None:
+    assert move_text_clips(CLIPS, [B], shift, SONG) == (A, TextClip(*moved, "b"), C)
 
 
 def test_a_moved_clip_stays_inside_the_song() -> None:
-    assert move_text_clip(CLIPS, A, -5.0, SONG)[0] == TextClip(0.0, 2.0, "a")
-    assert move_text_clip(CLIPS, C, 99.0, SONG)[2] == TextClip(18.0, 20.0, "c")
+    assert move_text_clips(CLIPS, [A], -5.0, SONG)[0] == TextClip(0.0, 2.0, "a")
+    assert move_text_clips(CLIPS, [C], 99.0, SONG)[2] == TextClip(18.0, 20.0, "c")
+
+
+def test_clips_moved_together_keep_their_gaps_and_stop_together() -> None:
+    assert move_text_clips(CLIPS, [A, B], 99.0, SONG) == (
+        TextClip(4.0, 6.0, "a"),
+        TextClip(6.0, 8.0, "b"),
+        C,
+    )
+    assert move_text_clips(CLIPS, [A, C], 99.0, SONG) == CLIPS  # B is in the way
+
+
+def test_moved_clips_that_meet_touch_exactly() -> None:
+    """Else the shared boundary could not be rolled, or the clips would overlap."""
+    clips = (TextClip(0.1, 0.4, "a"), TextClip(0.7, 1.1, "b"), TextClip(1.9, 2.3, "c"))
+    right = move_text_clips(clips, clips[:2], 99.0, SONG)
+    assert right[1].end == clips[2].start
+    left = move_text_clips(clips, clips[1:], -99.0, SONG)
+    assert left[0].end == left[1].start
+    assert ordered_clips(right) == right and ordered_clips(left) == left
 
 
 def test_a_clip_with_no_spare_room_does_not_move() -> None:
     packed = (A, B, TextClip(5.0, 6.0, "c"))
-    assert move_text_clip(packed, B, 4.0, SONG) == packed
+    assert move_text_clips(packed, [B], 4.0, SONG) == packed
+
+
+@pytest.mark.parametrize(
+    ("t", "edge"),
+    [(4.0, 4.0), (0.0, 1.0 + MIN_CLIP_SEC), (9.0, 5.0 - MIN_CLIP_SEC)],
+)
+def test_rolling_a_shared_boundary(t: float, edge: float) -> None:
+    assert roll_text_clips(CLIPS, A, t) == (
+        TextClip(1.0, edge, "a"),
+        TextClip(edge, 5.0, "b"),
+        C,
+    )
+
+
+def test_a_boundary_with_a_gap_does_not_roll() -> None:
+    assert roll_text_clips(CLIPS, B, 6.0) == CLIPS
+    assert roll_text_clips(CLIPS, C, 6.0) == CLIPS
+
+
+def test_a_pasted_clip_covers_what_was_there() -> None:
+    new = TextClip(2.0, 4.0, "new")
+    assert paste_text_clip(CLIPS, new, SONG) == (
+        TextClip(1.0, 2.0, "a"),
+        new,
+        TextClip(4.0, 5.0, "b"),
+        C,
+    )
+    # Inside one clip, its words stay on both sides.
+    inside = TextClip(8.5, 9.5, "new")
+    assert paste_text_clip((C,), inside, SONG) == (
+        TextClip(8.0, 8.5, "c"),
+        inside,
+        TextClip(9.5, 10.0, "c"),
+    )
+    assert paste_text_clip(CLIPS, TextClip(0.0, 9.95, "new"), SONG) == (
+        TextClip(0.0, 9.95, "new"),
+    )
+
+
+def test_a_pasted_clip_ends_with_the_song_or_does_not_land() -> None:
+    assert paste_text_clip((), TextClip(19.0, 25.0, "n"), SONG)[0].end == SONG
+    assert paste_text_clip(CLIPS, TextClip(19.95, 25.0, "n"), SONG) == CLIPS
 
 
 @pytest.mark.parametrize(

@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from cleave.stems import StemSource
+from cleave.text_tracks import TextClip
 from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
 from cleave.viz.preset_schedule import RowPresets
 from cleave.song_markers import SongIntensity, SongMarkerType
@@ -25,6 +26,17 @@ from cleave.timeline import (
 )
 
 
+@dataclass(frozen=True)
+class TextRow:
+    """A text track's row: ``key`` is its row key (``strip_rows``), and its
+    eye is ``enabled``, the track's own on/off switch."""
+
+    key: str
+    name: str
+    enabled: bool
+    clips: tuple[TextClip, ...] = ()
+
+
 @dataclass
 class TimelineViewState:
     layer_z_order: list[str]
@@ -32,7 +44,7 @@ class TimelineViewState:
     defaults: dict[str, float]
     position_sec: float
     duration_sec: float
-    focus_row: int  # 0..N-1, index into layer_z_order (0 = bottom stem)
+    focus_row: int  # index into row_keys (0 = the top row)
     monitor_visible: dict[str, bool]
     slot_stems: dict[str, StemSource] = field(default_factory=dict)
     override_slots: set[str] = field(default_factory=set)
@@ -85,6 +97,15 @@ class TimelineViewState:
     row_offset: int = 0
     # How each row's presets change, for the names on its clips.
     presets: dict[str, RowPresets] = field(default_factory=dict)
+    # Text rows, above the layer rows. Row numbers count these first.
+    text_rows: tuple[TextRow, ...] = ()
+    # Whether the Overlay lock holds the text rows; ``locked`` holds the layers'.
+    text_locked: bool = False
+
+    @property
+    def row_keys(self) -> tuple[str, ...]:
+        """Every row's key, top to bottom."""
+        return (*(row.key for row in self.text_rows), *self.layer_z_order)
 
     @property
     def bar_lane(self) -> bool:
@@ -279,6 +300,32 @@ def row_clips_for_view(state: TimelineViewState, slot: str) -> list[TimelineClip
         inherit=inherit_for_view(state, slot),
         duration_sec=state.duration_sec,
     )
+
+
+def clips_for_key(
+    state: TimelineViewState, key: str
+) -> Sequence[TimelineClip] | Sequence[TextClip]:
+    """The clips on the row named *key*, a layer's or a text track's."""
+    for row in state.text_rows:
+        if row.key == key:
+            return row.clips
+    return row_clips_for_view(state, key)
+
+
+def text_row_breakpoints(
+    row: TextRow, duration_sec: float
+) -> list[tuple[float, float]]:
+    """A text row's level breakpoints: full on its clips and off between them."""
+    points = [(0.0, 0.0)]
+    for clip in row.clips:
+        points += [
+            (clip.start, 0.0),
+            (clip.start, 1.0),
+            (clip.end, 1.0),
+            (clip.end, 0.0),
+        ]
+    points.append((max(duration_sec, points[-1][0]), 0.0))
+    return points
 
 
 def bar_cues_for_row(state: TimelineViewState, slot: str) -> list[SlotCue]:

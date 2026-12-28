@@ -963,9 +963,9 @@ The dialog's **Split** section, shown in this mode, offers:
 
 ### Reading the strip
 
-Each row of the strip is a layer. Coloured blocks, called **clips**, show when the layer is in, and gaps show when it is out. Red lines are song markers, and the white line is the playhead.
+Each row of the strip is a layer. Coloured blocks, called **clips**, show when the layer is in, and gaps show when it is out. Red lines are song markers, and the white line is the playhead. Any [text](#text) you add has rows of its own above the layers; see [Text on the strip](#text-on-the-strip).
 
-Each row's header holds:
+Each layer row's header holds:
 
 - the layer **number** and stem
 - **arm**, for recording takes (see below)
@@ -976,10 +976,10 @@ Play / pause, record, and grid buttons sit in the top-left corner. Play / pause 
 
 To move around the strip:
 
-- **Click or drag the time ruler**, or **double-click a row**, to move the playhead. Hold the second click and drag to scrub.
+- **Click or drag the time ruler**, or **double-click a layer's row**, to move the playhead. Hold the second click and drag to scrub.
 - **Scroll** to zoom. When zoomed in, drag a row sideways, use Shift+wheel, or drag the scrollbar to pan.
 - **Drag the strip's top edge** to make it taller or shorter, down to two rows. Double-click the edge to fit it to its rows again, up to half the window.
-- **When some rows are out of view**, scroll with the pointer over the row headers, use Ctrl+wheel anywhere on the strip, or drag the scrollbar at the right. Up/Down on the strip, and choosing a layer in the navigator, bring that layer's row into view.
+- **When some rows are out of view**, scroll with the pointer over the row headers, use Ctrl+wheel anywhere on the strip, or drag the scrollbar at the right. Up/Down on the strip, and choosing a layer or text in the navigator, bring its row into view.
 - **Esc** returns focus to the navigator and leaves the strip open.
 
 ### Editing clips
@@ -1010,7 +1010,7 @@ Select several clips to edit them together, on one layer or across layers. Every
 | --- | --- |
 | Add a clip to the selection, or take it out | Ctrl+click it. |
 | Select a run of clips | Click the first, then Shift+click the last. Every clip between them in time, on those layers and the layers between, is selected. |
-| Select every clip | Ctrl+A on the strip, or **Edit > Select all clips**. |
+| Select every clip | Ctrl+A on the strip, or **Edit > Select all clips**. On a layer's row this takes every layer clip, and on a text row every text clip. |
 | Clear the selection | Click a gap. Clicking a clip on its own selects just that clip. |
 | Move them together | Drag any selected clip. They keep their spacing and stop together when one meets another clip or the start or end of the song. |
 
@@ -1026,7 +1026,7 @@ With the strip focused, the clipboard keys act on clips:
 | --- | --- |
 | Ctrl+C | Copy the selected clips. |
 | Ctrl+X | Cut them: copy, then delete. |
-| Ctrl+V | Paste at the playhead, starting on the focused layer. |
+| Ctrl+V | Paste at the playhead, starting on the focused row. |
 | Ctrl+D | Duplicate: put a copy straight after the selection. |
 
 Clips copied from several layers paste the same number of layers down and the same distance apart, so a run of clips across the drums and bass lands on the same pair of rows when you paste on the drums. If the copy reaches below the bottom layer, Paste says so and does nothing. A paste goes over whatever is there: clips under it are cut where it starts and ends, and the parts outside it stay. Afterwards the pasted clips are selected and the playhead sits at their end, so pressing Ctrl+V again lays another copy straight after. With placement snap on, the paste snaps like any clip.
@@ -1416,7 +1416,7 @@ New texts are named **Text 1**, **Text 2**, and so on, and go at the end of the 
 | Heading | What you set |
 | --- | --- |
 | General | Whether the text is on. |
-| Clip | The words, and when they start and end. |
+| Clip | The words, and when they start and end. With several clips, this is the one selected on the strip, or else the one at the playhead or nearest it. |
 | Placement, Text wrapping | Where the text sits, how big it is, and where long lines break, as on a [card](#placing-a-card). |
 | Animation | How the text comes on and goes off. When it is on screen for less time than that takes, the animation speeds up to fit. |
 | Text | Font, size, colour, and background, and **align**: which side the lines line up on. |
@@ -1432,6 +1432,24 @@ To go from one text to another, use the [tabs](#page-tabs) under the inspector t
 | Right-click the row, then **Rename** | Give it a name of its own. The name shows only in the editor. |
 | Right-click the row, then **Duplicate** | Make a copy with the same look, place, and times, right after it in the list. |
 | Choose **Delete text** at the bottom of the text's page, or right-click the row, then **Delete**, or press Delete on the row | Remove it, once you confirm. The numbered texts after it move down by one, so deleting **Text 2** makes **Text 3** the new **Text 2**. Names you typed stay as they are. Ctrl+Z brings it back. |
+
+#### Text on the strip
+
+Each text has a row on the [timeline strip](#reading-the-strip), above the layers and in the same order as in the navigator, whether the timeline is on or off. The row shows the text's name and an **eye** that turns the text on or off. Its clips show their words; point at one to read the whole line.
+
+One text can hold many clips, such as one for each line of a verse. They all share its look and place, and they can touch but not overlap. Text that should show at the same time as another needs a text of its own.
+
+| To do this | Do this |
+| --- | --- |
+| Add a clip | Double-click a gap, then type the words. |
+| Change a clip's words | Double-click it. |
+| Move it, or change when it starts or ends | Drag it, or drag either end. |
+| Split it at the playhead | Ctrl+K. Both halves keep the words. |
+| Delete it | Press Delete. |
+
+Selecting, rolling a join, copying, pasting, and [snapping](#snapping) work as they do for [layer clips](#editing-clips), including Alt to ignore snap. A selection holds layer clips or text clips, not both, and text clips paste only onto text rows. Right-click a clip or a gap for the same edits, along with the row's own items such as Rename and Duplicate.
+
+The Overlay lock protects text rows, and the timeline's lock does not. Generating or resetting the timeline, Snap clips, Set cut type, recording a take, and moving a song marker all leave text alone.
 
 The credits cards are always in front of text. Undo brings deleted text back with its look, but does not step back through changes to the look, such as font and colour. The Overlay lock covers all of this.
 

@@ -6,6 +6,8 @@ path as its key, and a disabled item says why in its hint. With a clip
 selected on the row, the menu opens with that clip's items
 (``clip_context_menu``); a right-click in a gap opens with Add clip here
 instead. Either way the clicked time's items follow (``timeline_time_menu``).
+A text row's menu is laid out the same: its clip's items, then its text's on/off,
+rename, duplicate, and delete.
 """
 
 from __future__ import annotations
@@ -24,7 +26,12 @@ from cleave.viz.clip_context_menu import (
     add_clip_entry,
     clip_menu_entries,
     clipboard_entries,
+    text_clip_menu_entries,
 )
+from cleave.viz.strip_rows import is_text_key
+from cleave.viz.text_track_controls import TextTracksControls
+from cleave.viz.text_track_menu import text_track_items
+from cleave.viz.timeline_text_edits import TextClipEditor
 from cleave.viz.session import TuningSession
 from cleave.viz.timeline_clip_edits import ClipEditor
 
@@ -35,7 +42,13 @@ class TimelineRowMenuActions(Protocol):
     @property
     def clip_clipboard(self) -> ClipClipboard: ...
 
-    def row_slot(self, row: int) -> str | None: ...
+    @property
+    def text_tracks(self) -> TextTracksControls: ...
+
+    def editor_for(self, key: str) -> ClipEditor | TextClipEditor: ...
+
+    def row_key(self, row: int) -> str | None: ...
+
 
     def row_arm_available(self, row: int) -> bool: ...
 
@@ -74,7 +87,7 @@ def timeline_row_menu(
     add_clip_t: float | None = None,
     split_t: float | None = None,
 ) -> ContextMenuProvider:
-    """Provider for *row*'s menu; empty once the row has no layer.
+    """Provider for *row*'s menu; empty once the row is gone.
 
     *clip* False leaves out the selected clip's items; *split_t* is the
     right-clicked time its Split here splits at. *add_clip_t* leads with Add
@@ -106,9 +119,59 @@ def timeline_row_menu_entries(
     add_clip_t: float | None = None,
     split_t: float | None = None,
 ) -> tuple[ContextMenuEntry, ...]:
-    slot = actions.row_slot(row)
+    slot = actions.row_key(row)
     if slot is None:
         return ()
+
+    def lead(clip_entries: tuple[ContextMenuEntry, ...]) -> tuple[ContextMenuEntry, ...]:
+        """The clip's, clipboard, and clicked time's items, above the row's own."""
+        editor = actions.editor_for(slot)
+        add_entries: tuple[ContextMenuEntry, ...] = ()
+        if add_clip_t is not None:
+            add_entries = (
+                add_clip_entry(editor, slot, add_clip_t, actions.add_clip_at),
+            )
+        copy_entries: tuple[ContextMenuEntry, ...] = ()
+        if clip_entries or add_entries:
+            copy_entries = clipboard_entries(
+                actions.clip_clipboard,
+                editor,
+                slot,
+                clip=bool(clip_entries),
+                paste_t=add_clip_t if add_clip_t is not None else split_t,
+                playhead_sec=actions.playhead_sec,
+            )
+        timed = time_entries() if time_entries is not None else ()
+        edit_entries = (
+            *clip_entries,
+            *add_entries,
+            *((CONTEXT_SEPARATOR,) if copy_entries else ()),
+            *copy_entries,
+        )
+        entries = (
+            *edit_entries,
+            *((CONTEXT_SEPARATOR,) if edit_entries and timed else ()),
+            *timed,
+        )
+        return (*entries, *((CONTEXT_SEPARATOR,) if entries else ()))
+
+    if is_text_key(slot):
+        return (
+            *lead(
+                text_clip_menu_entries(
+                    actions.editor_for(slot),
+                    slot,
+                    actions.seek_to,
+                    actions.playhead_sec,
+                    actions.split_at_playhead,
+                    actions.text_tracks.prompt_clip_text,
+                    split_t,
+                )
+                if clip
+                else ()
+            ),
+            *text_track_items(actions.text_tracks, slot, "timeline.text", on_off=True),
+        )
     tl = session.timeline
     recording = bool(tl.recording)
     overridden = slot in tl.override_slots
@@ -181,36 +244,8 @@ def timeline_row_menu_entries(
         if clip
         else ()
     )
-    add_entries: tuple[ContextMenuEntry, ...] = ()
-    if add_clip_t is not None:
-        add_entries = (
-            add_clip_entry(actions.clip_editor, slot, add_clip_t, actions.add_clip_at),
-        )
-    copy_entries: tuple[ContextMenuEntry, ...] = ()
-    if clip_entries or add_entries:
-        copy_entries = clipboard_entries(
-            actions.clip_clipboard,
-            actions.clip_editor,
-            slot,
-            clip=bool(clip_entries),
-            paste_t=add_clip_t if add_clip_t is not None else split_t,
-            playhead_sec=actions.playhead_sec,
-        )
-    timed = time_entries() if time_entries is not None else ()
-    edit_entries = (
-        *clip_entries,
-        *add_entries,
-        *((CONTEXT_SEPARATOR,) if copy_entries else ()),
-        *copy_entries,
-    )
-    lead = (
-        *edit_entries,
-        *((CONTEXT_SEPARATOR,) if edit_entries and timed else ()),
-        *timed,
-    )
     return (
-        *lead,
-        *((CONTEXT_SEPARATOR,) if lead else ()),
+        *lead(clip_entries),
         override,
         release_all,
         CONTEXT_SEPARATOR,

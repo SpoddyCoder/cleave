@@ -1,6 +1,7 @@
 """Timeline strip static panel: rows, level bars, cue ticks, clip outlines, scrollbars.
 
-Each row names on its clips the presets its layer plays; rows on a timer also
+Text rows come first, with their words on their clips, then a rule, then the
+layers. A layer row names on its clips the presets it plays; rows on a timer also
 mark where their presets change.
 
 Drawn once per change of the static signature and cached; the live layer
@@ -10,7 +11,8 @@ Drawn once per change of the static signature and cached; the live layer
 from __future__ import annotations
 
 from bisect import bisect_right
-from dataclasses import dataclass, replace
+from collections.abc import Sequence
+from dataclasses import dataclass
 
 import pygame
 
@@ -20,8 +22,14 @@ from cleave.song_markers import (
     SongIntensity,
     SongSection,
 )
-from cleave.viz.preset_schedule import RowLabel, RowPresets, row_labels
-from cleave.viz.material_icons import RECORD_GLYPH, REPLAY_GLYPH, SOLO_GLYPH
+from cleave.viz.icon_button import icon_gap
+from cleave.viz.preset_schedule import RowPresets, row_labels
+from cleave.viz.material_icons import (
+    RECORD_GLYPH,
+    REPLAY_GLYPH,
+    SOLO_GLYPH,
+    TEXT_GLYPH,
+)
 from cleave.viz.overlay_primitives import overlay_font, overlay_panel_surface
 from cleave.viz.row_present_renderers import (
     render_header_toggle,
@@ -41,6 +49,7 @@ from cleave.viz.timeline_ruler import (
 from cleave.viz.timeline_strip_grid import GridLines, grid_lines
 from cleave.viz.timeline_strip_layout import (
     StripLayout,
+    TimeSpan,
     clip_bar_span,
     layer_num_prefix,
     scrollbar_thumb_span,
@@ -49,10 +58,12 @@ from cleave.viz.timeline_strip_layout import (
     time_to_x,
 )
 from cleave.viz.timeline_strip_state import (
+    TextRow,
     TimelineViewState,
     bar_cues_for_row,
     bar_level_breakpoints_for_row,
     row_clips_for_view,
+    text_row_breakpoints,
     view_window,
 )
 from cleave.viz.row_paint import RowState, row_bar_px, row_look
@@ -61,6 +72,8 @@ from cleave.viz.ui_tint import blit_hover, blit_row_band, draw_row_edge
 # Dim end of the level-bar colour ramp sits this far from off toward the
 # track colour (quarter beds stay readable).
 _BAR_LEVEL_DIM_MIX: float = 0.4
+# A text that is off draws its clips this far from off toward the text colour.
+_TEXT_OFF_MIX: float = 0.35
 # Grid lines over the rows stay weaker than the ticks that mark cuts.
 GRID_BAR_ALPHA: int = 80
 GRID_BEAT_ALPHA: int = 35
@@ -102,7 +115,7 @@ CLIP_HANDLE_WIDTH: int = 3
 # The focused strip row, as a focused navigator or inspector row.
 _FOCUSED_LOOK = row_look(RowState.FOCUSED)
 
-# One entry per row: (row_index, x, y, w, h, slot) in panel coordinates.
+# One entry per row: (row_index, x, y, w, h, row key) in panel coordinates.
 RowLayoutEntry = tuple[int, int, int, int, int, str]
 
 
@@ -119,9 +132,9 @@ def _lerp_rgb(
     )
 
 
-def track_color(row_index: int) -> tuple[int, int, int]:
-    """On-section colour of the timeline track at *row_index*."""
-    return palette().timeline_track_colors[row_index % len(palette().timeline_track_colors)]
+def track_color(layer_index: int) -> tuple[int, int, int]:
+    """On-section colour of the timeline track of layer *layer_index*."""
+    return palette().timeline_track_colors[layer_index % len(palette().timeline_track_colors)]
 
 
 def section_color(section_type: str) -> tuple[int, int, int]:
@@ -328,23 +341,24 @@ def clip_label_font_size(
 
 def _draw_clip_label(
     panel: pygame.Surface,
-    label: RowLabel,
+    part: TimeSpan,
     *,
+    text: str,
+    level: float,
+    color: tuple[int, int, int],
     font_size: int,
     row_growth: float,
     bar_rect: pygame.Rect,
-    bar_left: int,
-    bar_width: int,
     view_start_sec: float,
     view_end_sec: float,
 ) -> None:
-    clip = label.clip
-    level = max(0.0, min(1.0, float(clip.level)))
+    """Write *text* on *part* of a clip at *level*, cut to fit."""
+    level = max(0.0, min(1.0, float(level)))
     size = clip_label_font_size(level, font_size, row_growth=row_growth)
     span = clip_bar_span(
-        replace(clip, start=label.start, end=label.end),
-        bar_left=bar_left,
-        bar_width=bar_width,
+        part,
+        bar_left=bar_rect.x,
+        bar_width=bar_rect.w,
         view_start_sec=view_start_sec,
         view_end_sec=view_end_sec,
     )
@@ -352,16 +366,12 @@ def _draw_clip_label(
         return
     left, right = span
     room = right - left - 2 * CLIP_LABEL_INSET
-    text = label.text
     if not text or right - left < CLIP_LABEL_MIN_PX or room <= 0:
         return
     font = overlay_font(size)
     fitted = fit_text_to_width(font, text, room)
     if not fitted:
         return
-    color = (
-        palette().button_danger_bg if label.empty else palette().timeline_clip_text
-    )
     surf = font.render(fitted, True, color)
     # Centred on the clip's level bar; on a short bar the name rests on the
     # row's bottom edge and rises past the fill.
@@ -370,6 +380,184 @@ def _draw_clip_label(
     y = bar_rect.bottom - filled_h + (filled_h - line_h) // 2
     y = max(bar_rect.top, min(y, bar_rect.bottom - line_h))
     panel.blit(surf, (left + CLIP_LABEL_INSET, y))
+
+
+def _draw_clip_outlines(
+    panel: pygame.Surface,
+    state: TimelineViewState,
+    layout: StripLayout,
+    clips: Sequence[TimeSpan],
+    *,
+    key: str,
+    row_index: int,
+    editable: bool,
+) -> None:
+    """Outline a row's selected clips, and draw the trim handles of the one
+    hovered or selected alone."""
+    view_start, view_end = view_window(state)
+    row_y = layout.row_y(row_index)
+    row_h = layout.row_h
+    # Every selected clip is outlined, on every row; edge handles show
+    # on a selected clip only when it is the only one.
+    selected_starts = (
+        frozenset(state.clip_selection.on_slot(key))
+        if not state.recording
+        else frozenset()
+    )
+    single_selection = state.clip_selection.count == 1
+    hover_t = (
+        state.hover_clip[1]
+        if state.hover_clip is not None and state.hover_clip[0] == row_index
+        else None
+    )
+    for clip in clips:
+        selected = clip.start in selected_starts
+        hovered = hover_t is not None and clip.start == hover_t
+        if not selected and not (hovered and editable):
+            continue
+        span = clip_bar_span(
+            clip,
+            bar_left=layout.bar_left,
+            bar_width=layout.bar_width,
+            view_start_sec=view_start,
+            view_end_sec=view_end,
+        )
+        if span is None:
+            continue
+        left, right = span
+        if editable and (hovered or single_selection):
+            for edge_t, handle_x in (
+                (clip.start, left),
+                (clip.end, right - CLIP_HANDLE_WIDTH),
+            ):
+                if time_in_view(edge_t, view_start, view_end):
+                    pygame.draw.rect(
+                        panel,
+                        palette().highlight if selected else palette().label,
+                        pygame.Rect(
+                            max(left, handle_x),
+                            row_y,
+                            min(CLIP_HANDLE_WIDTH, right - left),
+                            row_h,
+                        ),
+                    )
+        if selected:
+            pygame.draw.rect(
+                panel,
+                palette().highlight,
+                pygame.Rect(left, row_y, right - left, row_h),
+                SELECTED_CLIP_OUTLINE_WIDTH,
+            )
+
+
+def _row_label_color(
+    *, lit: bool, armed: bool = False, off: bool = False
+) -> tuple[int, int, int]:
+    if lit:
+        return palette().value
+    if armed:
+        return palette().highlight
+    return palette().muted if off else palette().label
+
+
+def _draw_text_row_header(
+    panel: pygame.Surface,
+    row: TextRow,
+    layout: StripLayout,
+    font: pygame.font.Font,
+    *,
+    row_y: int,
+    lit: bool,
+) -> None:
+    """A text icon, the track's name, and its on/off eye."""
+    icon_y = layout.icon_y(row_y)
+    color = _row_label_color(lit=lit, off=not row.enabled)
+    icon = render_header_toggle(TEXT_GLYPH, color=color, line_height=layout.icon_h)
+    panel.blit(icon, (layout.padding, icon_y))
+    name_x = layout.padding + icon.get_width() + int(icon_gap())
+    room = layout.padding + layout.text_label_width - name_x
+    name = fit_text_to_width(font, row.name, room) if room > 0 else ""
+    if name:
+        surf = font.render(name, True, color)
+        panel.blit(surf, (name_x, row_y + max(0, (layout.row_h - surf.get_height()) // 2)))
+    panel.blit(
+        render_visibility_icon(
+            enabled=row.enabled, override=False, line_height=layout.icon_h
+        ),
+        (layout.header_button_x("eye"), icon_y),
+    )
+
+
+def _draw_text_row_clips(
+    panel: pygame.Surface,
+    state: TimelineViewState,
+    row: TextRow,
+    layout: StripLayout,
+    lines: GridLines,
+    *,
+    font_size: int,
+    row_index: int,
+    tints: list[tuple[int, int, tuple[int, int, int]]],
+) -> None:
+    """A text row's bar: its clips in the text colour, with their words on them."""
+    view_start, view_end = view_window(state)
+    bar_rect = layout.bar_rect(layout.row_y(row_index))
+    color = palette().timeline_text_clip
+    if not row.enabled:
+        color = _lerp_rgb(palette().timeline_off_segment, color, _TEXT_OFF_MIX)
+    breakpoints = text_row_breakpoints(row, state.duration_sec)
+    _draw_level_bar(
+        panel,
+        breakpoints=breakpoints,
+        bar_left=layout.bar_left,
+        bar_width=layout.bar_width,
+        view_start_sec=view_start,
+        view_end_sec=view_end,
+        bar_rect=bar_rect,
+        on_color=color,
+        tints=tints,
+    )
+    _draw_row_grid(
+        panel,
+        lines,
+        breakpoints=breakpoints,
+        bar_rect=bar_rect,
+        view_start_sec=view_start,
+        view_end_sec=view_end,
+    )
+    for clip in row.clips:
+        for edge in (clip.start, clip.end):
+            if time_in_view(edge, view_start, view_end):
+                _draw_tick(
+                    panel,
+                    time_to_x(
+                        edge, layout.bar_left, layout.bar_width, view_start, view_end
+                    ),
+                    bar_rect,
+                    alpha=CUE_TICK_ALPHA,
+                    width=CUE_TICK_WIDTH,
+                )
+        _draw_clip_label(
+            panel,
+            clip,
+            text=" ".join(clip.text.split()),
+            level=1.0,
+            color=palette().timeline_clip_text if row.enabled else palette().label,
+            font_size=font_size,
+            row_growth=layout.row_h / max(1, layout.icon_h),
+            bar_rect=bar_rect,
+            view_start_sec=view_start,
+            view_end_sec=view_end,
+        )
+    _draw_clip_outlines(
+        panel,
+        state,
+        layout,
+        row.clips,
+        key=row.key,
+        row_index=row_index,
+        editable=not state.text_locked and not state.recording,
+    )
 
 
 def build_static_panel(
@@ -422,13 +610,26 @@ def build_static_panel(
 
     # A row partly scrolled out of view stops at the rows area.
     panel.set_clip(layout.rows_rect())
-    for display_i in range(row_count):
-        if not layout.row_in_view(display_i):
+    rule_y = layout.text_rule_y()
+    if rule_y is not None:
+        pygame.draw.line(
+            panel,
+            palette().inspector_divider,
+            (layout.padding, rule_y),
+            (layout.rows_right - 1, rule_y),
+            1,
+        )
+    row_keys = state.row_keys
+    for row_index in range(row_count):
+        if not layout.row_in_view(row_index):
             continue
-        row_index = display_i
-        slot = state.layer_z_order[row_index]
+        slot = row_keys[row_index]
+        text_row = (
+            state.text_rows[row_index] if row_index < layout.text_rows else None
+        )
+        layer_index = row_index - layout.text_rows
         stem_source = state.slot_stems.get(slot, slot)
-        row_y = layout.row_y(display_i)
+        row_y = layout.row_y(row_index)
         icon_y = layout.icon_y(row_y)
         row_rect = layout.row_rect(row_y)
         bar_rect = layout.bar_rect(row_y)
@@ -445,9 +646,6 @@ def build_static_panel(
             (row_index, row_rect.x, row_rect.y, row_rect.w, row_rect.h, slot)
         )
 
-        layer_num = row_index + 1
-        layer_num_x = layout.padding
-        stem_abbrev_x = layer_num_x + layout.layer_num_width
         hover_target = (
             state.hover_row_target[0]
             if state.hover_row_target is not None
@@ -468,13 +666,28 @@ def build_static_panel(
         ):
             blit_hover(panel, layout.header_button_rect(hover_target, row_y))
 
-        if focused or browsed:
-            label_color = palette().value
-        elif armed:
-            label_color = palette().highlight
-        else:
-            label_color = palette().label
-        num_surf = font.render(layer_num_prefix(layer_num), True, label_color)
+        if text_row is not None:
+            _draw_text_row_header(
+                panel, text_row, layout, font, row_y=row_y, lit=focused
+            )
+            _draw_text_row_clips(
+                panel,
+                state,
+                text_row,
+                layout,
+                lines,
+                font_size=font_size,
+                row_index=row_index,
+                tints=tints,
+            )
+            if focused:
+                draw_row_edge(panel, row_rect, _FOCUSED_LOOK)
+            continue
+
+        label_color = _row_label_color(lit=focused or browsed, armed=armed)
+        layer_num_x = layout.padding
+        stem_abbrev_x = layer_num_x + layout.layer_num_width
+        num_surf = font.render(layer_num_prefix(layer_index + 1), True, label_color)
         abbrev_surf = font.render(stem_abbrev_label(stem_source), True, label_color)
         num_y = row_y + max(0, (row_h - num_surf.get_height()) // 2)
         abbrev_y = row_y + max(0, (row_h - abbrev_surf.get_height()) // 2)
@@ -533,7 +746,7 @@ def build_static_panel(
             view_start_sec=view_start,
             view_end_sec=view_end,
             bar_rect=bar_rect,
-            on_color=track_color(row_index),
+            on_color=track_color(layer_index),
             tints=tints,
         )
         _draw_row_grid(
@@ -573,67 +786,29 @@ def build_static_panel(
             _draw_clip_label(
                 panel,
                 label,
+                text=label.text,
+                level=label.clip.level,
+                color=(
+                    palette().button_danger_bg
+                    if label.empty
+                    else palette().timeline_clip_text
+                ),
                 font_size=font_size,
                 row_growth=layout.row_h / max(1, layout.icon_h),
                 bar_rect=bar_rect,
-                bar_left=bar_left,
-                bar_width=bar_width,
                 view_start_sec=view_start,
                 view_end_sec=view_end,
             )
 
-        # Every selected clip is outlined, on every row; edge handles show
-        # on a selected clip only when it is the only one.
-        selected_starts = (
-            frozenset(state.clip_selection.on_slot(slot))
-            if not state.recording
-            else frozenset()
+        _draw_clip_outlines(
+            panel,
+            state,
+            layout,
+            row_clips,
+            key=slot,
+            row_index=row_index,
+            editable=not state.locked and not state.recording,
         )
-        single_selection = state.clip_selection.count == 1
-        hover_t = (
-            state.hover_clip[1]
-            if state.hover_clip is not None and state.hover_clip[0] == row_index
-            else None
-        )
-        editable = not state.locked and not state.recording
-        for clip in row_clips:
-            selected = clip.start in selected_starts
-            hovered = hover_t is not None and clip.start == hover_t
-            if not selected and not (hovered and editable):
-                continue
-            span = clip_bar_span(
-                clip,
-                bar_left=bar_left,
-                bar_width=bar_width,
-                view_start_sec=view_start,
-                view_end_sec=view_end,
-            )
-            if span is None:
-                continue
-            left, right = span
-            if editable and (hovered or single_selection):
-                for edge_t, handle_x in (
-                    (clip.start, left),
-                    (clip.end, right - CLIP_HANDLE_WIDTH),
-                ):
-                    if time_in_view(edge_t, view_start, view_end):
-                        pygame.draw.rect(
-                            panel,
-                            palette().highlight if selected else palette().label,
-                            pygame.Rect(
-                                max(left, handle_x),
-                                row_y,
-                                min(CLIP_HANDLE_WIDTH, right - left),
-                                row_h,
-                            ),
-                        )
-            if selected:
-                pygame.draw.rect(
-                    panel,
-                    palette().highlight,
-                    pygame.Rect(left, row_y, right - left, row_h),
-                    SELECTED_CLIP_OUTLINE_WIDTH,
-                )
 
         if focused:
             # The edge goes over the clips, as on inspector rows.

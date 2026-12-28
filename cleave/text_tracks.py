@@ -60,6 +60,10 @@ def clean_clip_text(text: str) -> str:
     return text.replace("\r\n", "\n").replace("\t", " ").replace("\0", "")
 
 
+# Ends closer than this are the same time.
+_TOUCH_SEC = 1e-6
+
+
 def _room(
     clips: Sequence[TextClip], clip: TextClip, duration_sec: float
 ) -> tuple[float, float]:
@@ -96,19 +100,57 @@ def remove_text_clip(clips: Sequence[TextClip], clip: TextClip) -> TextClips:
     return _swap(clips, clip)
 
 
-def move_text_clip(
-    clips: Sequence[TextClip], clip: TextClip, start: float, duration_sec: float
+def text_clips_move_bounds(
+    clips: Sequence[TextClip], group: Sequence[TextClip], duration_sec: float
+) -> tuple[float, float]:
+    """The least and most seconds *group* can shift by, together, before one of
+    them reaches a clip that stays put or the end of the song."""
+    low, high = float("-inf"), float("inf")
+    for index, clip in enumerate(clips):
+        if clip not in group:
+            continue
+        before = clips[index - 1] if index > 0 else None
+        after = clips[index + 1] if index + 1 < len(clips) else None
+        if before is None or before not in group:
+            low = max(low, (0.0 if before is None else before.end) - clip.start)
+        if after is None or after not in group:
+            high = min(high, (duration_sec if after is None else after.start) - clip.end)
+    return low, high
+
+
+def move_text_clips(
+    clips: Sequence[TextClip],
+    group: Sequence[TextClip],
+    shift: float,
+    duration_sec: float,
 ) -> TextClips:
-    """Move *clip* to *start* at its own length, stopping at its neighbours."""
-    low, high = _room(clips, clip, duration_sec)
-    length = clip.end - clip.start
-    if high - low <= length:
+    """Shift *group* by *shift* seconds at the same lengths and order, stopping
+    at the clips that stay put and at the song's ends."""
+    low, high = text_clips_move_bounds(clips, group, duration_sec)
+    if high < low:
         return tuple(clips)
-    if start + length >= high:
-        # The end is set, not added up, so the clip touches the next exactly.
-        return _swap(clips, clip, replace(clip, start=high - length, end=high))
-    start = max(low, start)
-    return _swap(clips, clip, replace(clip, start=start, end=start + length))
+    shift = max(low, min(high, shift))
+    moved: list[TextClip] = []
+    for index, clip in enumerate(clips):
+        if clip in group:
+            clip = replace(
+                clip,
+                start=max(0.0, clip.start + shift),
+                end=min(duration_sec, clip.end + shift),
+            )
+            # Adding can miss the next clip by a rounding error. Clips that
+            # reach each other touch exactly.
+            if moved and abs(clip.start - moved[-1].end) < _TOUCH_SEC:
+                clip = replace(clip, start=moved[-1].end)
+            after = clips[index + 1] if index + 1 < len(clips) else None
+            if (
+                after is not None
+                and after not in group
+                and abs(clip.end - after.start) < _TOUCH_SEC
+            ):
+                clip = replace(clip, end=after.start)
+        moved.append(clip)
+    return tuple(moved)
 
 
 def text_clip_trim_limits(
@@ -136,6 +178,26 @@ def trim_text_clip(
     return _swap(clips, clip, replace(clip, end=min(latest, max(earliest, t_sec))))
 
 
+def roll_text_clips(
+    clips: Sequence[TextClip], clip: TextClip, t_sec: float
+) -> TextClips:
+    """Move the boundary *clip* shares with the next clip, stopping where
+    either would be too short. Unchanged when they do not touch."""
+    index = clips.index(clip) + 1
+    if index >= len(clips) or clips[index].start != clip.end:
+        return tuple(clips)
+    after = clips[index]
+    low = min(clip.end, clip.start + MIN_CLIP_SEC)
+    high = max(clip.end, after.end - MIN_CLIP_SEC)
+    t_sec = max(low, min(high, t_sec))
+    return (
+        *clips[: index - 1],
+        replace(clip, end=t_sec),
+        replace(after, start=t_sec),
+        *clips[index + 1 :],
+    )
+
+
 def set_text_clip_text(
     clips: Sequence[TextClip], clip: TextClip, text: str
 ) -> TextClips:
@@ -152,3 +214,25 @@ def split_text_clip(
     if not clip.start + MIN_CLIP_SEC <= t_sec <= clip.end - MIN_CLIP_SEC:
         return tuple(clips)
     return _swap(clips, clip, replace(clip, end=t_sec), replace(clip, start=t_sec))
+
+
+def paste_text_clip(
+    clips: Sequence[TextClip], clip: TextClip, duration_sec: float
+) -> TextClips:
+    """Put *clip* over what is there: a clip it covers goes, and one it crosses
+    keeps the part outside it, unless that is too short to keep."""
+    clip = replace(clip, end=min(clip.end, duration_sec))
+    if clip.end - clip.start < MIN_CLIP_SEC:
+        return tuple(clips)
+    kept = [clip]
+    for other in clips:
+        if other.end <= clip.start or other.start >= clip.end:
+            kept.append(other)
+            continue
+        for part in (
+            replace(other, end=clip.start),
+            replace(other, start=clip.end),
+        ):
+            if part.end - part.start >= MIN_CLIP_SEC:
+                kept.append(part)
+    return ordered_clips(kept)

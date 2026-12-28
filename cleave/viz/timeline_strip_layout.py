@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, Protocol
 
 import pygame
 
-from cleave.timeline import TimelineClip, stem_abbreviation
+from cleave.timeline import stem_abbreviation
 from cleave.viz.icon_button import icon_gap, icon_row, transport_button_gap
 from cleave.viz.material_icons import visibility_icon_slot_width
 from cleave.viz.theme import palette, timeline_panel_height_px, timeline_ui_metrics
@@ -148,12 +148,14 @@ def row_header_target_at(
     label_width: int,
     slot_w: int,
     buttons: tuple[StripTarget, ...],
+    label_hit_width: int | None = None,
 ) -> StripTarget | None:
     """The label or one of *buttons* under panel *local_x*, or None past them.
 
-    The gap between two buttons hits neither.
+    The gap between two buttons hits neither. *label_hit_width* is how far a
+    label that runs over the first columns takes the pointer.
     """
-    if padding <= local_x < padding + label_width:
+    if padding <= local_x < padding + (label_hit_width or label_width):
         return "label"
     for target in buttons:
         left = header_button_x(
@@ -165,8 +167,18 @@ def row_header_target_at(
 
 
 
+class TimeSpan(Protocol):
+    """A layer or text clip, or a part of one."""
+
+    @property
+    def start(self) -> float: ...
+
+    @property
+    def end(self) -> float: ...
+
+
 def clip_bar_span(
-    clip: TimelineClip,
+    clip: TimeSpan,
     *,
     bar_left: int,
     bar_width: int,
@@ -284,6 +296,8 @@ class StripLayout:
     padding: int
     row_gap: int
     row_count: int
+    # How many of the rows, from the top, are text rows.
+    text_rows: int
     row_h: int
     # Header button and transport glyph line height: the nominal row, centred
     # in a taller row when the band is dragged taller.
@@ -388,6 +402,34 @@ class StripLayout:
         centred in the row, so the hover wash matches a lit button."""
         return (self.header_button_x(target), self.icon_y(row_y), self.slot_w, self.slot_w)
 
+    @property
+    def text_label_width(self) -> int:
+        """Width of a text row's label, which runs up to its eye: it has no
+        arm or solo button."""
+        return self.header_button_x("eye") - int(icon_gap()) - self.padding
+
+    def row_label_width(self, row: int) -> int:
+        return self.text_label_width if row < self.text_rows else self.label_width
+
+    def text_rule_y(self) -> int | None:
+        """Middle of the gap between the text rows and the layer rows, or None
+        with no text rows."""
+        if not 0 < self.text_rows < self.row_count:
+            return None
+        return self.row_y(self.text_rows) - (self.row_gap + 1) // 2
+
+    def header_target_at(self, row: int, local_x: float) -> StripTarget | None:
+        """The label or header button of *row* under panel *local_x*, or None."""
+        text = row < self.text_rows
+        return row_header_target_at(
+            local_x,
+            padding=self.padding,
+            label_width=self.label_width,
+            label_hit_width=self.row_label_width(row),
+            slot_w=self.slot_w,
+            buttons=("eye",) if text else self.header_buttons,
+        )
+
     def transport_rects(self) -> CornerRects:
         """``CORNER_BUTTONS`` rects, in upload coordinates."""
         return transport_button_rects(
@@ -470,10 +512,12 @@ def compute_strip_layout(
     any_override: bool = False,
     bar_lane: bool = False,
     row_offset: int = 0,
+    text_rows: int = 0,
 ) -> StripLayout | None:
     """Lay the strip out for *row_count* rows, or None when there is no room.
 
-    Rows that do not fit the band scroll by *row_offset*, and a scrollbar
+    The first *text_rows* of them are text rows, and the rest layers. Rows
+    that do not fit the band scroll by *row_offset*, and a scrollbar
     takes the right end of the bars.
 
     The back-to-timeline column is laid out only when *any_override*.
@@ -511,7 +555,7 @@ def compute_strip_layout(
     )
     panel_w = band_w
 
-    prefix = layer_num_prefix(max(row_count, 1))
+    prefix = layer_num_prefix(max(row_count - text_rows, 1))
     layer_num_width = font.render(prefix, True, palette().label).get_width()
     stem_abbrev_width = font.render(stem_abbrev_label("drums"), True, palette().label).get_width()
     header_buttons = visible_header_buttons(any_override=any_override)
@@ -530,6 +574,7 @@ def compute_strip_layout(
         padding=padding,
         row_gap=row_gap,
         row_count=row_count,
+        text_rows=text_rows,
         row_h=row_h,
         icon_h=icon_h,
         bar_left=bar_left,

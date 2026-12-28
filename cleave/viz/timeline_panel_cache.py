@@ -22,7 +22,7 @@ from cleave.viz.theme import (
 from cleave.viz.timeline_ruler import ruler_font
 
 if TYPE_CHECKING:
-    from cleave.viz.timeline_strip_state import TimelineViewState
+    from cleave.viz.timeline_strip_state import TextRow, TimelineViewState
 
 
 # A cue's drawn fields: time, level, blend, role, cut, recast, anchor, preset.
@@ -41,6 +41,8 @@ class TimelineStaticSignature:
     """
 
     layer_z_order: tuple[str, ...]
+    text_rows: tuple[TextRow, ...]
+    text_locked: bool
     lanes_fingerprint: tuple[
         tuple[
             str,
@@ -169,6 +171,8 @@ def timeline_static_signature(
 ) -> TimelineStaticSignature:
     return TimelineStaticSignature(
         layer_z_order=tuple(state.layer_z_order),
+        text_rows=state.text_rows,
+        text_locked=state.text_locked,
         lanes_fingerprint=_lanes_fingerprint(state.lanes),
         defaults=tuple(sorted(state.defaults.items())),
         duration_sec=state.duration_sec,

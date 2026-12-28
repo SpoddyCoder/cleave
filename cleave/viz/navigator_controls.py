@@ -18,6 +18,7 @@ from cleave.viz.navigator import (
     layer_slot_of,
     parent_id_of,
     root_id,
+    overlay_item_of,
     timeline_row_node_id,
     timeline_row_slot_of,
     visible_top_level_ids,
@@ -29,6 +30,7 @@ from cleave.viz.shell_focus import (
     reconcile_nav_id,
     tree_nav_id,
 )
+from cleave.viz.strip_rows import strip_row_of
 
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
@@ -107,7 +109,7 @@ class NavigatorControls:
     def select(self, node_id: str) -> None:
         """Select *node_id*, open its ancestors, and stay on the navigator.
 
-        A layer, or one of its pages, scrolls the layer's strip row into view.
+        A layer, one of its pages, or a text scrolls its strip row into view.
         """
         self._close_preset_browser()
         focus = self._controls.shell_focus
@@ -120,10 +122,11 @@ class NavigatorControls:
         focus.nav_expanded |= ancestor_ids(node_id)
         self._controls.set_shell_region(ShellRegion.NAVIGATOR)
         focus.selected_id = node_id
-        slot = layer_slot_of(node_id)
+        key = layer_slot_of(node_id) or overlay_item_of(node_id)
         session = self._controls.session
-        if slot in session.layer_z_order:
-            session.timeline.strip_view.reveal_row(session.layer_z_order.index(slot))
+        row = None if key is None else strip_row_of(session, key)
+        if row is not None:
+            session.timeline.strip_view.reveal_row(row)
 
     def select_row(self, node_id: str) -> None:
         """Select a row for a press on its icon, handle, or menu.
@@ -210,9 +213,7 @@ class NavigatorControls:
         slot = timeline_row_slot_of(page_id)
         if slot is not None:
             focus.selected_id = page_id
-            controls.set_timeline_focus_row(
-                controls.session.layer_z_order.index(slot)
-            )
+            controls.set_timeline_focus_row(strip_row_of(controls.session, slot) or 0)
         else:
             if focus.region is ShellRegion.TIMELINE:
                 controls.set_shell_region(ShellRegion.NAVIGATOR)

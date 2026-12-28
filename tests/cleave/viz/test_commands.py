@@ -162,7 +162,7 @@ def _fake_controls(
             can_undo=False, can_redo=False, undo_locked=False, redo_locked=False
         ),
         preset_edit_target=lambda: None,
-        strip_clip_slot=lambda: None,
+        strip_clip_row=lambda: None,
         preset_clipboard=SimpleNamespace(paste_hint=lambda: "Nothing copied"),
         clip_clipboard=SimpleNamespace(paste_hint=lambda slot: "No clips copied"),
         preset_browser=SimpleNamespace(browser=None),

@@ -1,7 +1,7 @@
 """Mouse gestures on the timeline strip: transport, row buttons, select, seek, scrub, zoom.
 
 The corner buttons above the row labels play/pause, record, and open the grid
-and snap menu. A press on the ruler seeks and a held drag scrubs. A press on a layer row focuses it
+and snap menu. A press on the ruler seeks and a held drag scrubs. A press on a row focuses it
 and selects the clip under the pointer without moving the playhead; Ctrl
 adds or removes the clip from the selection, Shift extends the selection
 from the anchor clip over the rows between, and a press in a gap clears it.
@@ -12,8 +12,9 @@ clip at its length and an edge trims it. Where two clips butt, the middle of
 the boundary rolls it (both clips change) and just inside either clip trims
 only that clip, opening a gap (``ClipGrip``, ``ClipEditor.begin_drag`` /
 ``update_drag``). Release keeps the
-result as one undo step; Esc puts the clip back. A
-double-click on a row seeks, and holding the second press scrubs. A press
+result as one undo step; Esc puts the clip back. A text row takes the same
+gestures on its clips. There a double-click edits the clip's words, or adds a
+clip in a gap. A double-click on a layer row seeks, and holding the second press scrubs. A press
 on a song marker selects it, shows it on the Song Markers page, and seeks
 to it, on the ruler or a row; on a row a clip under the pointer wins.
 Dragging the marker moves it between its neighbours (``StripMarkers``), and
@@ -58,10 +59,11 @@ from cleave.viz.context_menu import (
     MenuButtonRect,
 )
 from cleave.viz.session import TuningSession
-from cleave.viz.timeline_clip_edits import clip_edits_allowed
+from cleave.viz.timeline_clip_edits import ClipEditor
 from cleave.viz.timeline_context_menu import TimelineRowMenuActions, timeline_row_menu
 from cleave.viz.timeline_strip_hit import StripHit
 from cleave.viz.timeline_strip_layout import ROW_HEADER_BUTTONS, StripTarget
+from cleave.viz.timeline_text_edits import TextClipEditor
 from cleave.viz.timeline_view import (
     WHEEL_PAN_FRACTION,
     WHEEL_ZOOM_FACTOR,
@@ -137,6 +139,8 @@ class StripActions(TimelineRowMenuActions, Protocol):
     def clip_selected_at(self, slot: str, t_sec: float) -> bool: ...
 
     def clear_clip_selection(self) -> None: ...
+
+    def open_text_at(self, key: str, t_sec: float) -> bool: ...
 
     def seek_to(self, t_sec: float) -> None: ...
 
@@ -229,6 +233,8 @@ class TimelinePointer:
         # moves or trims the selected clip through the clip editor, and
         # "marker" moves a song marker.
         self._drag: Literal["pan", "thumb", "rows", "clip", "marker"] | None = None
+        # What a "clip" drag edits: layer clips or text clips.
+        self._drag_editor: ClipEditor | TextClipEditor | None = None
         self._drag_x = 0.0
         self._drag_start_sec = 0.0
         self._drag_sec_per_px = 0.0
@@ -293,14 +299,15 @@ class TimelinePointer:
         None away from clips and wherever clips cannot be edited.
         """
         if self._drag == "clip":
-            editor = self._actions.clip_editor
-            if not editor.dragging:
+            editor = self._drag_editor
+            if editor is None or not editor.dragging:
                 return None
             return _clip_gesture(editor.drag_grip)
         if self._drag is not None or self._scrubbing:
             return None
         hover = self._session.timeline.strip_hover_clip
-        if hover is None or not clip_edits_allowed(self._session):
+        key = None if hover is None else self._actions.row_key(hover[0])
+        if hover is None or key is None or not self._actions.editor_for(key).allowed:
             return None
         return _clip_gesture(hover[2])
 
@@ -344,7 +351,7 @@ class TimelinePointer:
         """Return the menu for a screen point on the strip, or None.
 
         On the ruler, the clicked time's items and the timeline commands. On
-        a layer row the row is focused first. A clip under the point is
+        a row the row is focused first. A clip under the point is
         selected and the menu opens with its items; in a gap the menu opens
         with the clicked time's items. A song marker under the point (and no
         clip) is selected, and its items replace the time items.
@@ -368,7 +375,7 @@ class TimelinePointer:
                 )
 
             return ruler_entries
-        slot = self._actions.row_slot(hit.row)
+        slot = self._actions.row_key(hit.row)
         if slot is None:
             return None
         self._last_row_press = None
@@ -486,8 +493,7 @@ class TimelinePointer:
         if hit.t_sec is None:
             self._last_row_press = None
             return True
-        z_order = self._session.layer_z_order
-        slot = z_order[hit.row] if hit.row < len(z_order) else None
+        slot = self._actions.row_key(hit.row)
         # An edge can be hit from just outside its clip, so select by the
         # clip the hit names.
         clip_t = hit.clip_start if hit.clip_start is not None else hit.t_sec
@@ -513,6 +519,12 @@ class TimelinePointer:
         )
         if double:
             self._last_row_press = None
+            if (
+                marker_t is None
+                and slot is not None
+                and self._actions.open_text_at(slot, clip_t)
+            ):
+                return True
             self._start_scrub(marker_t if marker_t is not None else hit.t_sec)
             return True
         self._last_row_press = (now, x, y, hit.row, hit.target)
@@ -525,7 +537,7 @@ class TimelinePointer:
         if (
             on_clip
             and slot is not None
-            and clip_edits_allowed(self._session)
+            and self._actions.editor_for(slot).allowed
             and (not ctrl or self._actions.clip_selected_at(slot, clip_t))
         ):
             self._clip_pending = (x, slot, hit.clip_grip, clip_t)
@@ -555,7 +567,9 @@ class TimelinePointer:
             return
         self._snap_drag_x = x
         self._snap_drag_free = self._snap_bypassed()
-        self._actions.clip_editor.update_drag(
+        if self._drag_editor is None:
+            return
+        self._drag_editor.update_drag(
             t_sec,
             marker_tolerance_sec=MARKER_SNAP_PX * self._geometry.view_sec_per_px(),
             snap=not self._snap_drag_free,
@@ -694,10 +708,10 @@ class TimelinePointer:
             press_x, slot, grip, clip_t = clip_pending
             self._select_only_on_release = None
             grab_t = self._geometry.time_at_x(press_x)
-            if grab_t is not None and self._actions.clip_editor.begin_drag(
-                slot, clip_t, grip, grab_t
-            ):
+            editor = self._actions.editor_for(slot)
+            if grab_t is not None and editor.begin_drag(slot, clip_t, grip, grab_t):
                 self._drag = "clip"
+                self._drag_editor = editor
                 self._view.held = True
         marker_pending = self._marker_pending
         if marker_pending is not None:
@@ -735,8 +749,8 @@ class TimelinePointer:
     def release(self) -> None:
         if self._scrubbing:
             self.tick()
-        if self._drag == "clip":
-            self._actions.clip_editor.end_drag()
+        if self._drag == "clip" and self._drag_editor is not None:
+            self._drag_editor.end_drag()
             self._drag = None
         elif self._drag == "marker" and self._markers is not None:
             self._markers.end_drag()
@@ -807,13 +821,14 @@ class TimelinePointer:
 
         A clip or song marker being dragged goes back where the drag began.
         """
-        if self._drag == "clip":
-            self._actions.clip_editor.cancel_drag()
+        if self._drag == "clip" and self._drag_editor is not None:
+            self._drag_editor.cancel_drag()
         elif self._drag == "marker" and self._markers is not None:
             self._markers.cancel_drag()
         self._scrubbing = False
         self._pending_t = None
         self._drag = None
+        self._drag_editor = None
         self._pan_pending_x = None
         self._clip_pending = None
         self._marker_pending = None

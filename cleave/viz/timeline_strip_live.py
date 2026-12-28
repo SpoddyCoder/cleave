@@ -50,7 +50,7 @@ from cleave.viz.timeline_strip_layout import (
 )
 from cleave.viz.timeline_strip_state import (
     TimelineViewState,
-    row_clips_for_view,
+    clips_for_key,
     view_window,
 )
 from cleave.viz.timeline_strip_static import StaticLayers
@@ -170,7 +170,7 @@ def live_flash_row_indices(state: TimelineViewState) -> tuple[int, ...]:
     """Rows whose header or selected clip draws in the live layer this frame."""
     indices: list[int] = []
     cue_flash = selected_clip_flash_active(state.selected_clip_flash_start_ms)
-    for row_index, slot in enumerate(state.layer_z_order):
+    for row_index, slot in enumerate(state.row_keys):
         armed = slot in state.armed_slots
         if arm_flash_active(state.arm_flash_start_ms, slot):
             indices.append(row_index)
@@ -199,8 +199,9 @@ def live_flash_signature(state: TimelineViewState) -> tuple:
         if selected_clip_flash_active(state.selected_clip_flash_start_ms)
         else None
     )
+    keys = state.row_keys
     for row_index in live_flash_row_indices(state):
-        slot = state.layer_z_order[row_index]
+        slot = keys[row_index]
         parts.append(
             (
                 slot,
@@ -315,7 +316,7 @@ def _draw_row_live_flash(
     *,
     row_index: int,
 ) -> list[Rect]:
-    slot = state.layer_z_order[row_index]
+    slot = state.row_keys[row_index]
     row_h = layout.row_h
     upload_y = static.panel_y_offset + layout.row_y(row_index)
     arm_x = layout.header_button_x("arm")
@@ -329,7 +330,9 @@ def _draw_row_live_flash(
     def in_rows(x: int, w: int) -> Rect:
         return tuple(pygame.Rect(x, upload_y, w, row_h).clip(rows_rect))
 
-    dirty = [in_rows(arm_x, slot_w), in_rows(monitor_eye_x, slot_w)]
+    # A text row has no arm button, and its eye never flashes.
+    text = row_index < layout.text_rows
+    dirty = [] if text else [in_rows(arm_x, slot_w), in_rows(monitor_eye_x, slot_w)]
     for rect in dirty:
         static.restore(upload, rect)
 
@@ -350,12 +353,13 @@ def _draw_row_live_flash(
             ),
             (arm_x, icon_y),
         )
-    monitor_icon = render_visibility_icon(
-        enabled=state.monitor_visible.get(slot, True),
-        override=_monitor_eye_override(state, slot),
-        line_height=layout.icon_h,
-    )
-    upload.blit(monitor_icon, (monitor_eye_x, icon_y))
+    if not text:
+        monitor_icon = render_visibility_icon(
+            enabled=state.monitor_visible.get(slot, True),
+            override=_monitor_eye_override(state, slot),
+            line_height=layout.icon_h,
+        )
+        upload.blit(monitor_icon, (monitor_eye_x, icon_y))
 
     span = _flashing_clip_span(state, layout, slot)
     if span is not None:
@@ -381,7 +385,7 @@ def _flashing_clip_span(
     ):
         return None
     clip = next(
-        (clip for clip in row_clips_for_view(state, slot) if clip.start == selected_t),
+        (clip for clip in clips_for_key(state, slot) if clip.start == selected_t),
         None,
     )
     if clip is None:

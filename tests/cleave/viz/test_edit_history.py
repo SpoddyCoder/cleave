@@ -30,7 +30,10 @@ def _lane(*times: float) -> TimelineLane:
 
 def _session() -> SimpleNamespace:
     return SimpleNamespace(
+        settings=SimpleNamespace(editor_mode="visualizer"),
+        layer_z_order=["layer_1"],
         timeline=SimpleNamespace(
+            focus_row=0,
             lanes={"layer_1": _lane(1.0)},
             enabled=True,
             bar_phase_offset=0,

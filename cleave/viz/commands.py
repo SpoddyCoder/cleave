@@ -111,7 +111,10 @@ class CommandContext:
     browser_preset_selected: bool = False
     # The focused strip row while the strip has the keys: Cut, Copy, Paste,
     # and Duplicate act on clips there instead of on presets.
-    clip_slot: str | None = None
+    clip_row: str | None = None
+    # Whether that row's lock holds its clips: the timeline's, or the Overlay's
+    # on a text row.
+    clip_locked: bool = False
     # Selected clips those act on (the selection, when it touches the row).
     clip_targets: int = 0
     # Why Paste cannot put clips there, or None when it can.
@@ -191,7 +194,7 @@ def command_context(controls: TuningControls) -> CommandContext:
         or bool(timeline.recording)
     )
     page_back_id, page_forward_id = controls.navigator.history_targets()
-    clip_slot = controls.strip_clip_slot()
+    clip_row = controls.strip_clip_row()
     return CommandContext(
         editor_mode=session.settings.editor_mode,
         solo_slot=session.solo_slot,
@@ -222,11 +225,15 @@ def command_context(controls: TuningControls) -> CommandContext:
         preset_target=controls.preset_edit_target(),
         preset_paste_hint=controls.preset_clipboard.paste_hint(),
         browser_preset_selected=_browser_preset(controls) is not None,
-        clip_slot=clip_slot,
+        clip_row=clip_row,
+        clip_locked=clip_row is not None
+        and not controls.clip_editor_for(clip_row).allowed,
         clip_targets=(
-            0 if clip_slot is None else len(controls.clip_editor.targets(clip_slot))
+            0
+            if clip_row is None
+            else len(controls.clip_editor_for(clip_row).targets(clip_row))
         ),
-        clip_paste_hint=controls.clip_clipboard.paste_hint(clip_slot),
+        clip_paste_hint=controls.clip_clipboard.paste_hint(clip_row),
         help_visible=bool(session.help_visible),
         # Command fakes without window controls read as windowed.
         fullscreen=bool(getattr(getattr(controls, "window", None), "fullscreen", False)),
@@ -716,20 +723,20 @@ def _list_target(ctx: CommandContext) -> PresetEditTarget | None:
 
 
 def _cut_enabled(ctx: CommandContext) -> bool:
-    if ctx.clip_slot is not None:
-        return ctx.clip_targets > 0 and not ctx.timeline_locked
+    if ctx.clip_row is not None:
+        return ctx.clip_targets > 0 and not ctx.clip_locked
     return _list_target(ctx) is not None
 
 
 def _copy_enabled(ctx: CommandContext) -> bool:
-    if ctx.clip_slot is not None:
+    if ctx.clip_row is not None:
         return ctx.clip_targets > 0
     return ctx.browser_preset_selected or ctx.preset_target is not None
 
 
 def _paste_enabled(ctx: CommandContext) -> bool:
-    if ctx.clip_slot is not None:
-        return ctx.clip_paste_hint is None and not ctx.timeline_locked
+    if ctx.clip_row is not None:
+        return ctx.clip_paste_hint is None and not ctx.clip_locked
     if ctx.preset_paste_hint is not None:
         return False
     target = ctx.preset_target
@@ -739,15 +746,15 @@ def _paste_enabled(ctx: CommandContext) -> bool:
 
 
 def _paste_after_enabled(ctx: CommandContext) -> bool:
-    if ctx.clip_slot is not None:
+    if ctx.clip_row is not None:
         return False
     return ctx.preset_paste_hint is None and _list_target(ctx) is not None
 
 
 def _run_cut(controls: TuningControls) -> None:
-    clip_slot = controls.strip_clip_slot()
-    if clip_slot is not None:
-        controls.clip_clipboard.cut(clip_slot)
+    clip_row = controls.strip_clip_row()
+    if clip_row is not None:
+        controls.clip_clipboard.cut(clip_row)
         return
     target = controls.preset_edit_target()
     if target is not None and target.index is not None:
@@ -755,9 +762,9 @@ def _run_cut(controls: TuningControls) -> None:
 
 
 def _run_copy(controls: TuningControls) -> None:
-    clip_slot = controls.strip_clip_slot()
-    if clip_slot is not None:
-        controls.clip_clipboard.copy(clip_slot)
+    clip_row = controls.strip_clip_row()
+    if clip_row is not None:
+        controls.clip_clipboard.copy(clip_row)
         return
     path = _browser_preset(controls)
     if path is not None:
@@ -773,7 +780,7 @@ def _run_copy(controls: TuningControls) -> None:
 
 
 def _run_paste(controls: TuningControls) -> None:
-    if controls.strip_clip_slot() is not None:
+    if controls.strip_clip_row() is not None:
         controls.paste_clips_at_playhead()
         return
     target = controls.preset_edit_target()
@@ -792,9 +799,9 @@ def _run_paste_after(controls: TuningControls) -> None:
 
 
 def _run_duplicate(controls: TuningControls) -> None:
-    clip_slot = controls.strip_clip_slot()
-    if clip_slot is not None:
-        controls.clip_clipboard.duplicate(clip_slot)
+    clip_row = controls.strip_clip_row()
+    if clip_row is not None:
+        controls.clip_clipboard.duplicate(clip_row)
         return
     target = controls.preset_edit_target()
     if target is not None and target.index is not None:
@@ -1136,7 +1143,7 @@ def _select_all_enabled(ctx: CommandContext) -> bool:
 
 
 def _run_select_all(controls: TuningControls) -> None:
-    controls.clip_editor.select_all()
+    controls.clip_editor_for(controls.strip_clip_row()).select_all()
 
 
 SELECT_ALL = Command(
