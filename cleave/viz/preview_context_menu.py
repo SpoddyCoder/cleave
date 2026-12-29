@@ -33,6 +33,7 @@ from cleave.viz.navigator import (
 )
 from cleave.viz.navigator_context_menu import layout_mode_items
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
+from cleave.viz.take_waits import SOLO_LAYER, take_hint
 
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
@@ -132,6 +133,7 @@ def _solo_submenu(
         return None
     session = controls.session
     current = session.solo_slot
+    hint = take_hint(session, SOLO_LAYER)
 
     def clear() -> None:
         if current is not None:
@@ -150,11 +152,19 @@ def _solo_submenu(
             id=f"preview.solo.{node.slot}",
             label=node.label,
             run=_toggle_run(controls, node, TOGGLE_SOLO),
+            enabled=hint is None,
             checked=toggle.active,
+            hint=hint,
         )
         for node, toggle in layers
     )
-    return ContextSubmenu(id="preview.solo", label="Solo layer", items=tuple(children))
+    return ContextSubmenu(
+        id="preview.solo",
+        label="Solo layer",
+        items=tuple(children),
+        enabled=hint is None,
+        hint=hint,
+    )
 
 
 def _quality_submenu(controls: TuningControls) -> ContextSubmenu:

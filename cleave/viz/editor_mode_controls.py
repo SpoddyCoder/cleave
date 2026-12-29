@@ -137,6 +137,7 @@ class EditorModeController:
         layer_bindings: LiveLayerBindings | None = None,
         layer_manager: LayerManager | None = None,
         catalog: PresetCatalog = UNFILTERED_CATALOG,
+        before_enter_curation: Callable[[], None] | None = None,
         on_mode_changed: Callable[[], None] | None = None,
         on_notification: Callable[[str], None] | None = None,
     ) -> None:
@@ -148,6 +149,7 @@ class EditorModeController:
         self._layer_bindings = layer_bindings
         self._layer_manager = layer_manager
         self._catalog = catalog
+        self._before_enter_curation = before_enter_curation
         self._on_mode_changed = on_mode_changed
         self._on_notification = on_notification
         self._enter_curation_after_save = False
@@ -171,6 +173,8 @@ class EditorModeController:
         if is_preset_curation_mode(self.session.settings.editor_mode):
             self._run_after_enter_curation()
             return
+        if self._before_enter_curation is not None:
+            self._before_enter_curation()
         if self._config_save.compute_config_dirty():
             self._modal.prompt_buttons(
                 _ENTER_CURATION_DIRTY_MESSAGE,

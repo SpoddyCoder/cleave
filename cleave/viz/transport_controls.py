@@ -137,7 +137,11 @@ class TransportControls:
         bar_times: Callable[[], Sequence[float]],
         inline_edit: InlineEditController,
         seek_to: Callable[[float], None],
+        *,
+        before_pause: Callable[[], None] | None = None,
     ) -> None:
+        """*before_pause* runs as ``toggle_transport`` is about to pause."""
+        self._before_pause = before_pause
         self._playback = playback
         self._duration_sec = duration_sec
         self._bar_times = bar_times
@@ -156,6 +160,12 @@ class TransportControls:
     def bar_times(self) -> Sequence[float]:
         """The bar grid at the current bar phase."""
         return self._bar_times()
+
+    def toggle_transport(self) -> None:
+        """Play or pause for the user. Pausing stops a take first, as Space does."""
+        if not self._playback.paused and self._before_pause is not None:
+            self._before_pause()
+        self.toggle_pause()
 
     def toggle_pause(self) -> None:
         toggle_pause(self._playback, self._duration_sec)

@@ -48,6 +48,7 @@ from cleave.viz.navigator import (
 )
 from cleave.viz.preset_context_menu import preset_list_page_menu
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
+from cleave.viz.take_waits import DELETE_LAYERS, REORDER_LAYERS, take_hint
 from cleave.viz.text_layer_menu import text_layer_items
 
 if TYPE_CHECKING:
@@ -198,14 +199,14 @@ def _placement_grid_items(controls: TuningControls) -> tuple[ContextMenuItem, ..
 
 
 def _drop_marker_item(controls: TuningControls) -> ContextMenuItem:
-    recording = bool(controls.session.timeline.recording)
+    hint = take_hint(controls.session, "drop markers")
     return ContextMenuItem(
         id="navigator.drop_marker",
         label="Drop song marker at playhead",
         run=controls.song_markers.drop,
-        enabled=not recording,
+        enabled=hint is None,
         shortcut="Ctrl+Enter",
-        hint="Stop recording to drop markers" if recording else None,
+        hint=hint,
     )
 
 
@@ -365,7 +366,10 @@ def _layer_items(
     order = session.layer_z_order
     index = order.index(slot)
     locked = session.layers[slot].locked
-    lock_hint = "Locked: unlock to move" if locked else None
+    move_hint = take_hint(session, REORDER_LAYERS) or (
+        "Locked: unlock to move" if locked else None
+    )
+    delete_waits = take_hint(session, DELETE_LAYERS)
 
     def move(delta: int) -> None:
         lifecycle.move_slot_to(slot, order.index(slot) + delta)
@@ -376,15 +380,15 @@ def _layer_items(
             id="navigator.layer.move_up",
             label="Move up",
             run=lambda: move(-1),
-            enabled=not locked and index > 0,
-            hint=lock_hint or (None if index > 0 else "Already the first layer"),
+            enabled=move_hint is None and index > 0,
+            hint=move_hint or (None if index > 0 else "Already the first layer"),
         ),
         ContextMenuItem(
             id="navigator.layer.move_down",
             label="Move down",
             run=lambda: move(1),
-            enabled=not locked and index < len(order) - 1,
-            hint=lock_hint
+            enabled=move_hint is None and index < len(order) - 1,
+            hint=move_hint
             or (None if index < len(order) - 1 else "Already the last layer"),
         ),
         CONTEXT_SEPARATOR,
@@ -393,8 +397,9 @@ def _layer_items(
             id="navigator.layer.delete",
             label="Delete layer…",
             run=lambda: lifecycle.prompt_delete(slot),
-            enabled=can_remove,
+            enabled=can_remove and delete_waits is None,
             shortcut="Delete",
-            hint=None if can_remove else "Must have at least 1 layer",
+            hint=delete_waits
+            or (None if can_remove else "Must have at least 1 layer"),
         ),
     )

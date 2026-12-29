@@ -61,6 +61,7 @@ from cleave.viz.session import (
     TuningSession,
 )
 from cleave.viz.strip_rows import keeping_focus_row
+from cleave.viz.take_waits import CHANGE_PRESETS, wait_text
 from cleave.viz.text_layer_names import restored_name
 
 _MAX_ENTRIES = 100
@@ -68,7 +69,7 @@ _MERGE_WINDOW_SEC = 1.0
 
 EditScope = tuple[str, ...]
 TIMELINE_SCOPE: EditScope = ("timeline",)
-TAKE_KEEPS_PRESETS_TEXT = "Stop recording to change presets"
+TAKE_KEEPS_PRESETS_TEXT = wait_text(CHANGE_PRESETS)
 # Each text layer's clips and where it sits. One lock covers them all.
 OVERLAY_SCOPE: EditScope = ("overlay",)
 
@@ -388,10 +389,18 @@ class EditHistory:
         assert self._pending is not None
         self._pending = replace(self._pending, is_take=True)
 
-    def end_take(self) -> None:
-        """Record the take as one step. Does nothing when none is running."""
-        if self._pending is not None and self._pending.is_take:
-            self._finish_pending()
+    def end_take(self) -> bool:
+        """Record the take as one step. Does nothing when none is running.
+
+        False when the take changed nothing, so there is no step and nothing
+        has been said.
+        """
+        if self._pending is None or not self._pending.is_take:
+            return True
+        last = self._undo[-1] if self._undo else None
+        if self._finish_pending() is not None:
+            return True
+        return bool(self._undo) and self._undo[-1] is not last
 
     def take_over_rows(self, slots: Iterable[str]) -> None:
         """Give each of *slots* that follows its stem the stem's clips as its

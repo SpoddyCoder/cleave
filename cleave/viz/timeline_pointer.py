@@ -160,6 +160,8 @@ class StripActions(TimelineRowMenuActions, Protocol):
 
     def strip_target_pressable(self, target: str, row: int | None) -> bool: ...
 
+    def say_clips_wait(self) -> bool: ...
+
 
 class StripMarkers(Protocol):
     @property
@@ -246,6 +248,8 @@ class TimelinePointer:
         # Held press on a clip that has not yet moved far enough to drag:
         # (x, slot, grip or None for the body, the clip's start).
         self._clip_pending: tuple[float, str, ClipGrip | None, float] | None = None
+        # X of a held press on a clip that a take keeps as it is. A drag says why.
+        self._clip_waits_x: float | None = None
         # Held press on a song marker that can move: (x, index). A release
         # without a drag seeks to it.
         self._marker_pending: tuple[float, int] | None = None
@@ -540,7 +544,10 @@ class TimelinePointer:
             and (not ctrl or self._actions.clip_selected_at(slot, clip_t))
         ):
             self._clip_pending = (x, slot, hit.clip_grip, clip_t)
-        elif self._view.zoomed:
+            return True
+        if self._session.timeline.recording and hit.clip_start is not None:
+            self._clip_waits_x = x
+        if self._view.zoomed:
             self._pan_pending_x = x
         return True
 
@@ -698,6 +705,10 @@ class TimelinePointer:
             if t_sec is not None:
                 self._pending_t = t_sec
             return
+        waits_x = self._clip_waits_x
+        if waits_x is not None and abs(x - waits_x) >= PAN_DRAG_PX:
+            self._clip_waits_x = None
+            self._actions.say_clips_wait()
         pending_x = self._pan_pending_x
         if pending_x is not None and abs(x - pending_x) >= PAN_DRAG_PX:
             self._last_row_press = None
@@ -842,6 +853,7 @@ class TimelinePointer:
         self._drag_editor = None
         self._pan_pending_x = None
         self._clip_pending = None
+        self._clip_waits_x = None
         self._marker_pending = None
         self._snap_drag_x = None
         self._snap_drag_free = False

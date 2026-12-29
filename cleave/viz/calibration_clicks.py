@@ -37,16 +37,21 @@ class CalibrationClicks:
         on_ui_begin: Callable[[], CalibrationUiSnapshot],
         on_ui_restore: Callable[[CalibrationUiSnapshot], None],
         on_seek: Callable[[float], None],
+        before_begin: Callable[[], None] | None = None,
     ) -> None:
+        """*before_begin* runs before the transport is paused, to stop a take."""
         self.playback = playback
         self.duration_sec = duration_sec
         self._on_ui_begin = on_ui_begin
         self._on_ui_restore = on_ui_restore
         self._on_seek = on_seek
+        self._before_begin = before_begin
         self._ui_snapshot: CalibrationUiSnapshot | None = None
         self._start_sec: float | None = None
 
     def pause_transport(self) -> None:
+        if self._before_begin is not None:
+            self._before_begin()
         if not self.playback.paused:
             toggle_pause(self.playback, self.duration_sec)
 

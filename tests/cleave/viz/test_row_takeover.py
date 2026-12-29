@@ -296,7 +296,7 @@ def test_a_take_with_no_change_leaves_the_row_following() -> None:
     strip.seek(MIDDLE + 1.0)
     strip.key(pygame.K_r)
     assert strip.state() == before
-    assert strip.said() is None
+    assert strip.said() == "Nothing recorded"
 
 
 def test_a_row_armed_during_a_take_joins_its_undo_step() -> None:

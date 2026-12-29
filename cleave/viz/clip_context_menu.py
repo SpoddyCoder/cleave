@@ -42,6 +42,7 @@ from cleave.viz.context_menu import (
 )
 from cleave.viz.preset_schedule import label_at, row_labels, row_presets
 from cleave.viz.overlay_items import text_layer_id_of
+from cleave.viz.take_waits import EDIT_CLIPS, take_hint
 from cleave.viz.timeline_clip_edits import (
     ClipEditor,
     cut_out_unavailable_hint,
@@ -614,8 +615,9 @@ def clip_edit_hint(editor: ClipEditor | TextClipEditor, key: str) -> str | None:
     """Why the clips on the row *key* cannot be edited now, or None when they can."""
     if editor.row_allowed(key):
         return None
-    if editor.session.timeline.recording:
-        return "Stop recording to edit clips"
+    waits = take_hint(editor.session, EDIT_CLIPS)
+    if waits is not None:
+        return waits
     if isinstance(editor, TextClipEditor):
         return "Unlock the Overlay to edit text"
     if editor.session.timeline.locked:

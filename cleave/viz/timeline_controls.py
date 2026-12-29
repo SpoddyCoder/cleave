@@ -69,6 +69,7 @@ from cleave.viz.strip_rows import (
     strip_row_key,
     strip_row_layer,
 )
+from cleave.viz.take_waits import EDIT_CLIPS, waits_for_take
 from cleave.viz.text_layer_controls import TextLayerControls, TextLayersControls
 from cleave.viz.timeline_text_edits import TextClipEditor
 
@@ -87,6 +88,14 @@ _LAYER_CLIP_KEYS = frozenset(
 )
 _LAYER_ROW_KEYS = _LAYER_CLIP_KEYS | {pygame.K_a}
 
+# How close to the end of the song the playhead counts as there.
+_SONG_END_EPS_SEC = 1e-3
+
+LOCKED_RECORD_TEXT = "Unlock the timeline to record"
+LOCKED_ARM_TEXT = "Unlock the timeline to arm"
+NOTHING_RECORDED_TEXT = "Nothing recorded"
+TAKE_KEYS_TEXT = "Press a layer's number to take it out or bring it in"
+
 
 class TimelineControls:
     """Keyboard focus for the bottom timeline strip when the panel is open."""
@@ -100,6 +109,7 @@ class TimelineControls:
         on_visibility_change: Callable[[], None] | None = None,
         on_exit_submenu: Callable[[], None] | None = None,
         on_show_strip: Callable[[], None] | None = None,
+        on_before_take: Callable[[], None] | None = None,
         on_focus_row: Callable[[int], None] | None = None,
         on_select_song_marker: Callable[[int], None] | None = None,
         on_seek: Callable[[float], None] | None = None,
@@ -180,6 +190,7 @@ class TimelineControls:
         self._on_visibility_change = on_visibility_change
         self._on_exit_submenu = on_exit_submenu
         self._on_show_strip = on_show_strip
+        self._on_before_take = on_before_take
         self._on_focus_row = on_focus_row
         self._on_select_song_marker = on_select_song_marker
         self._on_seek = on_seek
@@ -278,24 +289,31 @@ class TimelineControls:
             )
             return True
 
-        if is_text_key(self._focused_row()) and self._handle_text_row_key(event):
+        if self._is_clip_edit_key(event) and self.say_clips_wait():
             return True
 
-        if self.session.timeline.locked:
-            # Locked: strip stays viewable; Left/Right select clips, Enter seeks
-            # to the selected clip, and Space still toggles transport. Clip and
-            # record mutations stay blocked.
-            locked_allowed = event.key in (pygame.K_LEFT, pygame.K_RIGHT)
-            if event.key == pygame.K_RETURN:
-                locked_allowed = True
-            if event.key == pygame.K_SPACE and not mod_ctrl(event.mod):
-                locked_allowed = True
-            if not locked_allowed:
-                return True
+        if is_text_key(self._focused_row()) and self._handle_text_row_key(event):
+            return True
 
         if event.key == pygame.K_SPACE and mod_ctrl(event.mod):
             self._start_record()
             return True
+
+        if event.key == pygame.K_a:
+            self._toggle_arm(self._focused_row())
+            return True
+
+        if self.session.timeline.locked:
+            # Locked: strip stays viewable; Left/Right select clips, Enter seeks
+            # to the selected clip, and Space still toggles transport. Clip
+            # edits stay blocked.
+            locked_allowed = event.key in (pygame.K_LEFT, pygame.K_RIGHT)
+            if event.key == pygame.K_RETURN:
+                locked_allowed = True
+            if event.key == pygame.K_SPACE:
+                locked_allowed = True
+            if not locked_allowed:
+                return True
 
         if event.key == pygame.K_SPACE:
             self.toggle_transport()
@@ -320,10 +338,6 @@ class TimelineControls:
         if event.key == pygame.K_RETURN:
             if not self.session.timeline.recording:
                 self._seek_to_selected_clip()
-            return True
-
-        if event.key == pygame.K_a:
-            self._toggle_arm(self._focused_row())
             return True
 
         if event.key == pygame.K_g:
@@ -376,6 +390,18 @@ class TimelineControls:
 
         return True
 
+    def _is_clip_edit_key(self, event: pygame.event.Event) -> bool:
+        """Whether *event* edits clips on the focused row."""
+        if delete_key_pressed(event):
+            return True
+        if event.key == pygame.K_k and mod_ctrl(event.mod):
+            return True
+        return event.key in _LAYER_CLIP_KEYS and not is_text_key(self._focused_row())
+
+    def say_clips_wait(self) -> bool:
+        """Whether a take keeps clip edits waiting. Says so when it does."""
+        return waits_for_take(self.session, EDIT_CLIPS, self._notify)
+
     def _handle_text_row_key(self, event: pygame.event.Event) -> bool:
         """Clip keys on a text row, which follow the Overlay lock and not the
         timeline's. Keys for what only a layer has do nothing there."""
@@ -408,10 +434,31 @@ class TimelineControls:
     def tick(self, dt_sec: float) -> None:
         self._key_repeat.tick(dt_sec)
         drop_moved_selection(self.session, self.duration_sec)
+        tl = self.session.timeline
+        # A scrub held at the end can still come back.
+        if tl.recording and not tl.strip_view.held and self._at_song_end():
+            self._stop_record()
 
     def stop_recording(self) -> None:
-        """Stop an in-progress timeline take without closing the panel."""
-        self._stop_record()
+        """Stop a running take and keep it. Does nothing when none is."""
+        if self.session.timeline.recording:
+            self._stop_record()
+
+    def _at_song_end(self) -> bool:
+        """Whether the song has played out. The playhead and the tap position
+        can both trail the end by their latencies, so neither says."""
+        player = self.playback.player
+        return (
+            player.finished()
+            or player.file_position_sec() >= self.duration_sec - _SONG_END_EPS_SEC
+        )
+
+    def _record_stop_sec(self) -> float:
+        """Where a recording that stops now ends: exactly the end of the song
+        once that has played out."""
+        if self._at_song_end():
+            return self.duration_sec
+        return self._snap_placement(tap_sec(self.playback, self.duration_sec))
 
     def _exit_submenu(self) -> None:
         if self._on_exit_submenu is not None:
@@ -629,9 +676,7 @@ class TimelineControls:
         self._refresh_visibility()
 
     def toggle_record(self) -> None:
-        """Start or stop recording armed rows (R). Blocked while locked."""
-        if self.session.timeline.locked:
-            return
+        """Start or stop recording armed rows (R)."""
         if self.session.timeline.recording:
             self._stop_record()
         else:
@@ -641,11 +686,8 @@ class TimelineControls:
         """Focus *row* and toggle its arm, as A does. Blocked while locked."""
         self.focus_row(row)
         slot = strip_row_layer(self.session, row)
-        if slot is None:
-            return
-        if self.session.timeline.locked:
-            return
-        self._toggle_arm(slot)
+        if slot is not None:
+            self._toggle_arm(slot)
 
     def toggle_row_enabled(self, row: int) -> None:
         """Focus *row* and turn its layer or text on or off."""
@@ -694,8 +736,8 @@ class TimelineControls:
         Play and the grid button always do. Record needs the timeline
         unlocked and an armed row, or a take to stop. A row's arm button follows
         ``row_arm_available``, its Follow stem button needs the row's clips free
-        to change, its solo button always acts, its power button
-        needs the layer unlocked and no take running, and its number needs the
+        to change, its solo button needs no take running, its power button
+        needs that and the layer unlocked, and its number needs the
         row in a take. A text row's power button needs the Overlay unlocked. A
         row label only selects.
         """
@@ -716,7 +758,7 @@ class TimelineControls:
         if target == "follow":
             return self.row_fill.refusal((slot,)) is None
         if target == "solo":
-            return True
+            return not tl.recording
         if target == "power":
             return not tl.recording and not self.session.layers[slot].locked
         return target == "number" and self.row_in_take(row)
@@ -837,6 +879,9 @@ class TimelineControls:
 
     def _toggle_arm(self, slot: str) -> None:
         tl = self.session.timeline
+        if tl.locked:
+            self._notify(LOCKED_ARM_TEXT)
+            return
         armed = tl.armed_slots
         if slot in armed:
             armed.discard(slot)
@@ -901,29 +946,33 @@ class TimelineControls:
         if record_start is None or slot not in tl.record_baseline:
             return
 
-        record_stop = self._snap_placement(
-            tap_sec(self.playback, self.duration_sec)
-        )
-        self._punch_take(record_start, record_stop, {slot})
+        self._punch_take(record_start, self._record_stop_sec(), {slot})
         tl.record_baseline.pop(slot, None)
         tl.record_buffer.pop(slot, None)
         tl.record_slot_start_sec.pop(slot, None)
         self._last_toggle_t.pop(slot, None)
 
         if not tl.armed_slots:
-            tl.recording = False
-            tl.record_start_sec = None
-            tl.record_buffer = {}
-            tl.record_baseline = {}
-            tl.record_slot_start_sec = {}
-            self._last_toggle_t = {}
-            self.clip_editor.history.end_take()
+            self._end_take()
+        self._refresh_visibility()
 
-        if self._on_visibility_change is not None:
-            self._on_visibility_change()
+    def _end_take(self) -> None:
+        """Leave the take, its rows written, as one undo step."""
+        tl = self.session.timeline
+        tl.recording = False
+        tl.record_start_sec = None
+        tl.record_buffer = {}
+        tl.record_baseline = {}
+        tl.record_slot_start_sec = {}
+        self._last_toggle_t = {}
+        if not self.clip_editor.history.end_take():
+            self._notify(NOTHING_RECORDED_TEXT)
 
     def _start_record(self) -> None:
         tl = self.session.timeline
+        if tl.locked:
+            self._notify(LOCKED_RECORD_TEXT)
+            return
         if not tl.armed_slots:
             self._notify("Arm at least one layer to record")
             return
@@ -936,14 +985,21 @@ class TimelineControls:
         if soloed is not None:
             # Solo would keep the take out of sight.
             self.layer_mutations.exit_solo(soloed)
-            self._notify("Solo ended so the take shows")
+        if self._on_before_take is not None:
+            self._on_before_take()
         if not tl.panel_open and self._on_show_strip is not None:
             self._on_show_strip()
 
         # The take records as one undo step, from these lanes to the stop. The
         # rows in it have their own clips from here on.
         self.clip_editor.history.begin_take("Record take", rows=tuple(tl.armed_slots))
-        t_sec = tap_sec(self.playback, self.duration_sec)
+        if self._at_song_end():
+            # Nothing is left to record there. Tap latency plays no part in a
+            # start the user did not time.
+            self.seek_to(0.0)
+            t_sec = 0.0
+        else:
+            t_sec = tap_sec(self.playback, self.duration_sec)
         tl.record_baseline = {}
         tl.record_slot_start_sec = {}
         for slot in tl.armed_slots:
@@ -957,33 +1013,32 @@ class TimelineControls:
         tl.record_buffer = {}
         self._last_toggle_t = {}
 
+        self._notify(self._started_message(solo_ended=soloed is not None))
         self._refresh_visibility()
+
+    def _started_message(self, *, solo_ended: bool) -> str:
+        """What the take records, so a row left armed by mistake is noticed."""
+        armed = [
+            slot
+            for slot in self.session.layer_z_order
+            if slot in self.session.timeline.armed_slots
+        ]
+        what = (
+            layer_label(self.session, armed[0])
+            if len(armed) == 1
+            else f"{len(armed)} layers"
+        )
+        lead = "Solo ended. " if solo_ended else ""
+        return f"{lead}Recording {what}. {TAKE_KEYS_TEXT}"
 
     def _stop_record(self) -> None:
         tl = self.session.timeline
-        record_start = tl.record_start_sec
-        if record_start is None:
-            tl.recording = False
-            tl.record_buffer = {}
-            tl.record_baseline = {}
-            tl.record_slot_start_sec = {}
-            self.clip_editor.history.end_take()
-            return
-
-        record_stop = self._snap_placement(
-            tap_sec(self.playback, self.duration_sec)
-        )
-        self._punch_take(record_start, record_stop, set(tl.record_baseline))
-        tl.recording = False
-        tl.record_start_sec = None
-        tl.record_buffer = {}
-        tl.record_baseline = {}
-        tl.record_slot_start_sec = {}
-        self._last_toggle_t = {}
-        self.clip_editor.history.end_take()
-
-        if self._on_visibility_change is not None:
-            self._on_visibility_change()
+        if tl.record_start_sec is not None:
+            self._punch_take(
+                tl.record_start_sec, self._record_stop_sec(), set(tl.record_baseline)
+            )
+        self._end_take()
+        self._refresh_visibility()
 
     def _stop_record_and_pause(self) -> None:
         self._stop_record()

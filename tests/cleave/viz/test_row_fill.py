@@ -9,7 +9,6 @@ import pytest
 from cleave.timeline import empty_lane, whole_song_lane
 from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.row_fill_controls import (
-    FILL_DURING_TAKE_REASON,
     follow_label,
     row_clips_text,
     whole_song_label,
@@ -308,7 +307,7 @@ def test_locks_and_a_take_refuse_every_command(why: str) -> None:
         reason = "Unlock layer 3 to change its clips"
     else:
         timeline.recording = True
-        reason = FILL_DURING_TAKE_REASON
+        reason = "Stop recording to fill or clear rows"
     before = strip.state()
     for run in _every_command(strip):
         run()

@@ -282,6 +282,10 @@ def make_timeline_controls(
         if tuning_controls is not None:
             tuning_controls.show_timeline_strip(True)
 
+    def on_before_take() -> None:
+        if tuning_controls is not None:
+            tuning_controls.confirm_move_mode()
+
     def on_focus_row(row: int) -> None:
         if tuning_controls is not None:
             tuning_controls.set_timeline_focus_row(row)
@@ -318,6 +322,7 @@ def make_timeline_controls(
         on_visibility_change=on_visibility_change,
         on_exit_submenu=on_exit_submenu,
         on_show_strip=on_show_strip,
+        on_before_take=on_before_take,
         on_focus_row=on_focus_row,
         on_select_song_marker=on_select_song_marker,
         on_seek=on_seek,
@@ -346,4 +351,5 @@ def make_timeline_controls(
     )
     if tuning_controls is not None:
         tuning_controls.on_before_seek = timeline_controls.take_seek
+        tuning_controls.on_stop_take = timeline_controls.stop_recording
     return timeline_controls

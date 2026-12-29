@@ -55,6 +55,7 @@ from cleave.viz.session import (
     TuningSession,
     set_layer_stem,
 )
+from cleave.viz.take_waits import CHANGE_PRESETS, SOLO_LAYER, wait_text, waits_for_take
 
 
 def move_layer_browse(
@@ -83,7 +84,7 @@ def move_layer_browse(
 
 
 SWITCH_DURING_TAKE_REASON = (
-    "Stop recording to turn layers on or off. "
+    f"{wait_text('turn layers on or off')}. "
     "The number keys show and hide armed layers"
 )
 
@@ -268,6 +269,10 @@ class LayerMutations:
         layer = self.session.layers[slot]
         previous = layer.preset_switching_trigger
         if trigger == previous:
+            return
+        if "timeline" in (trigger, previous) and waits_for_take(
+            self.session, CHANGE_PRESETS, self._notify
+        ):
             return
         if trigger == "timeline" and self._confirm_each_clip is not None:
             self._confirm_each_clip(
@@ -501,7 +506,10 @@ class LayerMutations:
                 bindings.on_audio_gain_change(slot, layer.audio_gain)
 
     def enter_solo(self, slot: str) -> None:
+        """Show *slot* alone. Refused during a take, which it would hide."""
         if self.session.solo_slot == slot:
+            return
+        if waits_for_take(self.session, SOLO_LAYER, self._notify):
             return
         self.session.solo_slot = slot
         bindings = self._bindings()

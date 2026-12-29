@@ -9,6 +9,12 @@ from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.stems import stem_control_label
 from cleave.viz.modal import ModalHost
 from cleave.viz.session import TuningSession
+from cleave.viz.take_waits import (
+    ADD_LAYERS,
+    DELETE_LAYERS,
+    REORDER_LAYERS,
+    waits_for_take,
+)
 from cleave.viz.visualiser_resolution import CanvasSizes
 
 if TYPE_CHECKING:
@@ -64,7 +70,13 @@ class LayerLifecycleController:
             return {"layer_z_order": list(self._move_mode_original_z_order)}
         return None
 
+    def _waits(self, verb: str) -> bool:
+        """A take is played by the layers' numbers, so they stay as they are."""
+        return waits_for_take(self.session, verb, self._on_notification)
+
     def enter_move_mode(self, slot: str) -> None:
+        if self._waits(REORDER_LAYERS):
+            return
         self._move_mode_original_z_order = list(self.session.layer_z_order)
         self.move_mode_slot = slot
 
@@ -81,6 +93,8 @@ class LayerLifecycleController:
             return
         index = order.index(slot)
         if target == index or target < 0 or target >= len(order):
+            return
+        if self._waits(REORDER_LAYERS):
             return
         order.insert(target, order.pop(index))
         self.apply_preview_resolutions()
@@ -109,6 +123,8 @@ class LayerLifecycleController:
     def add(self) -> None:
         if self._layer_manager is None or not self.can_add():
             return
+        if self._waits(ADD_LAYERS):
+            return
         self._layer_manager.add_layer()
         if self._on_rebuild_view is not None:
             self._on_rebuild_view()
@@ -118,7 +134,7 @@ class LayerLifecycleController:
             self._on_notification(f"Added layer {len(self.session.layer_z_order)}")
 
     def prompt_delete(self, slot: str) -> None:
-        if self._layer_manager is None:
+        if self._layer_manager is None or self._waits(DELETE_LAYERS):
             return
         if not self.can_remove():
             if self._on_notification is not None:

@@ -189,6 +189,8 @@ def _fake_controls(
             busy=backup_busy, prompt_back_up=MagicMock(), prompt_restore=MagicMock()
         ),
         prompt_save_config=MagicMock(),
+        stop_take=MagicMock(),
+        show_notification=MagicMock(),
         request_quit=MagicMock(),
         prompt_download_packages=MagicMock(),
         prompt_download_preset_packs=MagicMock(),
@@ -431,10 +433,10 @@ def test_new_and_open_are_enabled_outside_blocked_sessions() -> None:
     assert open_project.label == "Open project…"
     assert new.enabled(CommandContext()) is True
     assert open_project.enabled(CommandContext()) is True
+    assert new.enabled(CommandContext(timeline_recording=True)) is True
     for blocked in (
         CommandContext(editor_mode="preset_curation"),
         CommandContext(render_busy=True),
-        CommandContext(timeline_recording=True),
     ):
         assert new.enabled(blocked) is False
         assert open_project.enabled(blocked) is False
@@ -518,7 +520,7 @@ def test_project_backup_and_restore_gate_like_project_switch() -> None:
         assert command.enabled(CommandContext()) is True
         assert command.enabled(CommandContext(editor_mode="preset_curation")) is False
         assert command.enabled(CommandContext(render_busy=True)) is False
-        assert command.enabled(CommandContext(timeline_recording=True)) is False
+        assert command.enabled(CommandContext(timeline_recording=True)) is True
         assert command.enabled(CommandContext(project_backup_busy=True)) is False
 
     controls = _fake_controls()
@@ -973,7 +975,8 @@ def test_timeline_actions_share_run_with_the_inspector() -> None:
     for command_id, _kind, _prompt in actions:
         command = command_by_id(command_id)
         assert command.enabled(visualizer) is True
-        assert command.enabled(recording) is True
+        assert command.enabled(recording) is False
+        assert command.wait_reason(recording) is not None
         assert command.enabled(locked) is False
         assert command.enabled(curated) is False
 

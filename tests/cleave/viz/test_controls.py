@@ -2176,12 +2176,10 @@ def test_timeline_presets_clear_and_apply() -> None:
         "layer_2": _lane(True, (2.0, True)),
     }
     controls.session.timeline.lanes |= prior
-    controls.session.timeline.recording = True
     controls.session.timeline.armed_slots.add("layer_1")
     _focus_timeline_presets(controls)
     _confirm_timeline_preset(controls)
     assert not controls.modal_host.active
-    assert controls.session.timeline.recording is False
     assert not controls.session.timeline.armed_slots
     lanes = controls.session.timeline.lanes
     assert lanes
@@ -2594,7 +2592,7 @@ def test_timeline_snap_beats_recording_blocks() -> None:
     assert not controls.modal_host.active
     assert controls.session.timeline.lanes == prior
     view = controls.build_view_state(paused=False)
-    assert view.notification_message is None
+    assert view.notification_message == "Stop recording to edit clips"
 
 
 def test_timeline_snap_beats_no_cues_notifies() -> None:
@@ -2948,7 +2946,7 @@ def test_timeline_snap_song_markers_recording_blocks() -> None:
     assert not controls.modal_host.active
     assert controls.session.timeline.lanes == prior
     view = controls.build_view_state(paused=False)
-    assert view.notification_message is None
+    assert view.notification_message == "Stop recording to edit clips"
 
 
 def test_timeline_snap_song_markers_no_markers_notifies() -> None:

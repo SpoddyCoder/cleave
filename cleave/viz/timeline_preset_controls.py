@@ -104,6 +104,7 @@ from cleave.viz.timeline_cut_controls import (
 from cleave.viz.clip_presets import clips_lock_reason, layers_label
 from cleave.viz.edit_history import EditHistory, EditSnapshot
 from cleave.viz.preset_list_populate import generate_slots
+from cleave.viz.take_waits import waits_for_take
 
 _GENERATE_TITLE = "Generate timeline"
 # Generate dialog sections, in order: switching decides whether the presets
@@ -493,6 +494,8 @@ class TimelinePresetController:
 
     def _refuse_generate(self) -> bool:
         """Say why Generate cannot run. True when it cannot."""
+        if waits_for_take(self.session, "generate a timeline", self._notify):
+            return True
         slots = generate_slots(self.session)
         if self.session.layers and not slots:
             self._notify(_ALL_PLACED)
@@ -842,7 +845,7 @@ class TimelinePresetController:
         cuts_given = timeline_cuts_given(tl.timeline_preset_timeline_cuts)
         turn_on_cut_fades(self.session, cuts_given)
         centre_soft_fades(self.session, cuts_given)
-        self._clear_take_state()
+        self._disarm_rows()
         self._write_rows(built)
         self._set_up_layers(grid, rng)
         if self._signals is None:
@@ -937,14 +940,8 @@ class TimelinePresetController:
         if self._on_rows_change is not None:
             self._on_rows_change()
 
-    def _clear_take_state(self) -> None:
-        """Drop any take, and disarm every row."""
+    def _disarm_rows(self) -> None:
         tl = self.session.timeline
-        tl.record_buffer = {}
-        tl.recording = False
-        tl.record_start_sec = None
-        tl.record_baseline = {}
-        tl.record_slot_start_sec = {}
         tl.armed_slots.clear()
         tl.arm_flash_start_ms.clear()
 

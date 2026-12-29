@@ -90,7 +90,8 @@ _SUBMENU_WINDOW = "##cleave-context-submenu"
 @dataclass(frozen=True)
 class MenuRowView:
     """One drawn row. ``color`` is the label colour when not highlighted
-    (the palette's value colour when None)."""
+    (the palette's value colour when None). ``hint`` is a menu-bar row's
+    tooltip."""
 
     id: str
     label: str
@@ -100,6 +101,7 @@ class MenuRowView:
     color: tuple[int, int, int] | None = None
     submenu: bool = False
     icon: MenuIcon | None = None
+    hint: str | None = None
 
 
 @dataclass(frozen=True)

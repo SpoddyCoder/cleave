@@ -33,12 +33,11 @@ from cleave.viz.edit_history import EditHistory
 from cleave.viz.modal import FormField, FormSpec, FormValues, ModalHost
 from cleave.viz.row_lanes import follow_again, give_own_clips, row_lane, stem_lane
 from cleave.viz.session import TuningSession
+from cleave.viz.take_waits import FILL_ROWS, take_hint
 from cleave.viz.timeline_clip_edits import prune_clip_selection
 
 RowFill = Literal["stems", "whole song", "nothing"]
 ROW_FILLS: tuple[RowFill, ...] = ("stems", "whole song", "nothing")
-
-FILL_DURING_TAKE_REASON = "Stop recording to fill or clear rows"
 
 _FILL_ALL_HELP = (
     "Gives every layer's row the same kind of clips, in one step. Text layers are left alone, and a layer that is off stays off.",
@@ -131,10 +130,10 @@ class RowFillController:
 
     def refusal(self, slots: Sequence[str]) -> str | None:
         """Why the clips on *slots* cannot be filled now, or None when they can."""
-        timeline = self.session.timeline
-        if timeline.recording:
-            return FILL_DURING_TAKE_REASON
-        if timeline.locked:
+        waits = take_hint(self.session, FILL_ROWS)
+        if waits is not None:
+            return waits
+        if self.session.timeline.locked:
             return TIMELINE_LOCK_REASON
         return clips_lock_reason(self.session, slots)
 

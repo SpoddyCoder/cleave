@@ -46,6 +46,7 @@ from cleave.viz.preset_list_populate import (
 )
 from cleave.viz.preset_switching import layer_notification
 from cleave.viz.session import TuningSession
+from cleave.viz.take_waits import CHANGE_PRESETS, waits_for_take
 
 _WHATS: tuple[tuple[RandomizeWhat, str, str], ...] = (
     ("both", "directory and presets", "a new preset directory, and new presets from it."),
@@ -181,6 +182,8 @@ class PresetRandomizeController:
     def prompt(self, slot: str | None = None) -> None:
         """Open the dialog with *slot* ticked, or every layer it may change."""
         if self.project_dir is None:
+            return
+        if waits_for_take(self.session, CHANGE_PRESETS, self._notify):
             return
         slots = tuple(self.session.layer_z_order)
         has_favourites = bool(favourite_sources(self._catalog))

@@ -393,7 +393,10 @@ class MenuBarState:
         controls: TuningControls,
     ) -> None:
         command = self.highlighted_command(menus)
-        if command is None or not command.enabled(ctx):
+        if command is None:
+            return
+        # One a take keeps waiting says so when run.
+        if not command.enabled(ctx) and command.wait_reason(ctx) is None:
             return
         self.dropdown_open = False
         self.close_submenu()

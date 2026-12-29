@@ -135,13 +135,13 @@ For bulk clean-up of clips, use **Snap clips** on this page, which moves clip ed
 You can also perform the timeline live, bringing layers in and out by hand as the song plays:
 
 1. **Arm** the rows you want to record, with their arm buttons or A on a row. A layer that is off or locked has to be turned on or unlocked first.
-2. Press **R** (or click the red-dot record button) to start recording; playback starts with it.
+2. Press **R** (or click the red-dot record button) to start recording; playback starts with it. A message names the layer you are recording, or says how many there are. With the playhead at the end of the song, the take starts from the beginning.
 3. Press a layer's **number key**, or click its number on the strip, to bring it in or drop it out in time with the music. The number is lit green while the layer shows.
-4. Press **R** again to stop.
+4. Press **R** again to stop, or let the song play out: the take stops at the end and records right up to it.
 
 R, the number keys, and Esc work whichever panel you are in, so you can stay on the page you are working on. If the timeline strip is hidden, it opens when the take starts and stays open. In the preset browser, the filter keeps the keys while you type in it, and Esc closes the browser first. There are no recording keys in Play full screen or preset curation.
 
-Only armed rows are recorded. Press the number of a row that is not armed and nothing changes; a message says to arm it, or to turn on or unlock the layer first. Each take is a single undo step. A layer that [follows its stem](#layers-that-follow-their-stems) gets its own clips as the take starts, and goes back to following if the take changes nothing.
+Only armed rows are recorded. Press the number of a row that is not armed and nothing changes; a message says to arm it, or to turn on or unlock the layer first. The timeline has to be unlocked. Each take is a single undo step. One that changes nothing leaves no step, and says **Nothing recorded**. A layer that [follows its stem](#layers-that-follow-their-stems) gets its own clips as the take starts, and goes back to following if the take changes nothing.
 
 Starting a take ends solo, so you can see what you record. The other layers look as they do in normal playback. A layer in the take shows at its clip's opacity and steps on and off without fades until you stop, so you see each press as you make it. Those layers, and the others, cannot be turned on or off until the take stops; text layers can. If your presses land late or early, see [Markers and recorded clips land late](troubleshooting.md#markers-and-recorded-clips-land-late).
 
@@ -150,7 +150,19 @@ Move the playhead during a take in any way you like: the keys, the time ruler, t
 - **Going back** means "redo from here". Everything you recorded after the new position is dropped, and the clips that were there before return until you record over them again. Go back to before the take began and it starts from there instead. A layer you disarmed during the take keeps what it recorded.
 - **Skipping forward** fills. Each armed layer stays as it is, on or off, over the part you skip, which is a quick way to bring a layer in or keep it out for a whole section.
 
-When you stop, the clips after the playhead are as they were before the take. Preset lists cannot be changed until then. Song markers you add and text layers you move during a take are undone with it.
+When you stop, the clips after the playhead are as they were before the take. Text layers you move during a take are undone with it.
+
+Some things wait until you stop, and a message says so, such as "Stop recording to undo":
+
+- Undo and Redo
+- editing, filling, or snapping clips, and Generate timeline
+- changing preset lists
+- solo, and turning layers on or off
+- adding, deleting, or reordering layers
+- dropping song markers, and changing the bar phase
+- locking the timeline, or a layer in the take
+
+Others stop the take first and keep it: saving, rendering, backing up or restoring, opening or making a project, quitting, preset curation, and the two calibrations. The play button in the transport bar stops it and pauses, as Space does.
 
 These keys change while you record. All but Left and Right work from any panel; those two need the strip focused.
 

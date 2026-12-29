@@ -203,8 +203,11 @@ def test_strip_arm_and_solo_tooltips() -> None:
     assert strip_arm_tooltip(armed=False, locked=True, layer_locked=False) == (
         "Locked: unlock the timeline to arm"
     )
-    assert strip_solo_tooltip(solo=False) == "Solo this layer"
-    assert strip_solo_tooltip(solo=True) == "End solo"
+    assert strip_solo_tooltip(solo=False, recording=False) == "Solo this layer"
+    assert strip_solo_tooltip(solo=True, recording=False) == "End solo"
+    assert strip_solo_tooltip(solo=False, recording=True) == (
+        "Stop recording to solo a layer"
+    )
 
 
 def test_arm_tooltip_on_a_locked_layer() -> None:

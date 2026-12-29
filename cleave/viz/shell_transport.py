@@ -373,7 +373,7 @@ class TransportBar:
         transport = self._ctx.controls.transport
         if field is TransportField.PLAY:
             if state.pressed:
-                transport.toggle_pause()
+                transport.toggle_transport()
             return
         forward = field is TransportField.FORWARD
         if state.hovered and imgui.is_mouse_double_clicked(0):

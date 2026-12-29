@@ -20,6 +20,7 @@ from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_widgets import rect_has_point
 from cleave.viz.strip_rows import strip_row_key, strip_row_layer
+from cleave.viz.take_waits import SOLO_LAYER, wait_text
 from cleave.viz.timeline_clip_edits import (
     text_edits_allowed,
 )
@@ -62,8 +63,10 @@ def strip_stem_clip_tooltip(*, stem: StemSource, analysed: bool) -> str:
     return f"Placed by the {stem_phrase(stem)}"
 
 
-def strip_solo_tooltip(*, solo: bool) -> str:
+def strip_solo_tooltip(*, solo: bool, recording: bool) -> str:
     """Hover text for a strip row's solo button."""
+    if recording:
+        return wait_text(SOLO_LAYER)
     return "End solo" if solo else "Solo this layer"
 
 
@@ -245,7 +248,9 @@ class StripPointerRouter:
                 stem=session.layers[slot].stem,
             )
         elif target == "solo":
-            text = strip_solo_tooltip(solo=session.solo_slot == slot)
+            text = strip_solo_tooltip(
+                solo=session.solo_slot == slot, recording=timeline.recording
+            )
         elif target == "power":
             layer = session.layers[slot]
             text = strip_layer_switch_tooltip(

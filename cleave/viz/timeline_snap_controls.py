@@ -25,6 +25,7 @@ from cleave.viz.clip_presets import (
 from cleave.viz.row_lanes import row_lane
 from cleave.viz.session import TuningSession
 from cleave.viz.edit_history import EditHistory
+from cleave.viz.take_waits import EDIT_CLIPS, waits_for_take
 
 SONG_MARKER_SNAP_PROXIMITY_OPTIONS: tuple[float, ...] = (
     0.5,
@@ -167,7 +168,7 @@ class TimelineSnapController:
 
     def _blocked(self) -> bool:
         tl = self.session.timeline
-        if tl.locked or tl.recording:
+        if waits_for_take(self.session, EDIT_CLIPS, self._notify) or tl.locked:
             return True
         lanes = unlocked_lanes(self.session)
         if not any(lane.cues for lane in lanes.values()):

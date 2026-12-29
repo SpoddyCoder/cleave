@@ -28,6 +28,7 @@ from cleave.viz.modal import FormField, FormSpec, FormValues, ModalHost
 from cleave.viz.playback import PlaybackState, tap_sec
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.session import TuningSession
+from cleave.viz.take_waits import waits_for_take
 from cleave.viz.timeline_clip_edits import (
     ClipEdgeRef,
     clip_edges_at,
@@ -330,7 +331,7 @@ class SongMarkerController:
         Without *marker_type* a replaced marker keeps its type and a new one is
         plain.
         """
-        if self.session.timeline.recording:
+        if waits_for_take(self.session, "drop markers", self._notify):
             return
         t = snap_placement_time(
             max(0.0, min(self._duration_sec, t_sec)),
@@ -394,7 +395,9 @@ class SongMarkerController:
 
     def prompt_snap(self) -> None:
         """Open Snap song markers: move the placed markers to beats or bars."""
-        if self.session.timeline.locked or self.session.timeline.recording:
+        if waits_for_take(self.session, "snap markers", self._notify):
+            return
+        if self.session.timeline.locked:
             return
         if not self.session.song_markers.markers:
             self._notify("No song markers to snap")

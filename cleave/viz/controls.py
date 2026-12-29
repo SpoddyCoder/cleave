@@ -167,6 +167,7 @@ from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import section_lock_blocks_mutation
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import is_text_key, strip_row_count, strip_row_key
+from cleave.viz.take_waits import waits_for_take
 from cleave.viz.text_layer_controls import TextLayersControls
 from cleave.viz.timeline_text_edits import TextClipEditor
 from cleave.viz.tuning_view_state import TuningViewState, TuningViewStateBuilder
@@ -254,6 +255,7 @@ class TuningControls:
         self.page_history = PageHistory()
         # Set by the strip's controls, whose take has to hear of every seek.
         self.on_before_seek: Callable[[float], None] | None = None
+        self.on_stop_take: Callable[[], None] | None = None
         self._focus_cursor: FocusCursor = MainFocus(
             RowDescriptor(RowKind.TIMELINE_HEADER)
         )
@@ -269,6 +271,7 @@ class TuningControls:
             ),
             self.inline_edit,
             self.seek_to,
+            before_pause=self.stop_take,
         )
         self.layer_lifecycle = LayerLifecycleController(
             session,
@@ -541,7 +544,8 @@ class TuningControls:
             self._modal_host,
             project_dir=project_dir,
             backups_dir=backups_dir,
-            config_dirty=lambda: bool(self.config_dirty),
+            # Not the frame's answer: a take may have stopped since.
+            config_dirty=self._config_save.compute_config_dirty,
             can_save=lambda: self.session.solo_slot is None,
             save=self.prompt_save_config,
             prompt_pick_backup=lambda on_accept: (
@@ -647,6 +651,7 @@ class TuningControls:
             on_ui_begin=self._begin_calibration_ui,
             on_ui_restore=self._restore_calibration_ui,
             on_seek=self.seek_to,
+            before_begin=self.stop_take,
         )
         self._tap_sync = TapSyncControls(
             cfg,
@@ -694,6 +699,7 @@ class TuningControls:
             layer_bindings=layer_bindings,
             layer_manager=layer_manager,
             catalog=self.library,
+            before_enter_curation=self.stop_take,
             on_mode_changed=self._on_editor_mode_changed,
             on_notification=self.show_notification,
         )
@@ -856,7 +862,15 @@ class TuningControls:
     def config_save(self) -> ConfigSaveController:
         return self._config_save
 
+    def stop_take(self) -> None:
+        """Stop a running take and keep it, before something that needs the
+        project as it will stay: saving, rendering, leaving it, or a mode where
+        nothing records."""
+        if self.on_stop_take is not None:
+            self.on_stop_take()
+
     def try_quit(self) -> bool:
+        self.stop_take()
         if self.project_render.busy:
             self.project_render.abort()
         self.welcome.abort()
@@ -964,6 +978,7 @@ class TuningControls:
     def prompt_save_config(self) -> None:
         if self.session.solo_slot is not None:
             return
+        self.stop_take()
         self._config_save.save()
 
     def handle_keydown(self, event: pygame.event.Event) -> bool:
@@ -1227,7 +1242,7 @@ class TuningControls:
             self._nudge_move_mode(1)
             return True
         if event.key == pygame.K_m:
-            self._confirm_move_mode()
+            self.confirm_move_mode()
             return True
         if event.key in (pygame.K_RETURN, pygame.K_l):
             return True
@@ -1245,7 +1260,7 @@ class TuningControls:
         if slot is not None:
             self.layer_lifecycle.swap_stem_in_z_order(slot, direction)
 
-    def _confirm_move_mode(self) -> None:
+    def confirm_move_mode(self) -> None:
         self.layer_lifecycle.confirm_move_mode()
         self.preset_list.confirm_move_mode()
         self.overlays.text_layers.confirm_move_mode()
@@ -1256,7 +1271,7 @@ class TuningControls:
         self.overlays.text_layers.cancel_move_mode()
 
     def _rebuild_view(self) -> None:
-        self._confirm_move_mode()
+        self.confirm_move_mode()
         self.navigator.reconcile()
 
     def _focus_layer_inspector(self, node_id: str) -> None:
@@ -1433,13 +1448,14 @@ class TuningControls:
         timeline = session.timeline
         if (
             not layer.locked
-            and timeline.recording
             and slot in timeline.armed_slots
-        ):
             # A take changes the clips, so it could not end on a locked layer.
-            self.show_notification(
-                f"Stop recording to lock {layers_label(session, (slot,))}"
+            and waits_for_take(
+                session,
+                f"lock {layers_label(session, (slot,))}",
+                self.show_notification,
             )
+        ):
             return
         layer.locked = not layer.locked
 
@@ -1455,7 +1471,9 @@ class TuningControls:
 
     def toggle_timeline_locked(self) -> None:
         timeline = self.session.timeline
-        if timeline.recording:
+        if waits_for_take(
+            self.session, "lock the timeline", self.show_notification
+        ):
             return
         timeline.locked = not timeline.locked
 
@@ -1787,8 +1805,9 @@ class TuningControls:
     def show_timeline_strip(self, shown: bool) -> None:
         """Show or hide the strip and remember the choice. A take keeps it open."""
         timeline = self.session.timeline
-        if not shown and timeline.recording:
-            self.show_notification("Stop recording to hide the timeline strip")
+        if not shown and waits_for_take(
+            self.session, "hide the timeline strip", self.show_notification
+        ):
             return
         timeline.panel_open = shown
         self.settings.set_show_timeline_strip(shown)

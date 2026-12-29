@@ -70,6 +70,7 @@ from cleave.viz.preset_switching import (
 from cleave.viz.preset_schedule import selected_clip_preset_row
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.session import TuningSession
+from cleave.viz.take_waits import CHANGE_PRESETS, take_hint
 from cleave.viz.user_presets import (
     USER_PRESETS_DIRNAME,
     copy_with_dedup,
@@ -658,7 +659,9 @@ class PresetListController:
         entry = self.entry(slot, index)
         if entry is None:
             return
-        reason = self.take_out_lock_reason(slot, index)
+        reason = take_hint(
+            self.session, CHANGE_PRESETS
+        ) or self.take_out_lock_reason(slot, index)
         if reason is not None:
             if self._on_notification is not None:
                 self._on_notification(reason)

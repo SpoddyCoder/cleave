@@ -2,7 +2,7 @@
 
 The plan for phase 3 of the [layers and clips proposal](layer-visibility-proposal.md). A take records the armed rows and nothing else, rewinding means "redo from here", and during a take the keys work whichever panel has the focus.
 
-Status: agreed, 2026-12-29. Steps 1 and 2 are done. Next is the first check in the editor.
+Status: agreed, 2026-12-29. Steps 1 to 3 are done. Next is step 4, then the second check in the editor.
 
 **Done when** a new project can go from opening to a finished take by arming rows, then using R and the number keys from any panel, and one Undo restores every row.
 
@@ -120,7 +120,7 @@ What the next steps can use:
 6. Disarm a row, rewind, arm another, and record that one over the same part of the song.
 7. Move a text layer and change its colour during a take, go on recording, then undo. The move is undone and the colour stays, as Undo never covers a text layer's look.
 
-### 3. Starting, stopping, and waiting
+### 3. Starting, stopping, and waiting (done)
 
 - **The end of the song** stops the take and records to the end exactly.
 - **Starting with the playhead at the end** starts from the beginning of the song.
@@ -129,6 +129,19 @@ What the next steps can use:
 - **The messages** for starting, for nothing recorded, and for R on a locked timeline.
 
 Tests: a take that reaches the end, with tap latency set; starting at the end; a save during a take opens again with the take in it; each thing that waits, from its key and its button, changes nothing and says why.
+
+What the next steps can use:
+
+- `take_waits.py` has the wording. `waits_for_take` says why and returns True during a take; `take_hint` is for a tooltip or a greyed out menu item. The controllers refuse, so keys and buttons are both covered.
+- **Commands** that wait are wrapped in `_waits` in `commands.py`. They are greyed out during a take, and running one says why. Menu bar rows now show a tooltip for it.
+- `TuningControls.stop_take` stops a take first. Commands use `_stops_take`; saving, quitting, curation, the calibrations, and the transport bar's play button call it themselves. It does nothing when no take is running.
+- **Backing up** compares the live session, not the frame's cached answer, since the take may only just have stopped. So does quitting.
+- `_at_song_end` goes by the file position, since the playhead and the taps can trail the end by their latencies. A scrub held at the end does not stop the take until it is let go.
+- Generate no longer ends a take, and waits instead.
+- Starting a take also finishes a reorder in progress, which would otherwise have been left open.
+- Text clip edits on the strip wait with the layers' clips. A text's own page, its position, and its switch do not.
+- The guide's "Recording a take" and the changelog are up to date for this step. The help column's text is unchanged, for step 4.
+- The tests are in `tests/cleave/viz/test_take_waits.py`.
 
 ### 4. Documents
 

@@ -124,7 +124,16 @@ def command_row_view(command: Command, ctx: CommandContext) -> MenuRowView:
         ),
         shortcut=command.shortcut,
         color=command.label_role(ctx) if command.label_role is not None else palette().value,
+        hint=command.wait_reason(ctx),
     )
+
+
+def _show_row_hint(
+    rows: tuple[MenuRowView | None, ...], hovered: int | None
+) -> None:
+    row = None if hovered is None else rows[hovered]
+    if row is not None and row.hint is not None:
+        show_tooltip(row.hint)
 
 
 def submenu_row_view(submenu: MenuSubmenu) -> MenuRowView:
@@ -404,6 +413,7 @@ class MenuBarPanel:
             if measuring:
                 self._submenu_hover_index = None
                 return False
+            _show_row_hint(rows, result.hovered)
             if result.hovered != self._submenu_hover_index:
                 self._submenu_hover_index = result.hovered
                 if result.hovered is not None:
@@ -437,6 +447,8 @@ class MenuBarPanel:
         )
         result = draw_menu_rows(rows, menu_state.item_index)
         self._row_rects = result.rects
+        if not measuring:
+            _show_row_hint(rows, result.hovered)
         if measuring:
             self._dropdown_hover_index = None
         elif result.hovered != self._dropdown_hover_index:

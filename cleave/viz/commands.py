@@ -9,7 +9,7 @@ pairs so stem names stay with the project.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -44,6 +44,15 @@ from cleave.viz.row_fill_controls import (
     whole_song_label,
 )
 from cleave.viz.shell_focus import ShellRegion
+from cleave.viz.take_waits import (
+    ADD_LAYERS,
+    CHANGE_PRESETS,
+    DELETE_LAYERS,
+    EDIT_CLIPS,
+    FILL_ROWS,
+    wait_text,
+    waits_for_take,
+)
 from cleave.viz.theme import palette
 from cleave.viz.clip_presets import clips_lock_reason
 
@@ -177,6 +186,14 @@ class Command:
     locked: Callable[[CommandContext], bool] = _disabled
     # For a button whose words follow what it would do now.
     live_label: Callable[[CommandContext], str] | None = None
+    # What a take keeps waiting, as ``take_waits`` words it (``_waits``).
+    waits: str | None = None
+
+    def wait_reason(self, ctx: CommandContext) -> str | None:
+        """Why a take keeps this waiting, or None. Running it says the same."""
+        if self.waits is None or not ctx.timeline_recording:
+            return None
+        return wait_text(self.waits)
 
     def label_in(self, ctx: CommandContext) -> str:
         return self.label if self.live_label is None else self.live_label(ctx)
@@ -306,7 +323,7 @@ def command_menu_item(
     """Context menu row for *command*: its label, shortcut, enabled state, and check.
 
     *enabled* False also disables it, for a reason the command does not know.
-    *disabled_hint* says why when the row is disabled.
+    *disabled_hint* says why when the row is disabled, unless a take is why.
     """
     ctx = command_context(controls)
     live = enabled and bool(command.enabled(ctx))
@@ -317,7 +334,7 @@ def command_menu_item(
         enabled=live,
         checked=None if command.checked is None else bool(command.checked(ctx)),
         shortcut=command.shortcut,
-        hint=None if live else disabled_hint,
+        hint=None if live else command.wait_reason(ctx) or disabled_hint,
     )
 
 
@@ -333,12 +350,35 @@ def _when_enabled(
     return run
 
 
-def _project_switch_enabled(ctx: CommandContext) -> bool:
-    return (
-        not is_preset_curation_mode(ctx.editor_mode)
-        and not ctx.render_busy
-        and not ctx.timeline_recording
+def _waits(verb: str, command: Command) -> Command:
+    """*command*, greyed out during a take, when running it says to stop first."""
+
+    def run(controls: TuningControls) -> None:
+        if not waits_for_take(controls.session, verb, controls.show_notification):
+            command.run(controls)
+
+    return replace(
+        command,
+        enabled=lambda ctx: not ctx.timeline_recording and command.enabled(ctx),
+        run=run,
+        waits=verb,
     )
+
+
+def _stops_take(
+    action: Callable[[TuningControls], None],
+) -> Callable[[TuningControls], None]:
+    """*action*, after a running take is stopped and kept."""
+
+    def run(controls: TuningControls) -> None:
+        controls.stop_take()
+        action(controls)
+
+    return run
+
+
+def _project_switch_enabled(ctx: CommandContext) -> bool:
+    return not is_preset_curation_mode(ctx.editor_mode) and not ctx.render_busy
 
 
 def _run_new(controls: TuningControls) -> None:
@@ -655,10 +695,6 @@ def _run_delete_text_layer(controls: TuningControls) -> None:
     controls.overlays.text_layers.prompt_delete(text_layer_id_of(item) or "")
 
 
-def _text_clip_edits_enabled(ctx: CommandContext) -> bool:
-    return _text_edits_enabled(ctx) and not ctx.timeline_recording
-
-
 def _run_add_text_clip(controls: TuningControls) -> None:
     controls.add_text_clip(overlay_item_of(controls.shell_focus.selected_id) or "")
 
@@ -760,11 +796,7 @@ def _run_set_cut_type(controls: TuningControls) -> None:
 
 def _undo_runs(ctx: CommandContext) -> bool:
     """A locked step runs too: it names the lock instead of undoing."""
-    return (
-        ctx.can_undo
-        and not is_preset_curation_mode(ctx.editor_mode)
-        and not ctx.timeline_recording
-    )
+    return ctx.can_undo and not is_preset_curation_mode(ctx.editor_mode)
 
 
 def _undo_enabled(ctx: CommandContext) -> bool:
@@ -773,11 +805,7 @@ def _undo_enabled(ctx: CommandContext) -> bool:
 
 def _redo_runs(ctx: CommandContext) -> bool:
     """As ``_undo_runs``, for Redo."""
-    return (
-        ctx.can_redo
-        and not is_preset_curation_mode(ctx.editor_mode)
-        and not ctx.timeline_recording
-    )
+    return ctx.can_redo and not is_preset_curation_mode(ctx.editor_mode)
 
 
 def _redo_enabled(ctx: CommandContext) -> bool:
@@ -793,6 +821,8 @@ def _list_target(ctx: CommandContext) -> PresetEditTarget | None:
     """The focused preset list entry when it can be edited."""
     target = ctx.preset_target
     if target is None or target.index is None or target.locked:
+        return None
+    if ctx.timeline_recording:
         return None
     if is_preset_curation_mode(ctx.editor_mode):
         return None
@@ -830,6 +860,32 @@ def _cut_runs(ctx: CommandContext) -> bool:
 def _paste_runs(ctx: CommandContext) -> bool:
     """As ``_cut_runs``, for Paste."""
     return ctx.clip_layer_locked or _paste_enabled(ctx)
+
+
+def _edit_waits(controls: TuningControls) -> bool:
+    """Whether a take keeps a clipboard edit waiting: one to clips while the
+    strip has the keys, else one to a preset list. Says so when it does."""
+    if controls.shell_focus.region is ShellRegion.TIMELINE:
+        verb = EDIT_CLIPS
+    else:
+        target = controls.preset_edit_target()
+        if target is None or target.index is None:
+            return False
+        verb = CHANGE_PRESETS
+    return waits_for_take(controls.session, verb, controls.show_notification)
+
+
+def _edit_unless_waiting(
+    enabled: Callable[[CommandContext], bool],
+    action: Callable[[TuningControls], None],
+) -> Callable[[TuningControls], None]:
+    run = _when_enabled(enabled, action)
+
+    def run_unless_waiting(controls: TuningControls) -> None:
+        if not (controls.session.timeline.recording and _edit_waits(controls)):
+            run(controls)
+
+    return run_unless_waiting
 
 
 def _refuse_locked_row(controls: TuningControls) -> bool:
@@ -986,7 +1042,7 @@ _NEW = Command(
     kind="command",
     shortcut="Ctrl+N",
     enabled=_project_switch_enabled,
-    run=_when_enabled(_project_switch_enabled, _run_new),
+    run=_when_enabled(_project_switch_enabled, _stops_take(_run_new)),
 )
 _OPEN = Command(
     id="file.open",
@@ -994,7 +1050,7 @@ _OPEN = Command(
     kind="command",
     shortcut="Ctrl+O",
     enabled=_project_switch_enabled,
-    run=_when_enabled(_project_switch_enabled, _run_open),
+    run=_when_enabled(_project_switch_enabled, _stops_take(_run_open)),
 )
 _SAVE = Command(
     id=SAVE_ID,
@@ -1040,7 +1096,7 @@ _SEPARATE = Command(
     label="Re-separate stems…",
     kind="command",
     enabled=_reseparate_enabled,
-    run=_when_enabled(_reseparate_enabled, _run_reseparate),
+    run=_when_enabled(_reseparate_enabled, _stops_take(_run_reseparate)),
 )
 _RENDER = Command(
     id="project.render",
@@ -1048,52 +1104,64 @@ _RENDER = Command(
     kind="command",
     shortcut="Ctrl+R",
     enabled=_render_enabled,
-    run=_when_enabled(_render_enabled, _run_render),
+    run=_when_enabled(_render_enabled, _stops_take(_run_render)),
 )
 _BACKUP = Command(
     id="project.backup",
     label="Back up…",
     kind="command",
     enabled=_project_backup_enabled,
-    run=_when_enabled(_project_backup_enabled, _run_project_backup),
+    run=_when_enabled(_project_backup_enabled, _stops_take(_run_project_backup)),
 )
 _RESTORE = Command(
     id="project.restore",
     label="Restore…",
     kind="command",
     enabled=_project_backup_enabled,
-    run=_when_enabled(_project_backup_enabled, _run_project_restore),
+    run=_when_enabled(_project_backup_enabled, _stops_take(_run_project_restore)),
 )
 
-_ADD = Command(
-    id="layers.add",
-    label="Add layer",
-    kind="command",
-    shortcut="Ctrl+L",
-    enabled=_add_enabled,
-    run=_when_enabled(_add_enabled, _run_add),
+_ADD = _waits(
+    ADD_LAYERS,
+    Command(
+        id="layers.add",
+        label="Add layer",
+        kind="command",
+        shortcut="Ctrl+L",
+        enabled=_add_enabled,
+        run=_when_enabled(_add_enabled, _run_add),
+    ),
 )
-_DELETE = Command(
-    id="layers.delete",
-    label="Delete layer…",
-    kind="command",
-    enabled=_delete_enabled,
-    run=_when_enabled(_delete_enabled, _run_delete),
+_DELETE = _waits(
+    DELETE_LAYERS,
+    Command(
+        id="layers.delete",
+        label="Delete layer…",
+        kind="command",
+        enabled=_delete_enabled,
+        run=_when_enabled(_delete_enabled, _run_delete),
+    ),
 )
-_POPULATE_PRESETS = Command(
-    id="layers.populate_presets",
-    label="Populate list…",
-    kind="command",
-    enabled=_layer_unlocked,
-    run=_when_enabled(_layer_unlocked, _run_populate_presets),
-    locked=_layer_locked,
+_POPULATE_PRESETS = _waits(
+    CHANGE_PRESETS,
+    Command(
+        id="layers.populate_presets",
+        label="Populate list…",
+        kind="command",
+        enabled=_layer_unlocked,
+        run=_when_enabled(_layer_unlocked, _run_populate_presets),
+        locked=_layer_locked,
+    ),
 )
-_RANDOMIZE_PRESETS = Command(
-    id="layers.randomize_presets",
-    label="Randomize presets…",
-    kind="command",
-    enabled=_randomize_enabled,
-    run=_when_enabled(_randomize_enabled, _run_randomize_presets),
+_RANDOMIZE_PRESETS = _waits(
+    CHANGE_PRESETS,
+    Command(
+        id="layers.randomize_presets",
+        label="Randomize presets…",
+        kind="command",
+        enabled=_randomize_enabled,
+        run=_when_enabled(_randomize_enabled, _run_randomize_presets),
+    ),
 )
 _RESUME_SWITCHING = Command(
     id="layers.resume_switching",
@@ -1119,13 +1187,16 @@ _BACK_TO_EDITOR = Command(
     run=_when_enabled(_curation_checked, _run_back_to_editor),
 )
 
-_GENERATE = Command(
-    id="timeline.generate",
-    label="Generate timeline…",
-    kind="command",
-    enabled=_timeline_actions_enabled,
-    run=_when_enabled(_timeline_actions_enabled, _run_generate),
-    locked=_timeline_locked,
+_GENERATE = _waits(
+    "generate a timeline",
+    Command(
+        id="timeline.generate",
+        label="Generate timeline…",
+        kind="command",
+        enabled=_timeline_actions_enabled,
+        run=_when_enabled(_timeline_actions_enabled, _run_generate),
+        locked=_timeline_locked,
+    ),
 )
 _ADD_TEXT_LAYER = Command(
     id="overlay.add_text_layer",
@@ -1144,104 +1215,140 @@ _DELETE_TEXT_LAYER = Command(
     run=_when_enabled(_text_edits_enabled, _run_delete_text_layer),
     locked=_overlay_locked,
 )
-_ADD_TEXT_CLIP = Command(
-    id="overlay.add_text_clip",
-    label="Add clip…",
-    kind="command",
-    enabled=_text_clip_edits_enabled,
-    run=_when_enabled(_text_clip_edits_enabled, _run_add_text_clip),
-    locked=_overlay_locked,
+_ADD_TEXT_CLIP = _waits(
+    EDIT_CLIPS,
+    Command(
+        id="overlay.add_text_clip",
+        label="Add clip…",
+        kind="command",
+        enabled=_text_edits_enabled,
+        run=_when_enabled(_text_edits_enabled, _run_add_text_clip),
+        locked=_overlay_locked,
+    ),
 )
-_DELETE_TEXT_CLIP = Command(
-    id="overlay.delete_text_clip",
-    label="Delete clip…",
-    kind="command",
-    enabled=_text_clip_edits_enabled,
-    run=_when_enabled(_text_clip_edits_enabled, _run_delete_text_clip),
-    locked=_overlay_locked,
+_DELETE_TEXT_CLIP = _waits(
+    EDIT_CLIPS,
+    Command(
+        id="overlay.delete_text_clip",
+        label="Delete clip…",
+        kind="command",
+        enabled=_text_edits_enabled,
+        run=_when_enabled(_text_edits_enabled, _run_delete_text_clip),
+        locked=_overlay_locked,
+    ),
 )
-_FILL_ALL_ROWS = Command(
-    id="timeline.fill_all_rows",
-    label="Fill all rows…",
-    kind="command",
-    enabled=_timeline_actions_enabled,
-    run=_when_enabled(_timeline_actions_enabled, _run_fill_all_rows),
-    locked=_timeline_locked,
+_FILL_ALL_ROWS = _waits(
+    FILL_ROWS,
+    Command(
+        id="timeline.fill_all_rows",
+        label="Fill all rows…",
+        kind="command",
+        enabled=_timeline_actions_enabled,
+        run=_when_enabled(_timeline_actions_enabled, _run_fill_all_rows),
+        locked=_timeline_locked,
+    ),
 )
 # On the page of a layer's strip row.
-_ROW_FOLLOW = Command(
-    id="timeline.row.follow",
-    label="Follow stem",
-    kind="command",
-    enabled=_row_fill_enabled,
-    run=_when_enabled(_row_fill_enabled, _run_row_follow),
-    locked=_row_fill_locked,
-    live_label=lambda ctx: follow_label(ctx.row_fill),
+_ROW_FOLLOW = _waits(
+    FILL_ROWS,
+    Command(
+        id="timeline.row.follow",
+        label="Follow stem",
+        kind="command",
+        enabled=_row_fill_enabled,
+        run=_when_enabled(_row_fill_enabled, _run_row_follow),
+        locked=_row_fill_locked,
+        live_label=lambda ctx: follow_label(ctx.row_fill),
+    ),
 )
-_ROW_WHOLE_SONG = Command(
-    id="timeline.row.whole_song",
-    label="Fill whole song",
-    kind="command",
-    enabled=_row_fill_enabled,
-    run=_when_enabled(_row_fill_enabled, _run_row_whole_song),
-    locked=_row_fill_locked,
-    live_label=lambda ctx: whole_song_label(ctx.row_fill),
+_ROW_WHOLE_SONG = _waits(
+    FILL_ROWS,
+    Command(
+        id="timeline.row.whole_song",
+        label="Fill whole song",
+        kind="command",
+        enabled=_row_fill_enabled,
+        run=_when_enabled(_row_fill_enabled, _run_row_whole_song),
+        locked=_row_fill_locked,
+        live_label=lambda ctx: whole_song_label(ctx.row_fill),
+    ),
 )
-_ROW_CLEAR = Command(
-    id="timeline.row.clear",
-    label="Clear row…",
-    kind="command",
-    enabled=_clear_row_enabled,
-    run=_when_enabled(_clear_row_enabled, _run_row_clear),
-    locked=_row_fill_locked,
+_ROW_CLEAR = _waits(
+    FILL_ROWS,
+    Command(
+        id="timeline.row.clear",
+        label="Clear row…",
+        kind="command",
+        enabled=_clear_row_enabled,
+        run=_when_enabled(_clear_row_enabled, _run_row_clear),
+        locked=_row_fill_locked,
+    ),
 )
-_SNAP = Command(
-    id="timeline.snap_clips",
-    label="Snap clips…",
-    kind="command",
-    enabled=_timeline_actions_enabled,
-    run=_when_enabled(_timeline_actions_enabled, _run_snap_clips),
-    locked=_timeline_locked,
+_SNAP = _waits(
+    EDIT_CLIPS,
+    Command(
+        id="timeline.snap_clips",
+        label="Snap clips…",
+        kind="command",
+        enabled=_timeline_actions_enabled,
+        run=_when_enabled(_timeline_actions_enabled, _run_snap_clips),
+        locked=_timeline_locked,
+    ),
 )
-_SNAP_TO_MARKERS = Command(
-    id="timeline.snap_to_markers",
-    label="Snap clips to markers…",
-    kind="command",
-    enabled=_timeline_actions_enabled,
-    run=_when_enabled(_timeline_actions_enabled, _run_snap_to_markers),
-    locked=_timeline_locked,
+_SNAP_TO_MARKERS = _waits(
+    EDIT_CLIPS,
+    Command(
+        id="timeline.snap_to_markers",
+        label="Snap clips to markers…",
+        kind="command",
+        enabled=_timeline_actions_enabled,
+        run=_when_enabled(_timeline_actions_enabled, _run_snap_to_markers),
+        locked=_timeline_locked,
+    ),
 )
-_SNAP_SONG_MARKERS = Command(
-    id="timeline.snap_song_markers",
-    label="Snap song markers…",
-    kind="command",
-    enabled=_timeline_actions_enabled,
-    run=_when_enabled(_timeline_actions_enabled, _run_snap_song_markers),
-    locked=_timeline_locked,
+_SNAP_SONG_MARKERS = _waits(
+    EDIT_CLIPS,
+    Command(
+        id="timeline.snap_song_markers",
+        label="Snap song markers…",
+        kind="command",
+        enabled=_timeline_actions_enabled,
+        run=_when_enabled(_timeline_actions_enabled, _run_snap_song_markers),
+        locked=_timeline_locked,
+    ),
 )
-_SET_CUT_TYPE = Command(
-    id="timeline.set_cut_type",
-    label="Set cut type on clips…",
-    kind="command",
-    enabled=_timeline_actions_enabled,
-    run=_when_enabled(_timeline_actions_enabled, _run_set_cut_type),
-    locked=_timeline_locked,
+_SET_CUT_TYPE = _waits(
+    EDIT_CLIPS,
+    Command(
+        id="timeline.set_cut_type",
+        label="Set cut type on clips…",
+        kind="command",
+        enabled=_timeline_actions_enabled,
+        run=_when_enabled(_timeline_actions_enabled, _run_set_cut_type),
+        locked=_timeline_locked,
+    ),
 )
-_UNDO = Command(
-    id="edit.undo",
-    label="Undo",
-    kind="command",
-    shortcut="Ctrl+Z",
-    enabled=_undo_enabled,
-    run=_when_enabled(_undo_runs, _run_undo),
+_UNDO = _waits(
+    "undo",
+    Command(
+        id="edit.undo",
+        label="Undo",
+        kind="command",
+        shortcut="Ctrl+Z",
+        enabled=_undo_enabled,
+        run=_when_enabled(_undo_runs, _run_undo),
+    ),
 )
-_REDO = Command(
-    id="edit.redo",
-    label="Redo",
-    kind="command",
-    shortcut="Ctrl+Y",
-    enabled=_redo_enabled,
-    run=_when_enabled(_redo_runs, _run_redo),
+_REDO = _waits(
+    "redo",
+    Command(
+        id="edit.redo",
+        label="Redo",
+        kind="command",
+        shortcut="Ctrl+Y",
+        enabled=_redo_enabled,
+        run=_when_enabled(_redo_runs, _run_redo),
+    ),
 )
 
 CUT = Command(
@@ -1250,7 +1357,7 @@ CUT = Command(
     kind="command",
     shortcut="Ctrl+X",
     enabled=_cut_enabled,
-    run=_when_enabled(_cut_runs, _run_cut),
+    run=_edit_unless_waiting(_cut_runs, _run_cut),
 )
 COPY = Command(
     id="edit.copy",
@@ -1266,7 +1373,7 @@ PASTE = Command(
     kind="command",
     shortcut="Ctrl+V",
     enabled=_paste_enabled,
-    run=_when_enabled(_paste_runs, _run_paste),
+    run=_edit_unless_waiting(_paste_runs, _run_paste),
 )
 PASTE_AFTER = Command(
     id="edit.paste_after",
@@ -1274,7 +1381,7 @@ PASTE_AFTER = Command(
     kind="command",
     shortcut="Ctrl+Shift+V",
     enabled=_paste_after_enabled,
-    run=_when_enabled(_paste_after_enabled, _run_paste_after),
+    run=_edit_unless_waiting(_paste_after_enabled, _run_paste_after),
 )
 DUPLICATE = Command(
     id="edit.duplicate",
@@ -1282,24 +1389,27 @@ DUPLICATE = Command(
     kind="command",
     shortcut="Ctrl+D",
     enabled=_cut_enabled,
-    run=_when_enabled(_cut_runs, _run_duplicate),
+    run=_edit_unless_waiting(_cut_runs, _run_duplicate),
 )
 
 def _select_all_enabled(ctx: CommandContext) -> bool:
-    return ctx.timeline_scope and not ctx.timeline_recording
+    return ctx.timeline_scope
 
 
 def _run_select_all(controls: TuningControls) -> None:
     controls.clip_editor_for(controls.strip_clip_row()).select_all()
 
 
-SELECT_ALL = Command(
-    id="edit.select_all",
-    label="Select all clips",
-    kind="command",
-    shortcut="Ctrl+A",
-    enabled=_select_all_enabled,
-    run=_when_enabled(_select_all_enabled, _run_select_all),
+SELECT_ALL = _waits(
+    "select clips",
+    Command(
+        id="edit.select_all",
+        label="Select all clips",
+        kind="command",
+        shortcut="Ctrl+A",
+        enabled=_select_all_enabled,
+        run=_when_enabled(_select_all_enabled, _run_select_all),
+    ),
 )
 
 _MEASURE_LATENCY = Command(

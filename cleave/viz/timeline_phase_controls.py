@@ -8,6 +8,7 @@ from cleave.config_schema.timeline import TIMELINE_BAR_PHASE_BEATS
 from cleave.timeline import shift_lane_cues_by_beats
 from cleave.viz.edit_history import EditHistory
 from cleave.viz.session import TuningSession
+from cleave.viz.take_waits import waits_for_take
 
 
 class TimelinePhaseController:
@@ -34,7 +35,7 @@ class TimelinePhaseController:
         tl = self.session.timeline
         if tl.locked:
             return
-        if tl.recording:
+        if waits_for_take(self.session, "change the bar phase", self._notify):
             return
         if not self._beat_times:
             self._notify("No beats available; re-run separate")

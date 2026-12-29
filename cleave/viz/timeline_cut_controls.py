@@ -34,6 +34,7 @@ from cleave.viz.modal import (
 from cleave.viz.session import TimelineFadeGroupRuntime, TuningSession
 from cleave.viz.clip_presets import clips_lock_reason, own_clips_message
 from cleave.viz.edit_history import EditHistory
+from cleave.viz.take_waits import EDIT_CLIPS, waits_for_take
 from cleave.viz.timeline_snap_controls import locked_rows_info, unlocked_lanes
 
 # The cut types that fade, and the ends of a clip they fade.
@@ -255,10 +256,9 @@ class TimelineCutController:
         }
 
     def prompt(self) -> None:
-        tl = self.session.timeline
-        if tl.locked:
+        if waits_for_take(self.session, EDIT_CLIPS, self._notify):
             return
-        if tl.recording:
+        if self.session.timeline.locked:
             return
         lanes = unlocked_lanes(self.session)
         if not any(lane.cues for lane in lanes.values()):

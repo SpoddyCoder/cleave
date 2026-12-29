@@ -34,6 +34,7 @@ from cleave.viz.text_layer_controls import TextLayersControls
 from cleave.viz.text_layer_menu import text_layer_items
 from cleave.viz.timeline_text_edits import TextClipEditor
 from cleave.viz.session import TuningSession
+from cleave.viz.take_waits import SOLO_LAYER, take_hint
 from cleave.viz.timeline_clip_edits import (
     ClipEditor,
 )
@@ -196,11 +197,14 @@ def timeline_row_menu_entries(
         if session.layers[slot].locked
         else "Turn the layer on to arm",
     )
+    solo_waits = take_hint(session, SOLO_LAYER)
     solo = ContextMenuItem(
         id="timeline.row.solo",
         label="Solo layer",
         run=lambda: actions.toggle_row_solo(row),
+        enabled=solo_waits is None,
         checked=actions.row_solo(row),
+        hint=solo_waits,
     )
 
     clip_entries = (

@@ -31,6 +31,7 @@ Do not glob `**/*.py`, grep the repo root, or spawn an explore subagent to find 
 - Timeline generate: `cleave/timeline_presets/`
 - Row clips: `cleave/viz/row_lanes.py` (every read of a layer's clips, its own or its stem's), `cleave/stem_presence.py` (where a stem plays), `cleave/viz/timeline_stem_controls.py` (the stem settings), `cleave/viz/row_fill_controls.py` (Follow stem, Fill whole song, Clear row, Fill all rows)
 - Clip edits: `cleave/viz/timeline_clip_edits.py` (every edit to a layer's clips), `edit_history.py` (undo, and making a stem's clips the row's own), `clip_presets.py` (presets on clips, and which locks refuse an edit)
+- What waits for a take to stop, and its wording: `cleave/viz/take_waits.py`; what stops one first calls `TuningControls.stop_take`
 - Layer levels on the frame path: `cleave/viz/layer_visibility.py` (clips, fades, takes, solo)
 - Why a layer is or is not on screen: `cleave/viz/on_screen.py` (the on screen now lines and the Mixer card)
 - Timeline strip UI: `cleave/viz/strip_rows.py` (which row is which layer or text), `timeline_overlay.py` (compose and caches), then `timeline_strip_state.py` (view state, per-row data), `timeline_strip_layout.py` (geometry, row header buttons), `timeline_strip_static.py` (cached panel), `timeline_strip_live.py` (playhead, flashes, transport, role glyphs), `timeline_strip_flash.py` (blink timing), `timeline_strip_hit.py` (hit testing)

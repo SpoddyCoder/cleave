@@ -35,6 +35,7 @@ from cleave.viz.context_menu import (
     ContextSubmenu,
 )
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
+from cleave.viz.take_waits import take_hint, wait_text
 
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
@@ -105,8 +106,8 @@ class TimelineTimeMenu:
 
     def _time_items(self, t_sec: float) -> tuple[ContextMenuEntry, ...]:
         markers = self._controls.song_markers
-        recording = bool(self._controls.session.timeline.recording)
-        hint = "Stop recording to drop markers" if recording else None
+        hint = take_hint(self._controls.session, "drop markers")
+        recording = hint is not None
         return (
             ContextSubmenu(
                 id="timeline.time.drop_marker",
@@ -162,8 +163,8 @@ class TimelineTimeMenu:
         marker = session_markers[index]
         transport = self._transport
         markers = self._controls.song_markers
-        recording = bool(self._controls.session.timeline.recording)
-        hint = "Stop recording to edit markers" if recording else None
+        hint = take_hint(self._controls.session, "edit markers")
+        recording = hint is not None
         type_items = tuple(
             ContextMenuItem(
                 id=f"timeline.marker.type.{marker_type}",
@@ -272,6 +273,8 @@ def _timeline_edit_hint(ctx: CommandContext) -> str | None:
         return "Leave preset curation to edit the timeline"
     if ctx.timeline_locked:
         return "Unlock the timeline to edit"
+    if ctx.timeline_recording:
+        return wait_text("edit the timeline")
     return None
 
 
@@ -279,8 +282,6 @@ def _history_hint(ctx: CommandContext, available: bool, verb: str) -> str | None
     edit_hint = _timeline_edit_hint(ctx)
     if edit_hint is not None:
         return edit_hint
-    if ctx.timeline_recording:
-        return f"Stop recording to {verb}"
     if not available:
         return f"Nothing to {verb}"
     return None

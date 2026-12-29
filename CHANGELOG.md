@@ -65,7 +65,11 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - The number pad's 1 to 8 jump to a layer, as the number row's do.
 - Going back during a take now means "redo from here", for the armed layers: what you recorded after the new position is dropped, and the old clips return there until you record over them. It used to fill the part you went back over with the layers as they were. Skipping forward still fills.
 - Preset lists cannot be changed while you record a take. A message says so.
-- Starting a take ends solo, with a message, so you can see what you are recording.
+- Starting a take ends solo, with a message, so you can see what you are recording. The message also names the layer you are recording, or says how many there are.
+- A take stops by itself at the end of the song and records right up to it. Starting one with the playhead at the end starts from the beginning.
+- Saving, rendering, backing up or restoring, opening or making a project, quitting, preset curation, and the two calibrations now stop a take first and keep what you recorded. **New project**, **Open project**, **Back up**, and **Restore** used to be greyed out while you record. The play button in the transport bar stops the take and pauses, as Space does.
+- Anything that has to wait for a take to stop now says so, such as "Stop recording to undo", from its key, its button, and its menu item. Solo, adding, deleting, and reordering layers, and **Generate timeline** now wait too. Generate used to drop the take.
+- A take that changes nothing says **Nothing recorded**, and recording or arming on a locked timeline says to unlock it.
 - Recording a take leaves the other layers alone. They keep their clips' opacity, blend modes, and fades, and the visual limiter goes on working. A layer in the take shows at its clip's opacity, and steps on and off without fades until you stop.
 - In stack, layers that follow their stems now fade by **Hard cuts** on **Timeline > Clip Cuts**, the same as timeline clips. Hard cut fades start on in a new project, at 1 beat, which looks the same as before. A project saved with them off switches those layers with no fade until you turn **enabled** on there. In existing projects, the length you set for **transition** no longer applies in stack.
 - **transition** and **transition in** are now on **Layout > Regions**, under **Transition**, and are only for the split layout's wipe. The **Layer in / out** heading on the Layout page is gone.

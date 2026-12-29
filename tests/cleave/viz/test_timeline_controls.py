@@ -255,7 +255,10 @@ def test_a_take_ends_solo_and_says_so() -> None:
     controls.handle_keydown(keydown(pygame.K_r))
     assert session.timeline.recording is True
     assert session.solo_slot is None
-    assert said == ["Solo ended so the take shows"]
+    assert said == [
+        "Solo ended. Recording 1 Drums. "
+        "Press a layer's number to take it out or bring it in"
+    ]
     assert effective_layer_enabled(session, "layer_1", 0.0) is True
 
 
@@ -1624,6 +1627,7 @@ def test_turning_an_armed_layer_off_disarms_it() -> None:
 def test_power_refuses_during_a_take_and_names_the_number_keys() -> None:
     controls, session, _, _, _, said = make_timeline_controls(armed_slots={"layer_1"})
     controls.handle_keydown(keydown(pygame.K_r))
+    said.clear()
     for row in (0, 1):
         assert controls.strip_target_pressable("power", row) is False
         controls.toggle_row_enabled(row)

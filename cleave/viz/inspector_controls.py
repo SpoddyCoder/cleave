@@ -261,11 +261,18 @@ def inspector_command_enabled(ctx: CommandContext, command_id: str) -> bool:
     return bool(command_by_id(command_id).enabled(ctx))
 
 
+def inspector_command_waits(ctx: CommandContext, command_id: str) -> bool:
+    """Whether a take keeps the command waiting. Running it then says so."""
+    return command_by_id(command_id).wait_reason(ctx) is not None
+
+
 def inspector_command_locked(ctx: CommandContext, command_id: str) -> bool:
     return bool(command_by_id(command_id).locked(ctx))
 
 
 def run_inspector_command(controls: TuningControls, command_id: str) -> None:
-    if not inspector_command_enabled(command_context(controls), command_id):
-        return
-    command_by_id(command_id).run(controls)
+    ctx = command_context(controls)
+    if inspector_command_enabled(ctx, command_id) or inspector_command_waits(
+        ctx, command_id
+    ):
+        command_by_id(command_id).run(controls)
