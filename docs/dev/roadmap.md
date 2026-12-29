@@ -4,7 +4,7 @@ Enhancements and ideas, grouped by area. Must-do work lives in [todos.md](todos.
 
 Contents:
 
-- **Up next:** Text layers
+- **Up next:** Lyrics
 - **Editor and UI:** Windows display scaling (high DPI), Theme follow-ups, Drop a file onto the window, Edit: Undo and Copy / Paste
 - **Timeline:** Timeline follow-ups, Timeline richer cue types, Reprise and auto form
 - **Presets:** Preset screening follow-ups, Preset traits follow-ups, Preset rotation history, Named hardcut profiles
@@ -17,9 +17,9 @@ Contents:
 
 ## Up next
 
-### Text layers
+### Lyrics
 
-Labels and lyrics on the video, timed on the timeline strip. A text layer shares one style and placement across its clips, and each clip is a line of text. Includes vertical scrolling for the strip. Plan: [plans/text-layers-plan.md](plans/text-layers-plan.md).
+Paste a song's words onto a text layer, one clip for each line, then tap along to time them. The details are in [todos.md](todos.md#lyrics).
 
 ---
 
