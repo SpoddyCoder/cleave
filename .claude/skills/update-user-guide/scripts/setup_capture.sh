@@ -62,8 +62,9 @@ cfg.setdefault("first_run", {}).update(
 cfg["window"] = {"width": 1800, "height": 1080, "maximised": False}
 yaml.safe_dump(cfg, open(dst, "w"), sort_keys=False)
 EOF
-# The guide shows a stack of the four stems, the timeline off until a script
-# generates one, and a marked-up song, whatever state the project was left in.
+# The guide shows a stack of the four stems, each following its stem until a
+# script generates a timeline, and a marked-up song, whatever state the project
+# was left in.
 # Only the copy changes.
 "$PY" - "$D/project.yaml" "$D/cleave-viz.yaml" <<'EOF'
 import sys
@@ -72,16 +73,16 @@ import yaml
 project, viz = sys.argv[1:]
 data = yaml.safe_load(open(viz))
 data["render"]["layout"]["mode"] = "stack"
-data["timeline"]["enabled"] = False
-data["mixer"]["audio_line"] = False
+data["timeline"].pop("lanes", None)
+data.setdefault("mixer", {})["audio_line"] = False
 for slot in [s for s, layer in data["layers"].items() if layer["stem"] == "full_mix"]:
     del data["layers"][slot]
     data["layer_z_order"].remove(slot)
-    data["timeline"]["lanes"].pop(slot, None)
 for slot, opacity in zip(data["layer_z_order"], (0.5, 0.6, 0.7, 1.0)):
     layer = data["layers"][slot]
     layer["opacity"] = opacity
-    # Off the timeline, a timer layer still plays its own list.
+    layer["follow_stem"] = True
+    # A timer plays the list the same way on every run; projectM does not.
     if layer.get("preset_switching") == "on":
         layer["preset_switching_trigger"] = "timer"
 yaml.safe_dump(data, open(viz, "w"), sort_keys=False)

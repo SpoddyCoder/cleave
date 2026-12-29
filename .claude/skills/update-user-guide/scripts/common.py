@@ -94,29 +94,31 @@ def generate():
     ]
 
 
-# Timeline strip geometry for four layers at 1800 x 1080 with the strip
-# fitted to its rows: the clip bar runs x 170-1790, rows start at y 951.
-STRIP_X0, STRIP_X1, STRIP_ROW0, STRIP_ROW_H = 170, 1790, 951, 31
-
-
 def click_clip(slot, near_sec, button=1):
     """Seek into the *slot* clip nearest *near_sec* and click it on the strip.
 
     A generated timeline is random, so find a real clip rather than click a
-    fixed point. Leaves the clip selected (button 1) or its menu open (3).
+    fixed point. The row's place comes from the strip's last frame, text rows
+    included, so show the strip first. Leaves the clip selected (button 1) or
+    its menu open (3).
     """
     def _f(rt, loop):
         import pygame
         from cleave.timeline import lane_clips
+        from cleave.viz.row_lanes import row_lane
+        from cleave.viz.strip_rows import strip_row_of
+        from cleave.viz.timeline_strip_layout import time_to_x
 
         session = rt.controls.session
         dur = rt.controls.duration_sec
-        clips = lane_clips(session.timeline.lanes[slot], inherit=0.0, duration_sec=dur)
+        clips = lane_clips(row_lane(session, slot), duration_sec=dur)
         clip = min(clips, key=lambda c: abs((c.start + c.end) / 2 - near_sec))
         mid = (clip.start + clip.end) / 2
         rt.controls.seek_to(mid)
-        x = STRIP_X0 + mid / dur * (STRIP_X1 - STRIP_X0)
-        y = STRIP_ROW0 + STRIP_ROW_H * list(session.layer_z_order).index(slot)
+        strip = rt.timeline_overlay.layout
+        row = strip_row_of(session, slot)
+        x = strip.panel_x + time_to_x(mid, strip.bar_left, strip.bar_width, 0.0, dur)
+        y = strip.panel_y + strip.row_y(row) + strip.row_h // 2
         pos = (int(x), int(y))
         pygame.event.post(pygame.event.Event(pygame.MOUSEMOTION, pos=pos, rel=(0, 0), buttons=(0, 0, 0), touch=False))
         pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=pos, button=button, touch=False))

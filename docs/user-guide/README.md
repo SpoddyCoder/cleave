@@ -259,7 +259,7 @@ Layout, Layers, Timeline, Post-FX, Overlay, and each layer have a row of tabs at
 
 Many navigator rows carry icons on the right. The ones in boxes are controls: a coloured box means on, and a grey box means off, or unlocked for the lock.
 
-- **On/off** (power icon) enables or bypasses that part of the show. Green means on. Turning a layer off hides it, whatever its clips say, and its clips on the timeline strip turn grey. The icon does not follow the playhead, so a layer that is on stays green in a gap between its clips.
+- **On/off** (power icon) enables or bypasses that part of the show. Green means on. Turning a layer off hides it, whatever its clips say, and its clips on the timeline strip turn grey. The icon does not follow the playhead, so a layer that is on stays green in a gap between its clips. A layer cannot be turned on or off while it is locked, or while you [record a take](#recording-a-take).
 - **Solo** (**S**) isolates a layer so you can judge it on its own.
 - **Lock** protects settings from accidental edits. Locked settings turn red and stay fixed until you unlock them. A layer's lock also holds [its clips on the timeline](#editing-clips).
 - **Preview** (an eye, Overlay only) holds every [text layer](#text-layers) on screen so you can style them without seeking. It is yellow while they are held.
@@ -274,7 +274,7 @@ The same icons, in the same order, also sit at the right of the icon line under 
 
 ### Undo
 
-**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, recorded takes, bar phase, and timeline commands such as Generate timeline), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), and preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), and any change to a layer's preset switching setting or its [placement](#placement), and to [text layers](#text-layers): adding, duplicating, deleting, reordering, its words, its times, and where it sits (a quick run of arrow presses is one step). The menu item names the step it would undo, and you can go back up to 100 steps. A step that changes a locked layer's clips, presets, or placement, the clips or song markers of a locked timeline, or text under the Overlay lock, waits until you unlock it; one that changes several waits for them all. Ctrl+Z then tells you which to unlock. Other settings apply as you change them, so save when you are happy, or close without saving to discard your changes.
+**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, recorded takes, bar phase, and timeline commands such as Generate timeline), whether a layer [follows its stem](#layers-that-follow-their-stems), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), and preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), and any change to a layer's preset switching setting or its [placement](#placement), and to [text layers](#text-layers): adding, duplicating, deleting, reordering, its words, its times, and where it sits (a quick run of arrow presses is one step). The menu item names the step it would undo, and you can go back up to 100 steps. A step that changes a locked layer's clips, presets, or placement, the clips or song markers of a locked timeline, or text under the Overlay lock, waits until you unlock it; one that changes several waits for them all. Ctrl+Z then tells you which to unlock. Other settings, and turning a layer on or off, are not steps: they apply as you change them, so save when you are happy, or close without saving to discard your changes.
 
 ---
 
@@ -916,6 +916,7 @@ The fastest way to get started is to let Cleave build an arrangement. Choose **G
 **Arrangement** decides which layers play when:
 
 - **mode:** **stack** brings whole layers in and out on top of one another; **split** wipes them in and out of their own regions of the frame (see [Split mode](#split-mode)), and adds the split **pattern** and **layer changes**. It starts on the project's current [Layout](#layout-stack-or-split), and Generate sets the layout to match your choice.
+
 The arrangement follows the song, using its audio analysis. A layer comes in on the bar its stem does and leaves when the stem drops out, so a vocal layer waits for the vocals. A layer whose stem is silent stays off, even if the section asks for more layers than are playing. Busier stems come in first and quieter ones go out first. If the song has no audio analysis, layers take turns instead, and the message after Generate says so.
 
 Generated clips leave **blend** alone, so each layer keeps the blend mode it has on Layout > [Mixer](#mixer).
@@ -956,7 +957,7 @@ Opacity, preset switching, preset folder, and preset list change that setting on
 | **preset folder** | Milkdrop Preset > preset directory | Where each layer's new presets come from: a new list, a top up, or an empty list. **anywhere in the library** picks any folder that holds presets, however deep in a pack. **my favourites** picks All favourites, or one of your tags that holds at least 30 presets Generate can use (offered once you have a favourite it can use). It is the default once you have 30 favourites in your presets folder that are not blacklisted or tagged `utility`; until then the default is anywhere in the library, and the line under the settings points to [Cleave's favourites](#importing-cleaves-favourites) if you have not imported them. Your own choice is kept until you close Cleave. **current directory** picks each layer's folder or any folder below it that holds presets, so a layer pointed at a pack whose presets sit in subfolders still gets presets; a layer browsing your favourites keeps them. Presets tagged `utility` are left out of all three, except that under current directory a layer whose folder or tag holds nothing else still gets them. Each layer gets its own folder, picked at random, and keeps it afterwards. A small folder is as likely as a big one, so a layer may repeat a few presets. A layer that keeps its list as it is keeps its folder too, and the line under the settings says when no layer takes new presets. Shown only when some layer switches presets. |
 | **opacity** | Layout > Mixer > opacity | set to 100%, or keep current. A layer's opacity multiplies its clips', so the planned brightness shows only at 100%. |
 
-The line under the dialog's settings says how many clips Generate replaces. [Placed layers](#placement) are left out altogether, and the line names them: they keep their clips and settings, and one with no clips stays on for the whole song. Press H in the dialog for a full description of each option. You will get much better results if you [mark the song's sections](#song-markers) first.
+The line under the dialog's settings says how many clips Generate replaces. [Placed layers](#placement) are left out altogether, and the line names them: they keep their clips and settings, and one that [follows its stem](#layers-that-follow-their-stems) goes on following it. Press H in the dialog for a full description of each option. You will get much better results if you [mark the song's sections](#song-markers) first.
 
 In stack mode one layer leads at full opacity and the others sit back, so the picture stays clear rather than washing out. Layers come in, leave, brighten, and dim one at a time, a bar or two apart, except at song markers, where several may change together. With preset switching on timeline clip, layers that stay on change preset at markers and every few bars, each on its own beat. The section types and intensities below set how many layers play and how bright they are.
 
@@ -1197,10 +1198,10 @@ You can also perform the timeline live, bringing layers in and out by hand as th
 
 1. **Arm** the rows you want to record, with their arm buttons or A on a row. A layer that is off or locked has to be turned on or unlocked first.
 2. Press **R** (or click the red-dot record button) to start recording; playback starts with it.
-3. Press a layer's **number key**, or click its number on the strip, to bring it in or drop it out in time with the music. The number is lit green while the layer shows.
+3. With the strip focused, press a layer's **number key**, or click its number on the strip, to bring it in or drop it out in time with the music. The number is lit green while the layer shows.
 4. Press **R** again to stop.
 
-Only armed rows are recorded, and each take is a single undo step. A layer that [follows its stem](#layers-that-follow-their-stems) gets its own clips as the take starts, and goes back to following if the take changes nothing. Starting a take ends solo, so you can see what you record. The other layers look as they do in normal playback. A layer in the take shows at its clip's opacity and steps on and off without fades until you stop, so you see each press as you make it. Layers cannot be turned on or off until the take stops. If your presses land late or early, see [Markers and recorded clips land late](#markers-and-recorded-clips-land-late).
+Only armed rows are recorded, and each take is a single undo step. A layer that [follows its stem](#layers-that-follow-their-stems) gets its own clips as the take starts, and goes back to following if the take changes nothing. Starting a take ends solo, so you can see what you record. The other layers look as they do in normal playback. A layer in the take shows at its clip's opacity and steps on and off without fades until you stop, so you see each press as you make it. Those layers, and the others, cannot be turned on or off until the take stops; text layers can. If your presses land late or early, see [Markers and recorded clips land late](#markers-and-recorded-clips-land-late).
 
 ### Song markers
 
@@ -1503,7 +1504,7 @@ Each text layer has a row on the [timeline strip](#reading-the-strip), above the
 
 Selecting, rolling a join, copying, pasting, and [snapping](#snapping) work as they do for [layer clips](#editing-clips), including Alt to ignore snap. A selection holds layer clips or text clips, not both, and text clips paste only onto text rows. Right-click a clip or a gap for the same edits, along with the row's own items such as Rename and Duplicate.
 
-The Overlay lock protects text rows, and the timeline's lock does not. Generating or resetting the timeline, Snap clips, Set cut type, recording a take, and moving a song marker all leave text alone.
+The Overlay lock protects text rows, and the timeline's lock does not. Generate timeline, Fill all rows, Snap clips, Set cut type, recording a take, and moving a song marker all leave text alone.
 
 Undo brings deleted text back with its look, but does not step back through changes to the look, such as font and colour. The Overlay lock covers all of this.
 
@@ -1723,7 +1724,7 @@ These work anywhere in the editor. Press H to see the keys for whatever you are 
 | Ctrl+Enter | Drop a song marker. |
 | I | Open the intensity list of the song marker row you are on. |
 | Ctrl+L | Add a layer. |
-| 1 to 8 | Jump to a layer. |
+| 1 to 8 | Jump to a layer. On the timeline strip, while you [record a take](#recording-a-take), show or hide an armed layer instead. |
 | Ctrl+R | Render. |
 | Ctrl+, | Open Settings > UI. |
 | Ctrl+F | Play full screen. Esc returns. |

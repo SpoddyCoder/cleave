@@ -2,7 +2,7 @@
 
 One rule for when anything shows, one list of layers, and a timeline strip that is always there. It replaces the timeline switch, Automatic layer visibility, and the Overlay section.
 
-Status: agreed, 2026-12-28. Phases 0 and 1 are done: see [the phase 1 plan](layer-visibility-phase-1.md). Phase 2 is next: see [its plan](layer-visibility-phase-2.md).
+Status: agreed, 2026-12-28. Phases 0 and 1 are done: see [the phase 1 plan](layer-visibility-phase-1.md). Phase 2 is built, and its second check in the editor is still to do: see [its plan](layer-visibility-phase-2.md).
 
 This is a clean break. Old project files are not converted, and old keys, switches, and code paths are removed rather than kept alongside.
 

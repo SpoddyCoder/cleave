@@ -2,7 +2,7 @@
 
 The plan for phase 2 of the [layers and clips proposal](layer-visibility-proposal.md). A layer shows when it is on and one of its clips is under the playhead. The timeline switch, Automatic layer visibility, and the takeover all go.
 
-Status: steps 1 to 8 are done, 2026-12-29. Step 9 is next.
+Status: all nine steps are done, 2026-12-29. The second check in the editor is next.
 
 **Done when** nothing in `cleave/` asks whether the timeline is on, and giving a row its own clips leaves every frame the same.
 
@@ -245,7 +245,7 @@ What the next step can use:
 - The guide has a new section, **Is a layer on screen?**, under Reading the strip.
 - Not tried in the editor yet: the lines, the Mixer tooltip, and the clip tooltip. The layer page, text layer page, and timeline row page have a new row, so their screenshots are out of date.
 
-### 9. Documents
+### 9. Documents (done)
 
 - [User guide](../../user-guide/README.md): layers, timeline, Layout, Mixer, recording, and shortcuts. `CHANGELOG.md` and `README.md` get their changes in the step that makes them, and the guide's wrong statements are corrected there too, so this step is a read through.
 - The changelog says that projects have to be made again.
@@ -253,6 +253,12 @@ What the next step can use:
 - [AGENTS.md](../../../AGENTS.md): the file map.
 - [The user guide skill](../../../.claude/skills/update-user-guide/SKILL.md): its scripts, wherever they turn the timeline on.
 - Screenshots: retake them here, if asked.
+
+What was found:
+
+- The changelog now says what an old project loses: it opens with every layer following its stem, without the clips on its timeline.
+- The capture scripts start from layers that follow their stems. `click_clip` reads the strip's own layout, so text rows and a wider row header no longer throw it off. The setup script runs, and the clicks land on a strip drawn without the editor. No capture has been run.
+- The screenshots have not been retaken. Every one that shows the strip, the navigator, a layer's page, the Layout page, or the Timeline page is out of date.
 
 ### Second check in the editor
 
