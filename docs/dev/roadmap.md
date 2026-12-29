@@ -19,7 +19,7 @@ Contents:
 
 ### Layers and clips
 
-One rule for every layer, visualizer or text: it shows when it is on and one of its clips is under the playhead. Each visualizer's row either follows its stem or has its own clips. Still to come: a take recorded with the number keys without arming rows, and text in the Layers list. Phase 1 is done, and phase 2 is built and waits for its last check in the editor. Plan: [plans/layer-visibility-proposal.md](plans/layer-visibility-proposal.md) and [plans/layer-visibility-phase-2.md](plans/layer-visibility-phase-2.md).
+One rule for every layer, visualizer or text: it shows when it is on and one of its clips is under the playhead. Each visualizer's row either follows its stem or has its own clips. Still to come: a take recorded with the number keys without arming rows, and text in the Layers list. Phases 1 and 2 are done, and phase 3, the recording, is next. Plan: [plans/layer-visibility-proposal.md](plans/layer-visibility-proposal.md) and [plans/layer-visibility-phase-3.md](plans/layer-visibility-phase-3.md).
 
 ### Text layers
 
@@ -72,6 +72,10 @@ Clip editing ([plans-completed/timeline-clips-plan.md](plans-completed/timeline-
 
 - **Ripple delete.** Delete clips and close the gap. Deferred: in a music editor the clips that slide left drift off their beats, bars, and song markers. Options were heal (stretch the clip before over the gap) or a true ripple on that layer, rounded to whole bars with placement snap on. Insert-paste (Ctrl+Shift+V on the strip, pushing later clips right) goes with it.
 - **Selection box on the strip.** Drag a box to select clips. Needs a gesture that does not clash with dragging a gap to pan while zoomed (Ctrl+drag, or move panning to the middle button).
+
+Recording ([plans/layer-visibility-phase-3.md](plans/layer-visibility-phase-3.md)):
+
+- **Record from Play full screen.** R and the number keys work on a take there, with a small recording mark on the picture, since the strip and its record light are hidden. The first Esc leaves full screen, and a second stops the take. Needs phase 3 of layers and clips first.
 
 Generate timeline ([plans-completed/section-intensity-and-recall.md](plans-completed/section-intensity-and-recall.md)):
 

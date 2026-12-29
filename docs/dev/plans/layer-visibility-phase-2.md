@@ -2,7 +2,7 @@
 
 The plan for phase 2 of the [layers and clips proposal](layer-visibility-proposal.md). A layer shows when it is on and one of its clips is under the playhead. The timeline switch, Automatic layer visibility, and the takeover all go.
 
-Status: all nine steps are done, 2026-12-29. The second check in the editor is next.
+Status: phase 2 is done, 2026-12-29, both checks in the editor included. Next is [phase 3](layer-visibility-phase-3.md).
 
 **Done when** nothing in `cleave/` asks whether the timeline is on, and giving a row its own clips leaves every frame the same.
 

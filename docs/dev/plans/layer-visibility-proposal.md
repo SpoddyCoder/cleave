@@ -2,7 +2,7 @@
 
 One rule for when anything shows, one list of layers, and a timeline strip that is always there. It replaces the timeline switch, Automatic layer visibility, and the Overlay section.
 
-Status: agreed, 2026-12-28. Phases 0 and 1 are done: see [the phase 1 plan](layer-visibility-phase-1.md). Phase 2 is built, and its second check in the editor is still to do: see [its plan](layer-visibility-phase-2.md).
+Status: agreed, 2026-12-28. Phases 0, 1, and 2 are done: see the plans for [phase 1](layer-visibility-phase-1.md) and [phase 2](layer-visibility-phase-2.md). Phase 3 is next: see [its plan](layer-visibility-phase-3.md).
 
 This is a clean break. Old project files are not converted, and old keys, switches, and code paths are removed rather than kept alongside.
 
@@ -109,6 +109,8 @@ Playing layers in and out as the song runs is the quickest way to a decent video
 | Where do the keys work? | During a take the number keys belong to the take, whichever panel has the focus. Text fields and dialogs come first. |
 | What about the mouse? | During a take, the number at the left of each visualizer row is a button that does what its key does. It is lit while the layer shows. |
 | And outside a take? | They jump to the layer, on the strip as everywhere else, so a press just after stopping changes nothing. |
+| Can a row leave early? | Yes, with its arm button. What it recorded is kept, its later clips survive, and its number brings it back. |
+| What does rewinding do? | It means "redo from here": later presses are dropped, and the old clips return there. |
 | Where does a take start? | At the playhead, or at the start of the song when the playhead is at the end. |
 | What else works during a take? | Esc stops it, as R does. Undo, clip edits, switches, and filling rows wait until it stops, each with a message. |
 | What shows on the strip? | Rows in the take light their arm button and tint from where they joined to the playhead. Stopping disarms every row. |
@@ -251,7 +253,9 @@ Plan: [layer-visibility-phase-2.md](layer-visibility-phase-2.md).
 
 ### Phase 3: Recording without arming
 
-Rows join on the first press, and during a take the keys work whichever panel has the focus.
+Rows join on the first press, R starts a take from any panel, and during a take the keys work whichever panel has the focus.
+
+Plan: [layer-visibility-phase-3.md](layer-visibility-phase-3.md).
 
 **Done when** a new project can go from opening to a finished take with R and the number keys alone, and one Undo restores every row.
 
