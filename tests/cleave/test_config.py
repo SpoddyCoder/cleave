@@ -1226,6 +1226,7 @@ def test_persist_timeline_placement_snap_round_trip() -> None:
             markers_move_clips=False,
             bar_phase_offset=3,
             bar_phase_moves="all_layers",
+            bar_phase_moves_off_grid=True,
             show_bar_grid=True,
             show_preset_names=False,
         ),
@@ -1257,6 +1258,7 @@ def test_persist_timeline_placement_snap_round_trip() -> None:
     runtime = timeline_runtime_from_cfg(replace(cfg, timeline=round_trip))
     assert runtime.bar_phase_offset == 3
     assert runtime.bar_phase_moves == "all_layers"
+    assert runtime.bar_phase_moves_off_grid is True
     assert runtime.show_bar_grid is True
     assert runtime.marker_snap is True
     assert runtime.markers_move_clips is False

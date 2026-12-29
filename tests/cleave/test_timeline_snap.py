@@ -217,6 +217,25 @@ def test_a_time_on_a_bar_goes_back_to_the_bar() -> None:
     assert _shifted(6.0, 4) == 10.0
 
 
+def test_off_grid_times_keep_their_place_between_two_beats() -> None:
+    def shifted(t: float, delta: int) -> float:
+        return shift_times_on_grid(
+            (t,), _UNEVEN_BEATS, _OFF_BEAT_BARS, 0, delta, off_grid=True
+        )[t]
+
+    assert shifted(2.5, 1) == pytest.approx(3.5)
+    # Halfway through a longer beat, then a shorter one.
+    assert shifted(3.5, 1) == pytest.approx(4.55)
+    assert shifted(3.5, 2) == pytest.approx(5.55)
+    assert shifted(3.75, 0) == pytest.approx(3.75)
+    # On past the detected beats, either way.
+    assert shifted(2.25, -1) == pytest.approx(1.25)
+    assert shifted(9.75, 1) == pytest.approx(10.75)
+    # Times on the grid move as they do without it.
+    assert shifted(6.02, 4) == 9.96
+    assert shifted(4.0, 1) == 5.1
+
+
 def test_the_grid_carries_on_past_the_detected_beats() -> None:
     assert _shifted(1.0, 1) == 2.0
     assert _shifted(1.0, 2) == 3.0

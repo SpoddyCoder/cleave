@@ -1209,6 +1209,7 @@ def test_write_session_snapshot_persists_timeline_without_clips(
         "markers_move_clips": True,
         "bar_phase": 0,
         "bar_phase_moves": "visualizers",
+        "bar_phase_moves_off_grid": False,
         "show_bar_grid": False,
         "show_preset_names": True,
         "glide": 4.0,

@@ -95,6 +95,7 @@ from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_LOCKED,
     DEFAULT_TIMELINE_BAR_PHASE,
     DEFAULT_TIMELINE_BAR_PHASE_MOVES,
+    DEFAULT_TIMELINE_BAR_PHASE_MOVES_OFF_GRID,
     BarPhaseMoves,
     DEFAULT_TIMELINE_MARKER_SNAP,
     DEFAULT_TIMELINE_MARKERS_MOVE_CLIPS,
@@ -395,6 +396,7 @@ class TimelineRuntime:
     strip_view: StripView = field(default_factory=StripView)
     bar_phase_offset: int = DEFAULT_TIMELINE_BAR_PHASE
     bar_phase_moves: BarPhaseMoves = DEFAULT_TIMELINE_BAR_PHASE_MOVES
+    bar_phase_moves_off_grid: bool = DEFAULT_TIMELINE_BAR_PHASE_MOVES_OFF_GRID
     show_bar_grid: bool = DEFAULT_TIMELINE_SHOW_BAR_GRID
     show_preset_names: bool = DEFAULT_TIMELINE_SHOW_PRESET_NAMES
     glide: float = DEFAULT_TIMELINE_GLIDE
@@ -847,6 +849,7 @@ def timeline_runtime_from_cfg(cfg: CleaveConfig) -> TimelineRuntime:
         markers_move_clips=timeline.markers_move_clips,
         bar_phase_offset=timeline.bar_phase,
         bar_phase_moves=timeline.bar_phase_moves,
+        bar_phase_moves_off_grid=timeline.bar_phase_moves_off_grid,
         show_bar_grid=timeline.show_bar_grid,
         show_preset_names=timeline.show_preset_names,
         glide=timeline.glide,

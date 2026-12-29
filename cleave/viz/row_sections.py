@@ -1409,6 +1409,12 @@ SONG_MARKERS_SECTION = SectionDef(
     append_dynamic_children=_append_song_marker_rows,
 )
 
+TIMELINE_GRID_GENERAL_SECTION = SectionDef(
+    header_kind=RowKind.PAGE_GENERAL_HEADER,
+    context="global",
+    children=(SectionNode(leaf_kind=RowKind.TIMELINE_BAR_GRID),),
+)
+
 TIMELINE_SNAPPING_SECTION = SectionDef(
     header_kind=RowKind.TIMELINE_SNAPPING_HEADER,
     context="global",
@@ -1419,13 +1425,13 @@ TIMELINE_SNAPPING_SECTION = SectionDef(
     ),
 )
 
-TIMELINE_BARS_SECTION = SectionDef(
-    header_kind=RowKind.TIMELINE_BARS_HEADER,
+TIMELINE_BAR_PHASE_SECTION = SectionDef(
+    header_kind=RowKind.TIMELINE_BAR_PHASE_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.TIMELINE_BAR_GRID),
         SectionNode(leaf_kind=RowKind.TIMELINE_BAR_PHASE),
         SectionNode(leaf_kind=RowKind.TIMELINE_BAR_PHASE_MOVES),
+        SectionNode(leaf_kind=RowKind.TIMELINE_BAR_PHASE_OFF_GRID),
     ),
 )
 
@@ -1433,8 +1439,9 @@ BEAT_BAR_GRID_SECTION = SectionDef(
     header_kind=RowKind.TIMELINE_BEAT_BAR_GRID_HEADER,
     context="global",
     children=(
+        SectionNode(subsection=TIMELINE_GRID_GENERAL_SECTION),
         SectionNode(subsection=TIMELINE_SNAPPING_SECTION),
-        SectionNode(subsection=TIMELINE_BARS_SECTION),
+        SectionNode(subsection=TIMELINE_BAR_PHASE_SECTION),
         SectionNode(commands=("timeline.snap_clips", "timeline.snap_song_markers")),
     ),
 )
@@ -1641,12 +1648,13 @@ TIMELINE_SECTION_KINDS = frozenset(
         RowKind.TIMELINE_ROW_WHOLE_SONG,
         RowKind.TIMELINE_ROW_CLEAR,
         RowKind.TIMELINE_BEAT_BAR_GRID_HEADER,
+        RowKind.TIMELINE_BAR_GRID,
         RowKind.TIMELINE_PLACEMENT_SNAP,
         RowKind.TIMELINE_MARKER_SNAP,
         RowKind.TIMELINE_MARKERS_MOVE_CLIPS,
-        RowKind.TIMELINE_BAR_GRID,
         RowKind.TIMELINE_BAR_PHASE,
         RowKind.TIMELINE_BAR_PHASE_MOVES,
+        RowKind.TIMELINE_BAR_PHASE_OFF_GRID,
         RowKind.TIMELINE_SNAP_CLIPS,
         RowKind.TIMELINE_SNAP_SONG_MARKERS,
         RowKind.TIMELINE_CUTS_HEADER,

@@ -629,12 +629,13 @@ def test_conditional_rows_follow_predicates() -> None:
 def test_beat_bar_grid_page() -> None:
     rows = build_inspector_rows(_view_state(), "timeline.grid")
     assert _kinds(rows) == [
+        RowKind.TIMELINE_BAR_GRID,
         RowKind.TIMELINE_PLACEMENT_SNAP,
         RowKind.TIMELINE_MARKER_SNAP,
         RowKind.TIMELINE_MARKERS_MOVE_CLIPS,
-        RowKind.TIMELINE_BAR_GRID,
         RowKind.TIMELINE_BAR_PHASE,
         RowKind.TIMELINE_BAR_PHASE_MOVES,
+        RowKind.TIMELINE_BAR_PHASE_OFF_GRID,
     ]
     assert rows[-1].command_ids == (
         "timeline.snap_clips",

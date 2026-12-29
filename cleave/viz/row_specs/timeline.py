@@ -141,6 +141,19 @@ def _apply_timeline_bar_phase_moves(
         tl.bar_phase_moves, forward=forward
     )
 
+def _format_timeline_bar_phase_off_grid(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return _on_off_display(state.timeline.bar_phase_moves_off_grid)
+
+def _apply_timeline_bar_phase_off_grid(
+    controls: TuningControls,
+    _desc: RowDescriptor,
+    forward: bool,
+    _large: bool,
+) -> None:
+    controls.session.timeline.bar_phase_moves_off_grid = forward
+
 def _format_timeline_bar_grid(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
@@ -1332,14 +1345,14 @@ SPECS: dict[RowKind, RowSpec] = {
             "What clips and song markers land on as you place or drag them.",
         ),
     ),
-    RowKind.TIMELINE_BARS_HEADER: RowSpec(
+    RowKind.TIMELINE_BAR_PHASE_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Bars",
+        panel_label="Bar phase",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Bars",
+        help_title="Bar Phase",
         help_description=(
-            "Shows the detected bars on the timeline strip, and moves them when the downbeat is wrong.",
+            "Moves the detected bars when the downbeat is wrong, and chooses which clip edges move with them.",
         ),
     ),
     RowKind.TIMELINE_BAR_PHASE: RowSpec(
@@ -1354,7 +1367,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("Left/Right", "move the bars -1 / +1 beat"),
         ),
         help_description=(
-            "Shifts the bar grid by one beat, to fix a downbeat detected in the wrong place. Clip edges on a beat or a bar move with it, on the layers bar phase moves chooses; any other edge stays exactly where it is. While move clips with markers is on, an edge on a song marker stays with its marker: use Snap song markers afterwards to take both to the new bars.",
+            "Shifts the bar grid by one beat, to fix a downbeat detected in the wrong place. Clip edges on a beat or a bar move with it, on the layers bar phase moves chooses; any other edge stays exactly where it is, unless move off-grid edges is on. While move clips with markers is on, an edge on a song marker stays with its marker: use Snap song markers afterwards to take both to the new bars.",
         ),
         repeatable=True,
         blocked_by_section_lock=True,
@@ -1374,6 +1387,23 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Left/Right", "nothing / visualizers / all layers"),),
         help_description=(
             "Which layers' clips move when you change the bar phase. visualizers leaves text and cards alone, since words usually follow the singing; all layers moves their clips too. Visualizers that follow their stems always keep up with the bars, whatever you choose.",
+        ),
+        blocked_by_section_lock=True,
+    ),
+    RowKind.TIMELINE_BAR_PHASE_OFF_GRID: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="move off-grid edges",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_timeline_bar_phase_off_grid,
+        apply_horizontal=_apply_timeline_bar_phase_off_grid,
+        choice=bool_choice(
+            lambda s, _d: s.timeline.bar_phase_moves_off_grid, _on_off_display
+        ),
+        available=lambda s, _d: s.timeline.bar_phase_moves != "nothing",
+        help_title="Move Off-Grid Edges",
+        help_entries=(("Left/Right", "off / on"),),
+        help_description=(
+            "Whether clip edges that are not on a beat or a bar move with the bar phase too. They move by the same number of beats and keep their place between them, so an edge halfway between two beats stays halfway. Off leaves them exactly where they are. Follows the layers chosen in bar phase moves.",
         ),
         blocked_by_section_lock=True,
     ),

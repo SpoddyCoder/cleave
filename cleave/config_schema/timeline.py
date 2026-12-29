@@ -66,6 +66,8 @@ TIMELINE_BAR_PHASE_MOVES_OPTIONS: tuple[BarPhaseMoves, ...] = (
     "all_layers",
 )
 DEFAULT_TIMELINE_BAR_PHASE_MOVES: BarPhaseMoves = "visualizers"
+# Clip edges between beats move too, and keep their place between them.
+DEFAULT_TIMELINE_BAR_PHASE_MOVES_OFF_GRID = False
 DEFAULT_TIMELINE_SHOW_BAR_GRID = False
 DEFAULT_TIMELINE_SHOW_PRESET_NAMES = True
 
@@ -224,6 +226,11 @@ def parse_timeline_section(data: dict[str, Any]) -> Any | None:
         timeline_map.get("bar_phase_moves", DEFAULT_TIMELINE_BAR_PHASE_MOVES),
         "timeline.bar_phase_moves",
     )
+    bar_phase_moves_off_grid = bool(
+        timeline_map.get(
+            "bar_phase_moves_off_grid", DEFAULT_TIMELINE_BAR_PHASE_MOVES_OFF_GRID
+        )
+    )
     show_bar_grid = bool(
         timeline_map.get("show_bar_grid", DEFAULT_TIMELINE_SHOW_BAR_GRID)
     )
@@ -305,6 +312,7 @@ def parse_timeline_section(data: dict[str, Any]) -> Any | None:
         markers_move_clips=markers_move_clips,
         bar_phase=bar_phase,
         bar_phase_moves=bar_phase_moves,
+        bar_phase_moves_off_grid=bar_phase_moves_off_grid,
         show_bar_grid=show_bar_grid,
         show_preset_names=show_preset_names,
         glide=glide,
@@ -335,6 +343,7 @@ def persist_timeline(ctx: PersistCtx) -> dict[str, Any]:
         "markers_move_clips": runtime.markers_move_clips,
         "bar_phase": runtime.bar_phase_offset,
         "bar_phase_moves": runtime.bar_phase_moves,
+        "bar_phase_moves_off_grid": runtime.bar_phase_moves_off_grid,
         "show_bar_grid": runtime.show_bar_grid,
         "show_preset_names": runtime.show_preset_names,
         "glide": runtime.glide,

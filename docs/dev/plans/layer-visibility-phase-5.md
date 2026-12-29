@@ -12,7 +12,7 @@ Status: planned, 2026-12-29. Steps 1 to 4 are done. Next is step 5. The first ch
 - Stop after step 2 for the first check in the editor. Do not start step 3 until it has been tried.
 - As each step finishes, mark it done here and note what the next one can use, as [phase 4](layer-visibility-phase-4.md) does.
 - `CHANGELOG.md`, `README.md`, and the guide change in the step that makes them wrong. Step 6 is a read through.
-- No backward compatibility: replaced names and code go in the same step. The project file gains one key, which has a default, so test projects do not have to be made again.
+- No backward compatibility: replaced names and code go in the same step. The project file gains two keys, which have defaults, so test projects do not have to be made again.
 - To run the full test suite, use the two parts described at the top of the [phase 1 plan](layer-visibility-phase-1.md).
 
 ## What changes for the user
@@ -30,7 +30,7 @@ These were settled on 2026-12-29, on top of what the proposal says.
 
 1. **One shared piece of code moves clip edges**, on any type of row. The four tools choose which edges move and where to. Room, joins, locks, and the selection are handled once.
 2. **Snap clips has a tickbox for each layer.** Text starts unticked, and so does a visualizer that follows its stem, so that a bulk snap does not quietly make its clips the user's own.
-3. **The bar phase moves only edges on a beat or a bar.** The rest stay exactly where they are.
+3. **The bar phase moves only edges on a beat or a bar.** The rest stay exactly where they are, unless **move off-grid edges** is on. Then they move by the same beats and keep their place between them. It starts off.
 4. **bar phase moves** has three choices: **nothing**, **visualizers**, or **all layers**. It starts on visualizers: their clips are usually arranged to the grid, while words follow the singing, even when one happens to start on a beat.
 5. **Snap song markers carries the clip edges on each marker.**
 6. **The renames** above.
@@ -61,12 +61,13 @@ The shared code takes, for each row, the new time of each edge that should move,
 
 ## Data
 
-One new key under `timeline`:
+Two new keys under `timeline`:
 
 ```yaml
 timeline:
   markers_move_clips: true
   bar_phase_moves: visualizers   # nothing, visualizers, all_layers
+  bar_phase_moves_off_grid: false
 ```
 
 What Snap clips has ticked is kept until the editor closes, and is not saved.
@@ -152,7 +153,7 @@ What the next steps can use:
 ### 4. Bar phase (done)
 
 - **Only edges on the grid move,** by as many beats as the phase does. `shift_lane_cues_by_beats` goes.
-- **bar phase moves** sits under bar phase, in the **Bars** group on Timeline > Beat / Bar Grid. It follows the Timeline lock, as its neighbours do.
+- **bar phase moves** and **move off-grid edges** sit under bar phase, in a **Bar phase** group of their own on Timeline > Beat / Bar Grid, with bar grid at the top of the page under **General**. They follow the Timeline lock, as their neighbours do.
 - **Edges on a song marker stay,** while move clips with markers is on.
 - **The message** says what happened: "Bar phase +1, moved 12 clip edges". When some stayed on markers, it adds "4 stayed on song markers".
 - **The setting** goes in `config_schema/timeline.py`, both templates, the session, and the view state. Follow the `change-touchpoints` skill.

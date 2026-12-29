@@ -31,6 +31,7 @@ class _State:
     the edges on them. ``rows`` has only the rows the bar phase moves."""
 
     phase: int
+    off_grid: bool
     held: tuple[float, ...]
     rows: dict[str, RowClips]
 
@@ -49,7 +50,8 @@ class TimelinePhaseController:
     """Moves the bars by whole beats, and the clip edges on the grid with them.
 
     ``bar_phase_moves`` chooses the layers. An edge off the grid stays where it
-    is, and so does one on a song marker while markers carry their clips. Rows
+    is, unless ``bar_phase_moves_off_grid`` is on. One on a song marker stays
+    while markers carry their clips. Rows
     that follow their stems move by themselves, and a locked layer's own clips
     stay put.
 
@@ -103,6 +105,7 @@ class TimelinePhaseController:
                     self._bar_times,
                     run.start.phase,
                     total,
+                    off_grid=run.start.off_grid,
                 )
                 held = [t for t in shifted if matches_song_marker(t, run.start.held)]
                 on_markers += len(held)
@@ -140,6 +143,7 @@ class TimelinePhaseController:
         }[tl.bar_phase_moves]
         return _State(
             tl.bar_phase_offset,
+            tl.bar_phase_moves_off_grid,
             tuple(session.song_markers.times) if tl.markers_move_clips else (),
             own_row_clips(session, keys),
         )

@@ -66,6 +66,27 @@ def test_an_edge_off_the_grid_does_not_move_at_all() -> None:
     assert _spans(controls) == [(9.0, 13.37), (20.002, 31.0)]
 
 
+def test_off_grid_edges_move_too_when_asked_and_come_back() -> None:
+    spans = [(8.0, 9.5), (13.25, 20.75)]
+    controls = _controls(spans, spans, markers=(0.0, 13.25))
+    controls.session.timeline.bar_phase_moves_off_grid = True
+    message = _press(controls, 1)
+    assert message == "Bar phase +1, moved 3 clip edges, 1 stayed on song markers"
+    assert _spans(controls) == [(9.0, 10.5), (13.25, 21.75)]
+    # The layers are still the ones bar phase moves chooses.
+    assert _spans(controls, _TEXT) == spans
+    _press(controls, -1)
+    assert _spans(controls) == spans
+
+
+def test_turning_off_grid_on_between_presses_carries_on_from_there() -> None:
+    controls = _controls([(8.0, 13.5)])
+    _press(controls, 1)
+    controls.session.timeline.bar_phase_moves_off_grid = True
+    _press(controls, 1)
+    assert _spans(controls) == [(10.0, 14.5)]
+
+
 def test_edges_before_the_first_beat_move() -> None:
     controls = _controls([(2.0, 3.0)])
     _press(controls, 1)

@@ -1454,11 +1454,14 @@ def shift_times_on_grid(
     bar_times: Sequence[float],
     bar_phase: int,
     delta: int,
+    *,
+    off_grid: bool = False,
 ) -> dict[float, float]:
     """Where each of *times* that is on a beat or a bar goes when the bar phase
     moves *delta* beats on from *bar_phase*, by its old time.
 
-    Times off the grid are left out. The beats carry on at the same spacing
+    Times off the grid are left out. With *off_grid* they move too, and keep
+    their place between two beats: halfway stays halfway. The beats carry on at the same spacing
     before the first and after the last, so a new time can be outside the song.
     A bar can sit a little off its beat, so a time on a bar goes to the bar at
     the new phase, where there is one.
@@ -1482,6 +1485,14 @@ def shift_times_on_grid(
             shifted[t] = new_bars.get(index + delta, to)
         elif matches_song_marker(t, (_grid_time(index, beats, interval),)):
             shifted[t] = to
+        elif off_grid:
+            before = index if t > _grid_time(index, beats, interval) else index - 1
+            start, end, new_start, new_end = (
+                _grid_time(i, beats, interval)
+                for i in (before, before + 1, before + delta, before + delta + 1)
+            )
+            part = (t - start) / (end - start)
+            shifted[t] = new_start + part * (new_end - new_start)
     return shifted
 
 

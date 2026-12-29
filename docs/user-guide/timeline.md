@@ -116,14 +116,15 @@ The button is lit blue while anything snaps, and pointing at it says what. **G**
 
 ## Beats and bars
 
-Cleave detects the beat and bar grid when it first prepares a song. On **Timeline > Beat / Bar Grid**, under the headings **Snapping** and **Bars**:
+Cleave detects the beat and bar grid when it first prepares a song. On **Timeline > Beat / Bar Grid**, under the headings **General**, **Snapping**, and **Bar phase**:
 
+- **bar grid** draws the bars over the strip's rows, and adds a lane of bar numbers under the time ruler, which you can click to seek as you do the ruler. Zoom in to see the beats between bars; zoomed out, only every second, fourth, or eighth bar (and so on) is drawn.
 - **placement snap** puts clips and markers on the nearest beat or bar as you place or drag them. It is off in a new project; leave it off if detection got the song wrong.
 - **snap to song markers** catches dragged clips on song markers. It is on in a new project.
 - **move clips with markers** takes clip edges along when you move the song marker they sit on (see [Moving clips with markers](song-markers-and-generate.md#moving-clips-with-markers)). It is on in a new project.
-- **bar grid** draws the bars over the strip's rows, and adds a lane of bar numbers under the time ruler, which you can click to seek as you do the ruler. Zoom in to see the beats between bars; zoomed out, only every second, fourth, or eighth bar (and so on) is drawn.
-- **bar phase** shifts the grid by one beat, for when the downbeat has been detected in the wrong place. Set it before you record, if you can, so new clips land on the right bars. Clip edges that sit on a beat or a bar move with it, and any other edge stays exactly where it is. An edge on a song marker stays with its marker while **move clips with markers** is on; run **Snap song markers** to bars afterwards to take both to the new bars. A locked layer's own clips stay put, and so does an edge with no room to move. The message says how many edges moved and how many stayed. Ctrl+Z undoes it, clips included.
+- **bar phase** shifts the grid by one beat, for when the downbeat has been detected in the wrong place. Set it before you record, if you can, so new clips land on the right bars. Clip edges that sit on a beat or a bar move with it, and any other edge stays exactly where it is, unless **move off-grid edges** is on. An edge on a song marker stays with its marker while **move clips with markers** is on; run **Snap song markers** to bars afterwards to take both to the new bars. A locked layer's own clips stay put, and so does an edge with no room to move. The message says how many edges moved and how many stayed. Ctrl+Z undoes it, clips included.
 - **bar phase moves** chooses whose clips move with the bar phase: **nothing**, **visualizers**, or **all layers**. It starts on visualizers, since [text and cards](text-and-credits.md) usually follow the singing rather than the beat. Visualizers that [follow their stems](#visualizers-that-follow-their-stems) keep up with the bars whatever you choose.
+- **move off-grid edges** moves the clip edges between beats as well, on the same layers. They move by the same number of beats and keep their place between them, so an edge halfway between two beats stays halfway. It is off in a new project; turn it on to move a whole arrangement together.
 
 The first four are also in the menu of the strip's grid button (see [Snapping](#snapping)).
 
