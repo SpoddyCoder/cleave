@@ -124,6 +124,14 @@ You don't need to read this guide cover to cover before starting. Open a song, p
 - **[Keyboard shortcuts](keyboard-shortcuts.md)** - every key in one place.
   - [Keys on a row](keyboard-shortcuts.md#keys-on-a-row)
   - [Keys for one part of the editor](keyboard-shortcuts.md#keys-for-one-part-of-the-editor)
+- **[Command line](command-line.md)** - scripts and automation without the editor.
+  - [Running a command](command-line.md#running-a-command)
+  - [Opening and splitting songs](command-line.md#opening-and-splitting-songs)
+  - [Rendering](command-line.md#rendering)
+  - [Backing up projects](command-line.md#backing-up-projects)
+  - [Backing up preset curation](command-line.md#backing-up-preset-curation)
+  - [Screening presets](command-line.md#screening-presets)
+  - [Resetting blacklists and favourites](command-line.md#resetting-blacklists-and-favourites)
 - **[Troubleshooting](troubleshooting.md)** - what to do when something looks, sounds, or runs wrong.
   - [No visuals appear](troubleshooting.md#no-visuals-appear)
   - [A layer does not show](troubleshooting.md#a-layer-does-not-show)
@@ -133,7 +141,3 @@ You don't need to read this guide cover to cover before starting. Open a song, p
   - [A render stops because the graphics driver stopped drawing](troubleshooting.md#a-render-stops-because-the-graphics-driver-stopped-drawing)
   - [Stem splitting is very slow](troubleshooting.md#stem-splitting-is-very-slow)
   - [Reporting a crash](troubleshooting.md#reporting-a-crash)
-
----
-
-Building or scripting Cleave? The command line is described in the [project README](../../README.md#cli).

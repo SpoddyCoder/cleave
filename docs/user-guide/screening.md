@@ -70,19 +70,7 @@ Screen presets is a one-off sweep of your library. To keep new problems out as y
 
 Whenever Cleave chooses presets for you (Populate list, Generate timeline, or Randomize presets), each switched-on test runs on the presets it chose, and any that fail are blacklisted and swapped for another from the same folder. A message says how many it replaced; if a folder runs out of good presets the list comes out shorter, and the message says so. It costs a few seconds to start, plus a fraction of a second for each chosen preset not screened before (more for too dark, whiteout, and faded, which play each preset for several seconds faster than real time). The **Too dark**, **Whiteout**, and **Faded** settings below them apply here too.
 
-### Screening from the command line
-
-`cleave screen-presets` runs the same screening without the editor (close the editor first). It needs a display, since presets play off screen.
-
-| Command | What it does |
-| --- | --- |
-| `cleave screen-presets` | Screens every preset in your presets folder with the recommended tests and blacklists the ones that fail. Missing textures and compile errors are left out unless you name them. |
-| `cleave screen-presets --too-dark` | Screens only for presets that are too dark, at your too dark settings. `--load-errors`, `--compile-errors`, `--shader-errors`, `--missing-textures`, `--whiteout`, and `--faded` pick the other tests, and can be combined. |
-| `cleave screen-presets --estimate` | Says how many presets need screening and how long it would take, then stops. |
-| `cleave screen-presets --dry-run` | Lists what it would blacklist without changing anything. |
-| `cleave screen-presets --folder PATH` | Screens one folder. |
-| `cleave screen-presets --rescreen` | Screens presets again even when they were screened before. |
-| `cleave screen-presets --jobs N` | Screens N presets at once (by default half your CPU cores, at most 3). |
+To screen without opening the editor, see [Screening presets](command-line.md#screening-presets) on the command line page.
 
 ## Importing Cleave's blacklists
 
@@ -119,13 +107,7 @@ A list with nothing in it shows Exclude. The yellow line under the settings says
 
 Before anything changes, Cleave saves your whole preset curation to the `backups` folder, and the message afterwards names the file. To get the marks back, choose it in **Restore preset curation** (see [Backing up your curation](preset-library.md#backing-up-your-curation)).
 
-`cleave reset-blacklists` does the same from the command line; close the editor first.
-
-| Command | What it does |
-|---------|--------------|
-| `cleave reset-blacklists` | Resets every list. |
-| `cleave reset-blacklists --load-errors` | Resets only Load errors. Combine `--manual`, `--load-errors`, `--compile-errors`, `--shader-errors`, `--missing-textures`, `--too-dark`, `--whiteout`, `--faded`, and `--exemptions` to pick lists. |
-| `cleave reset-blacklists --dry-run` | Says how many presets each list holds without changing anything. |
+You can also do this [from the command line](command-line.md#resetting-blacklists-and-favourites).
 
 ---
 

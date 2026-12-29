@@ -40,13 +40,29 @@ Double-click a count under a heading, or highlight it and press Enter, to [open 
 
 Many thousands of Milkdrop presets are available online. Copy preset folders into `presets` (see [Where your files live](projects.md#where-your-files-live)) and texture packs into `textures`, and they appear the next time you browse.
 
+If you use Git, you can clone a pack straight into place. On Windows:
+
+```
+cd %USERPROFILE%\Documents\Cleave\presets
+git clone https://github.com/projectM-visualizer/presets-projectm-classic
+```
+
+On Linux:
+
+```bash
+cd ~/.local/share/cleave/presets
+git clone https://github.com/projectM-visualizer/presets-projectm-classic
+```
+
+Texture packs, such as `https://github.com/projectM-visualizer/presets-milkdrop-texture-pack`, go in the `textures` folder beside it the same way.
+
 When you add a new pack folder, Cleave picks it up the next time you open a project, showing "New Milkdrop presets found, re-indexing" while it reads the folder. A very large collection can take a while, but only the first time.
 
 Presets added to an existing pack folder, or added while Cleave is open, are not picked up automatically. Choose **Presets > Check for new presets** for those, and your favourites, blacklist, and collections will include them. Cleave asks first; choose **Check** to go ahead (the help column explains it in full). A dialog then shows progress, and Cancel leaves everything as it was. When it finishes, a message says how many presets Cleave found and how many of them are new.
 
 ## Cleave's own presets
 
-The Cleave Presets pack holds 47 presets, from equalizers and scopes to borders and full scenes, in the **cleave-presets** folder of your preset library. They come in four folders.
+The [Cleave Presets](https://github.com/SpoddyCoder/cleave-presets) pack holds 47 presets, from equalizers and scopes to borders and full scenes, in the **cleave-presets** folder of your preset library. They come in four folders.
 
 **Spectrum and Meters** has clear readouts. They suit a [placed layer](layers.md#placement) in a corner, or a layer over something else:
 
@@ -187,15 +203,7 @@ Layers keep the preset they are playing, and one browsing a tag that is deleted 
 
 Before anything changes, Cleave saves your whole preset curation to the `backups` folder, and the message afterwards names the file. To get your favourites and tags back, choose it in **Restore preset curation** (see [Backing up your curation](#backing-up-your-curation)).
 
-`cleave reset-favourites` does the same from the command line; close the editor first.
-
-| Command | What it does |
-|---------|--------------|
-| `cleave reset-favourites` | Resets every tag, Cleave's favourites, and your untagged ones. |
-| `cleave reset-favourites --tag dark` | Resets only that tag. Repeat `--tag` for more, and add `--untagged` for your own favourites with no tag. |
-| `cleave reset-favourites --cleave --shared` | Clears the favourites you imported from Cleave, tagged or not, and keeps the rest. |
-| `cleave reset-favourites --tag dark --shared` | Also clears its presets that are in another tag, or Cleave's favourites, that you are keeping. |
-| `cleave reset-favourites --dry-run` | Says how many favourites and tags would go without changing anything. |
+You can also do this [from the command line](command-line.md#resetting-blacklists-and-favourites).
 
 ## Backing up your curation
 
@@ -218,17 +226,7 @@ Backups from earlier versions of Cleave still restore, without screening results
 
 Backups hold only your marks, not the presets themselves, so install your preset packs on the new computer as well (**Presets > Download preset packs**, or copy your `presets` folder across).
 
-### Backing up curation from the command line
-
-On Linux, or from a script, the same backup and restore are available without opening the editor. Close the editor first, since it reads your curation when it starts:
-
-| Command | What it does |
-| --- | --- |
-| `cleave backup --presets` | Saves a backup to the `backups` folder. Add a file or folder name to save it somewhere else. |
-| `cleave restore <file>.json` | Merges a backup into your curation, saving your current curation first. |
-| `cleave restore <file>.json --replace` | Clears your current curation, then restores the backup. |
-
-From a source checkout, run these as `./cleave.py backup --presets` and so on.
+You can also back up and restore curation [from the command line](command-line.md#backing-up-preset-curation).
 
 ---
 

@@ -58,4 +58,4 @@ These act on the highlighted row, or on the part of the show whose page is open.
 
 ---
 
-Previous: [Settings and updates](settings.md) | Next: [Troubleshooting](troubleshooting.md)
+Previous: [Settings and updates](settings.md) | Next: [Command line](command-line.md)

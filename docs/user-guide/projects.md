@@ -60,22 +60,42 @@ Restoring closes the open project, asking to save unsaved changes first, then un
 
 A backup does not hold your preset packs, so install the same packs on the other computer (**Presets > Download preset packs**), and back up your preset curation separately (see [Backing up your curation](preset-library.md#backing-up-your-curation)). Presets in a layer's preset list are copied into the project, so those come with it.
 
-From the command line, `cleave backup <project> <folder>` saves a backup and `cleave restore <file>.cleave-tar.gz` restores one (add `--as <name>` to restore it under another name).
+You can also back up and restore projects [from the command line](command-line.md#backing-up-projects).
 
 ## Where your files live
 
+Cleave keeps everything you make or download in one data folder, and its own settings in a separate file:
+
 | | Windows | Linux |
 | --- | --- | --- |
-| Projects, presets, textures, themes, project and curation backups (`backups`) | `Documents\Cleave\` | `~/.local/share/cleave/` |
+| Data folder | `Documents\Cleave\` | `~/.local/share/cleave/` |
 | Settings | `%APPDATA%\Cleave\config.yaml` | `~/.config/cleave/config.yaml` |
 
-Each song has its own folder under `projects`, containing:
+The data folder holds:
 
-- the original audio and its `stems`
-- the song's settings (`project.yaml` and `cleave-viz.yaml`)
-- `renders`, your finished videos
-- `captures`, stills saved with Grab still
-- `presets`, copies of the presets in the layers' preset lists
+| Name | What is in it |
+| --- | --- |
+| `projects` | A folder for each song. |
+| `presets`, `textures` | Your preset and texture packs. See [Adding more presets](preset-library.md#adding-more-presets). |
+| `themes` | Your [custom themes](custom-themes.md). |
+| `backups` | Backups of projects and preset curation. |
+| `models` | The AI models that split songs and find the beats. |
+| `cleave.db` | Your preset curation: favourites and their tags, blacklist, and screening results. To move it to another computer, [back it up](preset-library.md#backing-up-your-curation). |
+
+To keep the data folder somewhere else, such as a bigger drive, set the `CLEAVE_DATA` environment variable to the folder you want before starting Cleave. It does not move what is already there, so copy that across yourself. The settings file stays where it is.
+
+### Inside a project folder
+
+| Name | What is in it |
+| --- | --- |
+| The audio file | The song you opened. |
+| `stems` | The separated stems. |
+| `project.yaml` | The song's details, song markers, and render settings. |
+| `cleave-viz.yaml` | Your layers, timeline, text, and Post-FX, as last saved. |
+| `signals.json` | The beats, bars, and other song analysis that drive effects and the timeline. |
+| `renders` | Your finished videos. |
+| `captures` | Stills saved with Grab still. |
+| `presets` | Copies of the presets in the layers' preset lists. |
 
 ## Projects from earlier versions
 

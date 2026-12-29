@@ -36,4 +36,4 @@ Turn on **Settings > Dev Tools > crash log**; it takes effect the next time Clea
 
 ---
 
-Previous: [Keyboard shortcuts](keyboard-shortcuts.md)
+Previous: [Command line](command-line.md)
