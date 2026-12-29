@@ -95,10 +95,8 @@ def test_locked_layer_cannot_move() -> None:
     assert move.hint == "Unlock layer 1 to move it"
 
 
-def test_layers_root_offers_add_and_a_gone_row_has_no_menu() -> None:
+def test_a_gone_row_has_no_menu() -> None:
     controls = make_controls(("layer_1",))
-    assert "navigator.layer.add" in _entries(controls, "layers")
-    assert "navigator.text.add" in _entries(controls, "layers")
     assert navigator_node_menu(controls, "layer:gone", lambda _id: None)() == ()
 
 

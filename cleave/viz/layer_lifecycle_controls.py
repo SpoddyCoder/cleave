@@ -11,7 +11,7 @@ from cleave.stems import stem_control_label
 from cleave.viz.modal import ModalHost
 from cleave.viz.session import TuningSession
 from cleave.viz.take_waits import (
-    ADD_LAYERS,
+    ADD_VISUALIZER,
     DELETE_LAYERS,
     REORDER_LAYERS,
     waits_for_take,
@@ -120,7 +120,7 @@ class LayerLifecycleController:
     def add(self) -> None:
         if self._layer_manager is None or not self.can_add():
             return
-        if self._waits(ADD_LAYERS):
+        if self._waits(ADD_VISUALIZER):
             return
         self._layer_manager.add_layer()
         if self._on_rebuild_view is not None:

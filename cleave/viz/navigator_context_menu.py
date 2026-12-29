@@ -1,10 +1,10 @@
 """Right-click menu for a navigator row.
 
 A root or layer row: expand or collapse it, and flip its on/off, solo, and
-lock icons; the Layout row also picks stack or split, and the Layers row adds
-a layer. What else a layer has goes by its type. A visualizer with more than
-one problem or notice leads with View all problems, then adds a page jump,
-move up and down, and add and delete layer. A text layer adds Hold text on
+lock icons; the Layout row also picks stack or split. The Layers row and every
+layer have Add layer, with a submenu of the types. What else a layer has goes
+by its type. A visualizer with more than one problem or notice leads with View all problems, then adds a page jump,
+move up and down, and delete layer. A text layer adds Hold text on
 screen, its page's buttons, and its rename, duplicate, move, and delete. A
 sub-row (an effect, a layer page) lists the switches that
 act for its page, naming the row that owns each when it is a parent, then
@@ -34,7 +34,7 @@ from cleave.viz.context_menu import (
 )
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.inspector import page_command_ids
-from cleave.viz.layer_row_menu import move_items
+from cleave.viz.layer_row_menu import add_submenu, move_items
 from cleave.viz.layer_problems import is_problem, issue_menu_label, layer_issues
 from cleave.viz.navigator import (
     LAYER_PAGE_PLACEMENT,
@@ -103,7 +103,10 @@ def navigator_node_menu_entries(
                 (*_toggle_items(controls, node), _hold_text_item(controls)),
                 _page_action_items(controls, node),
                 text_layer_items(
-                    controls.overlays.text_layers, node.row_key, "navigator.text"
+                    controls.overlays.text_layers,
+                    node.row_key,
+                    "navigator.text",
+                    above_delete=(_add_submenu(controls),),
                 ),
             ]
         )
@@ -281,8 +284,7 @@ def _toggle_items(
     items: list[ContextMenuEntry] = []
     for toggle in node.toggles:
         if toggle.id == TOGGLE_ADD:
-            items.append(_add_item(controls, blocked=toggle.blocked))
-            items.append(_add_text_layer_item(controls))
+            items.append(_add_submenu(controls))
             continue
         label_key = _TOGGLE_ITEMS.get(toggle.id)
         if label_key is None or descriptor is None:
@@ -331,23 +333,8 @@ def navigator_toggle_hint(toggle: NavToggle) -> str | None:
     return _LOCKED_HINT if toggle.blocked else None
 
 
-def _add_item(controls: TuningControls, *, blocked: bool) -> ContextMenuItem:
-    return command_menu_item(
-        command_by_id("layers.add"),
-        controls,
-        item_id="navigator.layer.add",
-        label="Add layer",
-        enabled=not blocked,
-        disabled_hint="Layer limit reached",
-    )
-
-
-def _add_text_layer_item(controls: TuningControls) -> ContextMenuItem:
-    return command_menu_item(
-        command_by_id("overlay.add_text_layer"),
-        controls,
-        item_id="navigator.text.add",
-    )
+def _add_submenu(controls: TuningControls) -> ContextSubmenu:
+    return add_submenu(controls.layer_rows, "navigator.add")
 
 
 def _hold_text_item(controls: TuningControls) -> ContextMenuItem:
@@ -389,7 +376,7 @@ def _layer_items(
             "navigator.layer",
         ),
         CONTEXT_SEPARATOR,
-        _add_item(controls, blocked=False),
+        _add_submenu(controls),
         ContextMenuItem(
             id="navigator.layer.delete",
             label="Delete layer…",

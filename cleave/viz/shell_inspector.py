@@ -1519,6 +1519,14 @@ class InspectorPanel:
                 enabled=enabled,
                 off=_button_off(enabled, locked, page_off=page_off),
             )
+            if command_id == "layers.add":
+                low, high = imgui.get_item_rect_min(), imgui.get_item_rect_max()
+                self._ctx.controls.add_layer_menu.page_button = (
+                    int(low.x),
+                    int(low.y),
+                    int(high.x - low.x),
+                    int(high.y - low.y),
+                )
             if selected:
                 self._follow.follow((focus.selected_id, command_id))
             if clicked:

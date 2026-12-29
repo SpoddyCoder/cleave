@@ -331,7 +331,6 @@ def _assert_waits(act: Callable[[Take], object], reason: str) -> None:
         ("edit.paste", "edit clips"),
         ("edit.duplicate", "edit clips"),
         ("edit.select_all", "select clips"),
-        ("layers.add", "add layers"),
         ("layers.delete", "delete layers"),
         ("timeline.generate", "generate a timeline"),
         ("timeline.fill_all_rows", "fill or clear rows"),
@@ -471,7 +470,6 @@ def test_a_layer_outside_the_take_can_be_locked() -> None:
     (
         (pygame.K_z, "undo"),
         (pygame.K_y, "redo"),
-        (pygame.K_l, "add layers"),
         (pygame.K_RETURN, "drop markers"),
     ),
 )

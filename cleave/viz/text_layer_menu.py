@@ -20,9 +20,10 @@ def text_layer_items(
     id_prefix: str,
     *,
     on_off: bool = False,
+    above_delete: tuple[ContextMenuEntry, ...] = (),
 ) -> tuple[ContextMenuEntry, ...]:
     """Name, copy, order, and remove the text *key* names, led by its switch
-    with *on_off*. Empty for a text that is gone. A locked one can still be
+    with *on_off*. *above_delete* goes just over Delete. Empty for a text that is gone. A locked one can still be
     copied."""
     layer_id = text_layer_id_of(key)
     if layer_id is None or layers.index_of(layer_id) is None:
@@ -64,6 +65,7 @@ def text_layer_items(
             layers.session, layer.key, lambda delta: layers.step(layer_id, delta), id_prefix
         ),
         CONTEXT_SEPARATOR,
+        *above_delete,
         ContextMenuItem(
             id=f"{id_prefix}.delete",
             label="Delete text layer\u2026" if on_off else "Delete\u2026",

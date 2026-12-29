@@ -17,7 +17,7 @@ EDIT_CLIPS = "edit clips"
 FILL_ROWS = "fill or clear rows"
 CHANGE_PRESETS = "change presets"
 SOLO_LAYER = "solo a layer"
-ADD_LAYERS = "add layers"
+ADD_VISUALIZER = "add a visualizer"
 DELETE_LAYERS = "delete layers"
 REORDER_LAYERS = "reorder layers"
 

@@ -59,7 +59,6 @@ class RowKind(Enum):
     LAYER_MANAGEMENT_ADD = auto()
     LAYER_MANAGEMENT_DELETE = auto()
     LAYER_MANAGEMENT_RANDOMIZE_PRESETS = auto()
-    TEXT_LAYER_ADD = auto()
     TEXT_LAYER_DELETE = auto()
     TEXT_LAYER_ENABLED = auto()
     TEXT_LAYER_LOCKED = auto()

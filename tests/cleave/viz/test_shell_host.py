@@ -173,13 +173,11 @@ def test_navigator_toggle_presentation() -> None:
     assert navigator_toggle_color(unlocked) == palette().off_control_text
     assert navigator_toggle_fill(on) == palette().nav_on_bg
     # Everything not lit rests in the neutral square, an open lock too.
-    full = NavToggle(TOGGLE_ADD, True, True)
     solo_off = NavToggle(TOGGLE_SOLO, False)
-    boxed = (off, full, unlocked, solo_off)
+    boxed = (off, unlocked, solo_off)
     for toggle in boxed:
         assert navigator_toggle_fill(toggle) == palette().nav_off_bg
         assert navigator_toggle_edge(toggle) == palette().nav_off_edge
-    assert navigator_toggle_color(full) == palette().disabled
     add = NavToggle(TOGGLE_ADD, True)
     assert navigator_toggle_fill(add) == palette().nav_add_bg
     assert navigator_toggle_color(add) == palette().on_lit_icon

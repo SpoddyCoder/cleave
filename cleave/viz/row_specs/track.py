@@ -1599,7 +1599,10 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Add Layer",
         help_description=(
-            "Adds a layer at the top of the stack. A project can hold up to eight.",
+            "Opens a menu of what to add: a visualizer, text, or a card. The new layer goes behind the others of its kind, and its page opens.",
+            "Text puts plain words on the video, such as a label or a caption. A card has a title with words under it. Type the words, and they start at the playhead. You can change one into the other later on the layer's page.",
+            "For more words with the same look and place, such as the next line of a verse, use Add clip on the layer's page instead.",
+            "A project can hold up to eight visualizers, and as much text as you like.",
         ),
     ),
     RowKind.LAYER_MANAGEMENT_RANDOMIZE_PRESETS: RowSpec(

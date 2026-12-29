@@ -40,7 +40,7 @@ PROGRESS_PANEL_MIN_BASE = 420
 
 TEXT_BUTTON_LABELS = ("Confirm", "Cancel")
 EDITING_HINT = "Press Enter to confirm or ESC to cancel"
-# For a dialog with a choice or several fields. It stays up while nothing is
+# For a dialog with several fields. It stays up while nothing is
 # being typed, so the dialog holds still.
 FIELDS_HINT = "Press Tab to move, Enter to confirm, or ESC to cancel"
 CARET_WIDTH = 2
@@ -606,13 +606,6 @@ def text_box_pad() -> int:
     return form_row_pad_y() * 2
 
 
-def text_choice_height(state: ModalViewState, line_h: int, line_gap: int) -> int:
-    """The choice over the fields, and the space under it."""
-    if state.text_choice is None:
-        return 0
-    return form_row_height(line_h) + line_gap * 2
-
-
 def labelled_field_overhead(line_h: int, line_gap: int) -> int:
     """What a labelled field takes beyond its lines: its label and its box."""
     return line_h + line_gap + text_box_pad() * 2
@@ -626,12 +619,12 @@ def text_blocks(
     screen_w: int,
     screen_h: int | None,
 ) -> tuple[TextBlock, ...]:
-    """The dialog's shown fields, sharing the height it may take."""
+    """The dialog's fields, sharing the height it may take."""
     line_h = measure.get_linesize()
     fields = state.text_fields or (
         TextFieldView(0, "", state.draft or "", state.single_line, state.caret_index),
     )
-    extra_h = text_choice_height(state, line_h, line_gap)
+    extra_h = 0
     if state.text_fields:
         extra_h += len(fields) * labelled_field_overhead(line_h, line_gap)
         extra_h += (len(fields) - 1) * line_gap * 2
@@ -691,11 +684,6 @@ def measure_text_panel(
         field_w += text_box_pad() * 2
         fields_h += len(blocks) * labelled_field_overhead(line_h, line_gap)
         fields_h += (len(blocks) - 1) * line_gap * 2
-    choice = state.text_choice
-    if choice is not None:
-        fields_h += text_choice_height(state, line_h, line_gap)
-        choice_w = measure.size(choice.label)[0] + form_label_gap()
-        field_w = max(field_w, choice_w + choice_width(measure, choice.options))
     error_line = text_error_line(state)
 
     buttons_w, buttons_h = measure_button_row(measure, TEXT_BUTTON_LABELS)

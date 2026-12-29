@@ -276,4 +276,5 @@ def run_inspector_command(controls: TuningControls, command_id: str) -> None:
     if inspector_command_enabled(ctx, command_id) or inspector_command_says_why(
         ctx, command_id
     ):
-        command_by_id(command_id).run(controls)
+        command = command_by_id(command_id)
+        (command.run_on_page or command.run)(controls)

@@ -11,7 +11,7 @@
 Text layers are listed under **Layers** in the navigator, above a line, with your visuals below it. Text always sits in front of the visuals. One text layer can hold many **clips**, such as one for each line of a verse. Each clip has its own words and times, and all of them share the layer's look, place, and animation:
 
 - For more words in the same look and place, add a **clip**.
-- For another look or place, or for words on screen at the same time as others, add a **text layer**.
+- For another look or place, or for words on screen at the same time as others, add another **text layer**.
 
 A text layer that shows a title above its words is a [card](#cards).
 
@@ -20,11 +20,8 @@ Text follows its own times, whatever clips the other layers have on the [timelin
 To add your first text:
 
 1. Move the playhead to where the words should appear.
-2. Open **Layers** and choose **Add text layer**. You can also right-click the Layers row and choose it there.
-3. Choose the **type**: **text** for plain words, or **card** for a title with words under it.
-4. Type the words, and the title on a card, then choose **Confirm**. Tab moves between the boxes. Shift+Enter starts a new line in the words. Cancel adds nothing.
-
-The dialog opens on the type you added last.
+2. Click the **+** on the **Layers** row, or press Ctrl+L, and choose **Text** for plain words or **Card** for a title with words under it. See [Adding a layer](layers.md#managing-layers) for the other ways.
+3. Type the words, and the title on a card, then choose **Confirm**. On a card, Tab moves between the two. Shift+Enter starts a new line in the words. Cancel adds nothing.
 
 New text layers are named **Text 1**, **Text 2**, and so on, and cards **Card 1**, **Card 2**, and so on. They go at the end of the text layers, behind the ones before them. The first clip runs for 5 seconds from the playhead. Text starts in the middle of the frame, and a card in the bottom left. The layer's page opens so you can change it. The page has the layer's switch at the top, then one clip's settings, then the ones every clip shares:
 

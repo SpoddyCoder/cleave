@@ -157,7 +157,7 @@ def test_delete_layer_at_min_shows_toast() -> None:
     )
 
 
-def test_add_layer_confirm_calls_manager() -> None:
+def test_adding_a_visualizer_calls_the_manager() -> None:
     controls, manager = make_controls_with_manager(("layer_1",))
 
     def add_layer() -> None:
@@ -170,12 +170,7 @@ def test_add_layer_confirm_calls_manager() -> None:
         )
 
     manager.add_layer.side_effect = add_layer
-    press_layer_row(
-        controls,
-        RowDescriptor(RowKind.LAYER_MANAGEMENT_ADD),
-        keydown(pygame.K_RETURN),
-    )
-    controls.handle_modal_keydown(keydown(pygame.K_RETURN))
+    controls.layer_rows.add("visualizer")
 
     manager.add_layer.assert_called_once()
     assert "layer_2" in controls.session.layer_z_order

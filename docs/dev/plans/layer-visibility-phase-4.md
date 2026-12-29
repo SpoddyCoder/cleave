@@ -2,7 +2,7 @@
 
 The plan for phase 4 of the [layers and clips proposal](layer-visibility-proposal.md). Text layers and cards join the visualizers in the Layers list, each with its own lock, and the Overlay section goes.
 
-Status: agreed, 2026-12-29. Steps 1, 2 and 3 are done; step 4 is next. [Phase 3](layer-visibility-phase-3.md) has its second check in the editor first.
+Status: agreed, 2026-12-29. Steps 1 to 4 are done; the first check in the editor is next, before step 5. [Phase 3](layer-visibility-phase-3.md) has its second check in the editor first.
 
 **Done when** the Overlay section is gone, and a project saves and opens with every type of layer.
 
@@ -168,7 +168,7 @@ What the next steps can use:
 - `session.hold_text` replaces `overlay_preview`. The command is `view.hold_text`.
 - Left for step 5: `overlay_controls.py` now only holds `controls.overlays.text_layers`, and `OVERLAY_SECTION_KINDS`, the `overlay.` command ids, and the `overlay` parent group keep their names.
 
-### 4. Adding a layer
+### 4. Adding a layer (done)
 
 - **The menu** opens from the + on the Layers row, the button on the Layers page, and Ctrl+L. It uses `ContextMenuState.open_from_button`. Its items are Visualizer, Text, and Card, and the last two end in an ellipsis because they open a dialog.
 - **Ctrl+L with the navigator scrolled** has no + to open from, so bring the Layers row into view first.
@@ -178,6 +178,15 @@ What the next steps can use:
 - **Remove** the separate Add text layer command and the + at the end of the old tabs.
 
 Tests: each type from each place; eight visualizers, and a take, grey out Visualizer only, with the reason; Cancel adds nothing; Ctrl+L does nothing in curation; Esc closes the menu and leaves the focus where it was.
+
+What the next steps can use:
+
+- `controls.layer_rows.add(type)` adds a layer of any type, and `add_refusal(type)` says why it cannot be added now, or gives None.
+- `layer_row_menu.add_items` is the one list of types, with their labels. `add_submenu` wraps it for a right-click menu, with the item id `navigator.add`.
+- `controls.add_layer_menu` (`add_layer_menu.py`) opens it as a menu: `open_from_row` for the + and Ctrl+L, and `open_from_page` for the button. While the preset browser covers the navigator, Ctrl+L says to close it first.
+- The dialogs are titled Add text and Add card. The choice of type over a text dialog's fields (`TextChoice`) is gone from `modal.py`.
+- `take_waits.ADD_VISUALIZER` replaces `ADD_LAYERS`. The messages for deleting and reordering during a take still say "layers".
+- Left for step 5: the undo label is still Add text layer for both types, and adding a visualizer still says "Added layer 3".
 
 ### First check in the editor
 

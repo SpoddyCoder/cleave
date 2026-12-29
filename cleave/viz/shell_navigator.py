@@ -13,7 +13,7 @@ from cleave.viz.commands import command_by_id
 from cleave.viz.config_pages import is_config_page
 from cleave.viz.drag_reorder import DRAG_LAYER
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
-from cleave.viz.icon_button import icon_columns, icon_gap
+from cleave.viz.icon_button import icon_box, icon_columns, icon_gap
 from cleave.viz.imgui_icon_button import icon_button
 from cleave.viz.inspector_controls import run_inspector_command
 from cleave.viz.imgui_theme import (
@@ -59,7 +59,7 @@ from cleave.viz.navigator import (
 )
 from cleave.viz.row_paint import RowState, row_band
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
-from cleave.viz.scroll_follow import ScrollFollow
+from cleave.viz.scroll_follow import ScrollFollow, reveal_band
 from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.strip_rows import row_place, rows_like
@@ -114,10 +114,8 @@ def navigator_toggle_glyph(toggle: NavToggle) -> str:
 
 def navigator_toggle_boxed(toggle: NavToggle) -> bool:
     """Whether the toggle rests in the neutral square: any that is not lit.
-    Add rests in it only at the layer limit. The layout switch is never off:
+    The layout switch is never off:
     each mode has a colour."""
-    if toggle.id == TOGGLE_ADD:
-        return toggle.blocked
     return not toggle.active and toggle.id != TOGGLE_LAYOUT_MODE
 
 
@@ -149,8 +147,6 @@ def navigator_toggle_color(toggle: NavToggle) -> tuple[int, int, int]:
     """Resting icon color. A lit icon sits on its fill, an off one on the
     neutral square. Information icons sit on the panel: red problem, amber
     notice, yellow held switching, and a placed layer's in the label colour."""
-    if toggle.id == TOGGLE_ADD:
-        return palette().disabled if toggle.blocked else palette().on_lit_icon
     if toggle.id == TOGGLE_LAYOUT_MODE:
         return palette().on_lit_icon
     if not toggle.active:
@@ -169,9 +165,7 @@ def navigator_toggle_color(toggle: NavToggle) -> tuple[int, int, int]:
 def navigator_toggle_tooltip(toggle: NavToggle) -> str:
     """Hover text naming the state and what a click does."""
     if toggle.id == TOGGLE_ADD:
-        if toggle.detail:
-            return toggle.detail
-        return "Layer limit reached" if toggle.blocked else "Add layer"
+        return "Add layer"
     if toggle.id in (TOGGLE_WARN, TOGGLE_NOTICE, TOGGLE_PLACED):
         return toggle.detail
     if toggle.blocked:
@@ -525,6 +519,8 @@ class NavigatorPanel:
         # The row lit for the open page this frame.
         self._lit_id: str | None = None
         self._swallow_release: str | None = None
+        # The Layers row was scrolled to for the Add layer menu last frame.
+        self._revealed_layers = False
 
     @property
     def content_height_px(self) -> int:
@@ -804,15 +800,35 @@ class NavigatorPanel:
                 enabled=not toggle.blocked,
                 tooltip=lambda toggle=toggle: navigator_toggle_tooltip(toggle),
             ).pressed
+            if toggle.id == TOGGLE_ADD:
+                self._place_add_menu(icon_box(xs[toggle.id], band), band)
             if pressed:
                 self._ctx.controls.navigator.select_row(node.id)
                 self._ctx.controls.navigator_follow.skip()
                 if toggle.blocked:
                     continue
                 if toggle.id == TOGGLE_ADD:
-                    command_by_id("layers.add").run(self._ctx.controls)
+                    self._ctx.controls.add_layer_menu.open_from_row()
                 else:
                     activate_header_toggle(self._ctx.controls, toggle.id, descriptor)
+
+    def _place_add_menu(
+        self, box: tuple[float, float, float, float], band: tuple[float, float]
+    ) -> None:
+        """Note where the + is, and open the Add layer menu there if it was
+        asked for, once the row at *band* is in view. It scrolls once, so a
+        panel too short for the row still gets the menu."""
+        menu = self._ctx.controls.add_layer_menu
+        x, y, w, h = box
+        menu.row_button = (int(x), int(y), int(w), int(h))
+        if not menu.asked:
+            return
+        if not self._revealed_layers and reveal_band(*band):
+            self._revealed_layers = True
+            return
+        self._revealed_layers = False
+        self._ctx.menu_state.blur()
+        menu.open_asked()
 
     def _draw_closed_marks(
         self, node: NavNode, row_right_x: float, band: tuple[float, float]

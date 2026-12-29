@@ -86,6 +86,7 @@ from cleave.viz.panel_notification import (
 )
 from cleave.viz.playback import PlaybackState, current_sec, seek, seek_to
 from cleave.viz.live_layer_bindings import LiveLayerBindings
+from cleave.viz.add_layer_menu import AddLayerMenu
 from cleave.viz.layer_row_controls import LayerRowControls
 from cleave.viz.overlay_controls import OverlaysControls
 from cleave.viz.overlay_profiler import OverlayProfiler
@@ -463,6 +464,7 @@ class TuningControls:
             self.overlays.text_layers,
             on_notification=self.show_notification,
         )
+        self.add_layer_menu = AddLayerMenu(self.context_menu, self.layer_rows)
         self.post_fx = PostFxControls(session)
         self.layout = LayoutControls(session, bindings=stack_bindings)
         self.settings = SettingsControls(

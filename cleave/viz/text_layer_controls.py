@@ -27,7 +27,6 @@ from cleave.config_schema.render.overlays import (
     RENDER_OVERLAY_ANIMATION_EASINGS,
     RENDER_OVERLAY_ANIMATION_TYPES,
     RENDER_OVERLAY_SLIDE_DIRECTIONS,
-    TEXT_LAYER_TYPES,
     TextAlign,
     new_card_layer,
     new_text_layer,
@@ -67,7 +66,7 @@ from cleave.viz.edit_history import (
     text_layer_scope,
 )
 from cleave.viz.fonts import step_overlay_font
-from cleave.viz.modal import ModalHost, TextAnswer, TextChoice, TextField
+from cleave.viz.modal import ModalHost, TextAnswer, TextField
 from cleave.viz.overlay_items import (
     TextLayerLook,
     current_text_clip,
@@ -86,9 +85,6 @@ from cleave.viz.text_layer_names import close_name_gap, retyped_name
 
 # How far an edge steps with no grid to step by.
 _FREE_STEP_SEC = 0.1
-
-# Where a card is in the add dialog's list of types.
-_CARD = TEXT_LAYER_TYPES.index("card")
 
 StepTime = Callable[..., float]
 
@@ -459,12 +455,17 @@ def _name_stem(card: bool) -> str:
     return DEFAULT_RENDER_CARD_NAME if card else DEFAULT_RENDER_TEXT_LAYER_NAME
 
 
-def _words_error(answer: TextAnswer) -> str | None:
-    """Why a clip cannot have these words. A card may leave out one of the two."""
-    kind, (title, text) = answer
-    if text.strip() or (kind == _CARD and title.strip()):
+def _words_error(text: str) -> str | None:
+    """Why a new text layer cannot have these words."""
+    return None if text.strip() else "Type some words"
+
+
+def _card_words_error(answer: TextAnswer) -> str | None:
+    """Why a card's clip cannot have this title and these words. It may leave
+    out one of the two."""
+    if any(words.strip() for words in answer):
         return None
-    return "Type a title or some words" if kind == _CARD else "Type some words"
+    return "Type a title or some words"
 
 
 class TextLayersControls:
@@ -499,8 +500,6 @@ class TextLayersControls:
         self._on_notification = on_notification
         self._clip_held = clip_held
         self._last_number = 0
-        # The type last added, which the add dialog opens on.
-        self._last_type = 0
         self._seen_at: float | None = None
         self.move_mode_layer: str | None = None
         self._move_mode_order: list[str] = []
@@ -566,26 +565,29 @@ class TextLayersControls:
         if timeline.clip_selection.sole_start(text_layer_key(layer_id)) == start:
             timeline.clip_selection = EMPTY_SELECTION
 
-    def prompt_add(self) -> None:
-        """Ask for a new layer's type and words, then add it where the playhead
-        is now. Nothing is added until the dialog is confirmed."""
+    def prompt_add(self, *, card: bool) -> None:
+        """Ask for the words of a new text layer or card, then add it where the
+        playhead is now. Nothing is added until the dialog is confirmed."""
         if self._modal is None:
             return
         at = self._now()
-
-        def confirm(answer: TextAnswer) -> None:
-            self._last_type, (title, text) = answer
-            self.add(text, title, card=self._last_type == _CARD, at=at)
-
+        if not card:
+            self._modal.prompt_text(
+                "Add text",
+                NEW_TEXT_CLIP_TEXT,
+                lambda text: self.add(text, at=at),
+                validate=_words_error,
+                select_all=True,
+            )
+            return
         self._modal.prompt_text_fields(
-            "Add text layer",
+            "Add card",
             (
-                TextField("title", NEW_TEXT_CLIP_TITLE, True, option=_CARD),
+                TextField("title", NEW_TEXT_CLIP_TITLE, True),
                 TextField("text", NEW_TEXT_CLIP_TEXT),
             ),
-            confirm,
-            choice=TextChoice("type", TEXT_LAYER_TYPES, self._last_type),
-            validate=_words_error,
+            lambda answer: self.add(answer[1], answer[0], card=True, at=at),
+            validate=_card_words_error,
         )
 
     def add(
@@ -714,8 +716,8 @@ class TextLayersControls:
         self._modal.prompt_text_fields(
             "Edit title and text",
             (TextField("title", clip.title, True), TextField("text", clip.text)),
-            lambda answer: layer.set_clip_words(clip, *answer[1]),
-            validate=lambda answer: _words_error((_CARD, answer[1])),
+            lambda answer: layer.set_clip_words(clip, *answer),
+            validate=_card_words_error,
         )
 
     def prompt_clip_title(self, layer_id: str) -> None:

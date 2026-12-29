@@ -16,7 +16,7 @@ These work anywhere in the editor. Press H to see the keys for whatever you are 
 | Ctrl+Z / Ctrl+Y | Undo / redo. |
 | Ctrl+X / Ctrl+C / Ctrl+V | Cut, copy, or paste a preset on a preset list entry or the preset row. Ctrl+Shift+V pastes after the entry, Ctrl+D duplicates it. On the timeline strip they cut, copy, paste, and duplicate the selected clips instead. |
 | Ctrl+Enter | Drop a song marker. |
-| Ctrl+L | Add a layer. |
+| Ctrl+L | [Add a layer](layers.md#managing-layers): opens a menu to choose a visualizer, text, or a card. |
 | 1 to 8 | Jump to a layer, from the number row or the number pad. While you [record a take](timeline.md#recording-a-take), show or hide an armed layer instead. |
 | R | Start or stop [recording a take](timeline.md#recording-a-take). |
 | Ctrl+R | Render. |

@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING
 
 from cleave.effects.registry import effect_roster
 from cleave.stems import stem_overlay_header
-from cleave.config_schema.layers import MAX_LAYER_COUNT
 from cleave.viz.config_pages import is_config_page
 from cleave.viz.editor_mode_controls import curation_focus_slot, is_preset_curation_mode
 from cleave.viz.layer_problems import (
@@ -182,7 +181,7 @@ class NavToggle:
     names the layer. A placed toggle is present, and active, only on a placed
     layer, with its tooltip in ``detail``. A layer's on/off has a ``detail`` while another layer's
     solo hides it. ``blocked`` is true while the section lock refuses the
-    toggle, or Add has no room.
+    toggle.
     """
 
     id: str
@@ -703,8 +702,7 @@ def _page_row_toggles(
         )
     if page.special == TOGGLE_ADD:
         if not is_preset_curation_mode(session.settings.editor_mode):
-            full = len(session.layer_z_order) >= MAX_LAYER_COUNT
-            toggles.append(NavToggle(TOGGLE_ADD, True, full))
+            toggles.append(NavToggle(TOGGLE_ADD, True))
     elif page.special == TOGGLE_LAYOUT_MODE:
         toggles.append(NavToggle(TOGGLE_LAYOUT_MODE, session.layout.split, locked))
     if page.block is not None:

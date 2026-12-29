@@ -47,7 +47,6 @@ from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.strip_rows import row_locked
 from cleave.viz.text_layer_controls import can_hold_text
 from cleave.viz.take_waits import (
-    ADD_LAYERS,
     CHANGE_PRESETS,
     DELETE_LAYERS,
     EDIT_CLIPS,
@@ -117,7 +116,6 @@ class CommandContext:
     # A check for new presets or a screening is running.
     preset_jobs_busy: bool = False
     selected_slot: str | None = None
-    can_add_layer: bool = False
     can_remove_layer: bool = False
     selected_layer_locked: bool = False
     timeline_scope: bool = False
@@ -200,6 +198,8 @@ class Command:
     live_label: Callable[[CommandContext], str] | None = None
     # What a take keeps waiting, as ``take_waits`` words it (``_waits``).
     waits: str | None = None
+    # What its button on a page runs, when that is not ``run``.
+    run_on_page: Callable[[TuningControls], None] | None = None
 
     # Which layer's lock refuses it, or None. Running it says the same.
     lock_reason: Callable[[CommandContext], str | None] | None = None
@@ -274,7 +274,6 @@ def command_context(controls: TuningControls) -> CommandContext:
         ),
         preset_jobs_busy=bool(getattr(controls, "preset_jobs_busy", False)),
         selected_slot=selected_slot,
-        can_add_layer=lifecycle.can_add(),
         can_remove_layer=lifecycle.can_remove(),
         selected_layer_locked=(
             selected_slot is not None
@@ -687,8 +686,8 @@ def _fullscreen_checked(ctx: CommandContext) -> bool:
     return ctx.fullscreen
 
 
-def _add_enabled(ctx: CommandContext) -> bool:
-    return ctx.can_add_layer and not is_preset_curation_mode(ctx.editor_mode)
+def _layers_editable(ctx: CommandContext) -> bool:
+    return not is_preset_curation_mode(ctx.editor_mode)
 
 
 def _delete_enabled(ctx: CommandContext) -> bool:
@@ -734,10 +733,6 @@ def _text_clips_enabled(ctx: CommandContext) -> bool:
     return _text_shown(ctx) and ctx.text_clips_lock is None
 
 
-def _run_add_text_layer(controls: TuningControls) -> None:
-    controls.overlays.text_layers.prompt_add()
-
-
 def _run_delete_text_layer(controls: TuningControls) -> None:
     item = text_key_of(controls.shell_focus.selected_id)
     controls.overlays.text_layers.prompt_delete(text_layer_id_of(item) or "")
@@ -774,7 +769,15 @@ def _run_resume_switching(controls: TuningControls) -> None:
 
 
 def _run_add(controls: TuningControls) -> None:
-    controls.layer_lifecycle.add()
+    if controls.preset_browser.active:
+        # It covers the navigator, where the menu opens.
+        controls.show_notification("Close the preset browser to add a layer")
+        return
+    controls.add_layer_menu.open_from_row(keyboard=True)
+
+
+def _run_add_on_page(controls: TuningControls) -> None:
+    controls.add_layer_menu.open_from_page()
 
 
 def _run_delete(controls: TuningControls) -> None:
@@ -1169,16 +1172,15 @@ _RESTORE = Command(
     run=_when_enabled(_project_backup_enabled, _stops_take(_run_project_restore)),
 )
 
-_ADD = _waits(
-    ADD_LAYERS,
-    Command(
-        id="layers.add",
-        label="Add layer",
-        kind="command",
-        shortcut="Ctrl+L",
-        enabled=_add_enabled,
-        run=_when_enabled(_add_enabled, _run_add),
-    ),
+# Opens the menu of layer types, which says what a take or the limit rules out.
+_ADD = Command(
+    id="layers.add",
+    label="Add layer",
+    kind="command",
+    shortcut="Ctrl+L",
+    enabled=_layers_editable,
+    run=_when_enabled(_layers_editable, _run_add),
+    run_on_page=_when_enabled(_layers_editable, _run_add_on_page),
 )
 _DELETE = _waits(
     DELETE_LAYERS,
@@ -1247,13 +1249,6 @@ _GENERATE = _waits(
         run=_when_enabled(_timeline_actions_enabled, _run_generate),
         locked=_timeline_locked,
     ),
-)
-_ADD_TEXT_LAYER = Command(
-    id="overlay.add_text_layer",
-    label="Add text layer…",
-    kind="command",
-    enabled=_text_shown,
-    run=_when_enabled(_text_shown, _run_add_text_layer),
 )
 # On a text layer's page.
 _DELETE_TEXT_LAYER = Command(
@@ -2028,7 +2023,6 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _CALIBRATE_TAP_TIMING,
     _ADD,
     _DELETE,
-    _ADD_TEXT_LAYER,
     _DELETE_TEXT_LAYER,
     _ADD_TEXT_CLIP,
     _DELETE_TEXT_CLIP,
@@ -2115,7 +2109,7 @@ def command_for_shortcut(
     presets in the inspector, clips on the strip), Select all clips (only
     while *timeline_scope* is set),
     Timeline strip, and Settings > UI (Ctrl+,) resolve from menu
-    rows. Add-layer resolves from its inspector button. Layer jumps
+    rows. Add layer resolves from its inspector button. Layer jumps
     (``1``–``8``, number pad included) resolve from commands that are not menu rows, but
     not while *recording*, when they play the take. Other shortcut text stays
     on its row. Bare R does not resolve.

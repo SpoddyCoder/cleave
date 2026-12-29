@@ -66,6 +66,30 @@ def scroll_to_reveal(
     )
 
 
+def reveal_band(band_top: float, band_bottom: float) -> bool:
+    """Scroll the current window to show what is drawn between two screen
+    heights. True when it has to move, which shows on the next frame."""
+    from imgui_bundle import imgui
+
+    window_y = float(imgui.get_window_pos().y)
+    scroll_y = float(imgui.get_scroll_y())
+    pad_y = float(imgui.get_style().window_padding.y)
+    # Window-local content coordinates, with the padding kept around the row.
+    top = band_top - window_y + scroll_y - pad_y
+    bottom = band_bottom - window_y + scroll_y + pad_y
+    target = reveal_span(
+        scroll_y, top, bottom, view_height=float(imgui.get_window_height())
+    )
+    # Moving up to within one row of the top shows the top, so a title
+    # above the first row comes back into view.
+    if target < scroll_y and target < bottom - top:
+        target = 0.0
+    if abs(target - scroll_y) <= 0.01:
+        return False
+    imgui.set_scroll_y(target)
+    return True
+
+
 class ScrollFollow:
     """Keeps one panel's focused item in view when the focus changes.
 
@@ -83,20 +107,6 @@ class ScrollFollow:
         self._key = key
         from imgui_bundle import imgui
 
-        rect_min = imgui.get_item_rect_min()
-        rect_max = imgui.get_item_rect_max()
-        window_y = float(imgui.get_window_pos().y)
-        scroll_y = float(imgui.get_scroll_y())
-        pad_y = float(imgui.get_style().window_padding.y)
-        # Window-local content coordinates, with the padding kept around the row.
-        top = float(rect_min.y) - window_y + scroll_y - pad_y
-        bottom = float(rect_max.y) - window_y + scroll_y + pad_y
-        target = reveal_span(
-            scroll_y, top, bottom, view_height=float(imgui.get_window_height())
+        reveal_band(
+            float(imgui.get_item_rect_min().y), float(imgui.get_item_rect_max().y)
         )
-        # Moving up to within one row of the top shows the top, so a title
-        # above the first row comes back into view.
-        if target < scroll_y and target < bottom - top:
-            target = 0.0
-        if abs(target - scroll_y) > 0.01:
-            imgui.set_scroll_y(target)

@@ -134,16 +134,16 @@ def _press(controls: TuningControls, *keys: int, mod: int = 0) -> None:
         controls.modal_host.handle_keydown(keydown(key, mod=mod))
 
 
-def test_add_text_layer_asks_for_the_words_and_adds_them_at_the_playhead(
+def test_add_text_asks_for_the_words_and_adds_them_at_the_playhead(
     controls,
 ) -> None:
     controls.navigator.select("layers")
     _seek(controls, 12.0)
-    command_by_id("overlay.add_text_layer").run(controls)
+    controls.layer_rows.add("text")
     # Nothing is added until the dialog is confirmed.
     assert _layers(controls) == []
-    assert controls.modal_host.view_state().text_choice.options == ("text", "card")
-    assert _drafts(controls) == {"text": "Text"}
+    view = controls.modal_host.view_state()
+    assert (view.cta, view.draft) == ("Add text", "Text")
     # Typing replaces the sample.
     controls.modal_host.handle_text_input("Hello\tthere")
     _press(controls, pygame.K_RETURN, mod=pygame.KMOD_SHIFT)
@@ -168,10 +168,10 @@ def test_text_added_near_the_end_keeps_its_length(controls) -> None:
     assert (clip.start, clip.end) == (115.0, 120.0)
 
 
-def test_choosing_card_asks_for_a_title_and_words_together(controls) -> None:
+def test_add_card_asks_for_a_title_and_words_together(controls) -> None:
     _seek(controls, 12.0)
-    command_by_id("overlay.add_text_layer").run(controls)
-    controls.modal_host.set_text_choice(1, edit=True)
+    controls.layer_rows.add("card")
+    assert controls.modal_host.view_state().cta == "Add card"
     assert _drafts(controls) == {"title": "Title", "text": "Text"}
     controls.modal_host.handle_text_input("The Band")
     _press(controls, pygame.K_RETURN)
@@ -183,15 +183,11 @@ def test_choosing_card_asks_for_a_title_and_words_together(controls) -> None:
     assert layer.clips == (TextClip(12.0, 17.0, "Live", "The Band"),)
     controls.undo()
     assert _layers(controls) == []
-    # The dialog opens on the type last added.
-    command_by_id("overlay.add_text_layer").run(controls)
-    assert _drafts(controls) == {"title": "Title", "text": "Text"}
 
 
 def test_a_card_needs_a_title_or_words(controls) -> None:
-    controls.overlays.text_layers.prompt_add()
+    controls.overlays.text_layers.prompt_add(card=True)
     host = controls.modal_host
-    host.set_text_choice(1)
     for field in host._text_state.fields:
         field.draft = " "
     host.activate_text_button(0)
@@ -201,19 +197,9 @@ def test_a_card_needs_a_title_or_words(controls) -> None:
     assert _layers(controls)[0].clips[0].title == "Name"
 
 
-def test_a_title_typed_before_choosing_text_is_left_out(controls) -> None:
-    controls.overlays.text_layers.prompt_add()
-    host = controls.modal_host
-    host.set_text_choice(1, edit=True)
-    host.handle_text_input("Name")
-    host.set_text_choice(0, edit=True)
-    assert _drafts(controls) == {"text": "Text"}
-    host.activate_text_button(0)
-    assert _layers(controls)[0].clips[0].title == ""
-
-
-def test_cancel_adds_nothing(controls) -> None:
-    controls.overlays.text_layers.prompt_add()
+@pytest.mark.parametrize("card_type", (False, True))
+def test_cancel_adds_nothing(controls, card_type: bool) -> None:
+    controls.overlays.text_layers.prompt_add(card=card_type)
     controls.modal_host.activate_text_button(1)
     assert _layers(controls) == []
     assert controls.edit_history.undo_label is None
@@ -303,7 +289,7 @@ def test_a_texts_lock_holds_the_type(controls) -> None:
 
 
 def test_blank_words_are_refused(controls) -> None:
-    controls.overlays.text_layers.prompt_add()
+    controls.overlays.text_layers.prompt_add(card=False)
     _type(controls, "  \n")
     assert controls.modal_host.view_state().error == "Type some words"
     assert _layers(controls) == []
@@ -634,15 +620,6 @@ def test_a_texts_page_is_under_layers(controls) -> None:
     assert page_tabs(controls.session, page) == ()
 
 
-def test_the_layers_page_adds_a_text_layer(controls) -> None:
-    rows = build_inspector_rows(_view(controls), "layers")
-    buttons = [command for row in rows for command in row.command_ids]
-    assert buttons == ["layers.add", "overlay.add_text_layer", "layers.randomize_presets"]
-    controls.navigator.select("layers")
-    run_inspector_command(controls, "overlay.add_text_layer")
-    assert controls.modal_host.active
-
-
 def test_a_press_on_a_layers_tab_opens_that_layer(
     controls, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -683,8 +660,7 @@ def test_a_blank_name_still_has_a_label() -> None:
     assert text_layer_label(replace(text_layer(), name="")) == "Text"
 
 
-def test_the_layers_menu_adds_text_and_a_texts_menu_edits_it(controls) -> None:
-    assert _menu(controls, "layers")["navigator.text.add"].enabled
+def test_a_texts_menu_edits_it(controls) -> None:
     _layers(controls).append(text_layer(ONE))
     header = _open(controls)
     items = _menu(controls, controls.shell_focus.selected_id)
@@ -696,6 +672,7 @@ def test_the_layers_menu_adds_text_and_a_texts_menu_edits_it(controls) -> None:
         "navigator.text.duplicate",
         "navigator.text.move_up",
         "navigator.text.move_down",
+        "navigator.add",
         "navigator.text.delete",
     ]
     items["navigator.text.rename"].run()

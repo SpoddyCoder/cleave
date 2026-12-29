@@ -10,16 +10,18 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from cleave.config_schema.layers import MAX_LAYER_COUNT
 from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.layer_lifecycle_controls import LayerLifecycleController
 from cleave.viz.overlay_items import text_layer_id_of, text_layer_key
 from cleave.viz.session import TuningSession
-from cleave.viz.strip_rows import row_place
+from cleave.viz.strip_rows import LayerType, row_place
+from cleave.viz.take_waits import ADD_VISUALIZER, take_hint
 from cleave.viz.text_layer_controls import TextLayersControls
 
 
 class LayerRowControls:
-    """Reorders and deletes a layer by its row key."""
+    """Adds a layer by its type, and reorders and deletes one by its row key."""
 
     def __init__(
         self,
@@ -40,6 +42,21 @@ class LayerRowControls:
         if self._text.move_mode_layer is not None:
             return text_layer_key(self._text.move_mode_layer)
         return self._visualizers.move_mode_slot
+
+    def add_refusal(self, layer_type: LayerType) -> str | None:
+        """Why a layer of this type cannot be added now, or None."""
+        if layer_type != "visualizer":
+            return None
+        if not self._visualizers.can_add():
+            return f"A project has at most {MAX_LAYER_COUNT} visualizers"
+        return take_hint(self.session, ADD_VISUALIZER)
+
+    def add(self, layer_type: LayerType) -> None:
+        """Add a visualizer at once, or ask for the words of a text or card."""
+        if layer_type == "visualizer":
+            self._visualizers.add()
+        else:
+            self._text.prompt_add(card=layer_type == "card")
 
     def _locked(self, slot: str) -> bool:
         """Whether a visualizer's lock keeps it in place. Says so."""

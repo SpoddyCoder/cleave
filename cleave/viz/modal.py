@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from enum import Enum
 
 import pygame
@@ -364,7 +364,6 @@ class ListState:
 
 
 class TextFocusRegion(Enum):
-    CHOICE = "choice"
     FIELD = "field"
     BUTTONS = "buttons"
 
@@ -405,26 +404,15 @@ class ModalLabeledLine:
 
 @dataclass(frozen=True)
 class TextField:
-    """One text field of a dialog that has several. *option* shows it only
-    while the dialog's choice is on that option."""
+    """One text field of a dialog that has several."""
 
     label: str
     initial: str
     single_line: bool = False
-    option: int | None = None
 
 
-@dataclass(frozen=True)
-class TextChoice:
-    """A choice drawn as segments over a text dialog's fields."""
-
-    label: str
-    options: tuple[str, ...]
-    value: int = 0
-
-
-# The choice (0 without one) and every field's text, hidden fields' too.
-TextAnswer = tuple[int, tuple[str, ...]]
+# Every field's text.
+TextAnswer = tuple[str, ...]
 
 
 @dataclass
@@ -448,8 +436,6 @@ class TextModalState:
     button_index: int
     on_confirm: Callable[[TextAnswer], None]
     on_cancel: Callable[[], None] | None
-    choice: TextChoice | None = None
-    choice_value: int = 0
     validate: Callable[[TextAnswer], str | None] | None = None
     error: str | None = None
     caret_blink_sec: float = 0.0
@@ -492,25 +478,17 @@ class TextModalState:
 
     @property
     def answer(self) -> TextAnswer:
-        return self.choice_value, tuple(field.draft for field in self.fields)
-
-    def shown_fields(self) -> tuple[int, ...]:
-        return tuple(
-            index
-            for index, field in enumerate(self.fields)
-            if field.spec.option in (None, self.choice_value)
-        )
+        return tuple(field.draft for field in self.fields)
 
     def next_field(self) -> int | None:
-        """The shown field after this one, or None on the last."""
-        return next(
-            (index for index in self.shown_fields() if index > self.field_index), None
-        )
+        """The field after this one, or None on the last."""
+        following = self.field_index + 1
+        return following if following < len(self.fields) else None
 
 
 @dataclass(frozen=True)
 class TextFieldView:
-    """A shown field of a dialog that has several, at ``index`` of them all."""
+    """A field of a dialog that has several, at ``index`` of them all."""
 
     index: int
     label: str
@@ -552,9 +530,8 @@ class ModalViewState:
     button_index: int = 0
     caret_visible: bool = True
     error: str | None = None
-    # A text dialog with a choice or several fields. ``draft`` and the caret
+    # A text dialog with several fields. ``draft`` and the caret
     # are those of the field at ``text_field_index``.
-    text_choice: TextChoice | None = None
     text_fields: tuple[TextFieldView, ...] = ()
     text_field_index: int = 0
     # The text field's selected span (start, end), or None.
@@ -675,20 +652,15 @@ class ModalHost:
                 button_index=text.button_index,
                 caret_visible=text_caret_visible(text),
                 error=text.error,
-                text_choice=(
-                    None
-                    if text.choice is None
-                    else replace(text.choice, value=text.choice_value)
-                ),
                 text_fields=tuple(
                     TextFieldView(
                         index,
-                        text.fields[index].spec.label,
-                        text.fields[index].draft,
-                        text.fields[index].spec.single_line,
-                        text.fields[index].caret_index,
+                        field.spec.label,
+                        field.draft,
+                        field.spec.single_line,
+                        field.caret_index,
                     )
-                    for index in text.shown_fields()
+                    for index, field in enumerate(text.fields)
                     if len(text.fields) > 1
                 ),
                 text_field_index=text.field_index,
@@ -947,9 +919,9 @@ class ModalHost:
         self._open_text(
             cta,
             (TextField("", initial, single_line),),
-            lambda answer: on_confirm(answer[1][0]),
+            lambda answer: on_confirm(answer[0]),
             on_cancel,
-            validate=None if validate is None else lambda answer: validate(answer[1][0]),
+            validate=None if validate is None else lambda answer: validate(answer[0]),
             select_all=select_all,
         )
 
@@ -959,14 +931,12 @@ class ModalHost:
         fields: tuple[TextField, ...],
         on_confirm: Callable[[TextAnswer], None],
         *,
-        choice: TextChoice | None = None,
         validate: Callable[[TextAnswer], str | None] | None = None,
     ) -> None:
-        """Open a dialog with several text fields, under *choice* when given.
-        It starts in the first field shown. A field nobody has typed in is
-        selected when it is reached, so typing replaces its sample."""
+        """Open a dialog with several text fields. It starts in the first. A
+        field nobody has typed in is selected when it is reached, so typing replaces its sample."""
         self._open_text(
-            cta, fields, on_confirm, choice=choice, validate=validate, select_all=True
+            cta, fields, on_confirm, validate=validate, select_all=True
         )
 
     def _open_text(
@@ -976,7 +946,6 @@ class ModalHost:
         on_confirm: Callable[[TextAnswer], None],
         on_cancel: Callable[[], None] | None = None,
         *,
-        choice: TextChoice | None = None,
         validate: Callable[[TextAnswer], str | None] | None = None,
         select_all: bool = False,
     ) -> None:
@@ -1000,8 +969,6 @@ class ModalHost:
                 for spec in fields
             ),
             field_index=0,
-            choice=choice,
-            choice_value=0 if choice is None else choice.value,
             editing=True,
             focus_region=TextFocusRegion.FIELD,
             button_index=0,
@@ -1009,7 +976,6 @@ class ModalHost:
             on_cancel=on_cancel,
             validate=validate,
         )
-        state.field_index = state.shown_fields()[0]
         self._text_state = state
         self.start_text_input()
 
@@ -1553,26 +1519,11 @@ class ModalHost:
 
     def _go_to_field(self, state: TextModalState, field: int | None) -> bool:
         """Make *field* the one typing goes to. True when it was another."""
-        if field in (None, state.field_index) or field not in state.shown_fields():
+        if field in (None, state.field_index) or field not in range(len(state.fields)):
             return False
         self._text_key_repeat.disarm()
         state.field_index = field
         return True
-
-    def set_text_choice(self, value: int, *, edit: bool = False) -> None:
-        """TEXT only. Take option *value* of the dialog's choice, and with
-        *edit* go to the first field it shows."""
-        state = self._text_state_or_none()
-        if state is None or state.choice is None:
-            return
-        state.choice_value = max(0, min(value, len(state.choice.options) - 1))
-        state.error = None
-        shown = state.shown_fields()
-        if edit:
-            state.field_index = shown[0]
-            self._begin_field_edit(state)
-        elif state.field_index not in shown:
-            state.field_index = shown[0]
 
     def select_text_word(self, index: int, *, field: int | None = None) -> None:
         """TEXT only. Edit the field with the word at *index* selected."""
@@ -1714,13 +1665,11 @@ class ModalHost:
     def _step_text_focus(
         self, state: TextModalState, delta: int, *, edit: bool = False
     ) -> None:
-        """Move between the choice, the shown fields, and the buttons, round
+        """Move between the fields and the buttons, round
         from either end. With *edit* a field reached takes typing at once."""
         stops: list[tuple[TextFocusRegion, int]] = [
-            (TextFocusRegion.FIELD, index) for index in state.shown_fields()
+            (TextFocusRegion.FIELD, index) for index in range(len(state.fields))
         ]
-        if state.choice is not None:
-            stops.insert(0, (TextFocusRegion.CHOICE, 0))
         stops.append((TextFocusRegion.BUTTONS, 0))
         here = (
             state.focus_region,
@@ -1792,17 +1741,12 @@ class ModalHost:
         if event.key in (pygame.K_LEFT, pygame.K_RIGHT):
             self.enter_keyboard_modality()
             delta = -1 if event.key == pygame.K_LEFT else 1
-            if state.focus_region == TextFocusRegion.CHOICE:
-                self.set_text_choice(state.choice_value + delta)
-            elif state.focus_region == TextFocusRegion.BUTTONS:
+            if state.focus_region == TextFocusRegion.BUTTONS:
                 state.button_index = (state.button_index + delta) % 2
             return True
         if event.key == pygame.K_RETURN:
             if state.focus_region == TextFocusRegion.FIELD:
                 self.focus_text_field(state.caret_index)
-                return True
-            if state.focus_region == TextFocusRegion.CHOICE:
-                self._step_text_focus(state, 1, edit=True)
                 return True
             self.activate_text_button(state.button_index)
             return True

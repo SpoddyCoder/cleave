@@ -782,14 +782,13 @@ def test_keyup_while_text_editing_disarms_modal_repeat() -> None:
     assert runtime.controls.key_repeat_armed is False
 
 
-def test_ctrl_l_adds_on_the_strip_and_digits_jump_except_during_a_take() -> None:
+def test_ctrl_l_opens_the_add_menu_from_the_strip_and_digits_jump_except_during_a_take() -> None:
     runtime = _make_runtime(submenu_focused=True, panel_open=True)
     controls = runtime.controls
     controls.shell_focus.selected_id = "settings"
-    controls.layer_lifecycle.can_add = lambda: True
-    controls.layer_lifecycle.add = MagicMock()
+    controls.add_layer_menu = MagicMock()
     assert dispatch_keydown(keydown(pygame.K_l, mod=pygame.KMOD_CTRL), runtime) is True
-    controls.layer_lifecycle.add.assert_called_once_with()
+    controls.add_layer_menu.open_from_row.assert_called_once_with(keyboard=True)
     assert controls.shell_focus.selected_id == "settings"
 
     assert dispatch_keydown(keydown(pygame.K_1), runtime) is True

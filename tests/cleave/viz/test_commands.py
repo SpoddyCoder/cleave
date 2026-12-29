@@ -131,7 +131,6 @@ _DISABLED_IDS = (
     "edit.redo",
     "view.page_back",
     "view.page_forward",
-    "layers.add",
     "layers.delete",
 )
 
@@ -167,7 +166,8 @@ def _fake_controls(
         strip_clip_row=lambda: None,
         preset_clipboard=SimpleNamespace(paste_hint=lambda: "Nothing copied"),
         clip_clipboard=SimpleNamespace(paste_hint=lambda slot: "No clips copied"),
-        preset_browser=SimpleNamespace(browser=None),
+        preset_browser=SimpleNamespace(browser=None, active=False),
+        add_layer_menu=MagicMock(),
         session=SimpleNamespace(
             settings=SimpleNamespace(editor_mode=editor_mode),
             layers={},
@@ -478,7 +478,7 @@ def test_disabled_run_does_not_call_a_controller() -> None:
     controls.editor_mode.toggle_editor_mode.assert_not_called()
     controls.tap_sync.prompt_start.assert_not_called()
     controls.av_sync.prompt_start.assert_not_called()
-    controls.layer_lifecycle.add.assert_not_called()
+    controls.add_layer_menu.open_from_page.assert_not_called()
     controls.layer_lifecycle.prompt_delete.assert_not_called()
     controls.navigator.select.assert_not_called()
     controls.navigator.activate.assert_not_called()
@@ -660,12 +660,9 @@ def test_request_quit_dirty_opens_unsaved_prompt_without_exiting() -> None:
 def test_layer_add_and_delete_follow_context_flags() -> None:
     add = command_by_id("layers.add")
     delete = command_by_id("layers.delete")
-    assert add.enabled(CommandContext(can_add_layer=True)) is True
-    assert add.enabled(CommandContext(can_add_layer=False)) is False
-    assert (
-        add.enabled(CommandContext(can_add_layer=True, editor_mode="preset_curation"))
-        is False
-    )
+    # At the limit too: the menu still has text and cards.
+    assert add.enabled(CommandContext()) is True
+    assert add.enabled(CommandContext(editor_mode="preset_curation")) is False
     assert (
         delete.enabled(CommandContext(selected_slot="layer_1", can_remove_layer=True))
         is True
@@ -694,7 +691,7 @@ def test_layer_add_and_delete_follow_context_flags() -> None:
     )
     add.run(curated)
     delete.run(curated)
-    curated.layer_lifecycle.add.assert_not_called()
+    curated.add_layer_menu.open_from_row.assert_not_called()
     curated.layer_lifecycle.prompt_delete.assert_not_called()
 
     missing_slot = _fake_controls(can_add=True, can_remove=True, selected_id="layers")
@@ -707,12 +704,11 @@ def test_layer_add_and_delete_follow_context_flags() -> None:
     )
     ctx = command_context(ready)
     assert ctx.selected_slot == "layer_1"
-    assert ctx.can_add_layer is True
     assert ctx.can_remove_layer is True
     assert ctx.timeline_scope is False
     add.run(ready)
     delete.run(ready)
-    ready.layer_lifecycle.add.assert_called_once_with()
+    ready.add_layer_menu.open_from_row.assert_called_once_with(keyboard=True)
     ready.layer_lifecycle.prompt_delete.assert_called_once_with("layer_1")
 
     recording = _fake_controls(recording=True)
@@ -724,7 +720,6 @@ def test_command_context_reads_live_layer_flags() -> None:
     controls.shell_focus.selected_id = "project"
     ctx = command_context(controls)
     assert ctx.selected_slot is None
-    assert ctx.can_add_layer is True
     assert ctx.can_remove_layer is True
     assert ctx.timeline_scope is False
 
@@ -742,17 +737,14 @@ def test_command_context_reads_live_layer_flags() -> None:
     controls.session.timeline.recording = True
     assert command_context(controls).timeline_scope is True
 
-    manager.can_add.return_value = False
     manager.can_remove.return_value = False
     ctx = command_context(controls)
-    assert ctx.can_add_layer is False
     assert ctx.can_remove_layer is False
 
     plain = make_controls(("layer_1",))
     plain.shell_focus.selected_id = layer_node_id("layer_1")
     ctx = command_context(plain)
     assert ctx.selected_slot == "layer_1"
-    assert ctx.can_add_layer is False
     assert ctx.can_remove_layer is False
 
 
@@ -760,7 +752,7 @@ def test_menu_and_inspector_share_layer_add_and_delete() -> None:
     menus = _menus()
     controls, _manager = make_controls_with_manager(("layer_1", "layer_2"))
     controls.shell_focus.selected_id = layer_node_id("layer_1")
-    controls.layer_lifecycle.add = MagicMock()
+    controls.add_layer_menu = MagicMock()
     controls.layer_lifecycle.prompt_delete = MagicMock()
     add = command_by_id("layers.add", menus)
     delete = command_by_id("layers.delete", menus)
@@ -768,7 +760,7 @@ def test_menu_and_inspector_share_layer_add_and_delete() -> None:
     assert delete.run is command_by_id("layers.delete").run
 
     add.run(controls)
-    controls.layer_lifecycle.add.assert_called_once_with()
+    controls.add_layer_menu.open_from_row.assert_called_once_with(keyboard=True)
     delete.run(controls)
     controls.layer_lifecycle.prompt_delete.assert_called_once_with("layer_1")
 
@@ -786,18 +778,17 @@ def test_menu_and_inspector_share_layer_add_and_delete() -> None:
         )
         if "layers.delete" in row.command_ids
     )
-    controls.layer_lifecycle.add.reset_mock()
     controls.layer_lifecycle.prompt_delete.reset_mock()
     controls.shell_focus.selected_id = "layers"
     controls.inspector.activate(add_row)
-    controls.layer_lifecycle.add.assert_called_once_with()
+    controls.add_layer_menu.open_from_page.assert_called_once_with()
     controls.layer_lifecycle.prompt_delete.assert_not_called()
 
-    controls.layer_lifecycle.add.reset_mock()
+    controls.add_layer_menu.reset_mock()
     controls.shell_focus.selected_id = layer_node_id("layer_1")
     controls.inspector.activate(delete_row)
     controls.layer_lifecycle.prompt_delete.assert_called_once_with("layer_1")
-    controls.layer_lifecycle.add.assert_not_called()
+    controls.add_layer_menu.open_from_page.assert_not_called()
 
 
 def test_layer_jumps_select_the_layer_inspector() -> None:

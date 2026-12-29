@@ -60,7 +60,8 @@ ContextMenuLeaf = ContextMenuItem | ContextMenuSeparator
 
 @dataclass(frozen=True)
 class ContextSubmenu:
-    """A row that opens *items* beside it. ``shortcut`` names the key that cycles them."""
+    """A row that opens *items* beside it. ``shortcut`` names the key that cycles
+    them, or that opens them as a menu of their own."""
 
     id: str
     label: str
@@ -180,13 +181,18 @@ class ContextMenuState:
             self.close()
 
     def open_from_button(
-        self, provider: ContextMenuProvider, button: MenuButtonRect
+        self,
+        provider: ContextMenuProvider,
+        button: MenuButtonRect,
+        *,
+        keyboard: bool = False,
     ) -> None:
-        """Show *provider*'s items against *button*, following it if it moves."""
+        """Show *provider*'s items against *button*, following it if it moves.
+        *keyboard* is as for ``open``."""
         rect = button()
         if rect is None:
             return
-        self.open(provider, (rect[0], rect[1]))
+        self.open(provider, (rect[0], rect[1]), keyboard=keyboard)
         if self.is_open:
             self._button = button
 

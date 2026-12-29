@@ -471,7 +471,7 @@ def _layers_show_add(state: TuningViewState, _desc: RowDescriptor) -> bool:
 LAYERS_SHOW_ADD = ConditionalRowsDef(
     name="layers_show_add",
     predicate=_layers_show_add,
-    children=(SectionNode(commands=("layers.add", "overlay.add_text_layer", "layers.randomize_presets")),),
+    children=(SectionNode(commands=("layers.add", "layers.randomize_presets")),),
 )
 
 LAYERS_SECTION = SectionDef(
@@ -1593,7 +1593,6 @@ TIMELINE_PAGE_SECTION = SectionDef(
 OVERLAY_SECTION_KINDS = (
     kinds_in_section(text_layer_section("", has_clips=True))
     | {
-        RowKind.TEXT_LAYER_ADD,
         RowKind.TEXT_LAYER_DELETE,
         RowKind.TEXT_CLIP_ADD,
         RowKind.TEXT_CLIP_DELETE,

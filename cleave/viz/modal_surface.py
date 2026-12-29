@@ -39,7 +39,6 @@ from cleave.viz.modal import (
     ModalKind,
     ModalLabeledLine,
     ModalViewState,
-    TextChoice,
     TextFocusRegion,
     list_detail_text,
 )
@@ -57,7 +56,6 @@ from cleave.viz.modal_layout import (
     form_field_height,
     form_divider_height,
     form_info_lines,
-    form_label_gap,
     form_measure_rows,
     has_form_results,
     form_heading_height,
@@ -86,7 +84,6 @@ from cleave.viz.modal_layout import (
     text_error_line,
     text_blocks,
     text_box_pad,
-    text_choice_height,
     title_bar_bottom,
 )
 from cleave.viz.title_bar import paint_title_bar
@@ -119,7 +116,6 @@ class ModalPointerKind(Enum):
     # A double-click in the field selects the word under it.
     SELECT_TEXT_WORD = "select_text_word"
     HOVER_TEXT_FIELD = "hover_text_field"
-    SET_TEXT_CHOICE = "set_text_choice"
     HOVER_TEXT_BUTTON = "hover_text_button"
     ACTIVATE_TEXT_BUTTON = "activate_text_button"
     FOCUS_FORM_ROW = "focus_form_row"
@@ -181,8 +177,6 @@ def apply_modal_pointer(host: ModalHost, intent: ModalPointerIntent | None) -> N
         host.select_text_word(caret, field=intent.index)
     elif kind is ModalPointerKind.HOVER_TEXT_FIELD:
         host.hover_text_field(intent.index)
-    elif kind is ModalPointerKind.SET_TEXT_CHOICE:
-        host.set_text_choice(intent.value, edit=True)
     elif kind is ModalPointerKind.HOVER_TEXT_BUTTON:
         host.hover_text_button(_intent_index(intent))
     elif kind is ModalPointerKind.ACTIVATE_TEXT_BUTTON:
@@ -992,7 +986,6 @@ class ModalSurface:
         self._scroll_rect: Rect | None = None
         self.choice_list_rows: tuple[Rect, ...] = ()
         self.text_field_rect: Rect | None = None
-        self.text_choice_rects: tuple[Rect, ...] = ()
         self._text_field_hits: tuple[_TextFieldHit, ...] = ()
 
     def draw(self) -> Rect:
@@ -1006,7 +999,6 @@ class ModalSurface:
         self._scroll_rect = None
         self.choice_list_rows = ()
         self.text_field_rect = None
-        self.text_choice_rects = ()
         self._text_field_hits = ()
 
         display = imgui.get_io().display_size
@@ -1241,9 +1233,6 @@ class ModalSurface:
             y += line_h
         y += section_gap
 
-        if view.text_choice is not None:
-            self._draw_text_choice(draw, view.text_choice, (ox, oy, panel_w), x, y)
-            y += text_choice_height(view, line_h, line_gap)
         error = text_error_line(view)
         blocks = text_blocks(
             measure, view, line_gap=line_gap, screen_w=screen_w, screen_h=screen_h
@@ -1272,35 +1261,6 @@ class ModalSurface:
             panel_w=panel_w,
             y=y,
             line_h=line_h,
-        )
-
-    def _draw_text_choice(
-        self,
-        draw: imgui.ImDrawList,
-        choice: TextChoice,
-        panel: tuple[int, int, int],
-        x: int,
-        y: int,
-    ) -> None:
-        """The label and segments over the fields."""
-        measure = self.measure
-        line_h = measure.get_linesize()
-        height = form_row_height(line_h)
-        if self.view.focus_region is TextFocusRegion.CHOICE:
-            ox, oy, panel_w = panel
-            hx, hy, hw, hh = focus_highlight_rect(
-                measure, panel_width=panel_w, y=y - oy, line_h=height
-            )
-            _highlight_option(draw, (ox + hx, oy + hy, hw, hh))
-        _text(draw, x, y + (height - line_h) // 2, choice.label, palette().label)
-        self.text_choice_rects = draw_segments(
-            draw,
-            measure,
-            choice.options,
-            choice.value,
-            x=x + measure.size(choice.label)[0] + form_label_gap(),
-            y=y,
-            height=height,
         )
 
     def _draw_text_field(
@@ -1482,7 +1442,6 @@ class ModalSurface:
             None,
         )
         button = _index_at(self.text_button_rects, x, y)
-        option = _index_at(self.text_choice_rects, x, y)
         if field is not None:
             request_pointer(PointerShape.TEXT)
         elif button is not None:
@@ -1508,11 +1467,6 @@ class ModalSurface:
                 ModalPointerKind.EXTEND_TEXT_SELECTION,
                 dragged,
                 self._caret_at(dragged, x, y),
-            )
-            return
-        if clicked and option is not None:
-            self.intent = ModalPointerIntent(
-                ModalPointerKind.SET_TEXT_CHOICE, value=option
             )
             return
         if clicked and button is not None:

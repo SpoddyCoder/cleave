@@ -817,7 +817,7 @@ def test_layers_root_holds_add_and_curation_omits_it() -> None:
     rows = build_inspector_rows(state, "layers")
     assert _kinds(rows) == []
     assert [row.command_ids for row in rows] == [
-        ("layers.add", "overlay.add_text_layer", "layers.randomize_presets")
+        ("layers.add", "layers.randomize_presets")
     ]
     assert rows[0].navigable is True
 

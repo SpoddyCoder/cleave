@@ -593,20 +593,6 @@ def _edge_entry(edge: ClipEdge) -> NumericEntry:
 
 
 SPECS: dict[RowKind, RowSpec] = {
-    RowKind.TEXT_LAYER_ADD: RowSpec(
-        affordance=RowAffordance.COMMAND,
-        panel_label="Add text layer…",
-        present_style=RowPresentStyle.FULL_LINE,
-        apply_action=lambda c, _d: c.overlays.text_layers.prompt_add(),
-        fit_strategy=FitStrategy.NONE,
-        help_title="Add Text Layer",
-        help_entries=(("Enter", "add a text layer at the playhead"),),
-        help_description=(
-            "Puts words on the video. Choose text for plain words, such as a label or a caption, or card for a title with words under it, then type them. You can change the type later on the layer's page.",
-            "They start at the playhead: text in the middle of the frame, a card in the bottom left. Drag them on the preview to place them.",
-            "For more words with the same look and place, such as the next line of a verse, use Add clip on the layer's page instead.",
-        ),
-    ),
     RowKind.TEXT_LAYER_DELETE: RowSpec(
         affordance=RowAffordance.COMMAND,
         panel_label="Delete text layer…",
