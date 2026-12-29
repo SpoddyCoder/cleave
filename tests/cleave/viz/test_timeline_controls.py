@@ -592,7 +592,7 @@ def test_forward_seek_during_record_fills_with_active_state() -> None:
     assert visibility_calls
 
 
-def test_backward_seek_during_record_fills_and_expands_punch_start() -> None:
+def test_backward_seek_during_record_moves_the_start_back() -> None:
     controls, session, visibility_calls, _, _, _ = make_timeline_controls(
         armed_slots={"layer_1"},
         position_sec=20.0,
@@ -1553,7 +1553,7 @@ def test_seek_to_passes_delta_from_playhead() -> None:
     assert seeks == [15.0, 110.0]
 
 
-def test_seek_to_during_record_fills_like_seek_step() -> None:
+def test_seek_to_during_record_rewinds_like_seek_step() -> None:
     controls, session, visibility_calls, _, seeks, _ = make_timeline_controls(
         armed_slots={"layer_1"},
         position_sec=20.0,

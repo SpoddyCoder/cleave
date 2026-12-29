@@ -30,7 +30,12 @@ from cleave.timeline_presets.repopulate import (
     default_timeline_preset_directory,
 )
 from cleave.preset_playlist import scan_preset_playlist
-from cleave.viz.edit_history import EditHistory, EditOutcome, preset_list_scope
+from cleave.viz.edit_history import (
+    TAKE_KEEPS_PRESETS_TEXT,
+    EditHistory,
+    EditOutcome,
+    preset_list_scope,
+)
 from cleave.viz.layer import StemLayer
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.viz.modal import FormField, FormSpec, ModalHost
@@ -145,6 +150,9 @@ class PresetListController:
     def enter_move_mode(self, slot: str, index: int) -> None:
         layer = self.session.layers[slot]
         if index < 0 or index >= len(layer.preset_list):
+            return
+        if self.session.timeline.recording:
+            self._history.report_refused(TAKE_KEEPS_PRESETS_TEXT)
             return
         self._move_mode_original_preset_list = list(layer.preset_list)
         self.move_mode_preset = (slot, index)
@@ -348,8 +356,13 @@ class PresetListController:
             )
 
     def _refuse_whole_list(self, slot: str) -> bool:
-        """Name the lock that keeps the layer's clips as they are. True when one does."""
-        reason = clip_preset_lock_reason(self.session, slot)
+        """Name the lock, or the take, that keeps the layer's list as it is.
+        True when one does."""
+        reason = (
+            TAKE_KEEPS_PRESETS_TEXT
+            if self.session.timeline.recording
+            else clip_preset_lock_reason(self.session, slot)
+        )
         if reason is None:
             return False
         if self._on_notification is not None:
@@ -454,7 +467,7 @@ class PresetListController:
                 # The list now comes from the folder browsed during the preview,
                 # so resuming stays there.
                 layer.resume_browse = layer.browse_snapshot()
-            with self._record("Populate preset list", slot):
+            with self._record("Populate preset list", slot) as edit:
                 apply_picks(
                     self.session,
                     slot,
@@ -463,6 +476,8 @@ class PresetListController:
                 )
                 if is_each_clip(self.session, slot):
                     deal_list_onto_clips(self.session, slot, self.duration_sec)
+            if edit.refused is not None:
+                return
             if self._layer_bindings is not None:
                 self._layer_bindings.on_preset_switching_change(slot)
             count = len(layer.preset_list)

@@ -143,13 +143,21 @@ Only armed rows are recorded, and each take is a single undo step. A layer that 
 
 Starting a take ends solo, so you can see what you record. The other layers look as they do in normal playback. A layer in the take shows at its clip's opacity and steps on and off without fades until you stop, so you see each press as you make it. Those layers, and the others, cannot be turned on or off until the take stops; text layers can. If your presses land late or early, see [Markers and recorded clips land late](troubleshooting.md#markers-and-recorded-clips-land-late).
 
+Move the playhead during a take in any way you like: the keys, the time ruler, the transport bar, or a song marker.
+
+- **Going back** means "redo from here". Everything you recorded after the new position is dropped, and the clips that were there before return until you record over them again. Go back to before the take began and it starts from there instead. A layer you disarmed during the take keeps what it recorded.
+- **Skipping forward** fills. Each armed layer stays as it is, on or off, over the part you skip, which is a quick way to bring a layer in or keep it out for a whole section.
+
+When you stop, the clips after the playhead are as they were before the take. Preset lists cannot be changed until then. Song markers you add and text layers you move during a take are undone with it.
+
 These keys change while you record, with the strip focused:
 
 | Key | What it does |
 | --- | --- |
 | 1 to 8 | Bring an armed layer in, or drop it out. |
 | Ctrl+1 to Ctrl+8 | Start a new clip on an armed layer without a change on screen, to mark a place for a new preset or cut. |
-| Left / Right | Skip 10 seconds. The part you skip over is recorded as the layers are now. |
+| Left | Go back 10 seconds and redo from there. |
+| Right | Skip 10 seconds. The part you skip over is recorded as the armed layers are now. |
 | R or Esc | Stop recording. |
 | Space, or Ctrl+Space | Stop recording and pause. |
 

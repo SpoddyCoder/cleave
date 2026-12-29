@@ -912,7 +912,8 @@ def test_timeline_strip_help_recording_while_playing() -> None:
     assert mouse["Click number"] == "show / hide an armed layer"
     assert entries["Ctrl + 1-4"] == "drop a clip edge (keep level)"
     assert "Shift + Enter" not in entries
-    assert entries["Left/Right"] == "skip 10s, fills range"
+    assert entries["Left"] == "back 10s, redo from there"
+    assert entries["Right"] == "skip 10s, fills range"
     assert "Shift + Left/Right" not in entries
     assert "Ctrl + Left/Right" not in entries
     assert entries["R / Esc"] == "stop record"

@@ -12,7 +12,6 @@ from cleave.cut_types import CUT_TYPES, CutType
 from cleave.timeline import (
     LEVEL_EPS,
     SlotCue,
-    canonicalize,
     lane_last_on_level,
     should_accept_toggle,
 )
@@ -835,22 +834,39 @@ class TimelineControls:
             if tl.recording:
                 self.clip_editor.history.take_over_rows((slot,))
                 t_sec = tap_sec(self.playback, self.duration_sec)
-                tl.record_baseline[slot] = timeline_committed_level(
-                    self.session, slot, t_sec
-                )
-                tl.record_slot_start_sec[slot] = self._snap_placement(t_sec)
+                self._open_row(slot, t_sec)
                 self._last_toggle_t.pop(slot, None)
                 self._refresh_visibility()
         tl.arm_flash_start_ms[slot] = pygame.time.get_ticks()
 
+    def _open_row(self, slot: str, t_sec: float) -> None:
+        """Start *slot*'s recording at *t_sec*, at the level its clips have there."""
+        tl = self.session.timeline
+        tl.record_baseline[slot] = timeline_committed_level(self.session, slot, t_sec)
+        tl.record_slot_start_sec[slot] = self._snap_placement(t_sec)
+
     def _punch_take(
-        self, record_start: float, punch_end: float, slots: set[str]
+        self, record_start: float, record_stop: float, slots: set[str]
     ) -> None:
-        """Write the take to the lanes; its hold clips take spare presets."""
+        """Write the take to the lanes; its hold clips take spare presets.
+
+        A row whose take stops before it starts, once snapped, keeps its clips.
+        """
+        tl = self.session.timeline
+        slots = {
+            slot
+            for slot in slots
+            if tl.record_slot_start_sec.get(slot, record_start) <= record_stop
+        }
+        for slot in slots:
+            # A stop just after a rewind can snap, or lag, to before a press kept.
+            tl.record_buffer[slot] = [
+                cue for cue in tl.record_buffer.get(slot, []) if cue.t <= record_stop
+            ]
         build_record_punch_cues(
             self.session,
             record_start,
-            punch_end,
+            record_stop,
             slots=slots,
             duration_sec=self.duration_sec,
         )
@@ -859,7 +875,7 @@ class TimelineControls:
                 self.session,
                 slot,
                 self.duration_sec,
-                [cue.t for cue in self.session.timeline.record_buffer.get(slot, [])],
+                [cue.t for cue in tl.record_buffer[slot]],
             )
 
     def _commit_recording_slot(self, slot: str) -> None:
@@ -871,10 +887,7 @@ class TimelineControls:
         record_stop = self._snap_placement(
             tap_sec(self.playback, self.duration_sec)
         )
-        punch_end = self._snap_placement(
-            max(record_stop, tl.record_high_water_mark or record_stop)
-        )
-        self._punch_take(record_start, punch_end, {slot})
+        self._punch_take(record_start, record_stop, {slot})
         tl.record_baseline.pop(slot, None)
         tl.record_buffer.pop(slot, None)
         tl.record_slot_start_sec.pop(slot, None)
@@ -886,9 +899,8 @@ class TimelineControls:
             tl.record_buffer = {}
             tl.record_baseline = {}
             tl.record_slot_start_sec = {}
-            tl.record_high_water_mark = None
             self._last_toggle_t = {}
-            self.clip_editor.history.commit()
+            self.clip_editor.history.end_take()
 
         if self._on_visibility_change is not None:
             self._on_visibility_change()
@@ -911,22 +923,19 @@ class TimelineControls:
 
         # The take records as one undo step, from these lanes to the stop. The
         # rows in it have their own clips from here on.
-        self.clip_editor.history.begin("Record take", rows=tuple(tl.armed_slots))
+        self.clip_editor.history.begin_take("Record take", rows=tuple(tl.armed_slots))
         t_sec = tap_sec(self.playback, self.duration_sec)
-        snapped = self._snap_placement(t_sec)
-        tl.record_baseline = {
-            slot: timeline_committed_level(self.session, slot, t_sec)
-            for slot in tl.armed_slots
-        }
-        tl.record_slot_start_sec = {slot: snapped for slot in tl.armed_slots}
+        tl.record_baseline = {}
+        tl.record_slot_start_sec = {}
+        for slot in tl.armed_slots:
+            self._open_row(slot, t_sec)
 
         if self.playback.paused:
             toggle_pause(self.playback, self.duration_sec)
 
         tl.recording = True
-        tl.record_start_sec = snapped
+        tl.record_start_sec = self._snap_placement(t_sec)
         tl.record_buffer = {}
-        tl.record_high_water_mark = None
         self._last_toggle_t = {}
 
         self._refresh_visibility()
@@ -939,25 +948,20 @@ class TimelineControls:
             tl.record_buffer = {}
             tl.record_baseline = {}
             tl.record_slot_start_sec = {}
-            tl.record_high_water_mark = None
-            self.clip_editor.history.commit()
+            self.clip_editor.history.end_take()
             return
 
         record_stop = self._snap_placement(
             tap_sec(self.playback, self.duration_sec)
         )
-        punch_end = self._snap_placement(
-            max(record_stop, tl.record_high_water_mark or record_stop)
-        )
-        self._punch_take(record_start, punch_end, set(tl.record_baseline))
+        self._punch_take(record_start, record_stop, set(tl.record_baseline))
         tl.recording = False
         tl.record_start_sec = None
         tl.record_buffer = {}
         tl.record_baseline = {}
         tl.record_slot_start_sec = {}
-        tl.record_high_water_mark = None
         self._last_toggle_t = {}
-        self.clip_editor.history.commit()
+        self.clip_editor.history.end_take()
 
         if self._on_visibility_change is not None:
             self._on_visibility_change()
@@ -971,6 +975,15 @@ class TimelineControls:
         if self._on_visibility_change is not None:
             self._on_visibility_change()
 
+    def _press_time(self, slot: str, t_sec: float) -> float:
+        """Where a press on *slot* at *t_sec* lands: snapped, and never before
+        the row's start or its last press. Tap latency puts a press made just
+        after a rewind a little before the new position."""
+        tl = self.session.timeline
+        presses = tl.record_buffer.get(slot)
+        floor = presses[-1].t if presses else tl.record_slot_start_sec.get(slot, 0.0)
+        return max(self._snap_placement(t_sec), floor)
+
     def _toggle_armed_layer_at(self, slot: str, t_sec: float) -> None:
         tl = self.session.timeline
         if slot not in tl.armed_slots or slot not in tl.record_baseline:
@@ -978,7 +991,7 @@ class TimelineControls:
         if not should_accept_toggle(self._last_toggle_t.get(slot), t_sec):
             return
 
-        snapped = self._snap_placement(t_sec)
+        snapped = self._press_time(slot, t_sec)
         # A press snapped ahead of the playhead still flips the pending state.
         pending_t = max(t_sec, snapped)
         current_on = (
@@ -1001,7 +1014,7 @@ class TimelineControls:
         if not should_accept_toggle(self._last_toggle_t.get(slot), t_sec):
             return
 
-        snapped = self._snap_placement(t_sec)
+        snapped = self._press_time(slot, t_sec)
         level = armed_recording_level(self.session, slot, max(t_sec, snapped))
         tl.record_buffer.setdefault(slot, []).append(
             SlotCue(t=snapped, level=level, anchor=True)
@@ -1011,30 +1024,32 @@ class TimelineControls:
         if self._on_visibility_change is not None:
             self._on_visibility_change()
 
-    def _fill_record_at_seek(self, old_t: float, new_t: float) -> None:
+    def take_seek(self, new_t: float) -> None:
+        """Tell a running take that the playhead is about to move to *new_t*.
+
+        Every seek comes through here, whichever control makes it. Skipping
+        forward needs nothing written: each row holds its last press over the
+        part skipped. Rewinding means "redo from here": the presses from
+        *new_t* on are dropped, and a row whose recording began later starts
+        there instead. Rows disarmed during the take are left as they are.
+        """
         tl = self.session.timeline
-        skip_start = min(old_t, new_t)
-        skip_end = max(old_t, new_t)
-        for slot in list(tl.armed_slots):
-            if slot not in tl.record_baseline:
-                continue
-            level = armed_recording_level(self.session, slot, old_t)
-            buf = tl.record_buffer.get(slot, [])
-            kept = [
-                cue for cue in buf if not (skip_start <= cue.t <= skip_end)
-            ]
-            tl.record_buffer[slot] = canonicalize(
-                tl.record_baseline[slot],
-                kept + [SlotCue(t=skip_start, level=level)],
-            )
-            self._last_toggle_t.pop(slot, None)
-        tl.record_high_water_mark = max(tl.record_high_water_mark or 0.0, old_t)
-        if tl.record_start_sec is not None and new_t < tl.record_start_sec:
-            prior_start = tl.record_start_sec
-            tl.record_start_sec = new_t
-            for slot, slot_start in list(tl.record_slot_start_sec.items()):
-                if slot_start == prior_start:
-                    tl.record_slot_start_sec[slot] = new_t
+        if not tl.recording:
+            return
+        new_t = max(0.0, min(self.duration_sec, new_t))
+        if new_t < current_sec(self.playback, self.duration_sec):
+            start = self._snap_placement(new_t)
+            for slot in tl.record_baseline:
+                tl.record_buffer[slot] = [
+                    cue for cue in tl.record_buffer.get(slot, []) if cue.t < new_t
+                ]
+                if start < tl.record_slot_start_sec[slot]:
+                    self._open_row(slot, new_t)
+            if tl.record_start_sec is not None:
+                tl.record_start_sec = min(tl.record_start_sec, start)
+        # Presses are spaced by song time, which has just jumped.
+        self._last_toggle_t = {}
+        self._refresh_visibility()
 
     def seek_step(self, forward: bool, *, long: bool = False, tiny: bool = False) -> None:
         if long:
@@ -1048,7 +1063,7 @@ class TimelineControls:
         self._seek_by(delta_sec)
 
     def seek_to(self, t_sec: float) -> None:
-        """Move the playhead to *t_sec*; recording fills the skipped range."""
+        """Move the playhead to *t_sec*."""
         target = max(0.0, min(self.duration_sec, t_sec))
         delta_sec = target - current_sec(self.playback, self.duration_sec)
         if abs(delta_sec) < 1e-6:
@@ -1056,11 +1071,7 @@ class TimelineControls:
         self._seek_by(delta_sec)
 
     def _seek_by(self, delta_sec: float) -> None:
-        if self.session.timeline.recording:
-            old_t = current_sec(self.playback, self.duration_sec)
-            new_t = max(0.0, min(self.duration_sec, old_t + delta_sec))
-            self._fill_record_at_seek(old_t, new_t)
-            self._refresh_visibility()
+        self.take_seek(current_sec(self.playback, self.duration_sec) + delta_sec)
         if self._on_seek is not None:
             self._on_seek(delta_sec)
         else:

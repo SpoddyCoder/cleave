@@ -307,7 +307,7 @@ def make_timeline_controls(
             current_sec(playback, duration_sec),
         )
 
-    return TimelineControls(
+    timeline_controls = TimelineControls(
         session,
         playback,
         duration_sec,
@@ -339,3 +339,6 @@ def make_timeline_controls(
         ),
         row_fill=tuning_controls.row_fill if tuning_controls is not None else None,
     )
+    if tuning_controls is not None:
+        tuning_controls.on_before_seek = timeline_controls.take_seek
+    return timeline_controls

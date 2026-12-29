@@ -26,6 +26,10 @@ entry, so a held nudge key or a whole drag undoes as one step. The clip
 selection is restored with the lanes but does not count as a change. The
 selected song marker is the same, restored only when the markers change.
 
+A take is one step from start to stop (:meth:`EditHistory.begin_take`). An
+edit recorded while it runs joins it, except one to a preset list, which is put
+back: it would move presets between clips the take is changing.
+
 Each layer's own preset and browse folder are captured too. Most edits
 restore them only for a layer whose switching they turn on or off; an edit
 begun with ``restores_browse`` (Randomize presets) counts them as a change
@@ -64,6 +68,7 @@ _MERGE_WINDOW_SEC = 1.0
 
 EditScope = tuple[str, ...]
 TIMELINE_SCOPE: EditScope = ("timeline",)
+TAKE_KEEPS_PRESETS_TEXT = "Stop recording to change presets"
 # Each text layer's clips and where it sits. One lock covers them all.
 OVERLAY_SCOPE: EditScope = ("overlay",)
 
@@ -189,6 +194,7 @@ class _Pending:
     scope: EditScope
     restores_browse: bool = False
     keeps_list_order: bool = False
+    is_take: bool = False
 
 
 def _layout_state(layout: LayoutRuntime) -> tuple[str, str, float, int, float]:
@@ -284,7 +290,19 @@ class EditHistory:
         the clips it replaces keep their places in the preset lists.
 
         The outcome it gives says, after the block, whether a lock refused it.
+
+        During a take the edit joins the take's step instead of its own.
         """
+        if self._pending is not None and self._pending.is_take:
+            outcome = EditOutcome(self._capture())
+            self.take_over_rows(rows)
+            try:
+                yield outcome
+            finally:
+                outcome.refused = self._refuse_in_take(
+                    outcome.before, restores_browse=restores_browse
+                )
+            return
         outcome = EditOutcome(
             self.begin(
                 label,
@@ -301,9 +319,30 @@ class EditHistory:
             outcome.refused = self.commit()
             outcome.taken = self._taken
 
+    def _refuse_in_take(
+        self, before: EditSnapshot, *, restores_browse: bool
+    ) -> str | None:
+        """Put back an edit made during a take when it changed a preset list, or
+        moved presets between a list and its layer's clips. Says why, or None."""
+        after = self._capture()
+        moved_presets = any(
+            trigger != before.triggers.get(slot)
+            and "timeline" in (trigger, before.triggers.get(slot))
+            for slot, trigger in after.triggers.items()
+        )
+        if not (
+            moved_presets
+            or after.preset_lists != before.preset_lists
+            or (restores_browse and after.browse != before.browse)
+        ):
+            return None
+        self._restore(before, restores_browse=restores_browse)
+        self.report_refused(TAKE_KEEPS_PRESETS_TEXT)
+        return TAKE_KEEPS_PRESETS_TEXT
+
     @property
     def pending(self) -> bool:
-        """True between ``begin`` and ``commit`` or ``cancel``."""
+        """True between ``begin`` and ``commit`` or ``cancel``, and during a take."""
         return self._pending is not None
 
     def holds(self, before: EditSnapshot) -> bool:
@@ -323,15 +362,14 @@ class EditHistory:
         rows: Iterable[str] = (),
         keeps_list_order: bool = False,
     ) -> EditSnapshot:
-        """Start an edit that may span frames, such as a drag or a take.
+        """Start an edit that may span frames, such as a drag.
 
         *rows* are the layers whose clips it edits: see ``take_over_rows``.
 
         A ``begin`` while another edit is pending commits that one first.
         Returns the state the edit starts from.
         """
-        if self._pending is not None:
-            self.commit()
+        self._finish_pending()
         before = self._capture()
         self._pending = _Pending(
             label, before, merge_key, scope, restores_browse, keeps_list_order
@@ -339,6 +377,21 @@ class EditHistory:
         self._taking = []
         self.take_over_rows(rows)
         return before
+
+    def begin_take(self, label: str, *, rows: Iterable[str]) -> None:
+        """Start the step a take records as, up to ``end_take``.
+
+        Edits recorded meanwhile join it, and a ``commit`` or ``cancel`` from a
+        drag the take cut short leaves it running.
+        """
+        self.begin(label, rows=rows)
+        assert self._pending is not None
+        self._pending = replace(self._pending, is_take=True)
+
+    def end_take(self) -> None:
+        """Record the take as one step. Does nothing when none is running."""
+        if self._pending is not None and self._pending.is_take:
+            self._finish_pending()
 
     def take_over_rows(self, slots: Iterable[str]) -> None:
         """Give each of *slots* that follows its stem the stem's clips as its
@@ -362,6 +415,11 @@ class EditHistory:
 
         Returns why a lock refused the edit, which is then put back, or None.
         """
+        if self._pending is not None and self._pending.is_take:
+            return None
+        return self._finish_pending()
+
+    def _finish_pending(self) -> str | None:
         pending = self._pending
         if pending is None:
             return None
@@ -433,7 +491,7 @@ class EditHistory:
     def cancel(self) -> None:
         """Drop the pending edit without recording it. The caller restores
         state, except that the rows taken over follow their stems again."""
-        if self._pending is None:
+        if self._pending is None or self._pending.is_take:
             return
         self._pending = None
         for slot in self._taking:

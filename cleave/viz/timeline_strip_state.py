@@ -64,7 +64,6 @@ class TimelineViewState:
     record_slot_start_sec: dict[str, float] = field(default_factory=dict)
     record_baseline: dict[str, float] = field(default_factory=dict)
     record_buffer: dict[str, list[SlotCue]] = field(default_factory=dict)
-    record_high_water_mark: float | None = None
     submenu_focused: bool = False
     # The layer an open preset browser plays on; its row shows as selected.
     browse_slot: str | None = None
@@ -276,7 +275,8 @@ def bar_level_breakpoints_for_row(
     if record_start > 0.0:
         _extend_breakpoints(result, clip_breakpoints(committed, 0.0, record_start))
 
-    effective_end = max(playhead, state.record_high_water_mark or 0.0)
+    # A start snapped ahead of the playhead has nothing recorded yet.
+    effective_end = max(playhead, record_start)
     if effective_end > record_start:
         live = _span_breakpoints_for_lane(
             state,
@@ -348,7 +348,7 @@ def bar_cues_for_row(state: TimelineViewState, slot: str) -> list[SlotCue]:
     if record_start is None:
         record_start = state.position_sec
     playhead = state.position_sec
-    effective_end = max(playhead, state.record_high_water_mark or 0.0)
+    effective_end = playhead
     committed = [
         cue
         for cue in lane.cues

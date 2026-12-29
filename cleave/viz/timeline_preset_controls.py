@@ -945,7 +945,6 @@ class TimelinePresetController:
         tl.record_start_sec = None
         tl.record_baseline = {}
         tl.record_slot_start_sec = {}
-        tl.record_high_water_mark = None
         tl.armed_slots.clear()
         tl.arm_flash_start_ms.clear()
 

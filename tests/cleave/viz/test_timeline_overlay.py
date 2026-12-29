@@ -968,45 +968,7 @@ def _bar_visible_at(
     return _bar_level_at(state, slot, t) > LEVEL_EPS
 
 
-def test_bar_shows_fill_for_backward_skipped_range() -> None:
-    """After a backward seek during recording, the bar shows the fill state."""
-    slot = "layer_1"
-    state = strip_view_state(
-        layer_z_order=["layer_1"],
-        position_sec=20.0,
-        duration_sec=100.0,
-        recording=True,
-        record_start_sec=20.0,
-        record_baseline={"layer_1": True},
-        record_buffer={"layer_1": [SlotCue(t=20.0, level=0.0)]},
-        record_high_water_mark=30.0,
-    )
-    assert _bar_visible_at(state, slot, 25.0) is False
-    assert _bar_visible_at(state, slot, 20.0) is False
-    assert _bar_visible_at(state, slot, 10.0) is True
-
-
-def test_bar_shows_fill_for_backward_seek_with_expanded_punch_start() -> None:
-    """Backward seek past record_start: bar still shows fill for skipped range."""
-    slot = "layer_1"
-    state = strip_view_state(
-        layer_z_order=["layer_1"],
-        lanes={"layer_1": make_lane(False)},
-        position_sec=10.0,
-        duration_sec=100.0,
-        recording=True,
-        record_start_sec=10.0,
-        record_baseline={"layer_1": False},
-        record_buffer={"layer_1": [SlotCue(t=10.0, level=1.0)]},
-        record_high_water_mark=20.0,
-    )
-    assert _bar_visible_at(state, slot, 15.0) is True
-    assert _bar_visible_at(state, slot, 10.0) is True
-    assert _bar_visible_at(state, slot, 5.0) is False
-
-
-def test_bar_without_high_water_mark_behaves_as_before() -> None:
-    """No backward seek: bar shows record_buffer only up to playhead."""
+def test_bar_shows_the_take_up_to_the_playhead_and_the_old_clips_after() -> None:
     slot = "layer_1"
     state = strip_view_state(
         layer_z_order=["layer_1"],
@@ -1016,10 +978,25 @@ def test_bar_without_high_water_mark_behaves_as_before() -> None:
         record_start_sec=20.0,
         record_baseline={"layer_1": True},
         record_buffer={"layer_1": [SlotCue(t=20.0, level=0.0)]},
-        record_high_water_mark=None,
     )
+    assert _bar_visible_at(state, slot, 10.0) is True
     assert _bar_visible_at(state, slot, 22.0) is False
     assert _bar_visible_at(state, slot, 30.0) is True
+
+
+def test_bar_shows_the_old_clips_while_a_snapped_start_is_ahead() -> None:
+    slot = "layer_1"
+    state = strip_view_state(
+        layer_z_order=["layer_1"],
+        lanes={"layer_1": make_lane(False, (21.0, True), (22.0, False))},
+        position_sec=19.0,
+        duration_sec=100.0,
+        recording=True,
+        record_start_sec=20.0,
+        record_baseline={"layer_1": False},
+    )
+    points = bar_level_breakpoints_for_row(state, slot)
+    assert points == sorted(points, key=lambda point: point[0])
 
 
 def test_draw_with_selected_clip_and_role_does_not_crash() -> None:

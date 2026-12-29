@@ -2,7 +2,7 @@
 
 The plan for phase 3 of the [layers and clips proposal](layer-visibility-proposal.md). A take records the armed rows and nothing else, rewinding means "redo from here", and during a take the keys work whichever panel has the focus.
 
-Status: agreed, 2026-12-29. Not started.
+Status: agreed, 2026-12-29. Step 1 is done.
 
 **Done when** a new project can go from opening to a finished take by arming rows, then using R and the number keys from any panel, and one Undo restores every row.
 
@@ -66,7 +66,7 @@ Smaller choices:
 
 ## Steps
 
-### 1. A take that can be rewound
+### 1. A take that can be rewound (done)
 
 - **Split the seek.** Forward keeps the fill. Backward follows decision 2: for each armed row, drop its presses from the new position on, and if its start is later than that, move the start there and take the opening level from the row's clips.
 - **Remove `record_high_water_mark`** and its readers, in the strip as well. The strip shows the old clips again after the playhead.
@@ -75,6 +75,17 @@ Smaller choices:
 - **Edits during a take join its undo step.** Move what `SongMarkerControls._recording` does into `EditHistory`, so that text layer edits get it too. Preset list edits are refused.
 
 Tests: rewinding past presses, and past the start, for a row armed before the take and one armed during it; a row disarmed before the rewind keeps its recording; arming a row after a rewind changes nothing past the stop; skipping forward with a layer on and with it off, and again after a rewind; the same from the time readout and a marker; a text setting changed mid-take, then more presses, then one Undo; clips after the stop are always the old ones. The tests that expect a backward seek to fill change to match.
+
+What the next steps can use:
+
+- `TimelineControls.take_seek(new_t)` hears of every seek before the player moves. `make_timeline_controls` hangs it on `TuningControls.on_before_seek`, so a new way to seek only has to call `seek_to` or `do_seek` on either class.
+- Skipping forward writes nothing. With no mark, a take ends at the playhead, so each row's last press simply holds. A press that snapped ahead of the playhead is kept when the skip passes it.
+- `_open_row` starts a row's recording, for the start of a take, arming during one, and rewinding past a start.
+- A press never lands before its row's start or its last press (`_press_time`), since tap latency can put it just before the position rewound to. A row whose take stops before it starts keeps its clips.
+- `EditHistory.begin_take` and `end_take` hold the take's step. `recording` joins it, and a stray `commit` or `cancel` leaves it running. `begin`, which Generate uses, still ends it, so step 3 has to refuse Generate first.
+- Preset list edits are put back by `EditHistory` with `TAKE_KEEPS_PRESETS_TEXT`, which also covers Randomize and moving to or from **timeline clip**. Populate, Clear, and moving an entry refuse up front. Step 3 can refuse the others before their dialogs open, with the shared wording.
+- Undo has never covered a text layer's look (font, colour, and so on), only its clips and its place. A colour changed during a take therefore stays after Undo, as it does outside one. It does not end the take.
+- The tests are in `tests/cleave/viz/test_take_rewind.py`.
 
 ### 2. The keys work everywhere
 
@@ -95,7 +106,7 @@ Tests: R and a number from every panel, with the focus unchanged; R with nothing
 4. Rewind past a few presses and play them again. Rewind to before the take began.
 5. Drag the playhead back and forth during a take, and hold the rewind button. Is what was dropped what you expected?
 6. Disarm a row, rewind, arm another, and record that one over the same part of the song.
-7. Change a text layer's colour during a take, go on recording, then undo.
+7. Move a text layer and change its colour during a take, go on recording, then undo. The move is undone and the colour stays, as Undo never covers a text layer's look.
 
 ### 3. Starting, stopping, and waiting
 

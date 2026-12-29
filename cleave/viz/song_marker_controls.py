@@ -1,13 +1,13 @@
 """Song-marker drop, drag, snap, and delete for live tuning.
 
-Every change to the markers records one step in :class:`EditHistory`.
+Every change to the markers records one step in :class:`EditHistory`,
+or joins a running take's.
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Hashable, Sequence
-from contextlib import AbstractContextManager, nullcontext
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
 import pygame
@@ -104,14 +104,6 @@ class SongMarkerController:
         self._last_snap_target = _TARGET_BARS
         self._drag: _MarkerDrag | None = None
 
-    def _recording(
-        self, label: str, *, merge_key: Hashable | None = None
-    ) -> AbstractContextManager[object]:
-        """Record a marker edit as one step. One made during a take joins the take's."""
-        if self.session.timeline.recording and self._history.pending:
-            return nullcontext()
-        return self._history.recording(label, merge_key=merge_key)
-
     def sync_focus(self, descriptor: RowDescriptor) -> None:
         if (
             descriptor.kind == RowKind.SONG_MARKER_ITEM
@@ -137,7 +129,7 @@ class SongMarkerController:
         current = markers.markers[index]
         if marker_type == current.marker_type:
             return
-        with self._recording(
+        with self._history.recording(
             "Song marker type", merge_key=("song_marker_type", index)
         ):
             markers.markers[index] = replace(current, marker_type=marker_type)
@@ -146,7 +138,7 @@ class SongMarkerController:
         """Give marker *index* *intensity*."""
         markers = self.session.song_markers.markers
         if 0 <= index < len(markers):
-            with self._recording(
+            with self._history.recording(
                 "Song marker intensity", merge_key=("song_marker_intensity", index)
             ):
                 markers[index] = replace(markers[index], intensity=intensity)
@@ -185,7 +177,7 @@ class SongMarkerController:
             origin = markers[index].time
             edges = self._edges_moving_with(origin)
             moved = 0
-            with self._recording("Move song marker"):
+            with self._history.recording("Move song marker"):
                 markers[index] = replace(markers[index], time=float(t_sec))
                 if t_sec != origin:
                     moved = move_clip_edges(
@@ -358,7 +350,7 @@ class SongMarkerController:
         new_markers, replaced_index, replaced_time = place_marker(
             markers.markers, t, marker_type=marker_type
         )
-        with self._recording("Drop song marker"):
+        with self._history.recording("Drop song marker"):
             markers.markers = list(new_markers)
             # Never activate the newly placed marker; keep prior selection by time.
             if prior_selected_time is None:
@@ -481,7 +473,7 @@ class SongMarkerController:
         if moved == 0:
             self._notify(f"No song markers to move onto {target}")
             return
-        with self._recording("Snap song markers"):
+        with self._history.recording("Snap song markers"):
             selected = markers.selected_index
             if selected is not None:
                 markers.selected_index = (
@@ -515,7 +507,7 @@ class SongMarkerController:
         markers = self.session.song_markers
         if index < 0 or index >= len(markers.markers):
             return
-        with self._recording("Delete song marker"):
+        with self._history.recording("Delete song marker"):
             removed = markers.markers.pop(index)
             markers.selected_flash_start_ms = None
             if not markers.markers:

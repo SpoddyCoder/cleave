@@ -252,6 +252,8 @@ class TuningControls:
             lambda: self.cfg.editor.navigator_sections,
         )
         self.page_history = PageHistory()
+        # Set by the strip's controls, whose take has to hear of every seek.
+        self.on_before_seek: Callable[[float], None] | None = None
         self._focus_cursor: FocusCursor = MainFocus(
             RowDescriptor(RowKind.TIMELINE_HEADER)
         )
@@ -1573,6 +1575,7 @@ class TuningControls:
             self.preset_list.refresh_switching(slot)
 
     def do_seek(self, delta_sec: float) -> None:
+        self._tell_take_of_seek(self.playhead_sec() + delta_sec)
         if self._layer_bindings is not None:
             self._layer_bindings.on_seek(delta_sec)
         else:
@@ -1592,10 +1595,15 @@ class TuningControls:
         if row is not None:
             self.clip_clipboard.paste(row, self.playhead_sec())
 
+    def _tell_take_of_seek(self, target_sec: float) -> None:
+        if self.on_before_seek is not None:
+            self.on_before_seek(target_sec)
+
     def seek_to(self, position_sec: float) -> None:
         """Absolute seek; routes through ``on_seek`` (PCM flush + preset re-apply)."""
         target = max(0.0, min(float(position_sec), self.duration_sec))
         current = current_sec(self.playback, self.duration_sec)
+        self._tell_take_of_seek(target)
         if self._layer_bindings is not None:
             self._layer_bindings.on_seek(target - current)
         else:

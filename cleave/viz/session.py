@@ -375,7 +375,6 @@ class TimelineRuntime:
     record_baseline: dict[str, float] = field(default_factory=dict)
     record_start_sec: float | None = None
     record_slot_start_sec: dict[str, float] = field(default_factory=dict)
-    record_high_water_mark: float | None = None
     arm_flash_start_ms: dict[str, int] = field(default_factory=dict)
     clip_selection: ClipSelection = EMPTY_SELECTION
     selected_clip_flash_start_ms: int | None = None

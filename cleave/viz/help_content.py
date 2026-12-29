@@ -464,7 +464,8 @@ def timeline_strip_section(
     if recording:
         entries.extend(
             (
-                ("Left/Right", "skip 10s, fills range"),
+                ("Left", "back 10s, redo from there"),
+                ("Right", "skip 10s, fills range"),
                 (layer_keys, "show / hide an armed layer"),
                 (f"Ctrl + {layer_keys}", "drop a clip edge (keep level)"),
                 arm,
@@ -476,7 +477,7 @@ def timeline_strip_section(
             (
                 ("Click number", "show / hide an armed layer"),
                 row_menu,
-                ("Click/Drag ruler", "seek / scrub, fills range"),
+                ("Click/Drag ruler", "back to redo, forward to fill"),
             )
         )
     else:

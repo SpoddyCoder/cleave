@@ -144,7 +144,7 @@ def test_what_the_take_showed_is_what_it_leaves() -> None:
         SlotCue(t=9.0, level=0.0),
         SlotCue(t=11.0, level=0.6),
     ]
-    tl.record_high_water_mark = 14.0
+    controls.playback.player.seek(14.0)
     times = (6.5, 9.5, 11.5, 13.5)
     during = [_picture(session, t)["layer_1"] for t in times]
     controls.handle_keydown(keydown(pygame.K_r))

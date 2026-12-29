@@ -459,7 +459,6 @@ def build_timeline_view_state(
         record_buffer={
             slot: list(cues) for slot, cues in tl.record_buffer.items()
         },
-        record_high_water_mark=tl.record_high_water_mark,
         presets={slot: row_presets(session, slot) for slot in slots},
         submenu_focused=submenu_focused,
         browse_slot=browse_slot,

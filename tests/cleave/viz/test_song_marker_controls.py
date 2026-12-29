@@ -355,11 +355,11 @@ def test_a_marker_edit_during_a_take_joins_its_step() -> None:
     controller, session, _modal = _make_controller()
     session.song_markers.times = [0.0, 30.0]
     history = controller._history
-    take = history.begin("Record take")
+    history.begin_take("Record take", rows=())
     session.timeline.recording = True
     controller.set_type(1, "drop")
-    assert history.holds(take)
+    assert history.pending
     session.timeline.recording = False
-    history.commit()
+    history.end_take()
     assert history.undo() == "Record take"
     assert session.song_markers.markers[1].marker_type == "standard"

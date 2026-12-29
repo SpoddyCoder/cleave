@@ -73,7 +73,6 @@ class TimelineStaticSignature:
         tuple[str, tuple[CueFingerprint, ...]],
         ...,
     ]
-    record_high_water_mark: float | None
     record_playhead_sec: float | None
     panel_w: int
     panel_h: int
@@ -196,7 +195,6 @@ def timeline_static_signature(
         record_slot_start_sec=tuple(sorted(state.record_slot_start_sec.items())),
         record_baseline=tuple(sorted(state.record_baseline.items())),
         record_buffer_fingerprint=_record_buffer_fingerprint(state.record_buffer),
-        record_high_water_mark=state.record_high_water_mark,
         record_playhead_sec=state.position_sec if state.recording else None,
         panel_w=panel_w,
         panel_h=panel_h,
