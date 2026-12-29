@@ -1020,7 +1020,7 @@ def test_key_routing_main_when_strip_open_not_in_submenu() -> None:
     runtime.controls = main
     runtime.timeline_controls = timeline
     runtime.seed.session.timeline.panel_open = True
-    runtime.controls.focus_cursor = MainFocus(RowDescriptor(RowKind.OVERLAYS_HEADER))
+    runtime.controls.focus_cursor = MainFocus(RowDescriptor(RowKind.POST_FX_HEADER))
 
     assert _key_handler_for_session(runtime) is main
 

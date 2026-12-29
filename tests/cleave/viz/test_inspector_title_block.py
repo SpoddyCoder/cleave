@@ -14,9 +14,9 @@ from cleave.viz.icon_button import icon_gap
 from cleave.viz.imgui_theme import row_band_side
 from cleave.viz.navigator import PageTab
 from cleave.viz.shell_inspector_title import (
-    draw_inspector_subtabs,
     draw_inspector_title,
-    subtab_lines_shown,
+    draw_wrapped_tabs,
+    tab_lines_shown,
     TitleButton,
     wrap_tabs,
 )
@@ -98,13 +98,13 @@ def test_tabs_wrap_onto_as_many_lines_as_they_take() -> None:
 
 
 def test_every_line_of_tabs_shows_until_it_would_crowd_the_settings() -> None:
-    assert subtab_lines_shown(3, 1000.0, 20.0) == 3
-    assert subtab_lines_shown(50, 1000.0, 20.0) == 20
-    assert subtab_lines_shown(5, 10.0, 20.0) == 2
+    assert tab_lines_shown(3, 1000.0, 20.0) == 3
+    assert tab_lines_shown(50, 1000.0, 20.0) == 20
+    assert tab_lines_shown(5, 10.0, 20.0) == 2
 
 
 @pytest.mark.parametrize("count", [0, 2, 12, 200])
-def test_subtabs_sit_under_the_icon_line_and_push_the_rows_down(
+def test_wrapped_tabs_take_the_icon_line_and_push_the_rows_down(
     monkeypatch: pytest.MonkeyPatch, count: int
 ) -> None:
     monkeypatch.setattr(imgui_theme, "_heading_font", None)
@@ -127,7 +127,7 @@ def test_subtabs_sit_under_the_icon_line_and_push_the_rows_down(
         io.backend_flags = int(io.backend_flags) | int(
             imgui.BackendFlags_.renderer_has_textures
         )
-        # A scroll asked for in one frame shows in the next.
+        # The scrollbar one frame needs shows in the next.
         for _frame in range(3):
             boxes.clear()
             imgui.new_frame()
@@ -135,16 +135,17 @@ def test_subtabs_sit_under_the_icon_line_and_push_the_rows_down(
             imgui.set_next_window_size(imgui.ImVec2(300.0, 600.0))
             imgui.begin("inspector", None, imgui.WindowFlags_.no_title_bar)
             gap = title_bar_gap()
-            rule_y = title_block_growth(gap, icon_line=True) + divider_rule_y(
+            rule_y = title_block_growth(gap, icon_line=False) + divider_rule_y(
                 imgui.get_cursor_screen_pos().y
                 + title_block_height()
                 + imgui.get_style().item_spacing.y
             )
             draw_inspector_title(
-                "Overlay > Text", math.inf, rule_y, (), (), _TABS, gap
+                "Layers", math.inf, rule_y, (), (), (), gap
             )
             before = imgui.get_cursor_screen_pos().y
-            draw_inspector_subtabs(tabs, gap, reveal=True)
+            window_x = imgui.get_window_pos().x
+            draw_wrapped_tabs(tabs, gap)
             height = imgui.get_cursor_screen_pos().y - before
             imgui.dummy(imgui.ImVec2(1.0, 1.0))
             stride = row_band_side() + icon_gap()
@@ -153,21 +154,15 @@ def test_subtabs_sit_under_the_icon_line_and_push_the_rows_down(
     finally:
         imgui.destroy_context(context)
 
-    main, *subtabs = [box for _id, box in boxes]
-    assert len(subtabs) == count
-    lines = {box[1] for box in subtabs}
-    shown = subtab_lines_shown(len(lines), 600.0, stride) if count else 0
-    assert height == pytest.approx(shown * stride)
+    wrapped = [box for _id, box in boxes]
+    assert len(wrapped) == count
+    lines = {box[1] for box in wrapped}
+    shown = tab_lines_shown(len(lines), 600.0, stride) if count else 0
     if not count:
+        assert height == 0.0
         return
+    assert height == pytest.approx(gap + shown * stride - icon_gap())
     assert (len(lines) > 1) == (count > 2)
-    assert subtabs[0][0] == main[0]
-    assert max(x + w for x, _y, w, _h in subtabs) <= 300.0
-    top = main[1] + stride
-    if count < 200:
-        assert min(lines) == pytest.approx(top, abs=1.0)
-    else:
-        # The open page's tab, the last, has scrolled into view.
-        assert shown < len(lines)
-        last_y = subtabs[-1][1]
-        assert top - 1.0 <= last_y <= top + (shown - 1) * stride + 1.0
+    assert wrapped[0][0] == pytest.approx(window_x + PANEL_BORDER_PX + gap, abs=1.0)
+    assert max(x + w for x, _y, w, _h in wrapped) <= 300.0
+    assert (shown < len(lines)) == (count == 200)

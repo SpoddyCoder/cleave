@@ -26,13 +26,13 @@ from cleave.viz.clip_presets import (
     TIMELINE_LOCK_REASON,
     clips_lock_reason,
     is_each_clip,
-    layer_label,
     own_clips_message,
 )
 from cleave.viz.edit_history import EditHistory
 from cleave.viz.modal import FormField, FormSpec, FormValues, ModalHost
 from cleave.viz.row_lanes import follow_again, give_own_clips, row_lane, stem_lane
 from cleave.viz.session import TuningSession
+from cleave.viz.strip_rows import row_name
 from cleave.viz.take_waits import FILL_ROWS, take_hint
 from cleave.viz.timeline_clip_edits import prune_clip_selection
 
@@ -174,7 +174,7 @@ class RowFillController:
         """Ask, then remove every clip on the row."""
         if self._refused((slot,)):
             return
-        name = layer_label(self.session, slot)
+        name = row_name(self.session, slot)
         count = len(self._row_clips(slot))
         if not count:
             self._notify(f"{name} has no clips to clear")
@@ -197,7 +197,7 @@ class RowFillController:
             self._fill((slot,), fill, verb)
             return
         self._modal.prompt_confirm(
-            f"Replace {_clips(replaced)} on {layer_label(self.session, slot)}?",
+            f"Replace {_clips(replaced)} on {row_name(self.session, slot)}?",
             verb,
             lambda: self._fill((slot,), fill, verb),
             body=body,
@@ -311,7 +311,7 @@ class RowFillController:
     def _filled_message(
         self, slots: tuple[str, ...], fill: RowFill, *, all_rows: bool
     ) -> str:
-        subject = "Every layer" if all_rows else layer_label(self.session, slots[0])
+        subject = "Every layer" if all_rows else row_name(self.session, slots[0])
         message = {
             "stems": f"{subject} now follows its stem",
             "whole song": f"{subject} now has one clip for the whole song",

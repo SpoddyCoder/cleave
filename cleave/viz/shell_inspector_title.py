@@ -1,4 +1,4 @@
-"""The inspector's title block: the breadcrumb with its accent swipe and the page history buttons at its right end, then, on a page with any, an icon line with the page tabs on the left and page toggles on the right, and under it a text page's tabs, on as many lines as they take."""
+"""The inspector's title block: the breadcrumb with its accent swipe and the page history buttons at its right end, then, on a page with any, an icon line with the page tabs on the left and page toggles on the right. The Layers page has its tabs there alone, on as many lines as they take."""
 
 from __future__ import annotations
 
@@ -36,7 +36,6 @@ from cleave.viz.navigator import (
     build_navigator,
     preset_preview_tooltip,
     layer_node_id,
-    add_text_layer_toggle,
     parent_id_of,
     NavNode,
     PageStatus,
@@ -48,7 +47,6 @@ from cleave.viz.navigator import (
     TOGGLE_NOTICE,
     TOGGLE_PLACED,
     TOGGLE_WARN,
-    TOGGLE_PREVIEW,
     TOGGLE_SOLO,
     timeline_row_slot_of,
     timeline_row_title,
@@ -81,10 +79,9 @@ from cleave.viz.title_bar import title_block_growth, title_block_height
 if TYPE_CHECKING:
     from cleave.viz.session import TuningSession
 
-_SUBTABS = "##inspector-subtabs"
-# Most of the panel's height the tabs under the icon line take before they scroll.
-_SUBTABS_MAX_FRACTION = 0.4
-ADD_TEXT_LAYER_COMMAND = "overlay.add_text_layer"
+_WRAPPED_TABS = "##inspector-wrapped-tabs"
+# Most of the panel's height the wrapped tabs take before they scroll.
+_WRAPPED_TABS_MAX_FRACTION = 0.4
 TITLE_BACK = "back"
 TITLE_FORWARD = "forward"
 BREADCRUMB_SEPARATOR = " > "
@@ -215,7 +212,7 @@ class TitleButton:
 
 
 def page_toggle_tooltip(item: PageToggle, status: PageStatus) -> str:
-    """Hover text for a page's warning or notice, held-switching, placed layer, on/off, solo, preview, layout mode, or lock button on the title's icon line."""
+    """Hover text for a page's warning or notice, held-switching, placed layer, on/off, solo, layout mode, or lock button on the title's icon line."""
     toggle = item.toggle
     name = item.owner_label
     if toggle.id in (TOGGLE_WARN, TOGGLE_NOTICE, TOGGLE_PLACED):
@@ -241,10 +238,6 @@ def page_toggle_tooltip(item: PageToggle, status: PageStatus) -> str:
         return f"Click to solo {name}"
     if toggle.id == TOGGLE_LAYOUT_MODE:
         return "Switch to stack" if toggle.active else "Switch to split"
-    if toggle.id == TOGGLE_PREVIEW:
-        if toggle.active:
-            return "Previewing text: click to end preview"
-        return "Click to preview text"
     if toggle.active:
         return f"{name} is locked: click to unlock"
     return f"{name} is unlocked: click to lock"
@@ -253,7 +246,7 @@ def page_toggle_tooltip(item: PageToggle, status: PageStatus) -> str:
 def page_toggle_buttons(
     toggles: Sequence[PageToggle], status: PageStatus
 ) -> tuple[TitleButton, ...]:
-    """The page's information, on/off, solo or preview, and lock icons as title buttons, drawn like the
+    """The page's information, on/off, solo, and lock icons as title buttons, drawn like the
     navigator's. Each button's id is its toggle id.
 
     An on switch under a parent that is off draws its fill at half strength.
@@ -280,20 +273,6 @@ def page_toggle_buttons(
             )
         )
     return tuple(buttons)
-
-
-def add_text_layer_button() -> TitleButton:
-    """The + after the text layers' tabs."""
-    toggle = add_text_layer_toggle()
-    return TitleButton(
-        ADD_TEXT_LAYER_COMMAND,
-        navigator_toggle_glyph(toggle),
-        True,
-        lambda: toggle.detail,
-        color=navigator_toggle_color(toggle),
-        fill=navigator_toggle_fill(toggle),
-        edge=navigator_toggle_edge(toggle),
-    )
 
 
 def inspector_title_bar_progress(elapsed_sec: float) -> float:
@@ -647,32 +626,23 @@ def wrap_tabs(
     return tuple(tuple(line) for line in lines)
 
 
-def subtab_lines_shown(line_count: int, panel_h: float, stride: float) -> int:
+def tab_lines_shown(line_count: int, panel_h: float, stride: float) -> int:
     """How many of *line_count* lines of tabs, *stride* apart, show at once in
     a panel *panel_h* tall: all of them, up to a share of it that leaves the
     settings room, and never fewer than two."""
-    most = max(2, math.floor(panel_h * _SUBTABS_MAX_FRACTION / stride))
+    most = max(2, math.floor(panel_h * _WRAPPED_TABS_MAX_FRACTION / stride))
     return min(line_count, most)
 
 
-def draw_inspector_subtabs(
-    tabs: Sequence[PageTab],
-    line_gap: float,
-    *,
-    reveal: bool,
-    button: TitleButton | None = None,
-) -> str | None:
-    """A second set of tabs under the icon line, wrapped onto as many lines as
-    they take and lined up with the page tabs above them. *button* follows the
-    last one. Neither takes no height.
+def draw_wrapped_tabs(tabs: Sequence[PageTab], line_gap: float) -> str | None:
+    """A page's tabs where the icon line would be, wrapped onto as many lines
+    as they take, from the title bar's left end to its right end.
 
-    Call right after ``draw_inspector_title``, with its *line_gap*: the
-    lines go between the icon line and the space above the divider, which
-    moves down by their height. Past ``subtab_lines_shown`` they scroll.
-    *reveal* scrolls to the open page's tab. Returns the page id of a pressed
-    tab, or the id of a pressed *button*.
+    Call right after ``draw_inspector_title``, with its *line_gap* and nothing
+    on its icon line. The divider moves down by the lines' height. Past
+    ``tab_lines_shown`` they scroll. Returns the page id of a pressed tab.
     """
-    if not tabs and button is None:
+    if not tabs:
         return None
     cursor = imgui.get_cursor_screen_pos()
     win_pos = imgui.get_window_pos()
@@ -682,7 +652,7 @@ def draw_inspector_subtabs(
     stride = side + gap
     # The title block's own margins (``title_bar_gap``).
     inset = PANEL_BORDER_PX + line_gap
-    icon_line_bottom = win_pos.y + PANEL_BORDER_PX + 2.0 * (side + line_gap)
+    title_bar_bottom = win_pos.y + inset + side
     room = max(1.0, win_size.x - 2.0 * inset)
     space_w = imgui.calc_text_size(" ").x
 
@@ -691,20 +661,19 @@ def draw_inspector_subtabs(
         label_w = max(1, int(line_w - 2.0 * space_w))
         labels = [fit_text_to_width(sizer, tab.label, label_w) for tab in tabs]
         widths = [imgui.calc_text_size(label).x + 2.0 * space_w for label in labels]
-        if button is not None:
-            widths.append(side)
         return labels, wrap_tabs(widths, line_w, gap)
 
     labels, lines = layout(room)
-    shown = subtab_lines_shown(len(lines), win_size.y, stride)
+    shown = tab_lines_shown(len(lines), win_size.y, stride)
     if shown < len(lines):
         labels, lines = layout(room - imgui.get_style().scrollbar_size - gap)
-        shown = subtab_lines_shown(len(lines), win_size.y, stride)
+        shown = tab_lines_shown(len(lines), win_size.y, stride)
+    height = shown * stride - gap
     imgui.set_cursor_screen_pos(
-        imgui.ImVec2(win_pos.x + inset, icon_line_bottom + gap)
+        imgui.ImVec2(win_pos.x + inset, title_bar_bottom + line_gap)
     )
     pressed_id: str | None = None
-    imgui.begin_child(_SUBTABS, imgui.ImVec2(room, shown * stride - gap))
+    imgui.begin_child(_WRAPPED_TABS, imgui.ImVec2(room, height))
     try:
         origin = imgui.get_cursor_screen_pos()
         places = [(x, line) for line, xs in enumerate(lines) for x in xs]
@@ -713,23 +682,14 @@ def draw_inspector_subtabs(
             box = tab_box(
                 origin.x + x, imgui.calc_text_size(label).x, space_w, (y, y + side)
             )
-            item_id = f"##inspector-subtab-{tab.page_id}"
+            item_id = f"##inspector-title-tab-{tab.page_id}"
             if tab_button(item_id, label, box, active=tab.active).pressed:
                 pressed_id = tab.page_id
-            if tab.active and reveal and shown < len(lines):
-                imgui.set_scroll_from_pos_y(y + side * 0.5 - imgui.get_window_pos().y)
-        if button is not None:
-            x, line = places[-1]
-            y = origin.y + line * stride
-            pressed_id = (
-                _draw_title_buttons(
-                    (button,), imgui.ImVec2(origin.x + x, y), (0.0,), (y, y + side)
-                )
-                or pressed_id
-            )
         imgui.set_cursor_screen_pos(origin)
         imgui.dummy(imgui.ImVec2(1.0, len(lines) * stride - gap))
     finally:
         imgui.end_child()
-    imgui.set_cursor_screen_pos(imgui.ImVec2(cursor.x, cursor.y + shown * stride))
+    imgui.set_cursor_screen_pos(
+        imgui.ImVec2(cursor.x, cursor.y + line_gap + height)
+    )
     return pressed_id

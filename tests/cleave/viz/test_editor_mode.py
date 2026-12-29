@@ -63,7 +63,7 @@ def test_enter_curation_focuses_first_layer_preset_row() -> None:
     from cleave.viz.shell_focus import ShellRegion
 
     controls = make_controls(("layer_1", "layer_2"))
-    controls.navigator.select("overlay")
+    controls.navigator.select("post_fx")
     _switch_editor_mode(controls)
 
     preset = RowDescriptor(RowKind.TRACK_PRESET, slot="layer_1")

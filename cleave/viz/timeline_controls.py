@@ -56,7 +56,6 @@ from cleave.viz.clip_clipboard import ClipClipboard
 from cleave.viz.clip_context_menu import clip_edit_hint
 from cleave.viz.clip_presets import (
     clips_lock_reason,
-    layer_label,
     layers_label,
     start_new_clips,
 )
@@ -65,7 +64,9 @@ from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.row_fill_controls import RowFillController
 from cleave.viz.strip_rows import (
     is_text_key,
+    layer_row,
     row_locked,
+    row_name,
     strip_row_count,
     strip_row_key,
     strip_row_layer,
@@ -691,14 +692,14 @@ class TimelineControls:
     def toggle_row_enabled(self, row: int) -> None:
         """Focus *row* and turn its layer or text on or off."""
         self.focus_row(row)
-        text = self.text_layer(self.row_key(row) or "")
-        if text is not None:
-            text.set_enabled(not text.look().enabled)
+        layer = layer_row(self.session, self.row_key(row))
+        if layer is None:
             return
-        slot = strip_row_layer(self.session, row)
-        if slot is not None:
-            layer = self.session.layers[slot]
-            self.layer_mutations.set_enabled(slot, not layer.enabled)
+        text = self.text_layer(layer.key)
+        if text is not None:
+            text.set_enabled(not layer.enabled)
+        else:
+            self.layer_mutations.set_enabled(layer.key, not layer.enabled)
 
     def press_row_number(self, row: int) -> None:
         """Focus *row* and, in a take, do what its layer's number key does."""
@@ -872,7 +873,7 @@ class TimelineControls:
             return True
         self._notify(
             self._arm_refusal(slot)
-            or f"Arm {layer_label(self.session, slot)} to record it"
+            or f"Arm {row_name(self.session, slot)} to record it"
         )
         return False
 
@@ -1023,7 +1024,7 @@ class TimelineControls:
             if slot in self.session.timeline.armed_slots
         ]
         what = (
-            layer_label(self.session, armed[0])
+            row_name(self.session, armed[0])
             if len(armed) == 1
             else f"{len(armed)} layers"
         )

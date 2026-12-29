@@ -86,6 +86,7 @@ from cleave.viz.panel_notification import (
 )
 from cleave.viz.playback import PlaybackState, current_sec, seek, seek_to
 from cleave.viz.live_layer_bindings import LiveLayerBindings
+from cleave.viz.layer_row_controls import LayerRowControls
 from cleave.viz.overlay_controls import OverlaysControls
 from cleave.viz.overlay_profiler import OverlayProfiler
 from cleave.viz.layout_controls import LayoutControls
@@ -149,8 +150,8 @@ from cleave.viz.navigator import (
     ancestor_ids,
     layer_page_node_id,
     layer_slot_of,
-    overlay_item_of,
-    overlay_node_id,
+    text_key_of,
+    row_node_id,
     timeline_row_node_id,
     timeline_row_slot_of,
 )
@@ -174,7 +175,7 @@ from cleave.viz.strip_rows import (
     strip_row_key,
 )
 from cleave.viz.take_waits import waits_for_take
-from cleave.viz.text_layer_controls import TextLayersControls
+from cleave.viz.text_layer_controls import TextLayersControls, end_empty_hold
 from cleave.viz.timeline_text_edits import TextClipEditor
 from cleave.viz.tuning_view_state import TuningViewState, TuningViewStateBuilder
 from cleave.viz.visualiser_resolution import (
@@ -455,6 +456,12 @@ class TuningControls:
                 on_notification=self.show_notification,
                 clip_held=lambda: self.text_clip_editor.dragging,
             ),
+        )
+        self.layer_rows = LayerRowControls(
+            session,
+            self.layer_lifecycle,
+            self.overlays.text_layers,
+            on_notification=self.show_notification,
         )
         self.post_fx = PostFxControls(session)
         self.layout = LayoutControls(session, bindings=stack_bindings)
@@ -830,9 +837,8 @@ class TuningControls:
     @property
     def _in_move_mode(self) -> bool:
         return (
-            self.layer_lifecycle.move_mode_slot is not None
+            self.layer_rows.moving is not None
             or self.preset_list.move_mode_preset is not None
-            or self.overlays.text_layers.move_mode_layer is not None
         )
 
     @property
@@ -1174,11 +1180,11 @@ class TuningControls:
 
     def _select_timeline_row_page(self, row: int) -> None:
         """Show the strip row at *row* in the inspector: a layer row's clip page,
-        or a text row's own page under Overlay."""
+        or a text row's own page."""
         key = strip_row_key(self.session, row)
         if key is None:
             return
-        page_id = overlay_node_id(key) if is_text_key(key) else timeline_row_node_id(key)
+        page_id = row_node_id(key) if is_text_key(key) else timeline_row_node_id(key)
         self.shell_focus.nav_expanded |= ancestor_ids(page_id)
         self.shell_focus.selected_id = page_id
 
@@ -1258,23 +1264,17 @@ class TuningControls:
         if self.preset_list.move_mode_preset is not None:
             self.preset_list.swap_item(direction)
             return
-        text_layers = self.overlays.text_layers
-        if text_layers.move_mode_layer is not None:
-            text_layers.step(text_layers.move_mode_layer, direction)
-            return
-        slot = self.layer_lifecycle.move_mode_slot
-        if slot is not None:
-            self.layer_lifecycle.swap_stem_in_z_order(slot, direction)
+        moving = self.layer_rows.moving
+        if moving is not None:
+            self.layer_rows.step(moving, direction)
 
     def confirm_move_mode(self) -> None:
-        self.layer_lifecycle.confirm_move_mode()
+        self.layer_rows.confirm_move_mode()
         self.preset_list.confirm_move_mode()
-        self.overlays.text_layers.confirm_move_mode()
 
     def _cancel_move_mode(self) -> None:
-        self.layer_lifecycle.cancel_move_mode()
+        self.layer_rows.cancel_move_mode()
         self.preset_list.cancel_move_mode()
-        self.overlays.text_layers.cancel_move_mode()
 
     def _rebuild_view(self) -> None:
         self.confirm_move_mode()
@@ -1319,21 +1319,23 @@ class TuningControls:
         """Open a text layer's page with its words focused."""
         item = text_layer_key(layer_id)
         self._show_inspector_row(
-            overlay_node_id(item), RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=item)
+            row_node_id(item), RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=item)
         )
 
     def _leave_text_layer(self, layer_id: str, nearest: str | None) -> None:
         """Move off the page of a text layer that is gone."""
-        if self.shell_focus.selected_id != overlay_node_id(text_layer_key(layer_id)):
+        if self.shell_focus.selected_id != row_node_id(text_layer_key(layer_id)):
             return
-        page = "overlay"
+        page = "layers"
         if nearest is not None:
-            page = overlay_node_id(text_layer_key(nearest))
+            page = row_node_id(text_layer_key(nearest))
         self.navigator.show_in_place(page)
 
     def _leave_undone_text_layer(self) -> None:
-        """Move off a text layer's page when Undo or Redo took the layer away."""
-        layer_id = text_layer_id_of(overlay_item_of(self.shell_focus.selected_id))
+        """Move off a text layer's page when Undo or Redo took the layer away,
+        and stop holding text once none is left on."""
+        end_empty_hold(self.session)
+        layer_id = text_layer_id_of(text_key_of(self.shell_focus.selected_id))
         if layer_id is not None and (
             find_text_layer(self.session.overlays, layer_id) is None
         ):

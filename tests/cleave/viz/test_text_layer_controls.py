@@ -19,7 +19,7 @@ from cleave.text_layers import TextClip
 from cleave.viz import imgui_theme, shell_inspector
 from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.controls import TuningControls
-from cleave.viz.drag_reorder import DRAG_TEXT
+from cleave.viz.drag_reorder import DRAG_LAYER
 from cleave.viz.edit_history import text_layer_scope
 from cleave.viz.help_content import help_sections_for_stop, sections_for
 from cleave.viz.inspector import build_inspector_rows
@@ -27,9 +27,9 @@ from cleave.viz.inspector_controls import run_inspector_command
 from cleave.viz.menu_bar import MenuBarState
 from cleave.viz.navigator import (
     build_navigator,
-    initial_expanded_ids,
-    page_subtabs,
     page_tabs,
+    parent_id_of,
+    row_node_id,
 )
 from cleave.viz.navigator_context_menu import navigator_node_menu_entries
 from cleave.viz.overlay_items import text_layer_key, text_layer_label
@@ -41,7 +41,6 @@ from cleave.viz.row_sections import (
 )
 from cleave.viz.row_spec import (
     apply_field_choice,
-    apply_field_click,
     apply_field_horizontal,
     apply_field_toggle_enabled,
     format_row_value,
@@ -52,6 +51,7 @@ from cleave.viz.row_spec import (
 from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import CycleStop, ShellRegion
 from cleave.viz.shell_host import draw_shell_frame
+from cleave.viz.shell_inspector_title import title_crumb_targets
 from cleave.viz.shell_navigator import NavigatorPanel
 from cleave.viz.shell_widgets import RowDrag
 from tests.support.confirm import confirm
@@ -79,7 +79,7 @@ def _ids(controls: TuningControls) -> list[str]:
 
 
 def _open(controls: TuningControls, layer_id: str = "text_1") -> RowDescriptor:
-    controls.navigator.select(f"overlay.{text_layer_key(layer_id)}")
+    controls.navigator.select(f"layers.{text_layer_key(layer_id)}")
     return RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=text_layer_key(layer_id))
 
 
@@ -137,7 +137,7 @@ def _press(controls: TuningControls, *keys: int, mod: int = 0) -> None:
 def test_add_text_layer_asks_for_the_words_and_adds_them_at_the_playhead(
     controls,
 ) -> None:
-    controls.navigator.select("overlay")
+    controls.navigator.select("layers")
     _seek(controls, 12.0)
     command_by_id("overlay.add_text_layer").run(controls)
     # Nothing is added until the dialog is confirmed.
@@ -154,11 +154,11 @@ def test_add_text_layer_asks_for_the_words_and_adds_them_at_the_playhead(
     assert layer.clips == (TextClip(12.0, 17.0, "Hello there\nyou"),)
     assert (layer.name, layer.type) == ("Text 1", "text")
     assert (layer.placement.anchor, layer.placement.x) == ("centre", 0.5)
-    assert controls.shell_focus.selected_id == f"overlay.{text_layer_key(layer.id)}"
+    assert controls.shell_focus.selected_id == f"layers.{text_layer_key(layer.id)}"
     assert controls.shell_focus.inspector_cursor.kind is RowKind.TEXT_CLIP_TEXT
     controls.undo()
     assert _layers(controls) == []
-    assert controls.shell_focus.selected_id == "overlay"
+    assert controls.shell_focus.selected_id == "layers"
 
 
 def test_text_added_near_the_end_keeps_its_length(controls) -> None:
@@ -450,6 +450,9 @@ def test_every_value_row_shows_steps_and_styles_the_layer(controls) -> None:
         # Locking it would stop the rows after.
         if spec.format_value is None or kind is RowKind.TEXT_LAYER_LOCKED:
             continue
+        if kind is RowKind.TEXT_LAYER_HOLD:
+            # Stepping the row above turned the only text off.
+            controls.overlays.text_layers.layer("text_1").set_enabled(True)
         before = format_row_value(_view(controls), desc)
         if spec.apply_horizontal is None:
             continue
@@ -603,7 +606,7 @@ def test_delete_clip_removes_the_one_shown(controls) -> None:
 # --- navigator
 
 
-def test_each_layer_is_a_row_under_overlay_with_a_switch(controls) -> None:
+def test_each_text_layer_is_a_row_under_layers_with_a_switch(controls) -> None:
     _layers(controls).extend(
         [
             replace(text_layer(ONE), name="A > B##c"),
@@ -611,81 +614,50 @@ def test_each_layer_is_a_row_under_overlay_with_a_switch(controls) -> None:
         ]
     )
     session = controls.session
-    rows = [n for n in build_navigator(session, {"overlay"}) if n.depth]
+    rows = [n for n in build_navigator(session, {"layers"}) if n.is_text_row]
     assert [(row.label, row.label_value, row.depth) for row in rows] == [
         ("A - B# #c", "1 clip", 1),
         ("Lyrics", "3 clips", 1),
     ]
     assert rows[0].draggable and not rows[0].drag_blocked
-    closed = {n.id: n for n in build_navigator(session, ())}["overlay"]
-    assert closed.label_value == "2 on"
-    assert "overlay" in initial_expanded_ids(session)
     controls.navigator.select(rows[0].id)
     assert controls.navigator.handle_hotkey(keydown(pygame.K_e))
     assert not _layers(controls)[0].enabled
     assert controls.edit_history.undo_label is None
 
 
-def test_texts_have_tabs_under_overlays_main_tab(controls) -> None:
-    session = controls.session
-    assert page_subtabs(session, "overlay") == ()
-    _layers(controls).extend(
-        [
-            replace(text_layer(ONE), name="A very long name indeed, too long"),
-            text_layer(ONE, layer_id="b"),
-        ]
-    )
-    page = "overlay.text_layer:b"
-    assert [(tab.label, tab.active) for tab in page_tabs(session, page)] == [
-        ("Main", False)
-    ]
-    assert [tab.active for tab in page_tabs(session, "overlay")] == [True]
-    subtabs = page_subtabs(session, page)
-    assert [tab.label for tab in subtabs] == ["A very long name indeed…", "Lyrics"]
-    assert [tab.label for tab in subtabs if tab.active] == ["Lyrics"]
-    assert not any(tab.active for tab in page_subtabs(session, "overlay"))
+def test_a_texts_page_is_under_layers(controls) -> None:
+    _layers(controls).append(text_layer(ONE))
+    page = "layers.text_layer:text_1"
+    assert title_crumb_targets(page, "Layers > Lyrics") == ("layers", page)
+    assert parent_id_of(page) == "layers"
+    assert page_tabs(controls.session, page) == ()
 
 
-def test_overlay_page_adds_and_lists_its_text_layers(controls) -> None:
-    _layers(controls).extend(
-        [text_layer(ONE, TWO), text_layer(layer_id="b", enabled=False)]
-    )
-    view = _view(controls)
-    rows = build_inspector_rows(view, "overlay")
-    assert [row.command_ids for row in rows if row.command_ids] == [
-        ("overlay.add_text_layer",)
-    ]
-    items = [
-        row.descriptor
-        for row in rows
-        if row.descriptor is not None
-        and row.descriptor.kind is RowKind.TEXT_LAYER_ITEM
-    ]
-    assert [(row_label(view, d), format_row_value(view, d)) for d in items] == [
-        ("Lyrics", "2 clips"),
-        ("Lyrics", "no clips, off"),
-    ]
-    assert apply_field_click(controls, items[1])
-    assert controls.shell_focus.selected_id == "overlay.text_layer:b"
+def test_the_layers_page_adds_a_text_layer(controls) -> None:
+    rows = build_inspector_rows(_view(controls), "layers")
+    buttons = [command for row in rows for command in row.command_ids]
+    assert buttons == ["layers.add", "overlay.add_text_layer", "layers.randomize_presets"]
+    controls.navigator.select("layers")
+    run_inspector_command(controls, "overlay.add_text_layer")
+    assert controls.modal_host.active
 
 
-def test_the_text_layer_tabs_end_with_an_add_button(
+def test_a_press_on_a_layers_tab_opens_that_layer(
     controls, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from tests.cleave.viz.test_shell_mouse import _host
 
     _layers(controls).append(text_layer(ONE))
-    real = shell_inspector.draw_inspector_subtabs
-    seen: list[str | None] = []
-    press = False
+    real = shell_inspector.draw_wrapped_tabs
+    seen: list[list[str]] = []
+    press: str | None = None
 
-    def draw(*args, **kwargs):
-        button = kwargs["button"]
-        seen.append(None if button is None else button.id)
-        drawn = real(*args, **kwargs)
-        return "overlay.add_text_layer" if press else drawn
+    def draw(tabs, line_gap):
+        seen.append([tab.page_id for tab in tabs])
+        return real(tabs, line_gap) or press
 
-    monkeypatch.setattr(shell_inspector, "draw_inspector_subtabs", draw)
+    monkeypatch.setattr(shell_inspector, "draw_wrapped_tabs", draw)
     # The bold face the host loads goes with its context.
     monkeypatch.setattr(imgui_theme, "_heading_font", None)
     with _host() as host:
@@ -695,28 +667,29 @@ def test_the_text_layer_tabs_end_with_an_add_button(
         def frame() -> None:
             draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
 
-        controls.navigator.select("layout")
-        frame()
-        assert seen[-1] is None
-        for page_id in ("overlay", "overlay.text_layer:text_1"):
+        for page_id in ("layout", "layers.text_layer:text_1"):
             controls.navigator.select(page_id)
             frame()
-            assert seen[-1] == "overlay.add_text_layer"
-        press = True
+            assert seen[-1] == []
+        controls.navigator.select("layers")
         frame()
-    assert controls.modal_host.active
+        assert seen[-1] == ["layers.text_layer:text_1", "layer:layer_1"]
+        press = "layers.text_layer:text_1"
+        frame()
+    assert controls.shell_focus.selected_id == press
 
 
 def test_a_blank_name_still_has_a_label() -> None:
     assert text_layer_label(replace(text_layer(), name="")) == "Text"
 
 
-def test_the_overlay_menu_adds_text_and_a_texts_menu_edits_it(controls) -> None:
-    assert _menu(controls, "overlay")["navigator.text.add"].enabled
+def test_the_layers_menu_adds_text_and_a_texts_menu_edits_it(controls) -> None:
+    assert _menu(controls, "layers")["navigator.text.add"].enabled
     _layers(controls).append(text_layer(ONE))
     header = _open(controls)
     items = _menu(controls, controls.shell_focus.selected_id)
     assert [item for item in items if not item.startswith("navigator.toggle")] == [
+        "navigator.text.hold",
         "navigator.placement_grid",
         "navigator.page.overlay.add_text_clip",
         "navigator.text.rename",
@@ -733,21 +706,21 @@ def test_the_overlay_menu_adds_text_and_a_texts_menu_edits_it(controls) -> None:
     assert copy.name == "Verse one 2"
     assert copy.id != original.id
     assert replace(copy, id=original.id, name=original.name) == original
-    assert controls.shell_focus.selected_id == f"overlay.{text_layer_key(copy.id)}"
+    assert controls.shell_focus.selected_id == f"layers.{text_layer_key(copy.id)}"
     assert header.text_layer == text_layer_key(original.id)
 
 
-def test_delete_moves_to_the_nearest_text_and_then_overlay(controls) -> None:
+def test_delete_moves_to_the_nearest_text_and_then_layers(controls) -> None:
     _layers(controls).extend(text_layer(ONE, layer_id=name) for name in "abc")
     _open(controls, "c")
     controls.navigator.handle_hotkey(keydown(pygame.K_DELETE))
     _confirm(controls)
-    assert controls.shell_focus.selected_id == "overlay.text_layer:b"
+    assert controls.shell_focus.selected_id == "layers.text_layer:b"
     # Deleting another one leaves the open page alone.
     controls.overlays.text_layers.delete("a")
-    assert controls.shell_focus.selected_id == "overlay.text_layer:b"
+    assert controls.shell_focus.selected_id == "layers.text_layer:b"
     controls.overlays.text_layers.delete("b")
-    assert controls.shell_focus.selected_id == "overlay"
+    assert controls.shell_focus.selected_id == "layers"
     assert controls.shell_focus.region is ShellRegion.NAVIGATOR
 
 
@@ -769,11 +742,11 @@ def test_a_texts_page_ends_with_a_delete_button(controls) -> None:
     delete.run(controls)
     _confirm(controls)
     assert _ids(controls) == ["a"]
-    assert controls.shell_focus.selected_id == "overlay.text_layer:a"
+    assert controls.shell_focus.selected_id == "layers.text_layer:a"
     controls.undo()
     assert _ids(controls) == ["a", "b"]
     # Off a text's page there is nothing to delete.
-    controls.navigator.select("overlay")
+    controls.navigator.select("layers")
     delete.run(controls)
     assert not controls.modal_host.active
 
@@ -801,13 +774,80 @@ def test_delete_on_a_settings_row_keeps_the_text(controls) -> None:
     assert _ids(controls) == ["text_1"]
 
 
-def test_turning_off_the_last_thing_on_ends_the_preview(controls) -> None:
+def test_text_is_held_from_the_view_menu_the_row_and_v(controls) -> None:
+    _layers(controls).append(text_layer(ONE, FAR))
+    session = controls.session
+    view_menu = command_by_id("view.hold_text")
+    row = _row(RowKind.TEXT_LAYER_HOLD)
+    page_id = _open(controls) and controls.shell_focus.selected_id
+    assert row_label(_view(controls), row) == "hold all text"
+    for switch in (
+        lambda on: view_menu.run(controls),
+        lambda on: apply_field_horizontal(controls, row, on, False),
+        lambda on: controls.navigator.handle_hotkey(keydown(pygame.K_v)),
+        lambda on: _menu(controls, page_id)["navigator.text.hold"].run(),
+    ):
+        for on in (True, False):
+            switch(on)
+            assert session.hold_text is on
+            assert view_menu.checked(command_context(controls)) is on
+            assert format_row_value(_view(controls), row) == ("on" if on else "off")
+    # Another page's V does nothing.
+    controls.navigator.select("layer:layer_1")
+    controls.navigator.handle_hotkey(keydown(pygame.K_v))
+    assert not session.hold_text
+
+
+def test_nothing_on_ends_the_hold_and_refuses_another(controls) -> None:
     _layers(controls).extend([text_layer(ONE), text_layer(ONE, layer_id="b")])
-    controls.overlays.enter_preview()
-    controls.overlays.text_layers.layer("b").set_enabled(False)
-    assert controls.session.overlay_preview
-    controls.overlays.text_layers.delete("text_1")
-    assert not controls.session.overlay_preview
+    layers = controls.overlays.text_layers
+    layers.set_hold(True)
+    layers.layer("b").set_enabled(False)
+    assert controls.session.hold_text
+    layers.layer("text_1").set_enabled(False)
+    assert not controls.session.hold_text
+    assert not command_by_id("view.hold_text").enabled(command_context(controls))
+    layers.toggle_hold()
+    assert not controls.session.hold_text
+    said = controls.notification_active().message
+    assert said == "Turn on a text layer to hold it on screen"
+    layers.layer("text_1").set_enabled(True)
+    layers.set_hold(True)
+    layers.delete("text_1")
+    assert not controls.session.hold_text
+
+
+def test_undoing_an_added_text_ends_the_hold_and_leaves_its_page(controls) -> None:
+    layers = controls.overlays.text_layers
+    layers.add()
+    (added,) = _layers(controls)
+    controls.navigator.select(f"layers.{text_layer_key(added.id)}")
+    layers.set_hold(True)
+    controls.undo()
+    assert _layers(controls) == []
+    assert not controls.session.hold_text
+    controls.navigator.reconcile()
+    assert controls.shell_focus.selected_id == "layers"
+    assert build_inspector_rows(_view(controls), "layers")
+
+
+def test_the_move_keys_and_menus_stay_among_the_texts(controls) -> None:
+    _layers(controls).extend(text_layer(ONE, layer_id=name) for name in "ab")
+    controls.session.layer_z_order[:] = ["layer_1"]
+    rows = controls.layer_rows
+    rows.step(text_layer_key("b"), 1)
+    rows.step("layer_1", -1)
+    assert _ids(controls) == ["a", "b"]
+    assert controls.session.layer_z_order == ["layer_1"]
+    _open(controls, "b")
+    controls.navigator.handle_hotkey(keydown(pygame.K_m))
+    assert rows.moving == text_layer_key("b")
+    for key in (pygame.K_DOWN, pygame.K_DOWN, pygame.K_UP, pygame.K_m):
+        assert controls.handle_move_mode_keydown(keydown(key))
+    assert rows.moving is None
+    assert _ids(controls) == ["b", "a"]
+    last = _menu(controls, "layers.text_layer:a")["navigator.text.move_down"]
+    assert (last.enabled, last.hint) == (False, "Already the last text layer")
 
 
 def test_a_drag_reorders_as_one_step_and_esc_puts_it_back(controls) -> None:
@@ -909,7 +949,7 @@ def test_the_open_text_is_held_until_playback_runs_through_it(controls) -> None:
     controls.placement.begin_drag(None)
     assert controls.placement.held_text_layer(paused=False) == held
     controls.placement.end_drag()
-    controls.navigator.select("overlay")
+    controls.navigator.select("layers")
     assert controls.placement.held_text_layer(paused=True) is None
 
 
@@ -1018,18 +1058,19 @@ def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
         if not kind.name.endswith("_HEADER"):
             blocked = section_lock_blocks_mutation(controls.session, _row(kind))
             # Stepping to another clip only looks at it, and the on screen now
-            # line only tells.
+            # line only tells. Holding text on screen changes nothing saved.
             looks = {
                 RowKind.TEXT_CLIP_INDEX,
                 RowKind.TEXT_LAYER_ON_SCREEN,
                 RowKind.TEXT_LAYER_LOCKED,
+                RowKind.TEXT_LAYER_HOLD,
             }
             assert blocked == (kind not in looks), kind
     items = _menu(controls, controls.shell_focus.selected_id)
     enabled = [name for name, item in items.items() if ".text." in name and item.enabled]
-    assert enabled == ["navigator.text.duplicate"]
+    assert enabled == ["navigator.text.hold", "navigator.text.duplicate"]
     assert items["navigator.placement_grid"].hint == "Unlock Words to move it"
-    rows = build_navigator(controls.session, {"overlay"})
+    rows = build_navigator(controls.session, {"layers"})
     texts = [row for row in rows if "text_layer:" in row.id]
     assert [(row.draggable, row.drag_blocked) for row in texts] == [
         (True, True),
@@ -1117,17 +1158,19 @@ def test_the_lock_is_not_undone(controls) -> None:
 def test_a_locked_texts_row_still_opens_its_page(controls) -> None:
     _layers(controls).append(text_layer(ONE))
     lock_text(controls.session)
-    controls.navigator.select("overlay")
-    apply_field_click(controls, _row(RowKind.TEXT_LAYER_ITEM))
-    assert controls.shell_focus.selected_id == "overlay.text_layer:text_1"
+    controls.navigator.select("layers.text_layer:text_1")
+    controls.navigator.activate()
+    assert controls.shell_focus.selected_id == "layers.text_layer:text_1"
 
 
 # --- drawn
 
 
-def test_dragging_a_texts_row_moves_it_among_the_texts_only(
-    controls, monkeypatch: pytest.MonkeyPatch
+def test_a_drag_stops_at_the_rule_between_text_and_visualizers(
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    controls = make_controls(("layer_1", "layer_2"))
+    session = controls.session
     # A bold face an earlier test loaded belongs to a context that is gone.
     monkeypatch.setattr(imgui_theme, "_heading_font", None)
     _layers(controls).extend(text_layer(ONE, layer_id=name) for name in "abc")
@@ -1135,12 +1178,11 @@ def test_dragging_a_texts_row_moves_it_among_the_texts_only(
     context = ShellContext(controls, MenuBarState(), MagicMock(modal_active=False))
     row_drag = RowDrag(context)
     panel = NavigatorPanel(context, row_drag)
-    handle_x: list[float] = []
+    handle_x: dict[str, float] = {}
     draw_handle = row_drag.draw_handle
 
     def record_handle(item_id: str, x: float, *args, **kwargs) -> bool:
-        if item_id.startswith(f"##drag-{DRAG_TEXT}"):
-            handle_x.append(x)
+        handle_x[item_id.removeprefix(f"##drag-{DRAG_LAYER}-")] = x
         return draw_handle(item_id, x, *args, **kwargs)
 
     row_drag.draw_handle = record_handle
@@ -1165,36 +1207,49 @@ def test_dragging_a_texts_row_moves_it_among_the_texts_only(
             imgui.end()
             imgui.render()
 
-        def middle(node_id: str) -> tuple[float, float]:
+        def middle(node_id: str, share: float = 0.5) -> float:
             _x, y, _width, height = panel.row_rects[node_id]
-            # Past the row's middle, where a drag takes its place.
-            return handle_x[-1] + 4.0, y + height * 0.7
+            return y + height * share
 
-        frame()
-        frame()
-        start, end = middle("overlay.text_layer:a"), middle("overlay.text_layer:c")
-        above = middle("overlay")
-        io.add_mouse_pos_event(*start)
-        frame()
-        io.add_mouse_button_event(0, True)
-        frame()
-        for x, y in ((start[0], (start[1] + end[1]) / 2), end, end):
-            io.add_mouse_pos_event(x, y)
+        def grab(key: str) -> None:
             frame()
+            frame()
+            at = handle_x[key] + 4.0, middle(row_node_id(key))
+            io.add_mouse_pos_event(*at)
+            frame()
+            io.add_mouse_button_event(0, True)
+            frame()
+
+        def drag_over(key: str, share: float) -> None:
+            x, target = io.mouse_pos.x, middle(row_node_id(key), share)
+            for y in ((io.mouse_pos.y + target) / 2, target, target):
+                io.add_mouse_pos_event(x, y)
+                frame()
+
+        def release() -> None:
+            io.add_mouse_button_event(0, False)
+            frame()
+            frame()
+            assert controls.layer_rows.moving is None
+
+        a, c = text_layer_key("a"), text_layer_key("c")
+        grab(a)
+        drag_over(c, 0.7)
         assert _ids(controls) == ["b", "c", "a"]
-        for _ in range(2):
-            io.add_mouse_pos_event(*above)
-            frame()
+        # Far past the rule, onto the last visualizer.
+        drag_over("layer_2", 0.9)
+        assert _ids(controls) == ["b", "c", "a"]
+        assert session.layer_z_order == ["layer_1", "layer_2"]
+        release()
+        controls.undo()
         assert _ids(controls) == ["a", "b", "c"]
-        for _ in range(2):
-            io.add_mouse_pos_event(*end)
-            frame()
-        io.add_mouse_button_event(0, False)
-        frame()
-        frame()
+
+        grab("layer_2")
+        drag_over("layer_1", 0.3)
+        assert session.layer_z_order == ["layer_2", "layer_1"]
+        drag_over(a, 0.1)
+        assert session.layer_z_order == ["layer_2", "layer_1"]
+        assert _ids(controls) == ["a", "b", "c"]
+        release()
     finally:
         imgui.destroy_context(imgui_context)
-    assert _ids(controls) == ["b", "c", "a"]
-    assert controls.overlays.text_layers.move_mode_layer is None
-    controls.undo()
-    assert _ids(controls) == ["a", "b", "c"]

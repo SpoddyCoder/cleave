@@ -106,13 +106,13 @@ def test_confirm_delete_rebuilds_and_focuses() -> None:
     assert focused == [("layer_2", 1)]
 
 
-def test_enter_and_swap_move_mode() -> None:
+def test_enter_move_mode_and_move() -> None:
     controller, session, _modal, manager = _make_controller(
         ("layer_1", "layer_2", "layer_3")
     )
     controller.enter_move_mode("layer_2")
     assert controller.move_mode_slot == "layer_2"
-    controller.swap_stem_in_z_order("layer_2", -1)
+    controller.move_slot_to("layer_2", 0)
     assert session.layer_z_order == ["layer_2", "layer_1", "layer_3"]
     assert controller.order_before_move() == ["layer_1", "layer_2", "layer_3"]
     manager.apply_preview_resolutions.assert_called_once()
@@ -140,7 +140,7 @@ def test_cancel_move_mode_restores_z_order() -> None:
         ("layer_1", "layer_2", "layer_3")
     )
     controller.enter_move_mode("layer_2")
-    controller.swap_stem_in_z_order("layer_2", -1)
+    controller.move_slot_to("layer_2", 0)
     manager.apply_preview_resolutions.reset_mock()
     controller.cancel_move_mode()
     assert session.layer_z_order == ["layer_1", "layer_2", "layer_3"]
@@ -154,7 +154,7 @@ def test_confirm_move_mode_keeps_z_order() -> None:
         ("layer_1", "layer_2", "layer_3")
     )
     controller.enter_move_mode("layer_2")
-    controller.swap_stem_in_z_order("layer_2", -1)
+    controller.move_slot_to("layer_2", 0)
     controller.confirm_move_mode()
     assert session.layer_z_order == ["layer_2", "layer_1", "layer_3"]
     assert controller.move_mode_slot is None

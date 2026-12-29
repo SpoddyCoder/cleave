@@ -15,10 +15,9 @@ from cleave.viz.navigator import (
     all_navigator_ids,
     ancestor_ids,
     build_navigator,
-    layer_slot_of,
     parent_id_of,
     root_id,
-    overlay_item_of,
+    row_key_of,
     timeline_row_node_id,
     timeline_row_slot_of,
     visible_top_level_ids,
@@ -122,7 +121,7 @@ class NavigatorControls:
         focus.nav_expanded |= ancestor_ids(node_id)
         self._controls.set_shell_region(ShellRegion.NAVIGATOR)
         focus.selected_id = node_id
-        key = layer_slot_of(node_id) or overlay_item_of(node_id)
+        key = row_key_of(node_id)
         session = self._controls.session
         row = None if key is None else strip_row_of(session, key)
         if row is not None:

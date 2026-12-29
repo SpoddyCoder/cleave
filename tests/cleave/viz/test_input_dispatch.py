@@ -726,7 +726,6 @@ def test_ctrl_up_down_cycles_visible_top_level_ids() -> None:
         "layers",
         "timeline",
         "post_fx",
-        "overlay",
     ]
     controls.shell_focus.selected_id = ids[0]
     seen = [controls.shell_focus.selected_id]

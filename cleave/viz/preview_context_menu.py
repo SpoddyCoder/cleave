@@ -59,7 +59,7 @@ def preview_menu(
 def preview_menu_entries(
     controls: TuningControls, transport: PreviewTransport
 ) -> tuple[ContextMenuEntry, ...]:
-    # Layers open, so the layer rows (and their solo icons) are listed.
+    # Layers open, so the visualizers' rows (and their solo icons) are listed.
     nodes = build_navigator(controls.session, {"layers"})
     return join_groups(
         [
@@ -126,7 +126,7 @@ def _solo_submenu(
     layers = [
         (node, toggle)
         for node in nodes
-        if node.parent_id == "layers"
+        if node.is_visualizer_row
         and (toggle := _toggle(node, TOGGLE_SOLO)) is not None
     ]
     if not layers:

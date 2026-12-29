@@ -83,12 +83,6 @@ class LayerLifecycleController:
         self._move_mode_original_z_order = list(self.session.layer_z_order)
         self.move_mode_slot = slot
 
-    def swap_stem_in_z_order(self, stem: str, direction: int) -> None:
-        order = self.session.layer_z_order
-        if stem not in order:
-            return
-        self.move_slot_to(stem, order.index(stem) + direction)
-
     def move_slot_to(self, slot: str, target: int) -> None:
         """Move *slot* to z-order *target*; out-of-range is ignored."""
         order = self.session.layer_z_order

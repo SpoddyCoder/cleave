@@ -1,13 +1,15 @@
 """Right-click menu for a navigator row.
 
 A root or layer row: expand or collapse it, and flip its on/off, solo, and
-lock icons; the Layout row also picks stack or split. A layer row with more than one problem or notice leads with View
-all problems, then adds a page jump, move up and down, and add and delete
-layer. A sub-row (a text layer, an effect, a layer page) lists the switches that
+lock icons; the Layout row also picks stack or split, and the Layers row adds
+a layer. What else a layer has goes by its type. A visualizer with more than
+one problem or notice leads with View all problems, then adds a page jump,
+move up and down, and add and delete layer. A text layer adds Hold text on
+screen, its page's buttons, and its rename, duplicate, move, and delete. A
+sub-row (an effect, a layer page) lists the switches that
 act for its page, naming the row that owns each when it is a parent, then
 the page's own buttons; Preset List takes its page menu, and Song Markers
-adds dropping a marker at the playhead, and a text layer its rename,
-duplicate, move, and delete. The Overlay row adds Add text layer. The right-click has already selected
+adds dropping a marker at the playhead. The right-click has already selected
 the row, so its page shows in the inspector. Each item
 calls the same path as its icon, button, or key, and a disabled item says why in its hint.
 """
@@ -15,6 +17,7 @@ calls the same path as its icon, button, or key, and a disabled item says why in
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from cleave.config_schema.render import LAYOUT_MODES
@@ -31,6 +34,7 @@ from cleave.viz.context_menu import (
 )
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.inspector import page_command_ids
+from cleave.viz.layer_row_menu import move_items
 from cleave.viz.layer_problems import is_problem, issue_menu_label, layer_issues
 from cleave.viz.navigator import (
     LAYER_PAGE_PLACEMENT,
@@ -38,18 +42,16 @@ from cleave.viz.navigator import (
     TOGGLE_ADD,
     TOGGLE_ENABLED,
     TOGGLE_LOCK,
-    TOGGLE_PREVIEW,
     TOGGLE_SOLO,
     NavNode,
     NavToggle,
     layer_page_nodes,
     layer_page_of,
-    overlay_item_of,
     page_toggles,
 )
 from cleave.viz.preset_context_menu import preset_list_page_menu
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
-from cleave.viz.take_waits import DELETE_LAYERS, REORDER_LAYERS, take_hint
+from cleave.viz.take_waits import DELETE_LAYERS, take_hint
 from cleave.viz.text_layer_menu import text_layer_items
 
 if TYPE_CHECKING:
@@ -58,7 +60,6 @@ if TYPE_CHECKING:
 _TOGGLE_ITEMS: dict[str, tuple[str, str]] = {
     TOGGLE_ENABLED: ("Enabled", "E"),
     TOGGLE_SOLO: ("Solo", "S"),
-    TOGGLE_PREVIEW: ("Preview", "V"),
     TOGGLE_LOCK: ("Locked", "L"),
 }
 
@@ -94,14 +95,19 @@ def navigator_node_menu_entries(
                 _tree_items(controls, node, toggle_expanded),
                 _owner_switch_items(controls, node, nodes),
                 _page_action_items(controls, node),
+            ]
+        )
+    if node.is_text_row:
+        return join_groups(
+            [
+                (*_toggle_items(controls, node), _hold_text_item(controls)),
+                _page_action_items(controls, node),
                 text_layer_items(
-                    controls.overlays.text_layers,
-                    overlay_item_of(node.id),
-                    "navigator.text",
+                    controls.overlays.text_layers, node.row_key, "navigator.text"
                 ),
             ]
         )
-    layer_row = _is_layer_row(controls, node)
+    layer_row = _is_visualizer_row(controls, node)
     groups: list[tuple[ContextMenuEntry, ...]] = [
         _issue_items(controls, node) if layer_row else (),
         _tree_items(controls, node, toggle_expanded),
@@ -109,22 +115,20 @@ def navigator_node_menu_entries(
     ]
     if node.id == "layout":
         groups.append(layout_mode_items(controls, "navigator.layout"))
-    if node.id == "overlay":
-        groups.append((_add_text_layer_item(controls),))
     if layer_row:
         groups.append(_layer_items(controls, node))
     return join_groups(groups)
 
 
 def _is_sub_row(node: NavNode) -> bool:
-    """A text layer, a Post-FX effect, a root's child page, or a layer page."""
-    return node.parent_id is not None and node.parent_id != "layers"
+    """A Post-FX effect, another root's child page, or a page under a visualizer."""
+    return node.parent_id is not None and node.row_key is None
 
 
 def _owner_switch_items(
     controls: TuningControls, node: NavNode, nodes: tuple[NavNode, ...]
 ) -> tuple[ContextMenuEntry, ...]:
-    """On/off, solo, preview, and lock for the page, as its title line shows them.
+    """On/off, solo, and lock for the page, as its title line shows them.
 
     A switch a parent owns names that parent, as Locked (Post-FX), and acts
     through that parent's header, as the title line's button does.
@@ -165,10 +169,7 @@ def _page_action_items(
     items: list[ContextMenuEntry] = []
     if node.id == "timeline.song_markers":
         items.append(_drop_marker_item(controls))
-    if (
-        overlay_item_of(node.id) is not None
-        or layer_page_of(node.id) == LAYER_PAGE_PLACEMENT
-    ):
+    if node.is_text_row or layer_page_of(node.id) == LAYER_PAGE_PLACEMENT:
         items.extend(_placement_grid_items(controls))
     view = controls.build_view_state(paused=controls.playback.paused)
     items.extend(
@@ -253,7 +254,7 @@ def _tree_items(
                 shortcut="Left" if expanded else "Right",
             )
         )
-    if node.slot is not None and _is_layer_row(controls, node):
+    if node.slot is not None and _is_visualizer_row(controls, node):
         pages = layer_page_nodes(controls.session, node.slot)
         items.append(
             ContextSubmenu(
@@ -281,6 +282,7 @@ def _toggle_items(
     for toggle in node.toggles:
         if toggle.id == TOGGLE_ADD:
             items.append(_add_item(controls, blocked=toggle.blocked))
+            items.append(_add_text_layer_item(controls))
             continue
         label_key = _TOGGLE_ITEMS.get(toggle.id)
         if label_key is None or descriptor is None:
@@ -348,10 +350,21 @@ def _add_text_layer_item(controls: TuningControls) -> ContextMenuItem:
     )
 
 
-def _is_layer_row(controls: TuningControls, node: NavNode) -> bool:
+def _hold_text_item(controls: TuningControls) -> ContextMenuItem:
+    return replace(
+        command_menu_item(
+            command_by_id("view.hold_text"),
+            controls,
+            item_id="navigator.text.hold",
+            disabled_hint="No text layer is on",
+        ),
+        shortcut="V",
+    )
+
+
+def _is_visualizer_row(controls: TuningControls, node: NavNode) -> bool:
     return (
-        node.parent_id == "layers"
-        and node.slot is not None
+        node.is_visualizer_row
         and not is_preset_curation_mode(controls.session.settings.editor_mode)
     )
 
@@ -363,35 +376,17 @@ def _layer_items(
     assert slot is not None
     session = controls.session
     lifecycle = controls.layer_lifecycle
-    order = session.layer_z_order
-    index = order.index(slot)
-    locked = session.layers[slot].locked
-    move_hint = take_hint(session, REORDER_LAYERS) or (
-        "Locked: unlock to move" if locked else None
-    )
     delete_hint = take_hint(session, DELETE_LAYERS) or row_lock_reason(
         session, slot, "delete it"
     )
 
-    def move(delta: int) -> None:
-        lifecycle.move_slot_to(slot, order.index(slot) + delta)
-
     can_remove = lifecycle.can_remove()
     return (
-        ContextMenuItem(
-            id="navigator.layer.move_up",
-            label="Move up",
-            run=lambda: move(-1),
-            enabled=move_hint is None and index > 0,
-            hint=move_hint or (None if index > 0 else "Already the first layer"),
-        ),
-        ContextMenuItem(
-            id="navigator.layer.move_down",
-            label="Move down",
-            run=lambda: move(1),
-            enabled=move_hint is None and index < len(order) - 1,
-            hint=move_hint
-            or (None if index < len(order) - 1 else "Already the last layer"),
+        *move_items(
+            session,
+            slot,
+            lambda delta: controls.layer_rows.step(slot, delta),
+            "navigator.layer",
         ),
         CONTEXT_SEPARATOR,
         _add_item(controls, blocked=False),

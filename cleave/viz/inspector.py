@@ -16,7 +16,7 @@ from cleave.viz.navigator import (
     LAYER_PAGE_PRESET_LIST,
     layer_page_of,
     layer_slot_of,
-    overlay_item_of,
+    text_key_of,
     timeline_row_slot_of,
 )
 from cleave.viz.row_kinds import RowDescriptor, RowKind
@@ -25,7 +25,6 @@ from cleave.viz.row_sections import (
     CURATION_LAYER_SECTION,
     LAYERS_SECTION,
     PROJECT_SETTINGS_SECTION,
-    OVERLAY_PAGE_SECTION,
     LAYOUT_MIXER_SECTION,
     LAYOUT_PAGE_SECTION,
     LAYOUT_REGIONS_SECTION,
@@ -106,7 +105,6 @@ _PAGE_SECTIONS: dict[str, SectionDef] = {
     "presets.screening": PRESETS_SCREENING_SECTION,
     "settings.dev_tools": SETTINGS_DEV_TOOLS_SECTION,
     "project.settings": PROJECT_SETTINGS_SECTION,
-    "overlay": OVERLAY_PAGE_SECTION,
     "post_fx": POST_FX_PAGE_SECTION,
     "post_fx.fade": POST_FX_FADE_SECTION,
     "post_fx.bloom": POST_FX_BLOOM_SECTION,
@@ -135,7 +133,7 @@ def page_section(state: TuningViewState, node_id: str) -> SectionDef | None:
     """Section behind a navigator page, or None for a page with no rows."""
     if timeline_row_slot_of(node_id) is not None:
         return TIMELINE_ROW_SECTION
-    item = overlay_item_of(node_id)
+    item = text_key_of(node_id)
     if item is not None:
         track = state.overlays.text_layers.get(item)
         if track is None:

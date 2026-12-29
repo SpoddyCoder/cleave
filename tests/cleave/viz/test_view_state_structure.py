@@ -227,7 +227,7 @@ def test_wrap_width_row_stays_and_dims_while_wrap_is_off() -> None:
     for on, colour in ((False, palette().disabled), (True, palette().value)):
         controls.overlays.text_layers.layer("card_1").set_wrap(on)
         state = controls.build_view_state(paused=False)
-        assert desc.kind in _inspector_kinds(state, f"overlay.{CARD_1}")
+        assert desc.kind in _inspector_kinds(state, f"layers.{CARD_1}")
         assert row_available(state, desc) is on
         assert row_value_color_for(state, desc) == colour
 
@@ -243,7 +243,7 @@ def test_builder_rebuilds_layout_when_animation_type_changes() -> None:
     session = controls.session
     card(session).animation_type = "fade"
     view_fade = controls.build_view_state(paused=False)
-    node = f"overlay.{CARD_1}"
+    node = f"layers.{CARD_1}"
     fade_page = _inspector_kinds(view_fade, node)
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION not in fade_page
     fade_structure = controls._view_state._structure

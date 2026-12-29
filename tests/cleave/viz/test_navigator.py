@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pygame
@@ -10,10 +11,10 @@ from cleave.preset_playlist import PresetPlaylist
 from cleave.stems import StemSource
 from cleave.viz.editor_mode_controls import curation_focus_slot
 from cleave.viz.navigator import (
+    TOGGLE_ADD,
     TOGGLE_ENABLED,
     TOGGLE_LAYOUT_MODE,
     TOGGLE_LOCK,
-    TOGGLE_PREVIEW,
     TOGGLE_SOLO,
     NavToggle,
     TOP_LEVEL_IDS,
@@ -31,16 +32,19 @@ from cleave.viz.navigator import (
     PageStatus,
     PageTab,
     page_tabs,
+    page_tabs_wrap,
     page_status,
     page_toggles,
     parent_id_of,
     root_id,
+    row_node_id,
     timeline_row_node_id,
     visible_top_level_ids,
 )
 from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.viz.theme import palette
 from cleave.viz.shell_focus import ShellRegion
+from cleave.viz.strip_rows import layer_rows, strip_row_keys
 from tests.support.overlay_cards import CARD_1, CARD_2, add_cards, card, lock_text
 from tests.support.viz import (
     keydown,
@@ -94,22 +98,51 @@ def _all_open(session: TuningSession) -> set[str]:
 
 
 def test_tree_rails_mark_tees_and_closing_elbows() -> None:
-    session = _session()
-    nodes = build_navigator(session, {"overlay", "layers"})
+    session = _two_layers()
+    nodes = build_navigator(session, {"layers", "post_fx"})
     rails = dict(zip((node.id for node in nodes), navigator_tree_rails(nodes)))
 
-    assert rails["overlay"] == ()
-    assert rails[f"overlay.{CARD_1}"] == (True,)
-    assert rails[f"overlay.{CARD_2}"] == (False,)
     assert rails["layers"] == ()
+    assert rails[f"layers.{CARD_1}"] == (True,)
+    # The visualizers follow in the same list.
+    assert rails[f"layers.{CARD_2}"] == (True,)
+    assert rails[layer_node_id("layer_1")] == (False,)
+    assert rails["post_fx.fade"] == (False,)
 
 
-def test_overlay_opens_only_once_it_has_text() -> None:
-    session = _session()
-    overlay = build_navigator(session, frozenset())[-1]
-    assert (overlay.id, overlay.expandable) == ("overlay", True)
+def test_a_rule_parts_text_from_the_visualizers() -> None:
+    session = _two_layers()
+
+    def ruled() -> list[str]:
+        nodes = build_navigator(session, _all_open(session))
+        return [node.id for node in nodes if node.rule_above]
+
+    assert ruled() == [layer_node_id(session.layer_z_order[0])]
     session.overlays.text_layers.clear()
-    assert not build_navigator(session, frozenset())[-1].expandable
+    assert ruled() == []
+
+
+def test_the_navigator_and_the_strip_list_the_same_layers() -> None:
+    session = _two_layers()
+
+    def listed() -> list[str]:
+        nodes = build_navigator(session, _all_open(session))
+        return [node.row_key for node in nodes if node.row_key is not None]
+
+    assert listed() == [CARD_1, CARD_2, "layer_2", "layer_1"]
+    assert listed() == list(strip_row_keys(session))
+    assert listed() == [row.key for row in layer_rows(session)]
+    assert [tab.page_id for tab in page_tabs(session, "layers")] == [
+        row_node_id(key) for key in listed()
+    ]
+    session.overlays.text_layers.reverse()
+    session.layer_z_order.reverse()
+    assert listed() == [CARD_2, CARD_1, "layer_1", "layer_2"]
+    assert listed() == list(strip_row_keys(session))
+    # Curation is for one visualizer.
+    session.settings.editor_mode = "preset_curation"
+    assert listed() == ["layer_1"]
+    assert not any(row.type != "visualizer" for row in layer_rows(session))
 
 
 def test_tree_rails_carry_the_outer_branch_past_nested_pages() -> None:
@@ -139,7 +172,6 @@ def test_top_level_order_and_labels() -> None:
         "layers",
         "timeline",
         "post_fx",
-        "overlay",
     )
     assert visible_top_level_ids(session) == TOP_LEVEL_IDS
     assert tuple(node.id for node in top) == TOP_LEVEL_IDS
@@ -148,12 +180,11 @@ def test_top_level_order_and_labels() -> None:
         "Layers",
         "Timeline",
         "Post-FX",
-        "Overlay",
     )
     # The mode follows the label, as Layout: stack; the label stays the name.
     assert top[0].label_value == "STACK"
-    # Closed, Layers and Timeline add nothing; Overlay and Post-FX may count
-    # their switches (test_navigator_follow).
+    # Closed, Layers and Timeline add nothing; Post-FX may count
+    # its switches (test_navigator_follow).
     assert all(node.label_value == "" for node in top[1:3])
     assert all(node.expandable for node in top)
     session.layout.mode = "split"
@@ -172,6 +203,8 @@ def test_full_tree_order_and_labels() -> None:
         "Mixer",
         "Regions",
         "Layers",
+        "Card 1",
+        "Card 2",
         "1  Drums",
         "Milkdrop Preset",
         "Preset List",
@@ -190,9 +223,6 @@ def test_full_tree_order_and_labels() -> None:
         "Bloom",
         "Colour",
         "Fade",
-        "Overlay",
-        "Card 1",
-        "Card 2",
     )
     assert "render" not in {node.id for node in nodes}
 
@@ -218,17 +248,16 @@ def test_default_tree_opens_only_layers() -> None:
     assert tuple(node.id for node in nodes) == (
         "layout",
         "layers",
+        f"layers.{CARD_1}",
+        f"layers.{CARD_2}",
         layer_node_id("layer_2"),
         layer_node_id("layer_1"),
         "timeline",
         "post_fx",
-        "overlay",
     )
 
 
 def _all_switches_off(session: TuningSession) -> TuningSession:
-    card(session).enabled = False
-    card(session, "card_2").enabled = False
     session.post_fx.fade.enabled = False
     session.layout.highlight_rolloff.enabled = False
     session.layout.chroma_boost.enabled = False
@@ -244,9 +273,8 @@ def test_initial_tree_opens_only_layers_when_everything_is_off() -> None:
 
 def test_initial_tree_opens_roots_with_a_child_that_is_on() -> None:
     session = _all_switches_off(_two_layers())
-    card(session, "card_2").enabled = True
     session.post_fx.fade.enabled = True
-    assert initial_expanded_ids(session) == {"layers", "layout", "overlay", "post_fx"}
+    assert initial_expanded_ids(session) == {"layers", "layout", "post_fx"}
 
 
 def test_controls_start_with_the_initial_tree() -> None:
@@ -314,7 +342,7 @@ def test_preset_curation_keeps_only_layers() -> None:
 
 def test_layer_children_follow_z_order() -> None:
     nodes = build_navigator(_two_layers(), {"layers"})
-    children = tuple(node for node in nodes if node.parent_id == "layers")
+    children = tuple(node for node in nodes if node.is_visualizer_row)
 
     assert tuple(node.slot for node in children) == ("layer_2", "layer_1")
     assert tuple(node.label for node in children) == ("1  Drums", "2  Bass")
@@ -425,18 +453,15 @@ def _toggles(node) -> dict[str, NavToggle]:
 
 def test_root_toggles_follow_session_and_replace_marks() -> None:
     session = _session()
-    card(session).enabled = False
-    card(session, "card_2").enabled = False
     session.layout.mode = "stack"
-    session.overlay_preview = True
+    session.hold_text = True
     session.post_fx.locked = True
     session.layout.locked = True
     session.timeline.locked = True
     nodes = {node.id: node for node in build_navigator(session)}
 
-    overlay = _toggles(nodes["overlay"])
-    assert tuple(overlay) == (TOGGLE_PREVIEW,)
-    assert overlay[TOGGLE_PREVIEW] == NavToggle(TOGGLE_PREVIEW, True)
+    # Holding text on screen is no layer's switch.
+    assert tuple(_toggles(nodes["layers"])) == (TOGGLE_ADD,)
     assert _toggles(nodes["post_fx"]) == {TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, True)}
     # Layout is never off: a stack / split switch left of its lock, with the
     # mode after its name.
@@ -452,13 +477,13 @@ def test_cards_have_their_own_switch_and_lock() -> None:
     session = _session()
     card(session).enabled = False
     lock_text(session, ids=("card_2",))
-    nodes = {node.id: node for node in build_navigator(session, {"overlay"})}
+    nodes = {node.id: node for node in build_navigator(session, {"layers"})}
 
-    assert nodes[f"overlay.{CARD_1}"].toggles == (
+    assert nodes[f"layers.{CARD_1}"].toggles == (
         NavToggle(TOGGLE_ENABLED, False),
         NavToggle(TOGGLE_LOCK, False),
     )
-    assert nodes[f"overlay.{CARD_2}"].toggles == (
+    assert nodes[f"layers.{CARD_2}"].toggles == (
         NavToggle(TOGGLE_ENABLED, True, blocked=True),
         NavToggle(TOGGLE_LOCK, True),
     )
@@ -471,7 +496,8 @@ def test_other_pages_have_no_toggles() -> None:
     with_toggles = {node.id for node in nodes if node.toggles}
     assert with_toggles == {
         "layers",
-        "overlay",
+        f"layers.{CARD_1}",
+        f"layers.{CARD_2}",
         "post_fx",
         "layout",
         "timeline",
@@ -535,7 +561,7 @@ def test_select_does_not_open_the_selected_node() -> None:
     focus = controls.shell_focus
     focus.nav_expanded = set()
 
-    controls.navigator.select("overlay")
+    controls.navigator.select("post_fx")
     assert focus.nav_expanded == set()
     controls.navigator.select(layer_node_id("layer_1"))
     assert focus.nav_expanded == {"layers"}
@@ -544,7 +570,7 @@ def test_select_does_not_open_the_selected_node() -> None:
 def test_tree_up_down_does_not_wrap() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     add_cards(controls.session)
-    controls.shell_focus.nav_expanded.add("overlay")
+    controls.shell_focus.nav_expanded.add("post_fx")
     focus = controls.shell_focus
     nav = controls.navigator
     focus.region = ShellRegion.NAVIGATOR
@@ -562,7 +588,8 @@ def test_tree_up_down_does_not_wrap() -> None:
         assert focus.region is ShellRegion.NAVIGATOR
 
     assert seen == [node.id for node in build_navigator(controls.session, focus.nav_expanded)]
-    last = f"overlay.{CARD_2}"
+    assert f"layers.{CARD_2}" in seen
+    last = "post_fx.fade"
     assert seen[-1] == last
     nav.handle_keydown(keydown(pygame.K_DOWN))
     assert focus.selected_id == last
@@ -657,12 +684,12 @@ def test_page_status_names_the_nearest_off_and_locked_owner() -> None:
 
     add_cards(session)
     card(session).enabled = False
-    assert page_status(session, "overlay").off_by is None
-    assert page_status(session, f"overlay.{CARD_1}").off_by == "Card 1"
-    assert page_status(session, f"overlay.{CARD_2}") == PageStatus()
+    assert page_status(session, "layers").off_by is None
+    assert page_status(session, f"layers.{CARD_1}").off_by == "Card 1"
+    assert page_status(session, f"layers.{CARD_2}") == PageStatus()
     lock_text(session, ids=("card_2",))
-    assert page_status(session, f"overlay.{CARD_2}").locked_by == "Card 2"
-    assert page_status(session, f"overlay.{CARD_1}").locked_by is None
+    assert page_status(session, f"layers.{CARD_2}").locked_by == "Card 2"
+    assert page_status(session, f"layers.{CARD_1}").locked_by is None
     assert page_status(session, "settings.ui") == PageStatus()
 
 
@@ -680,12 +707,10 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
         (TOGGLE_ENABLED, "post_fx.fade"),
         (TOGGLE_LOCK, "post_fx"),
     ]
-    assert owners(f"overlay.{CARD_1}") == [
-        (TOGGLE_ENABLED, f"overlay.{CARD_1}"),
-        (TOGGLE_PREVIEW, "overlay"),
-        (TOGGLE_LOCK, f"overlay.{CARD_1}"),
+    assert owners(f"layers.{CARD_1}") == [
+        (TOGGLE_ENABLED, f"layers.{CARD_1}"),
+        (TOGGLE_LOCK, f"layers.{CARD_1}"),
     ]
-    assert owners("overlay") == [(TOGGLE_PREVIEW, "overlay")]
     effects = layer_page_node_id("layer_1", "effects")
     layer = layer_node_id("layer_1")
     assert owners(effects) == [
@@ -817,18 +842,22 @@ def test_page_tabs_name_each_roots_pages() -> None:
         ("post_fx.colour", "Colour", False),
         ("post_fx.fade", "Fade", False),
     ]
-    assert _tabs(session, "overlay") == [
-        ("overlay", "Main", True),
-    ]
 
 
-def test_layers_tabs_name_each_layer_in_stack_order() -> None:
+def test_layers_tabs_name_every_layer_text_first() -> None:
     session = _two_layers()
+    text = session.overlays.text_layers
+    text[0] = replace(text[0], name="A very long name indeed, too long")
 
     assert page_tabs(session, "layers") == (
-        PageTab(layer_node_id("layer_2"), "1 Drums", False, compact="1"),
-        PageTab(layer_node_id("layer_1"), "2 Bass", False, compact="2"),
+        PageTab(f"layers.{CARD_1}", "A very long name indeed…", False),
+        PageTab(f"layers.{CARD_2}", "Card 2", False),
+        PageTab(layer_node_id("layer_2"), "1 Drums", False),
+        PageTab(layer_node_id("layer_1"), "2 Bass", False),
     )
+    assert page_tabs_wrap("layers") and not page_tabs_wrap("layout")
+    # A text layer is one page.
+    assert page_tabs(session, f"layers.{CARD_1}") == ()
 
     session.settings.editor_mode = "preset_curation"
     assert _tabs(session, "layers") == []

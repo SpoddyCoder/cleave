@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from cleave.viz.material_icons import CHEVRON_RIGHT_GLYPH
 from cleave.viz.modal import ListAction, ListRow, ListSpec, ModalOption
-from cleave.viz.navigator import layer_tab_label
+from cleave.viz.strip_rows import row_name
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import section_lock_blocks_mutation
 from cleave.viz.session import TuningSession
@@ -43,7 +43,7 @@ def use_on_layer_spec(
     return ListSpec(
         title=USE_ON_LAYER_TITLE,
         rows=tuple(
-            ListRow(f"Layer {layer_tab_label(session, slot)}", detail(slot))
+            ListRow(f"Layer {row_name(session, slot)}", detail(slot))
             for slot in slots
         ),
         actions=(

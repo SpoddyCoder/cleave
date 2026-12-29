@@ -104,10 +104,15 @@ def text_layer_placement_key(layer_id: str) -> tuple[str, str]:
     return ("text_placement", layer_id)
 
 
-def end_empty_preview(session: TuningSession) -> None:
-    """End preview once nothing in the overlay is on to hold on screen."""
-    if not any(layer.enabled for layer in session.overlays.text_layers):
-        session.overlay_preview = False
+def can_hold_text(session: TuningSession) -> bool:
+    """Whether any text layer is on, for Hold text on screen to hold."""
+    return any(layer.enabled for layer in session.overlays.text_layers)
+
+
+def end_empty_hold(session: TuningSession) -> None:
+    """Stop holding text on screen once no text layer is on."""
+    if not can_hold_text(session):
+        session.hold_text = False
 
 
 def _style(layer: RenderTextLayerConfig) -> TextLayerLook:
@@ -216,7 +221,7 @@ class TextLayerControls:
             return
         self._set(enabled=enabled)
         if not enabled:
-            end_empty_preview(self.session)
+            end_empty_hold(self.session)
 
     def size(self) -> tuple[float, float]:
         """The text's width and height as shares of the frame."""
@@ -521,6 +526,19 @@ class TextLayersControls:
         if layer is not None:
             swap_text_layer(self.session.overlays, replace(layer, locked=not layer.locked))
 
+    def set_hold(self, on: bool) -> None:
+        """Hold every text layer that is on at rest on the preview, whatever
+        the playhead, or let them go. A view of the editor alone: it is not
+        saved, no lock stops it, and it says why when there is none to hold."""
+        if on and not can_hold_text(self.session):
+            if self._on_notification is not None:
+                self._on_notification("Turn on a text layer to hold it on screen")
+            return
+        self.session.hold_text = on
+
+    def toggle_hold(self) -> None:
+        self.set_hold(not self.session.hold_text)
+
     def tick(self) -> None:
         """Let go of the selected clip once the playhead moves onto another.
 
@@ -652,7 +670,7 @@ class TextLayersControls:
             )
         if self.move_mode_layer == layer_id:
             self.confirm_move_mode()
-        end_empty_preview(self.session)
+        end_empty_hold(self.session)
         if self._on_removed is not None:
             nearest = min(index, len(self._layers) - 1)
             self._on_removed(
@@ -749,10 +767,6 @@ class TextLayersControls:
             self._history, "Reorder text layers", text_layer_scope(layer_id)
         ):
             self._reorder(order)
-
-    @property
-    def count(self) -> int:
-        return len(self._layers)
 
     def index_of(self, layer_id: str) -> int | None:
         order = [layer.id for layer in self._layers]

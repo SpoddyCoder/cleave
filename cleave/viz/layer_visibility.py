@@ -40,7 +40,7 @@ from cleave.viz.editor_mode_controls import (
 from cleave.viz.focus_nav import FocusCursor, TimelineFocus
 from cleave.viz.overlay_items import text_layer_key, text_layer_label
 from cleave.viz.session import TuningSession
-from cleave.viz.strip_rows import row_locked, text_row_keys
+from cleave.viz.strip_rows import layer_rows, row_locked, text_row_keys
 from cleave.viz.timeline_strip_flash import (
     prune_expired_arm_flashes,
     prune_expired_selected_clip_flash,
@@ -411,6 +411,7 @@ def build_timeline_view_state(
     derived_slots = frozenset(slot for slot in slots if rows[slot].derived)
     cut_fades = {slot: clip_fade_groups(session, slot) for slot in slots}
     view_start_sec, view_end_sec = tl.strip_view.window(duration_sec)
+    layers = layer_rows(session)
     shown = text_row_keys(session)
     text_rows = tuple(
         TextRow(
@@ -429,15 +430,15 @@ def build_timeline_view_state(
         lanes={slot: copy_lane(rows[slot].lane) for slot in slots},
         derived_slots=derived_slots,
         empty_rows=_empty_row_texts(session, rows, text_rows, duration_sec),
-        locked_rows=frozenset(
-            key for key in (*shown, *slots) if row_locked(session, key)
-        ),
+        locked_rows=frozenset(layer.key for layer in layers if layer.locked),
         dimmed_slots=_strip_dimmed_slots(session),
         position_sec=position_sec,
         duration_sec=duration_sec,
         focus_row=focus_row,
         enabled_slots=frozenset(
-            slot for slot in slots if session.layers[slot].enabled
+            layer.key
+            for layer in layers
+            if layer.type == "visualizer" and layer.enabled
         ),
         showing_slots=showing_slots,
         solo_slot=session.solo_slot,

@@ -34,7 +34,7 @@ from cleave.viz.key_repeat import mod_alt, mod_ctrl, mod_shift, number_row_key
 from cleave.viz.navigator import (
     layer_node_id,
     layer_slot_of,
-    overlay_item_of,
+    text_key_of,
     timeline_row_slot_of,
 )
 from cleave.viz.overlay_items import text_layer_id_of
@@ -45,6 +45,7 @@ from cleave.viz.row_fill_controls import (
 )
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.strip_rows import row_locked
+from cleave.viz.text_layer_controls import can_hold_text
 from cleave.viz.take_waits import (
     ADD_LAYERS,
     CHANGE_PRESETS,
@@ -128,6 +129,9 @@ class CommandContext:
     text_delete_lock: str | None = None
     # Which lock, the timeline's or the text's own, holds the page's clips.
     text_clips_lock: str | None = None
+    # Hold text on screen, and whether any text layer is on for it to hold.
+    hold_text: bool = False
+    can_hold_text: bool = False
     can_undo: bool = False
     can_redo: bool = False
     # The section the top Undo / Redo entry edits is locked.
@@ -246,7 +250,7 @@ def command_context(controls: TuningControls) -> CommandContext:
     """Read the fields menu predicates need from tuning controls."""
     session = controls.session
     selected_slot = layer_slot_of(controls.shell_focus.selected_id)
-    text_key = overlay_item_of(controls.shell_focus.selected_id)
+    text_key = text_key_of(controls.shell_focus.selected_id)
     lifecycle = controls.layer_lifecycle
     timeline = session.timeline
     timeline_scope = (
@@ -291,6 +295,8 @@ def command_context(controls: TuningControls) -> CommandContext:
         text_clips_lock=(
             None if text_key is None else text_clips_lock_reason(session, (text_key,))
         ),
+        hold_text=session.hold_text,
+        can_hold_text=can_hold_text(session),
         can_undo=controls.edit_history.can_undo,
         can_redo=controls.edit_history.can_redo,
         undo_locked=controls.edit_history.undo_locked,
@@ -733,16 +739,16 @@ def _run_add_text_layer(controls: TuningControls) -> None:
 
 
 def _run_delete_text_layer(controls: TuningControls) -> None:
-    item = overlay_item_of(controls.shell_focus.selected_id)
+    item = text_key_of(controls.shell_focus.selected_id)
     controls.overlays.text_layers.prompt_delete(text_layer_id_of(item) or "")
 
 
 def _run_add_text_clip(controls: TuningControls) -> None:
-    controls.add_text_clip(overlay_item_of(controls.shell_focus.selected_id) or "")
+    controls.add_text_clip(text_key_of(controls.shell_focus.selected_id) or "")
 
 
 def _run_delete_text_clip(controls: TuningControls) -> None:
-    controls.delete_text_clip(overlay_item_of(controls.shell_focus.selected_id) or "")
+    controls.delete_text_clip(text_key_of(controls.shell_focus.selected_id) or "")
 
 
 def _selected_slot(controls: TuningControls) -> str:
@@ -1756,6 +1762,23 @@ _TIMELINE_STRIP = Command(
     checked=lambda ctx: ctx.timeline_strip_shown,
 )
 
+def _hold_text_enabled(ctx: CommandContext) -> bool:
+    return _text_shown(ctx) and ctx.can_hold_text
+
+
+def _toggle_hold_text(controls: TuningControls) -> None:
+    controls.overlays.text_layers.toggle_hold()
+
+
+_HOLD_TEXT = Command(
+    id="view.hold_text",
+    label="Hold text on screen",
+    kind="check",
+    enabled=_hold_text_enabled,
+    run=_when_enabled(_hold_text_enabled, _toggle_hold_text),
+    checked=lambda ctx: ctx.hold_text,
+)
+
 _RESET_PANEL_LAYOUT = Command(
     id="view.reset_panel_layout",
     label="Reset panel layout",
@@ -1939,6 +1962,7 @@ def build_menus(
                     _PLAY_FULLSCREEN,
                     _FULLSCREEN_EDITOR,
                     _PREVIEW_QUALITY,
+                    _HOLD_TEXT,
                     _SHOW_FPS,
                     SEPARATOR,
                     _TIMELINE_STRIP,

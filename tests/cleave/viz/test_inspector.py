@@ -49,7 +49,7 @@ def _view_state() -> TuningViewState:
         overlays=OverlaysBlock.from_session(session, 100.0, 0.0),
         paused=False,
         position_sec=0.0,
-        focus_cursor=MainFocus(RowDescriptor(RowKind.OVERLAYS_HEADER)),
+        focus_cursor=MainFocus(RowDescriptor(RowKind.POST_FX_HEADER)),
         move_mode_slot=None,
     )
 
@@ -152,7 +152,7 @@ def test_layer_page_opens_with_its_switches() -> None:
 
 @pytest.mark.parametrize("card", (CARD_1, CARD_2))
 def test_card_pages_open_with_their_own_switch_and_lock(card: str) -> None:
-    rows = build_inspector_rows(_view_state(), f"overlay.{card}")
+    rows = build_inspector_rows(_view_state(), f"layers.{card}")
     assert rows[0].descriptor == RowDescriptor(RowKind.PAGE_GENERAL_HEADER, text_layer=card)
     assert rows[1].descriptor == RowDescriptor(RowKind.TEXT_LAYER_ENABLED, text_layer=card)
     switches = [
@@ -162,7 +162,8 @@ def test_card_pages_open_with_their_own_switch_and_lock(card: str) -> None:
         and row.descriptor.kind in SECTION_SWITCH_KINDS
     ]
     assert rows[2].descriptor == RowDescriptor(RowKind.TEXT_LAYER_LOCKED, text_layer=card)
-    assert switches == list(rows[1:3])
+    assert rows[3].descriptor == RowDescriptor(RowKind.TEXT_LAYER_HOLD, text_layer=card)
+    assert switches == list(rows[1:4])
 
 
 def test_layout_page_is_its_mode_and_lock() -> None:
@@ -511,7 +512,7 @@ def test_page_header_is_never_a_row() -> None:
         ("settings.ui", RowKind.SETTINGS_UI_HEADER),
         ("post_fx.fade", RowKind.POST_FX_FADE_HEADER),
         ("layout", RowKind.LAYOUT_HEADER),
-        (f"overlay.{CARD_1}", RowKind.TEXT_LAYER_HEADER),
+        (f"layers.{CARD_1}", RowKind.TEXT_LAYER_HEADER),
         (layer_node_id("layer_1"), RowKind.TRACK_HEADER),
     ):
         assert header not in _kinds(build_inspector_rows(state, node_id))
@@ -542,8 +543,8 @@ def test_headings_are_static_and_show_their_rows() -> None:
         "presets.screening",
         "settings.dev_tools",
         "post_fx.fade",
-        f"overlay.{CARD_1}",
-        f"overlay.{CARD_2}",
+        f"layers.{CARD_1}",
+        f"layers.{CARD_2}",
     ],
 )
 def test_every_heading_after_other_rows_sits_under_a_divider(node_id: str) -> None:
@@ -558,7 +559,7 @@ def test_every_heading_after_other_rows_sits_under_a_divider(node_id: str) -> No
 
 def test_card_page_has_headings_and_card_identity() -> None:
     state = _view_state()
-    rows = build_inspector_rows(state, f"overlay.{CARD_1}")
+    rows = build_inspector_rows(state, f"layers.{CARD_1}")
 
     assert _headings(rows) == [
         RowKind.PAGE_GENERAL_HEADER,
@@ -581,7 +582,7 @@ def test_card_page_has_headings_and_card_identity() -> None:
     ):
         assert kind in _kinds(rows)
     assert all(row.descriptor.text_layer == CARD_1 for row in rows if row.descriptor is not None)
-    second = build_inspector_rows(state, f"overlay.{CARD_2}")
+    second = build_inspector_rows(state, f"layers.{CARD_2}")
     assert all(row.descriptor.text_layer == CARD_2 for row in second if row.descriptor is not None)
 
 
@@ -596,14 +597,14 @@ def test_conditional_rows_follow_predicates() -> None:
         build_inspector_rows(state, "layout.regions")
     )
 
-    card = _kinds(build_inspector_rows(state, f"overlay.{CARD_1}"))
+    card = _kinds(build_inspector_rows(state, f"layers.{CARD_1}"))
     assert state.overlays.text_layer(CARD_1).runtime.animation.type == "cascade"
     assert RowKind.TEXT_LAYER_ANIMATION_TYPE in card
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION in card
     session = TuningSession(layer_z_order=[])
     session.overlays.text_layers = [text_layer()]
     state.overlays = OverlaysBlock.from_session(session, 100.0, 0.0)
-    fades = _kinds(build_inspector_rows(state, "overlay.text_layer:text_1"))
+    fades = _kinds(build_inspector_rows(state, "layers.text_layer:text_1"))
     assert RowKind.TEXT_LAYER_ANIMATION_TYPE in fades
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION not in fades
 
@@ -709,7 +710,7 @@ def test_locked_blocks_still_build() -> None:
 
     anchor = next(
         row.descriptor
-        for row in build_inspector_rows(state, f"overlay.{CARD_1}")
+        for row in build_inspector_rows(state, f"layers.{CARD_1}")
         if row.descriptor is not None
         and row.descriptor.kind is RowKind.TEXT_LAYER_SCALE
     )
@@ -815,7 +816,9 @@ def test_layers_root_holds_add_and_curation_omits_it() -> None:
     state = _layer_view(("layer_1", "layer_2"))
     rows = build_inspector_rows(state, "layers")
     assert _kinds(rows) == []
-    assert [row.command_ids for row in rows] == [("layers.add", "layers.randomize_presets")]
+    assert [row.command_ids for row in rows] == [
+        ("layers.add", "overlay.add_text_layer", "layers.randomize_presets")
+    ]
     assert rows[0].navigable is True
 
     state.settings.editor_mode = "preset_curation"

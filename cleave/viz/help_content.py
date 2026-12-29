@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Literal
 
-from cleave.viz.navigator import layer_slot_of, overlay_item_of
+from cleave.viz.navigator import layer_slot_of, text_key_of
 from cleave.viz.row_hotkeys import node_header_descriptor
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.choice import ChoiceKind
@@ -414,8 +414,8 @@ def _heading_section(behavior: RowSpec) -> HelpSection | None:
         entries.append(("E", "enable/disable"))
     if behavior.toggle_solo is not None:
         entries.append(("S", "solo"))
-    if behavior.toggle_preview is not None:
-        entries.append(("V", "preview text"))
+    if behavior.toggle_hold_text is not None:
+        entries.append(("V", "hold all text on screen"))
     if not entries:
         return None
     return HelpSection(behavior.help_title, tuple(entries))
@@ -886,7 +886,7 @@ def _box_on_preview(
     """Whose box the preview shows, from what the navigator has selected."""
     if shell_focus is None or view_state.settings.editor_mode == "preset_curation":
         return None
-    item = overlay_item_of(shell_focus.selected_id)
+    item = text_key_of(shell_focus.selected_id)
     if item is not None:
         text = view_state.overlays.text_layer(item)
         return "text" if text.runtime.enabled and text.clip is not None else None

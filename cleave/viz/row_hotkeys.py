@@ -24,22 +24,20 @@ from cleave.viz.navigator import (
     TOGGLE_LOCK,
     TOGGLE_NOTICE,
     TOGGLE_PLACED,
-    TOGGLE_PREVIEW,
     TOGGLE_SOLO,
     TOGGLE_WARN,
     layer_page_node_id,
     layer_page_of,
     layer_slot_of,
-    overlay_item_of,
+    text_key_of,
     root_id,
 )
-from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.row_spec import (
     PRESET_FILE_ROW_KINDS,
     apply_field_toggle_enabled,
-    apply_field_toggle_preview,
+    apply_field_toggle_hold_text,
     apply_field_toggle_solo,
     row_spec,
     row_triggers_layer_delete,
@@ -58,7 +56,6 @@ _NODE_HEADER_KINDS: dict[str, RowKind] = {
     "presets.screening": RowKind.PRESETS_SCREENING_HEADER,
     "settings.dev_tools": RowKind.SETTINGS_DEV_TOOLS_HEADER,
     "project.settings": RowKind.PROJECT_SETTINGS_HEADER,
-    "overlay": RowKind.OVERLAYS_HEADER,
     "post_fx": RowKind.POST_FX_HEADER,
     "post_fx.fade": RowKind.POST_FX_FADE_HEADER,
     "post_fx.bloom": RowKind.POST_FX_BLOOM_HEADER,
@@ -109,7 +106,7 @@ def node_header_descriptor(node_id: str) -> RowDescriptor | None:
         page = layer_page_of(node_id)
         kind = RowKind.TRACK_HEADER if page is None else _LAYER_PAGE_HEADER_KINDS[page]
         return RowDescriptor(kind, slot=slot)
-    item = overlay_item_of(node_id)
+    item = text_key_of(node_id)
     if item is not None:
         return RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=item)
     kind = _NODE_HEADER_KINDS.get(node_id)
@@ -126,7 +123,7 @@ def node_control_descriptor(node_id: str) -> RowDescriptor | None:
     slot = layer_slot_of(node_id)
     if slot is not None:
         return RowDescriptor(RowKind.TRACK_HEADER, slot=slot)
-    if node_id in SWITCHED_CHILD_IDS or overlay_item_of(node_id) is not None:
+    if node_id in SWITCHED_CHILD_IDS or text_key_of(node_id) is not None:
         return node_header_descriptor(node_id)
     return node_header_descriptor(root_id(node_id))
 
@@ -177,9 +174,6 @@ def activate_header_toggle(
         return
     if toggle_id == TOGGLE_SOLO:
         apply_field_toggle_solo(controls, desc)
-        return
-    if toggle_id == TOGGLE_PREVIEW:
-        apply_field_toggle_preview(controls, desc)
         return
     if toggle_id == TOGGLE_LAYOUT_MODE:
         layout = controls.session.layout
@@ -240,14 +234,14 @@ def _hotkey_for_descriptor(
             # clear what goes.
             if controls.shell_focus.region is not ShellRegion.NAVIGATOR:
                 return False
-            controls.overlays.text_layers.prompt_delete(text_layer_id_of(desc.text_layer) or "")
+            controls.layer_rows.prompt_delete(desc.text_layer or "")
             return True
         if row_triggers_layer_delete(kind):
             if is_preset_curation_mode(controls.session.settings.editor_mode):
                 return True
             slot = desc.slot
             if slot is not None:
-                controls.layer_lifecycle.prompt_delete(slot)
+                controls.layer_rows.prompt_delete(slot)
             return True
         return False
 
@@ -264,20 +258,8 @@ def _hotkey_for_descriptor(
             return True
 
     if event.key == pygame.K_m:
-        if kind == RowKind.TEXT_LAYER_HEADER:
-            controls.overlays.text_layers.enter_move_mode(
-                text_layer_id_of(desc.text_layer) or ""
-            )
-            return True
-        if kind == RowKind.TRACK_HEADER:
-            slot = desc.slot
-            if slot is not None:
-                if (
-                    controls.session.layers[slot].locked
-                    and row_spec(kind).can_enter_move_mode
-                ):
-                    return True
-                controls.layer_lifecycle.enter_move_mode(slot)
+        if kind in (RowKind.TEXT_LAYER_HEADER, RowKind.TRACK_HEADER):
+            controls.layer_rows.enter_move_mode(desc.text_layer or desc.slot or "")
             return True
         if kind == RowKind.TRACK_PRESET_LIST_ITEM:
             slot = desc.slot
@@ -306,7 +288,7 @@ def _hotkey_for_descriptor(
         return apply_field_toggle_solo(controls, desc)
 
     if event.key == pygame.K_v and not mod_ctrl(event.mod):
-        return apply_field_toggle_preview(controls, desc)
+        return apply_field_toggle_hold_text(controls, desc)
 
     if add_current_preset_key_pressed(event.key, event.mod):
         slot = desc.slot

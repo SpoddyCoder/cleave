@@ -1,0 +1,88 @@
+"""What can be done to any layer in the Layers list, whatever its type.
+
+A layer is named by its row key (``strip_rows``). Visualizers go to
+``LayerLifecycleController``, and text layers and cards to
+``TextLayersControls``. Each is reordered among its own kind, since text always
+draws in front of the visualizers.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from cleave.viz.clip_presets import row_lock_reason
+from cleave.viz.layer_lifecycle_controls import LayerLifecycleController
+from cleave.viz.overlay_items import text_layer_id_of, text_layer_key
+from cleave.viz.session import TuningSession
+from cleave.viz.strip_rows import row_place
+from cleave.viz.text_layer_controls import TextLayersControls
+
+
+class LayerRowControls:
+    """Reorders and deletes a layer by its row key."""
+
+    def __init__(
+        self,
+        session: TuningSession,
+        visualizers: LayerLifecycleController,
+        text_layers: TextLayersControls,
+        *,
+        on_notification: Callable[[str], None],
+    ) -> None:
+        self.session = session
+        self._visualizers = visualizers
+        self._text = text_layers
+        self._notify = on_notification
+
+    @property
+    def moving(self) -> str | None:
+        """The key of the layer in move mode or being dragged, or None."""
+        if self._text.move_mode_layer is not None:
+            return text_layer_key(self._text.move_mode_layer)
+        return self._visualizers.move_mode_slot
+
+    def _locked(self, slot: str) -> bool:
+        """Whether a visualizer's lock keeps it in place. Says so."""
+        reason = row_lock_reason(self.session, slot, "move it")
+        if reason is not None:
+            self._notify(reason)
+        return reason is not None
+
+    def enter_move_mode(self, key: str) -> None:
+        layer_id = text_layer_id_of(key)
+        if layer_id is not None:
+            self._text.enter_move_mode(layer_id)
+        elif not self._locked(key):
+            self._visualizers.enter_move_mode(key)
+
+    def move_to(self, key: str, target: int) -> None:
+        """Move the layer to *target* among its own kind, from the front. Out
+        of range is ignored."""
+        layer_id = text_layer_id_of(key)
+        if layer_id is not None:
+            self._text.move_to(layer_id, target)
+        elif not self._locked(key):
+            self._visualizers.move_slot_to(key, target)
+
+    def step(self, key: str, delta: int) -> None:
+        """Move the layer back or forward by *delta*, stopping at the ends of
+        its own kind."""
+        place = row_place(self.session, key)
+        if place is not None:
+            self.move_to(key, place + delta)
+
+    def confirm_move_mode(self) -> None:
+        self._visualizers.confirm_move_mode()
+        self._text.confirm_move_mode()
+
+    def cancel_move_mode(self) -> None:
+        self._visualizers.cancel_move_mode()
+        self._text.cancel_move_mode()
+
+    def prompt_delete(self, key: str) -> None:
+        """Ask, then delete the layer. A locked one says why not."""
+        layer_id = text_layer_id_of(key)
+        if layer_id is not None:
+            self._text.prompt_delete(layer_id)
+        else:
+            self._visualizers.prompt_delete(key)

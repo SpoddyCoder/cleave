@@ -198,7 +198,7 @@ class RowSpec:
     is_pinned: bool = False
     toggle_enabled: ActionMutator | None = None
     toggle_solo: ActionMutator | None = None
-    toggle_preview: ActionMutator | None = None
+    toggle_hold_text: ActionMutator | None = None
     can_enter_move_mode: bool = False
     # Draws a leading drag handle that reorders the row with the mouse.
     drag_reorder: bool = False
@@ -242,7 +242,6 @@ def row_available(state: object, desc: RowDescriptor) -> bool:
 from cleave.viz.row_specs.layout import SPECS as _LAYOUT_SPECS
 from cleave.viz.row_specs.mixer import SPECS as _MIXER_SPECS
 from cleave.viz.row_specs.stack import SPECS as _STACK_SPECS
-from cleave.viz.row_specs.overlays import SPECS as _OVERLAY_SPECS
 from cleave.viz.row_specs.text_layers import SPECS as _TEXT_LAYER_SPECS
 from cleave.viz.row_specs.post_fx import SPECS as _POST_FX_SPECS
 from cleave.viz.row_specs.project import SPECS as _PROJECT_SPECS
@@ -254,7 +253,6 @@ ROW_SPECS: dict[RowKind, RowSpec] = {
     **_SETTINGS_SPECS,
     **_PROJECT_SPECS,
     **_TRACK_SPECS,
-    **_OVERLAY_SPECS,
     **_TEXT_LAYER_SPECS,
     **_POST_FX_SPECS,
     **_LAYOUT_SPECS,
@@ -268,7 +266,6 @@ _duplicate_overlap = (
     len(_SETTINGS_SPECS)
     + len(_PROJECT_SPECS)
     + len(_TRACK_SPECS)
-    + len(_OVERLAY_SPECS)
     + len(_TEXT_LAYER_SPECS)
     + len(_POST_FX_SPECS)
     + len(_LAYOUT_SPECS)
@@ -677,12 +674,12 @@ def apply_field_toggle_solo(
     return True
 
 
-def apply_field_toggle_preview(
+def apply_field_toggle_hold_text(
     controls: TuningControls,
     desc: RowDescriptor,
 ) -> bool:
     spec = ROW_SPECS.get(desc.kind)
-    if spec is None or spec.toggle_preview is None:
+    if spec is None or spec.toggle_hold_text is None:
         return False
-    spec.toggle_preview(controls, desc)
+    spec.toggle_hold_text(controls, desc)
     return True

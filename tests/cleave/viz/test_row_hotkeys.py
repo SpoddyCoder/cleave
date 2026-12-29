@@ -56,9 +56,6 @@ def test_node_header_descriptor_maps_render_and_layer_ids() -> None:
         RowKind.TRACK_HEADER, slot="layer_2"
     )
     header = row_hotkeys.node_header_descriptor
-    assert header("overlay") == RowDescriptor(
-        RowKind.OVERLAYS_HEADER
-    )
     assert header("post_fx") == RowDescriptor(
         RowKind.POST_FX_HEADER
     )
@@ -66,10 +63,10 @@ def test_node_header_descriptor_maps_render_and_layer_ids() -> None:
         RowKind.LAYOUT_HEADER
     )
     assert header("timeline") == RowDescriptor(RowKind.TIMELINE_HEADER)
-    assert header(f"overlay.{CARD_1}") == (
+    assert header(f"layers.{CARD_1}") == (
         RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=CARD_1)
     )
-    assert header(f"overlay.{CARD_2}") == (
+    assert header(f"layers.{CARD_2}") == (
         RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=CARD_2)
     )
     assert header("overlay.other") is None
@@ -91,7 +88,7 @@ def test_node_control_descriptor_resolves_to_the_owner() -> None:
     assert row_hotkeys.node_control_descriptor("timeline.grid") == RowDescriptor(
         RowKind.TIMELINE_HEADER
     )
-    assert row_hotkeys.node_control_descriptor(f"overlay.{CARD_2}") == RowDescriptor(
+    assert row_hotkeys.node_control_descriptor(f"layers.{CARD_2}") == RowDescriptor(
         RowKind.TEXT_LAYER_HEADER, text_layer=CARD_2
     )
     assert row_hotkeys.node_control_descriptor(
@@ -124,7 +121,7 @@ def test_navigator_layer_lock_and_delete_follow_selected_node() -> None:
         del controls.session.layers[slot]
 
     manager.remove_layer.side_effect = remove_layer
-    controls.focus_cursor = MainFocus(RowDescriptor(RowKind.OVERLAYS_HEADER))
+    controls.focus_cursor = MainFocus(RowDescriptor(RowKind.POST_FX_HEADER))
     _select_layer(controls, "layer_2", region=ShellRegion.NAVIGATOR)
     runtime = _runtime(controls)
 
@@ -186,7 +183,7 @@ def test_inspector_preset_item_delete_and_move_stay_on_the_item() -> None:
 def test_inspector_value_row_l_locks_the_page_layer() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     opacity = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
-    controls.focus_cursor = MainFocus(RowDescriptor(RowKind.OVERLAYS_HEADER))
+    controls.focus_cursor = MainFocus(RowDescriptor(RowKind.POST_FX_HEADER))
     _select_layer(controls, "layer_1", region=ShellRegion.INSPECTOR)
     controls.shell_focus.inspector_cursor = opacity
     runtime = _runtime(controls)
@@ -225,7 +222,7 @@ def test_navigator_l_locks_the_selected_text() -> None:
     controls = make_controls(("layer_1",))
     add_cards(controls.session)
     controls.shell_focus.region = ShellRegion.NAVIGATOR
-    controls.navigator.select(f"overlay.{CARD_1}")
+    controls.navigator.select(f"layers.{CARD_1}")
     runtime = _runtime(controls)
 
     assert dispatch_keydown(keydown(pygame.K_l), runtime) is True
@@ -395,13 +392,13 @@ def test_section_switch_rows_step_their_flags_and_respect_the_lock() -> None:
     assert session.layout.locked is False
 
 
-def test_overlay_preview_row_ignores_a_texts_lock() -> None:
+def test_hold_text_row_ignores_a_texts_lock() -> None:
     controls = make_controls(("layer_1",))
     add_cards(controls.session)
     lock_text(controls.session)
-    preview = RowDescriptor(RowKind.OVERLAYS_PREVIEW)
-    assert apply_field_horizontal(controls, preview, True, False) is True
-    assert controls.session.overlay_preview is True
+    hold = RowDescriptor(RowKind.TEXT_LAYER_HOLD, text_layer=CARD_1)
+    assert apply_field_horizontal(controls, hold, True, False) is True
+    assert controls.session.hold_text is True
 
 
 def test_card_enabled_row_steps_one_card_and_respects_the_lock() -> None:

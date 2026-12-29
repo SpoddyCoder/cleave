@@ -42,7 +42,7 @@ from cleave.viz.key_repeat import (
     mod_ctrl,
 )
 from cleave.viz.layer_mutations import LayerMutations
-from cleave.viz.navigator import layer_tab_label
+from cleave.viz.strip_rows import row_name
 from cleave.viz.preset_browser import (
     BrowserAction,
     BrowserOutcome,
@@ -277,7 +277,7 @@ class PresetBrowserControls:
         use_label, use_tooltip = self._use_button(slot, index + 1)
         trying = self._trying()
         return BrowserStatus(
-            layer=f"Layer {layer_tab_label(self._session, slot)}",
+            layer=f"Layer {row_name(self._session, slot)}",
             layer_index=index,
             current=self._current_name,
             trying=None if trying is None else trying.stem,
@@ -387,7 +387,7 @@ class PresetBrowserControls:
         self._browser = PresetBrowser(
             preset_root=self._preset_root,
             catalog=playlist.catalog,
-            title=f"Layer {layer_tab_label(self._session, slot)} > {task}",
+            title=f"Layer {row_name(self._session, slot)} > {task}",
             folder=folder,
             collection=collection,
             select=select,

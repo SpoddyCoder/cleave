@@ -89,7 +89,7 @@ You don't need to read this guide cover to cover before starting. Open a song, p
   - [Regions](layout-and-mixer.md#regions)
   - [Mixer](layout-and-mixer.md#mixer)
   - [Washout Guards](layout-and-mixer.md#washout-guards)
-- **[Credits cards and text (Overlay)](text-and-credits.md)** - credits cards, captions, and lyrics.
+- **[Credits cards and text](text-and-credits.md)** - credits cards, captions, and lyrics.
   - [Text layers](text-and-credits.md#text-layers)
   - [Cards](text-and-credits.md#cards)
   - [Placing text](text-and-credits.md#placing-text)

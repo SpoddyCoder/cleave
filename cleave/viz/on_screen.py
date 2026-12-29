@@ -16,11 +16,11 @@ from dataclasses import dataclass
 from cleave.config import RenderTextLayerConfig
 from cleave.text_layers import TextClip, text_clip_at
 from cleave.timeline import LEVEL_EPS, TimelineClip, lane_clips
-from cleave.viz.clip_presets import layer_label
 from cleave.viz.editor_mode_controls import curation_focus_slot
 from cleave.viz.layer_visibility import timeline_level_multiplier
 from cleave.viz.row_lanes import row_lane
 from cleave.viz.session import TuningSession
+from cleave.viz.strip_rows import row_name
 from cleave.viz.timeline_ruler import format_ruler_time
 
 LAYER_OFF = "layer is off"
@@ -76,7 +76,7 @@ def layer_on_screen(
         # Solo shows its layer whatever its switch and clips say.
         if slot == solo:
             return ON_SCREEN
-        return OnScreen(f"{layer_label(session, solo)} is solo")
+        return OnScreen(f"{row_name(session, solo)} is solo")
     layer = session.layers[slot]
     if not layer.enabled:
         return OnScreen(LAYER_OFF)

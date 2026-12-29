@@ -2,7 +2,7 @@
 
 The plan for phase 4 of the [layers and clips proposal](layer-visibility-proposal.md). Text layers and cards join the visualizers in the Layers list, each with its own lock, and the Overlay section goes.
 
-Status: agreed, 2026-12-29. Steps 1 and 2 are done; step 3 is next. [Phase 3](layer-visibility-phase-3.md) has its second check in the editor first.
+Status: agreed, 2026-12-29. Steps 1, 2 and 3 are done; step 4 is next. [Phase 3](layer-visibility-phase-3.md) has its second check in the editor first.
 
 **Done when** the Overlay section is gone, and a project saves and opens with every type of layer.
 
@@ -146,7 +146,7 @@ What the next steps can use:
 - `RowKind.TEXT_LAYER_LOCKED` is the lock row on a text layer's page.
 - In tests, `lock_text(session, locked, ids=...)` in `tests/support/overlay_cards.py` locks some or all of the text layers.
 
-### 3. The Layers list
+### 3. The Layers list (done)
 
 - **Navigator.** Text layers become rows under Layers, above the visualizers, with a rule between the groups and none when there is no text. Each has its clip count, power, and lock. Remove Overlay from `NAV_ROOTS`.
 - **One small interface** for what the types share: key, name, type, on/off, lock, order, and clips. Grow it from `strip_rows.py`, and use it in the navigator, strip, tabs, and menus in place of separate branches. Keep that module light, since importing `timeline_strip_state.py` from it makes a circular import.
@@ -157,6 +157,16 @@ What the next steps can use:
 - **A closed Layers row** still shows problems and solo, as now.
 
 Tests: the navigator and the strip list the same layers in the same order; a drag cannot cross the rule in either direction; every row's keys and menu act on the right type; the page rules in `test_navigator_layout.py` and `test_page_layout.py`; curation shows no text; undoing an added text layer while its page is open leaves a page that exists; hold on and off from each place, and off by itself when no text is on.
+
+What the next steps can use:
+
+- `layer_rows(session)` in `strip_rows.py` is the one list, front to back, and `layer_row(session, key)` one layer in it: key, type, name, on/off, and lock. Order is `row_place`. Clips are still read through `row_lanes` or the text layer.
+- `controls.layer_rows` (`layer_row_controls.py`) moves and deletes a layer of any type by its key. Adding is not there yet, so step 4 can put it beside them.
+- `layer_row_menu.move_items` builds Move up and Move down for every type, for the navigator and the strip.
+- In the navigator, `NavNode.row_key` names the layer a row is, and `is_text_row` and `is_visualizer_row` its type. `row_node_id` and `row_key_of` turn a key into a page id and back.
+- **Add text layer** (`overlay.add_text_layer`) is, until step 4, a button on the Layers page beside **Add layer**, and an item in the Layers row's menu. The + on the row still adds a visualizer.
+- `session.hold_text` replaces `overlay_preview`. The command is `view.hold_text`.
+- Left for step 5: `overlay_controls.py` now only holds `controls.overlays.text_layers`, and `OVERLAY_SECTION_KINDS`, the `overlay.` command ids, and the `overlay` parent group keep their names.
 
 ### 4. Adding a layer
 

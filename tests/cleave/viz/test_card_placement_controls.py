@@ -32,7 +32,7 @@ def controls() -> TuningControls:
         each.placement = START
     card(made.session, "card_2").enabled = False
     card(made.session).text = "Place anything you like here\nLike musician names"
-    made.shell_focus.selected_id = f"overlay.{CARD_1}"
+    made.shell_focus.selected_id = f"layers.{CARD_1}"
     return made
 
 
@@ -62,12 +62,12 @@ def test_the_open_card_has_a_box_while_it_is_on(controls: TuningControls) -> Non
     target = controls.placement.target()
     assert target is not None and target.noun == "text layer"
     assert Handle(0, 1) not in target.handles
-    controls.shell_focus.selected_id = "overlay"
+    controls.shell_focus.selected_id = "layers"
     assert controls.placement.target() is None
-    controls.shell_focus.selected_id = f"overlay.{CARD_2}"
+    controls.shell_focus.selected_id = f"layers.{CARD_2}"
     assert controls.placement.target() is None
     controls.session.settings.editor_mode = "preset_curation"
-    controls.shell_focus.selected_id = f"overlay.{CARD_1}"
+    controls.shell_focus.selected_id = f"layers.{CARD_1}"
     assert controls.placement.target() is None
 
 
@@ -181,9 +181,9 @@ def test_the_open_card_is_held_but_animates_in_its_own_time(
     placement.begin_drag(None)
     assert placement.held_text_layer(paused=False) == "card_1"
     placement.end_drag()
-    controls.shell_focus.selected_id = "overlay"
+    controls.shell_focus.selected_id = "layers"
     assert placement.held_text_layer(paused=True) is None
-    controls.shell_focus.selected_id = f"overlay.{CARD_2}"
+    controls.shell_focus.selected_id = f"layers.{CARD_2}"
     assert placement.held_text_layer(paused=True) is None
 
 

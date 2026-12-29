@@ -1,4 +1,4 @@
-"""Render overlay row mutations for live tuning."""
+"""The text layers' controls, as the rest of the editor reaches them."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from cleave.viz.text_layer_controls import TextLayersControls
 
 
 class OverlaysControls:
-    """The overlay's preview, and its text layers."""
+    """Holds the controls for the text layers."""
 
     def __init__(
         self,
@@ -22,13 +22,3 @@ class OverlaysControls:
         self.text_layers = text_layers or TextLayersControls(
             session, duration_sec, history
         )
-
-    def enter_preview(self) -> None:
-        if self.session.overlay_preview:
-            return
-        self.session.overlay_preview = True
-
-    def exit_preview(self) -> None:
-        if not self.session.overlay_preview:
-            return
-        self.session.overlay_preview = False

@@ -47,7 +47,6 @@ from cleave.viz.inspector_controls import (
     inspector_command_enabled,
     inspector_command_locked,
     inspector_command_says_why,
-    run_inspector_command,
 )
 from cleave.viz.material_icons import (
     ARROW_BACK_GLYPH,
@@ -62,14 +61,13 @@ from cleave.viz.navigator import (
     TOGGLE_NOTICE,
     TOGGLE_WARN,
     layer_slot_of,
-    page_subtabs,
     page_tabs,
+    page_tabs_wrap,
     page_nodes,
     page_status,
     page_toggles,
     PageStatus,
     PageToggle,
-    shows_text_layer_tabs,
     timeline_row_slot_of,
     timeline_row_title,
 )
@@ -105,10 +103,8 @@ from cleave.viz.shell_inspector_values import (
 from cleave.viz.mixer_context_menu import MixerColumn, mixer_heading_menu
 from cleave.viz.shell_inspector_mixer import MixerCards, mixer_card_three_line
 from cleave.viz.shell_inspector_title import (
-    ADD_TEXT_LAYER_COMMAND,
-    add_text_layer_button,
-    draw_inspector_subtabs,
     draw_inspector_title,
+    draw_wrapped_tabs,
     has_icon_line,
     inspector_title,
     page_history_tooltip,
@@ -771,8 +767,6 @@ class InspectorPanel:
         self._title_attention = AttentionClock()
         # The last open of the placement grid that had its button scrolled to.
         self._grid_shown = 0
-        # The page whose tab under the icon line was last scrolled into view.
-        self._subtab_page = ""
         # The inspector page's off and locked owners, read each frame.
         self._page_status = PageStatus()
         # The layer warning or notice mark on the title line in the last draw,
@@ -826,32 +820,23 @@ class InspectorPanel:
         crumb_targets = title_crumb_targets(focus.selected_id, title)
         buttons = page_toggle_buttons(toggles, self._page_status)
         subtitle = None if row_slot is None else selected_clip_span(state, row_slot)
-        icon_line = has_icon_line(buttons, tabs, subtitle)
+        # Tabs that wrap take their own lines, in place of the icon line.
+        wrapped = tabs if page_tabs_wrap(focus.selected_id) else ()
+        line_tabs = () if wrapped else tabs
+        icon_line = has_icon_line(buttons, line_tabs, subtitle)
         pressed = draw_inspector_title(
             title,
             elapsed,
             rule_y + title_block_growth(line_gap, icon_line=icon_line),
             buttons,
             self._page_history_buttons(frame.command_ctx),
-            tabs,
+            line_tabs,
             line_gap,
             button_rects,
             subtitle,
             crumb_targets,
         )
-        subtabs = page_subtabs(session, focus.selected_id)
-        pressed = (
-            draw_inspector_subtabs(
-                subtabs,
-                line_gap,
-                reveal=focus.selected_id != self._subtab_page,
-                button=add_text_layer_button()
-                if shows_text_layer_tabs(session, focus.selected_id)
-                else None,
-            )
-            or pressed
-        )
-        self._subtab_page = focus.selected_id
+        pressed = draw_wrapped_tabs(wrapped, line_gap) or pressed
         self.title_issue_hit = _title_issue_hit(toggles, button_rects)
         toggle = next((item for item in toggles if item.toggle.id == pressed), None)
         if toggle is not None:
@@ -860,14 +845,12 @@ class InspectorPanel:
                 activate_header_toggle(
                     self._ctx.controls, toggle.toggle.id, descriptor
                 )
-        elif pressed == ADD_TEXT_LAYER_COMMAND:
-            run_inspector_command(self._ctx.controls, ADD_TEXT_LAYER_COMMAND)
         elif pressed == TITLE_BACK:
             self._ctx.controls.navigator.go_back()
         elif pressed == TITLE_FORWARD:
             self._ctx.controls.navigator.go_forward()
         elif pressed is not None and (
-            pressed in crumb_targets or any(tab.page_id == pressed for tab in (*tabs, *subtabs))
+            pressed in crumb_targets or any(tab.page_id == pressed for tab in tabs)
         ):
             self._ctx.controls.navigator.follow_link(pressed)
         title_rule_y = divider_rule_y(imgui.get_cursor_screen_pos().y)

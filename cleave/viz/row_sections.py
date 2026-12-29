@@ -471,7 +471,7 @@ def _layers_show_add(state: TuningViewState, _desc: RowDescriptor) -> bool:
 LAYERS_SHOW_ADD = ConditionalRowsDef(
     name="layers_show_add",
     predicate=_layers_show_add,
-    children=(SectionNode(commands=("layers.add", "layers.randomize_presets")),),
+    children=(SectionNode(commands=("layers.add", "overlay.add_text_layer", "layers.randomize_presets")),),
 )
 
 LAYERS_SECTION = SectionDef(
@@ -649,6 +649,7 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
             _general_section(
                 RowKind.TEXT_LAYER_ENABLED,
                 RowKind.TEXT_LAYER_LOCKED,
+                RowKind.TEXT_LAYER_HOLD,
                 RowKind.TEXT_LAYER_TYPE,
                 RowKind.TEXT_LAYER_ON_SCREEN,
                 text_layer=item,
@@ -674,36 +675,6 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
         commands_in_place=True,
     )
 
-
-def _append_text_layer_rows(
-    rows: list[RowDescriptor], state: TuningViewState, _slot: str | None
-) -> None:
-    rows.extend(
-        RowDescriptor(RowKind.TEXT_LAYER_ITEM, text_layer=key)
-        for key in state.overlays.text_layers
-    )
-
-
-# Each text layer and how many clips it holds, front to back.
-_TEXT_LAYERS_SECTION = SectionDef(
-    header_kind=RowKind.TEXT_LAYERS_HEADER,
-    context="global",
-    children=(
-        SectionNode(commands=("overlay.add_text_layer",)),
-    ),
-    append_dynamic_children=_append_text_layer_rows,
-)
-
-OVERLAY_PAGE_SECTION = SectionDef(
-    header_kind=None,
-    context="global",
-    children=(
-        _general_section(
-            RowKind.OVERLAYS_PREVIEW,
-        ),
-        SectionNode(subsection=_TEXT_LAYERS_SECTION),
-    ),
-)
 
 STACK_HIGHLIGHT_ROLLOFF_ACTIVE = ConditionalRowsDef(
     name="highlight_rolloff_active",
@@ -1620,13 +1591,10 @@ TIMELINE_PAGE_SECTION = SectionDef(
 )
 
 OVERLAY_SECTION_KINDS = (
-    kinds_in_section(OVERLAY_PAGE_SECTION)
-    | kinds_in_section(text_layer_section("", has_clips=True))
+    kinds_in_section(text_layer_section("", has_clips=True))
     | {
-        RowKind.OVERLAYS_HEADER,
         RowKind.TEXT_LAYER_ADD,
         RowKind.TEXT_LAYER_DELETE,
-        RowKind.TEXT_LAYER_ITEM,
         RowKind.TEXT_CLIP_ADD,
         RowKind.TEXT_CLIP_DELETE,
     }
@@ -1720,9 +1688,9 @@ SECTION_SWITCH_KINDS = frozenset(
         RowKind.TRACK_ENABLED,
         RowKind.TRACK_SOLO,
         RowKind.TRACK_LOCKED,
-        RowKind.OVERLAYS_PREVIEW,
         RowKind.TEXT_LAYER_ENABLED,
         RowKind.TEXT_LAYER_LOCKED,
+        RowKind.TEXT_LAYER_HOLD,
         RowKind.POST_FX_LOCKED,
         RowKind.LAYOUT_MODE,
         RowKind.LAYOUT_LOCKED,

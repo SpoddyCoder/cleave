@@ -102,7 +102,7 @@ Under split the headings row holds only **audio** unless there is a placed layer
 
 ### Output
 
-The last card, **Output**, shows what the finished frame looks like after the Washout Guards, before [Post-FX](post-fx.md) (mirror, bloom, colour, and fade) and the overlay cards. Its one switch, **M**, mutes the guards; the guards' settings are on [Washout Guards](#washout-guards).
+The last card, **Output**, shows what the finished frame looks like after the Washout Guards, before [Post-FX](post-fx.md) (mirror, bloom, colour, and fade) and any text. Its one switch, **M**, mutes the guards; the guards' settings are on [Washout Guards](#washout-guards).
 
 Each bar starts with an icon so you can tell them apart at a glance: squeezing arrows for the limiter, a light bulb for light, a gauge for drive, and tiles for regions. The limiter figure sits right above its bar.
 
@@ -136,4 +136,4 @@ Each guard has more settings under its switch, such as the limiter's **ratio** (
 
 ---
 
-Previous: [Song markers and Generate timeline](song-markers-and-generate.md) | Next: [Credits cards and text (Overlay)](text-and-credits.md)
+Previous: [Song markers and Generate timeline](song-markers-and-generate.md) | Next: [Credits cards and text](text-and-credits.md)

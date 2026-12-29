@@ -81,6 +81,7 @@ _STATIC_IDS = (
     "view.page_forward",
     "view.play_fullscreen",
     "view.fullscreen_editor",
+    "view.hold_text",
     "view.preview_quality.output",
     "view.preview_quality.full-quality",
     "view.preview_quality.balanced",
@@ -177,8 +178,9 @@ def _fake_controls(
                 panel_open=False,
                 locked=False,
             ),
+            hold_text=False,
             overlays=SimpleNamespace(
-                locked=False,
+                text_layers=[],
             ),
             post_fx=SimpleNamespace(enabled=False, locked=False),
             layout=SimpleNamespace(mode="stack", locked=False),
@@ -273,6 +275,7 @@ def test_menus_list_taxonomy_ids_once() -> None:
         "view.play_fullscreen",
         "view.fullscreen_editor",
         "view.preview_quality",
+        "view.hold_text",
         "view.show_fps",
         None,
         "view.timeline_strip",
@@ -734,7 +737,7 @@ def test_command_context_reads_live_layer_flags() -> None:
     assert command_context(controls).timeline_scope is True
     controls.set_shell_region(ShellRegion.NAVIGATOR)
     controls.focus_cursor = MainFocus(
-        RowDescriptor(RowKind.OVERLAYS_HEADER)
+        RowDescriptor(RowKind.POST_FX_HEADER)
     )
     controls.session.timeline.recording = True
     assert command_context(controls).timeline_scope is True
@@ -1127,14 +1130,14 @@ def test_page_back_and_forward_follow_the_history() -> None:
     forward = command_by_id("view.page_forward", menus)
     assert back.enabled(command_context(controls)) is False
     history = controls.page_history
-    for page_id in ("overlay", "post_fx"):
+    for page_id in ("layout", "post_fx"):
         controls.shell_focus.selected_id = page_id
         history.observe(page_id, 0.0)
         history.observe(page_id, 5.0)
     assert back.enabled(command_context(controls)) is True
     assert forward.enabled(command_context(controls)) is False
     back.run(controls)
-    assert controls.shell_focus.selected_id == "overlay"
+    assert controls.shell_focus.selected_id == "layout"
     assert forward.enabled(command_context(controls)) is True
     forward.run(controls)
     assert controls.shell_focus.selected_id == "post_fx"

@@ -45,7 +45,7 @@ from cleave.viz.edit_history import (
     text_layer_scope,
 )
 from cleave.viz.layer_placement import placement_at
-from cleave.viz.navigator import layer_slot_of, overlay_item_of
+from cleave.viz.navigator import layer_slot_of, text_key_of
 from cleave.viz.overlay_items import (
     current_text_clip,
     find_text_layer,
@@ -372,7 +372,7 @@ class PlacementControls:
 
     def _selected_text_layer(self) -> RenderTextLayerConfig | None:
         """The text layer whose page is open, while it is drawn."""
-        layer_id = text_layer_id_of(overlay_item_of(self._selected_id()))
+        layer_id = text_layer_id_of(text_key_of(self._selected_id()))
         if layer_id is None:
             return None
         text_layer = find_text_layer(self._session.overlays, layer_id)

@@ -232,13 +232,13 @@ def test_a_text_layers_line_agrees_with_its_card() -> None:
 
     def check(t_sec: float, text: str) -> None:
         view = strip.controls.build_view_state(paused=True, position_sec=t_sec)
-        rows = build_inspector_rows(view, f"overlay.{TOP}")
+        rows = build_inspector_rows(view, f"layers.{TOP}")
         assert line in [row.descriptor for row in rows]
         assert format_row_value(view, line) == text
         cards = _overlay_cards(
             SimpleNamespace(text_layers=[session.overlays.text_layers[0]]),
             t_sec,
-            overlay_preview=False,
+            hold_text=False,
             held_layer=None,
             panel_cache=None,
             song_duration=strip.duration,

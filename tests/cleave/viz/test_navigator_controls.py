@@ -40,14 +40,13 @@ def test_open_page_survives_reconcile_and_quick_step_leaves_it() -> None:
     assert focus.selected_id == "layout"
     controls.navigator.open_page("settings.ui")
     controls.navigator.quick_step(-1)
-    assert focus.selected_id == "overlay"
+    assert focus.selected_id == "post_fx"
 
 
 def test_enter_on_root_page_focuses_its_first_row() -> None:
     controls = make_controls(("layer_1",))
     focus = controls.shell_focus
     for node_id, kind in (
-        ("overlay", RowKind.OVERLAYS_PREVIEW),
         ("post_fx", RowKind.POST_FX_LOCKED),
         ("layout", RowKind.LAYOUT_MODE),
         ("timeline", RowKind.TIMELINE_LOCKED),
@@ -65,7 +64,7 @@ def test_enter_on_pages_focuses_first_navigable_row() -> None:
     focus = controls.shell_focus
     view = controls.build_view_state(paused=controls.playback.paused)
     for node_id in (
-        f"overlay.{CARD_1}",
+        f"layers.{CARD_1}",
         "post_fx.fade",
         "layout",
         "timeline.grid",
@@ -123,7 +122,7 @@ def test_enter_on_layers_opens_inspector() -> None:
 def test_selecting_nodes_does_not_move_the_leftover_cursor() -> None:
     controls = make_controls(("layer_1",))
     before = controls.focus_descriptor
-    for node_id in ("overlay", "layers", layer_node_id("layer_1")):
+    for node_id in ("post_fx", "layers", layer_node_id("layer_1")):
         controls.navigator.select(node_id)
         assert controls.shell_focus.region is ShellRegion.NAVIGATOR
         assert controls.focus_descriptor == before
@@ -132,7 +131,7 @@ def test_selecting_nodes_does_not_move_the_leftover_cursor() -> None:
 def test_quick_step_stays_on_top_level_ids() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     focus = controls.shell_focus
-    controls.navigator.select("overlay")
+    controls.navigator.select("post_fx")
     controls.navigator.quick_step(1)
     assert focus.selected_id == "layout"
     controls.navigator.quick_step(1)
@@ -146,7 +145,7 @@ def test_quick_step_from_a_child_moves_from_its_root() -> None:
     focus = controls.shell_focus
     controls.navigator.select("post_fx.fade")
     controls.navigator.quick_step(1)
-    assert focus.selected_id == "overlay"
+    assert focus.selected_id == "layout"
 
     controls.navigator.select(layer_page_node_id("layer_2", "effects"))
     controls.navigator.quick_step(-1)
@@ -235,37 +234,37 @@ def test_back_selects_the_previous_page_and_opens_its_ancestors() -> None:
 def test_back_in_the_inspector_keeps_focus_and_moves_the_cursor() -> None:
     controls = make_controls(("layer_1",))
     focus = controls.shell_focus
-    _visit(controls, "overlay")
+    _visit(controls, "layout")
     controls.navigator.open_page("project.settings")
     _visit(controls, "project.settings")
     assert focus.region is ShellRegion.INSPECTOR
     controls.navigator.go_back()
-    assert focus.selected_id == "overlay"
+    assert focus.selected_id == "layout"
     assert focus.region is ShellRegion.INSPECTOR
-    assert focus.inspector_cursor == RowDescriptor(RowKind.OVERLAYS_PREVIEW)
+    assert focus.inspector_cursor == RowDescriptor(RowKind.LAYOUT_MODE)
 
 
 def test_back_skips_a_page_whose_layer_was_removed() -> None:
     controls = make_controls(("layer_1", "layer_2"))
-    _visit(controls, "overlay")
+    _visit(controls, "layout")
     _visit(controls, layer_node_id("layer_2"))
     _visit(controls, "post_fx")
     controls.session.layer_z_order.remove("layer_2")
     del controls.session.layers["layer_2"]
     controls.navigator.go_back()
-    assert controls.shell_focus.selected_id == "overlay"
+    assert controls.shell_focus.selected_id == "layout"
 
 
 def test_back_from_the_strip_to_a_navigator_page_leaves_the_strip() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     controls.session.timeline.panel_open = True
-    _visit(controls, "overlay")
+    _visit(controls, "layout")
     controls.set_shell_region(ShellRegion.TIMELINE)
     controls.set_timeline_focus_row(1)
     _visit(controls, controls.shell_focus.selected_id)
     assert controls.shell_focus.selected_id == "timeline.row:layer_2"
     controls.navigator.go_back()
-    assert controls.shell_focus.selected_id == "overlay"
+    assert controls.shell_focus.selected_id == "layout"
     assert controls.shell_focus.region is ShellRegion.NAVIGATOR
     controls.navigator.go_forward()
     assert controls.shell_focus.selected_id == "timeline.row:layer_2"
@@ -323,7 +322,7 @@ def test_follow_link_to_the_open_page_stays_on_it(page_id: str) -> None:
 def test_selecting_a_layer_or_its_page_reveals_its_strip_row() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     view = controls.session.timeline.strip_view
-    controls.navigator.select("overlay")
+    controls.navigator.select("post_fx")
     assert view.pending_row is None
     controls.navigator.select(layer_node_id("layer_2"))
     assert view.pending_row == 1

@@ -648,7 +648,7 @@ class TuningSession:
     overlays: OverlaysRuntime = field(
         default_factory=OverlaysRuntime
     )
-    overlay_preview: bool = False
+    hold_text: bool = False
     post_fx: PostFxRuntime = field(
         default_factory=default_post_fx_runtime
     )

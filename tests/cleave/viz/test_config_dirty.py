@@ -16,7 +16,7 @@ from cleave.viz.controls import TuningControls
 from cleave.viz.timeline_controls import TimelineControls
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_lanes import give_own_clips
-from tests.support.overlay_cards import CARD_1, card_layers
+from tests.support.overlay_cards import CARD_1, add_cards, card_layers
 from tests.support.viz import (
     keydown,
     make_controls,
@@ -32,11 +32,7 @@ def _expand_layer_1(controls: TuningControls) -> None:
     del controls
 
 
-def _expand_overlay(controls: TuningControls) -> None:
-    view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.OVERLAYS_HEADER)
-    press_main_row(controls, keydown(pygame.K_RIGHT))
-    view = controls.build_view_state(paused=False)
+def _expand_text_layer(controls: TuningControls) -> None:
     controls.focus_descriptor = RowDescriptor(
         RowKind.TEXT_LAYER_HEADER, text_layer=CARD_1
     )
@@ -132,7 +128,7 @@ def _mutate_timeline_locked(controls: TuningControls) -> None:
 
 
 def _mutate_overlay_scale(controls: TuningControls) -> None:
-    _expand_overlay(controls)
+    _expand_text_layer(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
         RowKind.TEXT_LAYER_SCALE, text_layer=CARD_1
@@ -141,7 +137,7 @@ def _mutate_overlay_scale(controls: TuningControls) -> None:
 
 
 def _mutate_overlay_title_font_size(controls: TuningControls) -> None:
-    _expand_overlay(controls)
+    _expand_text_layer(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
         RowKind.TEXT_LAYER_TITLE_FONT_SIZE, text_layer=CARD_1
@@ -150,7 +146,7 @@ def _mutate_overlay_title_font_size(controls: TuningControls) -> None:
 
 
 def _mutate_overlay_title_font(controls: TuningControls) -> None:
-    _expand_overlay(controls)
+    _expand_text_layer(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
         RowKind.TEXT_LAYER_TITLE_FONT, text_layer=CARD_1
@@ -159,7 +155,7 @@ def _mutate_overlay_title_font(controls: TuningControls) -> None:
 
 
 def _mutate_overlay_title_margin_bottom(controls: TuningControls) -> None:
-    _expand_overlay(controls)
+    _expand_text_layer(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
         RowKind.TEXT_LAYER_TITLE_MARGIN_BOTTOM, text_layer=CARD_1
@@ -184,7 +180,7 @@ def _mutate_overlay_body_content(controls: TuningControls) -> None:
 
 
 def _mutate_overlay_body_font_size(controls: TuningControls) -> None:
-    _expand_overlay(controls)
+    _expand_text_layer(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
         RowKind.TEXT_LAYER_BODY_FONT_SIZE, text_layer=CARD_1
@@ -193,7 +189,7 @@ def _mutate_overlay_body_font_size(controls: TuningControls) -> None:
 
 
 def _mutate_overlay_body_font(controls: TuningControls) -> None:
-    _expand_overlay(controls)
+    _expand_text_layer(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
         RowKind.TEXT_LAYER_BODY_FONT, text_layer=CARD_1
@@ -202,7 +198,7 @@ def _mutate_overlay_body_font(controls: TuningControls) -> None:
 
 
 def _mutate_overlay_opacity(controls: TuningControls) -> None:
-    _expand_overlay(controls)
+    _expand_text_layer(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
         RowKind.TEXT_LAYER_OPACITY, text_layer=CARD_1
@@ -211,7 +207,7 @@ def _mutate_overlay_opacity(controls: TuningControls) -> None:
 
 
 def _mutate_overlay_border_width(controls: TuningControls) -> None:
-    _expand_overlay(controls)
+    _expand_text_layer(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
         RowKind.TEXT_LAYER_BORDER_WIDTH, text_layer=CARD_1
@@ -220,7 +216,7 @@ def _mutate_overlay_border_width(controls: TuningControls) -> None:
 
 
 def _mutate_overlay_background_padding(controls: TuningControls) -> None:
-    _expand_overlay(controls)
+    _expand_text_layer(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
         RowKind.TEXT_LAYER_BACKGROUND_PADDING, text_layer=CARD_1
@@ -229,7 +225,7 @@ def _mutate_overlay_background_padding(controls: TuningControls) -> None:
 
 
 def _mutate_overlay_clip_start(controls: TuningControls) -> None:
-    _expand_overlay(controls)
+    _expand_text_layer(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
         RowKind.TEXT_CLIP_START, text_layer=CARD_1
@@ -238,7 +234,7 @@ def _mutate_overlay_clip_start(controls: TuningControls) -> None:
 
 
 def _mutate_overlay_clip_end(controls: TuningControls) -> None:
-    _expand_overlay(controls)
+    _expand_text_layer(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
         RowKind.TEXT_CLIP_END, text_layer=CARD_1
@@ -525,14 +521,16 @@ def _mutate_timeline_panel_open(controls: TuningControls) -> None:
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
-def _mutate_overlay_expanded(controls: TuningControls) -> None:
-    _expand_overlay(controls)
+def _mutate_text_layer_expanded(controls: TuningControls) -> None:
+    _expand_text_layer(controls)
 
 
-def _mutate_overlay_preview(controls: TuningControls) -> None:
-    view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.OVERLAYS_HEADER)
-    press_main_row(controls, keydown(pygame.K_s))
+def _mutate_hold_text(controls: TuningControls) -> None:
+    controls.focus_descriptor = RowDescriptor(
+        RowKind.TEXT_LAYER_HEADER, text_layer=CARD_1
+    )
+    press_main_row(controls, keydown(pygame.K_v))
+    assert controls.session.hold_text
 
 
 def _mutate_post_fx_expanded(controls: TuningControls) -> None:
@@ -594,8 +592,8 @@ def _mutate_timeline_recording_start(controls: TuningControls) -> None:
 _SESSION_ONLY_MUTATIONS: list[tuple[str, Callable[[TuningControls], None], tuple[str, ...]]] = [
     ("solo_slot", _mutate_solo_slot, ("layer_1",)),
     ("timeline.panel_open", _mutate_timeline_panel_open, ("layer_1",)),
-    ("overlay.expanded", _mutate_overlay_expanded, ("layer_1",)),
-    ("overlay.preview", _mutate_overlay_preview, ("layer_1",)),
+    ("overlay.expanded", _mutate_text_layer_expanded, ("layer_1",)),
+    ("hold_text", _mutate_hold_text, ("layer_1",)),
     ("post_fx.expanded", _mutate_post_fx_expanded, ("layer_1",)),
     ("move_mode.swap", _mutate_move_mode_without_confirm, ("layer_1", "layer_2")),
     ("move_mode.cancel", _mutate_move_mode_then_cancel, ("layer_1", "layer_2")),
@@ -619,7 +617,9 @@ def test_session_only_mutation_does_not_mark_config_dirty(
     stems: tuple[str, ...],
 ) -> None:
     del field_id
-    controls = make_controls(stems, )
+    controls = make_controls(stems)
+    add_cards(controls.session)
+    save_now(controls)
     assert not controls.config_dirty
     mutate(controls)
     assert not controls.config_dirty

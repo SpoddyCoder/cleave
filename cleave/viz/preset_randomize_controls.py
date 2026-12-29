@@ -36,7 +36,7 @@ from cleave.viz.edit_history import EditHistory, preset_list_scope
 from cleave.viz.layer_mutations import LayerMutations
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.viz.modal import FormField, FormSpec, FormValues, InfoTable, ModalHost
-from cleave.viz.navigator import layer_tab_label
+from cleave.viz.strip_rows import row_name
 from cleave.viz.pick_vet_controls import PickVetController
 from cleave.viz.preset_list_populate import (
     apply_picks,
@@ -192,7 +192,7 @@ class PresetRandomizeController:
         last_source = self._last_source if self._last_source in source_ids else "library"
         fields: list[FormField] = []
         for each in slots:
-            label = layer_tab_label(self.session, each)
+            label = row_name(self.session, each)
             refusal = self.refusal(each)
             if refusal is not None:
                 fields.append(
@@ -322,7 +322,7 @@ class PresetRandomizeController:
         return InfoTable(
             rows=tuple(
                 (
-                    layer_tab_label(self.session, slot),
+                    row_name(self.session, slot),
                     (
                         preset_switching_trigger_display(
                             self.session.layers[slot].preset_switching_trigger

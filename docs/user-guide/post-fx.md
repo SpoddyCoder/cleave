@@ -17,7 +17,7 @@ Highlight rolloff, chroma boost, and the visual limiter, which deal with stacked
 
 ## Mirror
 
-Mirror folds the picture onto itself for a symmetric, mandala-like look. It works on the finished picture, after the Washout Guards and before bloom, the fade, and the overlay cards, so bloom glows around the mirrored shapes and the cards are never reflected. Pick a **mode** under **Pattern**:
+Mirror folds the picture onto itself for a symmetric, mandala-like look. It works on the finished picture, after the Washout Guards and before bloom, the fade, and any text, so bloom glows around the mirrored shapes and text is never reflected. Pick a **mode** under **Pattern**:
 
 | Mode | What it does |
 | --- | --- |
@@ -39,7 +39,7 @@ Many Milkdrop presets swirl out from the centre of the screen, which is where th
 
 ## Bloom
 
-Bloom makes waveforms, sparks, and bright shapes spill light into the dark around them, for a hazier, more luminous look. It works on the finished picture, after the Washout Guards and before the fade and the overlay cards, so the guards do not fight it and the fade still takes it to black. Its settings sit under two headings: **Glow** for what glows and how far (threshold and radius), and **Mix** for how the glow is laid back over the picture (strength and blend).
+Bloom makes waveforms, sparks, and bright shapes spill light into the dark around them, for a hazier, more luminous look. It works on the finished picture, after the Washout Guards and before the fade and any text, so the guards do not fight it and the fade still takes it to black. Its settings sit under two headings: **Glow** for what glows and how far (threshold and radius), and **Mix** for how the glow is laid back over the picture (strength and blend).
 
 | Setting | What it does |
 | --- | --- |
@@ -52,7 +52,7 @@ If a bright preset turns to a white wash with bloom on, raise the threshold or l
 
 ## Colour
 
-Colour grades the finished picture, to give a whole video one look or to bring presets with clashing colours into one palette. It works after bloom, so the glow is graded too, and before the fade and the overlay cards, so the cards keep their own colours. Every setting starts neutral, so switching it on changes nothing until you move one; switch it off and on again to compare before and after. Its settings sit under three headings: **Light** for the whole picture's brightness and contrast, **Colour** for saturation, hue, and temperature, and **Tones** for the shadows, midtones, and highlights on their own.
+Colour grades the finished picture, to give a whole video one look or to bring presets with clashing colours into one palette. It works after bloom, so the glow is graded too, and before the fade and any text, so text keeps its own colours. Every setting starts neutral, so switching it on changes nothing until you move one; switch it off and on again to compare before and after. Its settings sit under three headings: **Light** for the whole picture's brightness and contrast, **Colour** for saturation, hue, and temperature, and **Tones** for the shadows, midtones, and highlights on their own.
 
 | Setting | What it does |
 | --- | --- |
@@ -69,7 +69,7 @@ Most Milkdrop presets are bright, saturated shapes on black, so small moves go a
 
 ## Fade
 
-Fade brings the picture up from black at the start of the song and takes it down to black at the end. It works last, on the finished picture. The [overlay](text-and-credits.md) is drawn over it, so a credits card still shows while the picture is black.
+Fade brings the picture up from black at the start of the song and takes it down to black at the end. It works last, on the finished picture. [Text and cards](text-and-credits.md) are drawn over it, so a credits card still shows while the picture is black.
 
 | Setting | What it does |
 | --- | --- |
@@ -81,4 +81,4 @@ One switch, **enabled**, covers both fades.
 
 ---
 
-Previous: [Credits cards and text (Overlay)](text-and-credits.md) | Next: [Previewing and rendering](preview-and-render.md)
+Previous: [Credits cards and text](text-and-credits.md) | Next: [Previewing and rendering](preview-and-render.md)

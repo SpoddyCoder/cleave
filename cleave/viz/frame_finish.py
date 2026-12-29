@@ -104,7 +104,7 @@ def _overlay_cards(
     overlays: OverlaysRuntime,
     t_sec: float,
     *,
-    overlay_preview: bool,
+    hold_text: bool,
     held_layer: str | None,
     panel_cache: OverlaysPanelCache | None,
     song_duration: float | None,
@@ -115,7 +115,7 @@ def _overlay_cards(
     for layer in reversed(overlays.text_layers):
         if not layer.enabled:
             continue
-        held = overlay_preview or held_layer == layer.id
+        held = hold_text or held_layer == layer.id
         clip = held_text_clip(overlays, layer, t_sec, held=held)
         if clip is None:
             continue
@@ -134,7 +134,7 @@ def _composite_overlay(
     t_sec: float,
     session: TuningSession,
     *,
-    overlay_preview: bool,
+    hold_text: bool,
     held_layer: str | None,
     panel_cache: OverlaysPanelCache | None,
     song_duration: float | None,
@@ -146,7 +146,7 @@ def _composite_overlay(
     for card in _overlay_cards(
         session.overlays,
         t_sec,
-        overlay_preview=overlay_preview,
+        hold_text=hold_text,
         held_layer=held_layer,
         panel_cache=panel_cache,
         song_duration=song_duration,
@@ -186,7 +186,7 @@ def finish_content_frame(
     duration_sec: float | None = None,
     session: TuningSession | None = None,
     post_fx_solo: bool = False,
-    overlay_preview: bool = False,
+    hold_text: bool = False,
     held_layer: str | None = None,
     panel_cache: OverlaysPanelCache | None = None,
     output_probe: ContentProbe | None = None,
@@ -195,7 +195,7 @@ def finish_content_frame(
     """Apply post-FX mirror, bloom, colour and fade, overlay cards, and present
     content.
 
-    *overlay_preview* holds each text layer on screen at rest, and *held_layer* one
+    *hold_text* holds each text layer on screen at rest, and *held_layer* one
     of them. *output_probe* (the live Mixer's light meters) reads the frame
     after the Washout Guards and before Post-FX and the overlay cards. *output* is
     the encoding the frame is written in: SDR at 8 bits live and for SDR
@@ -309,7 +309,7 @@ def finish_content_frame(
         core,
         t_sec,
         session,
-        overlay_preview=overlay_preview,
+        hold_text=hold_text,
         held_layer=held_layer,
         panel_cache=panel_cache,
         song_duration=duration_sec,

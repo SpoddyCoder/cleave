@@ -1,0 +1,46 @@
+"""Context menu items every type of layer has: Move up and Move down."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from cleave.viz.clip_presets import row_lock_reason
+from cleave.viz.context_menu import ContextMenuItem
+from cleave.viz.session import TuningSession
+from cleave.viz.strip_rows import is_text_key, row_place, rows_like
+from cleave.viz.take_waits import REORDER_LAYERS, take_hint
+
+
+def move_items(
+    session: TuningSession,
+    key: str,
+    step: Callable[[int], None],
+    id_prefix: str,
+) -> tuple[ContextMenuItem, ...]:
+    """Move the layer *key* names among its own kind, through *step*. Empty
+    for a layer that is gone. A take holds the visualizers' order, since their
+    numbers play it."""
+    place = row_place(session, key)
+    if place is None:
+        return ()
+    text = is_text_key(key)
+    held = row_lock_reason(session, key, "move it") or (
+        None if text else take_hint(session, REORDER_LAYERS)
+    )
+    noun = "text layer" if text else "visualizer"
+    last = place == len(rows_like(session, key)) - 1
+
+    def item(label: str, delta: int, at_end: str | None) -> ContextMenuItem:
+        hint = held or at_end
+        return ContextMenuItem(
+            id=f"{id_prefix}.{label.lower().replace(' ', '_')}",
+            label=label,
+            run=lambda: step(delta),
+            enabled=hint is None,
+            hint=hint,
+        )
+
+    return (
+        item("Move up", -1, None if place else f"Already the first {noun}"),
+        item("Move down", 1, f"Already the last {noun}" if last else None),
+    )

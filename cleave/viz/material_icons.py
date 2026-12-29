@@ -45,9 +45,6 @@ CHEVRON_RIGHT_GLYPH = "\ue5cc"
 # Solo is a letter, as on a mixing desk, drawn in the bold text face.
 SOLO_GLYPH = "S"
 SETTINGS_GLYPH = "\ue8b8"
-VISIBILITY_GLYPH = "\ue8f4"
-# Overlay's preview button is a plain eye too.
-PREVIEW_GLYPH = VISIBILITY_GLYPH
 ARROW_UPWARD_GLYPH = "\ue5d8"
 ARROW_DOWNWARD_GLYPH = "\ue5db"
 ARROW_BACK_GLYPH = "\ue5c4"

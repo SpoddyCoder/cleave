@@ -239,7 +239,7 @@ def test_setting_a_cards_border_hides_its_box_until_pointed_at(
 ) -> None:
     controls = host.context.controls
     add_cards(controls.session)
-    controls.navigator.select(f"overlay.{CARD_1}")
+    controls.navigator.select(f"layers.{CARD_1}")
     focus = controls.shell_focus
     target = controls.placement.target()
     assert target is not None

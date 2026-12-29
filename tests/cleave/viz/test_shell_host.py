@@ -17,7 +17,6 @@ from cleave.viz.material_icons import (
     LOCK_GLYPH,
     LOCK_OPEN_GLYPH,
     POWER_GLYPH,
-    PREVIEW_GLYPH,
     SOLO_GLYPH,
 )
 from cleave.viz.navigator import (
@@ -25,7 +24,6 @@ from cleave.viz.navigator import (
     TOGGLE_ADD,
     TOGGLE_ENABLED,
     TOGGLE_LOCK,
-    TOGGLE_PREVIEW,
     TOGGLE_SOLO,
     TWISTY_COLLAPSED,
     TWISTY_EXPANDED,
@@ -177,7 +175,7 @@ def test_navigator_toggle_presentation() -> None:
     # Everything not lit rests in the neutral square, an open lock too.
     full = NavToggle(TOGGLE_ADD, True, True)
     solo_off = NavToggle(TOGGLE_SOLO, False)
-    boxed = (off, full, unlocked, solo_off, NavToggle(TOGGLE_PREVIEW, False))
+    boxed = (off, full, unlocked, solo_off)
     for toggle in boxed:
         assert navigator_toggle_fill(toggle) == palette().nav_off_bg
         assert navigator_toggle_edge(toggle) == palette().nav_off_edge
@@ -189,9 +187,6 @@ def test_navigator_toggle_presentation() -> None:
         assert navigator_toggle_edge(toggle) is None
     assert navigator_toggle_fill(blocked) == palette().nav_on_bg
     assert navigator_toggle_fill(solo) == palette().solo_bg
-    preview = NavToggle(TOGGLE_PREVIEW, True)
-    assert navigator_toggle_fill(preview) == palette().override_bg
-    assert navigator_toggle_color(preview) == palette().override_glyph
     assert navigator_toggle_fill(locked) == palette().nav_lock_bg
     assert navigator_toggle_tooltip(off) == "Off: click to turn on"
     assert navigator_toggle_tooltip(blocked) == "Locked: unlock to change"
@@ -274,9 +269,6 @@ def test_header_toggle_changes_the_header_flag() -> None:
     activate_header_toggle(controls, "enabled", guards)
     assert controls.session.layout.washout_guards is False
 
-    overlays = RowDescriptor(RowKind.OVERLAYS_HEADER)
-    activate_header_toggle(controls, "preview", overlays)
-    assert controls.session.overlay_preview is True
     header = RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=CARD_1)
     activate_header_toggle(controls, "enabled", header)
     assert card(controls.session).enabled is False
@@ -557,25 +549,20 @@ def test_page_toggle_buttons_draw_like_navigator_icons() -> None:
     assert lock.enabled and lock.tooltip() == "Post-FX is locked: click to unlock"
 
 
-def test_page_toggle_buttons_draw_solo_and_preview_like_navigator_icons() -> None:
+def test_page_toggle_buttons_draw_solo_like_navigator_icons() -> None:
     solo = PageToggle(NavToggle(TOGGLE_SOLO, True), "layer:layer_1", "1 Drums")
-    preview = PageToggle(NavToggle(TOGGLE_PREVIEW, False), "overlay", "Overlay")
-    soloed, previewing = page_toggle_buttons((solo, preview), PageStatus(locked_by="1 Drums"))
+    (soloed,) = page_toggle_buttons((solo,), PageStatus(locked_by="1 Drums"))
     assert (soloed.id, soloed.glyph, soloed.fill) == (TOGGLE_SOLO, SOLO_GLYPH, palette().solo_bg)
     assert soloed.enabled and soloed.tooltip() == "1 Drums is soloed: click to end solo"
-    assert (previewing.id, previewing.glyph, previewing.fill) == (
-        TOGGLE_PREVIEW, PREVIEW_GLYPH, palette().nav_off_bg
-    )
-    assert previewing.tooltip() == "Click to preview text"
 
 
 def test_page_toggle_buttons_show_a_parent_that_is_off_or_locked() -> None:
-    card = PageToggle(NavToggle(TOGGLE_ENABLED, True), f"overlay.{CARD_1}", "Card 1")
-    (on,) = page_toggle_buttons((card,), PageStatus(off_by="Overlay"))
+    card = PageToggle(NavToggle(TOGGLE_ENABLED, True), f"layers.{CARD_1}", "Card 1")
+    (on,) = page_toggle_buttons((card,), PageStatus(off_by="Layers"))
     assert on.fill == palette().nav_on_bg and on.fill_alpha == 0.5
-    assert "Overlay is turned on" in on.tooltip()
+    assert "Layers is turned on" in on.tooltip()
     blocked = PageToggle(
-        NavToggle(TOGGLE_ENABLED, True, blocked=True), f"overlay.{CARD_1}", "Card 1"
+        NavToggle(TOGGLE_ENABLED, True, blocked=True), f"layers.{CARD_1}", "Card 1"
     )
     (refused,) = page_toggle_buttons((blocked,), PageStatus(locked_by="Card 1"))
     assert not refused.enabled

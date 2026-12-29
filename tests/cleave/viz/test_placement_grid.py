@@ -114,7 +114,7 @@ def test_a_full_width_box_moves_only_up_and_down(controls: TuningControls) -> No
 
 def test_a_card_takes_the_square_as_its_anchor(controls: TuningControls) -> None:
     card(controls.session).placement = CardPlacement("top", 0.4, 0.4)
-    controls.shell_focus.selected_id = f"overlay.{CARD_1}"
+    controls.shell_focus.selected_id = f"layers.{CARD_1}"
     grid = controls.placement_grid
     grid.open()
     assert FILL not in grid.live_choices()
@@ -161,7 +161,7 @@ def test_keys(controls: TuningControls) -> None:
 def test_the_navigator_menu_opens_it(controls: TuningControls) -> None:
     def item(node_id: str):
         controls.shell_focus.selected_id = node_id
-        controls.shell_focus.nav_expanded.update({"layers", "overlay", "layer:layer_1"})
+        controls.shell_focus.nav_expanded.update({"layers", "layer:layer_1"})
         controls.shell_focus.nav_expanded.add(layer_node_id("layer_1"))
         entries = navigator_node_menu_entries(controls, node_id, lambda _id: None)
         return next(
@@ -172,7 +172,7 @@ def test_the_navigator_menu_opens_it(controls: TuningControls) -> None:
     page = layer_page_node_id("layer_1", LAYER_PAGE_PLACEMENT)
     item(page).run()
     assert controls.placement_grid.is_open
-    assert item(f"overlay.{CARD_1}") is not None
+    assert item(f"layers.{CARD_1}") is not None
     controls.session.layers["layer_1"].placed = False
     assert item(page) is None
 
@@ -269,7 +269,7 @@ def test_losing_the_window_closes_it(host: ShellHost, controls: TuningControls) 
 
 
 @pytest.mark.parametrize(
-    "page", [layer_page_node_id("layer_1", LAYER_PAGE_PLACEMENT), f"overlay.{CARD_1}"]
+    "page", [layer_page_node_id("layer_1", LAYER_PAGE_PLACEMENT), f"layers.{CARD_1}"]
 )
 def test_the_heading_button_opens_it(
     host: ShellHost, controls: TuningControls, page: str
@@ -321,7 +321,7 @@ def test_opening_from_the_menu_scrolls_the_heading_into_view(
 ) -> None:
     del host.inspector.draw
     card(controls.session).enabled = True
-    controls.navigator.select(f"overlay.{CARD_1}")
+    controls.navigator.select(f"layers.{CARD_1}")
     draw_shell(host)
     child_end = imgui.end_child
 

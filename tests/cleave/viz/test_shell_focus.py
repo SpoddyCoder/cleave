@@ -62,7 +62,7 @@ def test_tab_cycle_with_strip_closed_skips_timeline() -> None:
 
 def test_quick_nav_walks_top_level_ids_and_wraps() -> None:
     ids = TOP_LEVEL_IDS
-    assert len(ids) == 5
+    assert len(ids) == 4
     selected = ids[0]
     for expected in ids[1:]:
         selected = quick_nav_id(ids, selected, 1)
@@ -136,7 +136,7 @@ def test_shell_focus_state_defaults() -> None:
     assert state.inspector_cursor is None
     assert state.nav_expanded == {"layers"}
     other = ShellFocusState()
-    state.nav_expanded.add("overlay")
+    state.nav_expanded.add("post_fx")
     assert other.nav_expanded == {"layers"}
 
 

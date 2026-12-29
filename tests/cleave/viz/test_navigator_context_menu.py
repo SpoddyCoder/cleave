@@ -77,7 +77,7 @@ def test_layer_row_has_pages_solo_move_and_delete() -> None:
     ]
     assert items["navigator.toggle.solo"].shortcut == "S"
     assert items["navigator.layer.move_up"].enabled is False
-    assert items["navigator.layer.move_up"].hint == "Already the first layer"
+    assert items["navigator.layer.move_up"].hint == "Already the first visualizer"
     assert items["navigator.layer.delete"].shortcut == "Delete"
 
     items["navigator.layer.move_down"].run()
@@ -92,12 +92,13 @@ def test_locked_layer_cannot_move() -> None:
     controls.toggle_layer_locked("layer_1")
     move = _entries(controls, "layer:layer_1")["navigator.layer.move_down"]
     assert move.enabled is False
-    assert move.hint == "Locked: unlock to move"
+    assert move.hint == "Unlock layer 1 to move it"
 
 
 def test_layers_root_offers_add_and_a_gone_row_has_no_menu() -> None:
     controls = make_controls(("layer_1",))
     assert "navigator.layer.add" in _entries(controls, "layers")
+    assert "navigator.text.add" in _entries(controls, "layers")
     assert navigator_node_menu(controls, "layer:gone", lambda _id: None)() == ()
 
 
@@ -160,17 +161,17 @@ def test_preset_list_row_takes_the_page_menu() -> None:
     assert labels.count("Populate list…") == 1
 
 
-def test_card_row_previews_the_overlay_and_locks_the_card() -> None:
+def test_a_cards_row_holds_text_on_screen_and_locks_the_card() -> None:
     controls = make_controls(("layer_1",))
     add_cards(controls.session)
-    _open(controls, "overlay")
-    page = f"overlay.{CARD_1}"
+    _open(controls, "layers")
+    page = f"layers.{CARD_1}"
     items = _entries(controls, page)
-    assert items["navigator.toggle.preview"].label == "Preview (Overlay)"
-    was = controls.session.overlay_preview
-    items["navigator.toggle.preview"].run()
-    assert controls.session.overlay_preview is not was
-    assert _entries(controls, page)["navigator.toggle.preview"].checked is not was
+    hold = items["navigator.text.hold"]
+    assert (hold.label, hold.shortcut, hold.checked) == ("Hold text on screen", "V", False)
+    hold.run()
+    assert controls.session.hold_text
+    assert _entries(controls, page)["navigator.text.hold"].checked
     assert items["navigator.toggle.lock"].label == "Locked"
     items["navigator.toggle.lock"].run()
     layers = controls.session.overlays.text_layers

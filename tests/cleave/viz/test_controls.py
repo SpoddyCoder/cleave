@@ -110,7 +110,7 @@ from cleave.viz.theme import palette, set_ui_scale_percent
 from cleave.viz.material_icons import (
     FILE_GLYPH,
     FOLDER_GLYPH,
-    VISIBILITY_GLYPH,
+    POWER_GLYPH,
     render_glyph,
     render_transport_icons,
 )
@@ -304,7 +304,7 @@ def _page_kinds(state: TuningViewState, node_id: str) -> list[RowKind]:
 
 
 def _assert_card_order(state: TuningViewState, card: str, *kinds: RowKind) -> None:
-    page = _page_kinds(state, f"overlay.{card}")
+    page = _page_kinds(state, f"layers.{card}")
     indexes = [page.index(kind) for kind in kinds]
     assert indexes == sorted(indexes)
     assert len(set(indexes)) == len(indexes)
@@ -739,7 +739,7 @@ def test_q_alone_does_not_quit() -> None:
 def test_row_icons_render() -> None:
     line_height = 17
     color = (255, 255, 255)
-    for glyph in (FOLDER_GLYPH, FILE_GLYPH, VISIBILITY_GLYPH):
+    for glyph in (FOLDER_GLYPH, FILE_GLYPH, POWER_GLYPH):
         surf = render_glyph(glyph, color=color, line_height=line_height)
         assert surf.get_width() > 0
         assert surf.get_height() == line_height
@@ -1348,7 +1348,7 @@ def test_strip_solo_letter_sits_centred_in_its_box() -> None:
     from cleave.viz.row_present_renderers import render_header_toggle
 
     assert is_letter_icon(SOLO_GLYPH)
-    assert not is_letter_icon(VISIBILITY_GLYPH)
+    assert not is_letter_icon(POWER_GLYPH)
     surf = render_header_toggle(SOLO_GLYPH, color=(255, 255, 255), line_height=24)
     side = surf.get_width()
     rects = pygame.mask.from_surface(surf).get_bounding_rects()
@@ -3867,7 +3867,7 @@ def test_active_preset_list_item_uses_highlight_color() -> None:
     layer.preset_list = entries(str(a), str(b))
     layer.auto_preset_path = b
 
-    controls.focus_descriptor = RowDescriptor(RowKind.OVERLAYS_HEADER)
+    controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_HEADER)
     view = controls.build_view_state(paused=False)
     assert view.tracks["layer_1"].active_preset_list_index == 1
     active_row = RowDescriptor(
@@ -3894,7 +3894,7 @@ def test_first_preset_list_item_highlighted_when_auto_unset() -> None:
     listed = Path("/tmp/user/presets/copy-a.milk").resolve()
     layer.preset_list = entries(str(listed))
     layer.auto_preset_path = None
-    controls.focus_descriptor = RowDescriptor(RowKind.OVERLAYS_HEADER)
+    controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_HEADER)
     view = controls.build_view_state(paused=False)
     assert view.tracks["layer_1"].active_preset_list_index == 0
     item_row = RowDescriptor(
@@ -3982,7 +3982,7 @@ def test_l_toggles_lock() -> None:
 def test_l_toggles_one_text_layers_lock() -> None:
     controls = make_controls(("layer_1",))
     add_cards(controls.session)
-    controls.navigator.select(f"overlay.{CARD_2}")
+    controls.navigator.select(f"layers.{CARD_2}")
     for locked in (True, False):
         controls.navigator.handle_hotkey(keydown(pygame.K_l))
         layers = controls.session.overlays.text_layers
@@ -4016,18 +4016,20 @@ def test_a_cards_lock_blocks_e_enable_disable() -> None:
     add_cards(controls.session)
     lock_text(controls.session)
     assert card(controls.session).enabled is True
-    controls.navigator.select(f"overlay.{CARD_1}")
+    controls.navigator.select(f"layers.{CARD_1}")
     controls.navigator.handle_hotkey(keydown(pygame.K_e))
     assert card(controls.session).enabled is True
 
 
-def test_locked_text_allows_preview() -> None:
+def test_a_locked_text_layer_can_be_held_on_screen() -> None:
     controls = make_controls(("layer_1",))
     add_cards(controls.session)
     lock_text(controls.session)
-    controls.focus_descriptor = RowDescriptor(RowKind.OVERLAYS_HEADER)
+    controls.focus_descriptor = RowDescriptor(
+        RowKind.TEXT_LAYER_HEADER, text_layer=CARD_1
+    )
     _press_focused(controls, keydown(pygame.K_v))
-    assert controls.session.overlay_preview is True
+    assert controls.session.hold_text is True
 
 
 def test_a_locked_cards_rows_draw_locked() -> None:
@@ -4040,7 +4042,7 @@ def test_a_locked_cards_rows_draw_locked() -> None:
     )
     assert _row_value_color(view, scale_row) == palette().locked
     assert RowKind.TEXT_LAYER_SCALE in _page_kinds(
-        view, f"overlay.{CARD_1}"
+        view, f"layers.{CARD_1}"
     )
 
 
@@ -4091,7 +4093,7 @@ def test_e_toggles_each_enable_header() -> None:
     )
     assert controls.session.layers["layer_1"].enabled is False
 
-    controls.focus_descriptor = RowDescriptor(RowKind.OVERLAYS_HEADER)
+    controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_HEADER)
     assert card(controls.session).enabled is True
     _press_focused(controls, keydown(pygame.K_e))
     assert card(controls.session).enabled is True
@@ -4117,13 +4119,16 @@ def test_e_toggles_each_enable_header() -> None:
     _press_focused(controls, keydown(pygame.K_e))
 
 
-def test_v_toggles_overlay_preview() -> None:
+def test_v_toggles_hold_text() -> None:
     controls = make_controls(("layer_1",))
-    controls.focus_descriptor = RowDescriptor(RowKind.OVERLAYS_HEADER)
+    add_cards(controls.session)
+    controls.focus_descriptor = RowDescriptor(
+        RowKind.TEXT_LAYER_HEADER, text_layer=CARD_1
+    )
     _press_focused(controls, keydown(pygame.K_v))
-    assert controls.session.overlay_preview is True
+    assert controls.session.hold_text is True
     _press_focused(controls, keydown(pygame.K_v))
-    assert controls.session.overlay_preview is False
+    assert controls.session.hold_text is False
 
 
 def test_locked_headers_block_e() -> None:
@@ -5108,7 +5113,7 @@ def test_f_b_allowed_in_projectm_mode() -> None:
 
 def test_f_b_ignored_on_non_preset_rows() -> None:
     controls = make_controls(("layer_1",))
-    controls.focus_descriptor = RowDescriptor(RowKind.OVERLAYS_HEADER)
+    controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_HEADER)
     mock_curation = MagicMock()
     controls._preset_curation = mock_curation
 

@@ -18,7 +18,7 @@ from cleave.text_layers import TextClip
 from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
 from cleave.viz.edit_history import TIMELINE_SCOPE, text_layer_scope
-from cleave.viz.navigator import overlay_node_id, timeline_row_node_id
+from cleave.viz.navigator import row_node_id, timeline_row_node_id
 from cleave.viz.overlay_items import clip_words, text_layer_key
 from cleave.viz.placement_snap import marker_snap_start
 from cleave.viz.shell_focus import ShellRegion
@@ -103,16 +103,16 @@ def test_power_turns_the_text_off_unless_it_is_locked(strip: ComposedStrip) -> N
 def test_focusing_a_row_shows_its_page(strip: ComposedStrip) -> None:
     strip.click(LOW, 5.0)
     focus = strip.controls.shell_focus
-    assert focus.selected_id == overlay_node_id(LOW)
+    assert focus.selected_id == row_node_id(LOW)
     assert focus.region is ShellRegion.TIMELINE
     strip.controls.navigator.reconcile()
-    assert focus.selected_id == overlay_node_id(LOW)
+    assert focus.selected_id == row_node_id(LOW)
     strip.key(pygame.K_DOWN)
     assert focus.selected_id == timeline_row_node_id("layer_1")
     strip.key(pygame.K_UP)
     strip.key(pygame.K_UP)
     strip.key(pygame.K_UP)
-    assert focus.selected_id == overlay_node_id(TOP)
+    assert focus.selected_id == row_node_id(TOP)
 
 
 def test_the_strip_stays_on_its_row_as_texts_come_and_go(strip: ComposedStrip) -> None:

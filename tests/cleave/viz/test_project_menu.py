@@ -511,7 +511,7 @@ def test_render_hdr_rows_show_only_for_hdr_formats() -> None:
             tracks={},
             paused=False,
             position_sec=0.0,
-            focus_cursor=MainFocus(RowDescriptor(RowKind.OVERLAYS_HEADER)),
+            focus_cursor=MainFocus(RowDescriptor(RowKind.POST_FX_HEADER)),
             move_mode_slot=None,
             project=ProjectBlock(format=render_format),  # type: ignore[arg-type]
         )

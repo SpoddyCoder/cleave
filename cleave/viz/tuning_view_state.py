@@ -316,7 +316,8 @@ class TextLayerBlock:
 class OverlaysBlock:
     # Front to back, by overlay item key.
     text_layers: dict[str, TextLayerBlock] = field(default_factory=dict)
-    preview: bool = False
+    # Hold text on screen is on.
+    hold: bool = False
     song_duration: float = math.inf
 
     def text_layer(self, key: str) -> TextLayerBlock:
@@ -326,6 +327,11 @@ class OverlaysBlock:
             return block
         layer = blank_text_layer(text_layer_id_of(key) or "gone")
         return TextLayerBlock(layer, text_layer_look(layer), None, self.song_duration)
+
+    @property
+    def can_hold(self) -> bool:
+        """Whether any text layer is on, to hold on screen."""
+        return any(block.layer.enabled for block in self.text_layers.values())
 
     @classmethod
     def from_session(
@@ -343,7 +349,7 @@ class OverlaysBlock:
                 )
                 for layer in ro.text_layers
             },
-            preview=session.overlay_preview,
+            hold=session.hold_text,
             song_duration=song_duration,
         )
 

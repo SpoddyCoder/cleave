@@ -11,7 +11,7 @@ from imgui_bundle import imgui
 
 from cleave.viz.commands import command_by_id
 from cleave.viz.config_pages import is_config_page
-from cleave.viz.drag_reorder import DRAG_LAYER, DRAG_TEXT
+from cleave.viz.drag_reorder import DRAG_LAYER
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.icon_button import icon_columns, icon_gap
 from cleave.viz.imgui_icon_button import icon_button
@@ -32,7 +32,6 @@ from cleave.viz.material_icons import (
     PLACED_LAYER_GLYPH,
     PROBLEM_GLYPH,
     POWER_GLYPH,
-    PREVIEW_GLYPH,
     SOLO_GLYPH,
     SPLIT_STRIPS_GLYPH,
 )
@@ -53,19 +52,17 @@ from cleave.viz.navigator import (
     TOGGLE_LOCK,
     TOGGLE_NOTICE,
     TOGGLE_PLACED,
-    TOGGLE_PREVIEW,
     TOGGLE_SOLO,
     TOGGLE_WARN,
     TWISTY_COLLAPSED,
     TWISTY_EXPANDED,
-    overlay_item_of,
 )
-from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.row_paint import RowState, row_band
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
 from cleave.viz.scroll_follow import ScrollFollow
 from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import ShellRegion
+from cleave.viz.strip_rows import row_place, rows_like
 from cleave.viz.timeline_pointer import DOUBLE_CLICK_PX, DOUBLE_CLICK_SEC
 from cleave.viz.shell_widgets import (
     draw_button,
@@ -110,8 +107,6 @@ def navigator_toggle_glyph(toggle: NavToggle) -> str:
         return LOCK_GLYPH if toggle.active else LOCK_OPEN_GLYPH
     if toggle.id == TOGGLE_SOLO:
         return SOLO_GLYPH
-    if toggle.id == TOGGLE_PREVIEW:
-        return PREVIEW_GLYPH
     if toggle.id == TOGGLE_LAYOUT_MODE:
         return SPLIT_STRIPS_GLYPH if toggle.active else LAYERS_GLYPH
     return POWER_GLYPH
@@ -132,8 +127,8 @@ def navigator_toggle_edge(toggle: NavToggle) -> tuple[int, int, int] | None:
 
 
 def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
-    """Square behind a toggle: green on, red solo, yellow preview, amber
-    lock, blue stack or magenta split, bright green add, and neutral for the rest. An
+    """Square behind a toggle: green on, red solo, amber lock,
+    blue stack or magenta split, bright green add, and neutral for the rest. An
     information icon has none: a box means a control."""
     if toggle.id in INFO_TOGGLES:
         return None
@@ -147,8 +142,6 @@ def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
         return palette().nav_lock_bg
     if toggle.id == TOGGLE_SOLO:
         return palette().solo_bg
-    if toggle.id == TOGGLE_PREVIEW:
-        return palette().override_bg
     return palette().nav_on_bg
 
 
@@ -162,8 +155,6 @@ def navigator_toggle_color(toggle: NavToggle) -> tuple[int, int, int]:
         return palette().on_lit_icon
     if not toggle.active:
         return palette().locked if toggle.blocked else palette().off_control_text
-    if toggle.id == TOGGLE_PREVIEW:
-        return palette().override_glyph
     if toggle.id == TOGGLE_WARN:
         return palette().problem_icon
     if toggle.id == TOGGLE_NOTICE:
@@ -193,12 +184,6 @@ def navigator_toggle_tooltip(toggle: NavToggle) -> str:
         return "Locked: click to unlock" if toggle.active else "Unlocked: click to lock"
     if toggle.id == TOGGLE_SOLO:
         return "Solo: click to end solo" if toggle.active else "Click to solo"
-    if toggle.id == TOGGLE_PREVIEW:
-        return (
-            "Previewing text: click to end preview"
-            if toggle.active
-            else "Click to preview text"
-        )
     if not toggle.active:
         return "Off: click to turn on"
     if toggle.detail:
@@ -475,6 +460,17 @@ def _draw_nav_tree_lines(
         draw.add_line(imgui.ImVec2(x1, y1), imgui.ImVec2(x2, y2), color)
 
 
+def _draw_group_rule(x0: float, x1: float) -> None:
+    """The rule between the text layers and the visualizers, on the top edge
+    of the row just drawn, so the rows stay one height."""
+    y = math.floor(imgui.get_item_rect_min().y) + 0.5
+    imgui.get_window_draw_list().add_line(
+        imgui.ImVec2(x0, y),
+        imgui.ImVec2(x1, y),
+        imgui.get_color_u32(rgba(palette().transport_rule)),
+    )
+
+
 def _draw_nav_label_value(
     text_pos: imgui.ImVec2, drawn_label: str, value: str, right_x: float
 ) -> None:
@@ -509,7 +505,7 @@ def _nav_toggle_xs(
 
 
 class NavigatorPanel:
-    """The navigator: title bar, rows, twisties, toggles, and the layer and text drags."""
+    """The navigator: title bar, rows, twisties, toggles, and the layer drag."""
 
     def __init__(self, context: ShellContext, row_drag: RowDrag) -> None:
         self._ctx = context
@@ -607,10 +603,9 @@ class NavigatorPanel:
             if visible:
                 self._draw_rows(nodes)
             self._row_drag.finish(DRAG_LAYER)
-            self._row_drag.finish(DRAG_TEXT)
             drag = self._row_drag.gesture
             self._ctx.controls.navigator_follow.dragging = (
-                drag is not None and drag.kind in (DRAG_LAYER, DRAG_TEXT)
+                drag is not None and drag.kind == DRAG_LAYER
             )
         finally:
             imgui.end_child()
@@ -686,7 +681,7 @@ class NavigatorPanel:
                         # The handle draws its part of the label itself.
                         lead = drag_glyph_lead() + space_lead(handle_text)
                         label = label[len(handle_text):]
-                    if text_layer_id_of(overlay_item_of(node.id)) is not None:
+                    if node.is_text_row:
                         # Its name is the user's, and may be of any length.
                         label = self._fit_label(node, lead, label)
                     overlap = (
@@ -724,6 +719,8 @@ class NavigatorPanel:
                     if bright:
                         imgui.pop_style_color()
             _draw_nav_tree_lines(rails, left_x, left_x + indent)
+            if node.rule_above:
+                _draw_group_rule(row_x, row_right_x)
             if node.toggles:
                 self._draw_toggles(node, row_right_x, span)
             if node.closed_marks:
@@ -862,13 +859,9 @@ class NavigatorPanel:
         self._ctx.controls.navigator_follow.skip()
 
     def _is_moving(self, node: NavNode) -> bool:
-        controls = self._ctx.controls
-        layer_id = text_layer_id_of(overlay_item_of(node.id))
-        if layer_id is not None:
-            return layer_id == controls.overlays.text_layers.move_mode_layer
         return (
-            node.slot is not None
-            and node.slot == controls.layer_lifecycle.move_mode_slot
+            node.row_key is not None
+            and node.row_key == self._ctx.controls.layer_rows.moving
         )
 
     def _fit_label(self, node: NavNode, lead: str, label: str) -> str:
@@ -889,19 +882,13 @@ class NavigatorPanel:
         span: tuple[float, float],
         text_color: tuple[int, int, int],
     ) -> None:
-        controls = self._ctx.controls
-        layer_id = text_layer_id_of(overlay_item_of(node.id))
-        if layer_id is not None:
-            kind, slot = DRAG_TEXT, layer_id
-            order = [layer.id for layer in controls.session.overlays.text_layers]
-        else:
-            kind, slot = DRAG_LAYER, node.slot
-            order = controls.session.layer_z_order
-        if slot is None or slot not in order:
+        session = self._ctx.controls.session
+        key = node.row_key
+        index = None if key is None else row_place(session, key)
+        if key is None or index is None:
             return
-        index = order.index(slot)
         if self._row_drag.draw_handle(
-            f"##drag-{kind}-{slot}",
+            f"##drag-{DRAG_LAYER}-{key}",
             x,
             span,
             blocked=node.drag_blocked,
@@ -909,8 +896,13 @@ class NavigatorPanel:
             text=nav_handle_text(node),
             text_color=text_color,
         ):
-            self._row_drag.begin(kind, slot, index)
+            self._row_drag.begin(DRAG_LAYER, key, index)
             self._ctx.controls.navigator.select_row(node.id)
         drag = self._row_drag.gesture
-        if drag is not None and drag.kind == kind:
+        # Only rows of the dragged layer's kind, so it stops at the rule.
+        if (
+            drag is not None
+            and drag.kind == DRAG_LAYER
+            and key in rows_like(session, drag.slot)
+        ):
             drag.record_span(index, *span)

@@ -8,13 +8,14 @@ from typing import TYPE_CHECKING
 from imgui_bundle import imgui
 
 from cleave.viz.button_paint import ButtonState, ButtonTone, button_text_role, paint_button
-from cleave.viz.drag_reorder import DRAG_PRESET, DRAG_TEXT, RowDragGesture
+from cleave.viz.drag_reorder import DRAG_PRESET, RowDragGesture
 from cleave.viz.icon_button import icon_gap, text_box
 from cleave.viz.imgui_icon_button import box_button, paint_box
 from cleave.viz.imgui_theme import rgba, row_band_side
 from cleave.viz.material_icons import DRAG_INDICATOR_GLYPH
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.shell_context import ShellContext
+from cleave.viz.strip_rows import row_place
 from cleave.viz.text_edit import TextPointer
 from cleave.viz.theme import palette
 from cleave.viz.tooltips import show_tooltip
@@ -501,24 +502,18 @@ class RowDrag:
     def begin(self, kind: str, slot: str, index: int) -> None:
         """Start a mouse reorder as move mode, so Esc restores and release keeps it."""
         controls = self._ctx.controls
-        controls.layer_lifecycle.confirm_move_mode()
-        controls.preset_list.confirm_move_mode()
-        controls.overlays.text_layers.confirm_move_mode()
+        controls.confirm_move_mode()
         if kind == DRAG_PRESET:
             controls.preset_list.enter_move_mode(slot, index)
-        elif kind == DRAG_TEXT:
-            controls.overlays.text_layers.enter_move_mode(slot)
         else:
-            controls.layer_lifecycle.enter_move_mode(slot)
+            controls.layer_rows.enter_move_mode(slot)
         self.gesture = RowDragGesture(kind, slot, index)
 
     def _row_drag_in_move_mode(self, drag: RowDragGesture) -> bool:
         controls = self._ctx.controls
         if drag.kind == DRAG_PRESET:
             return controls.preset_list.move_mode_preset == (drag.slot, drag.index)
-        if drag.kind == DRAG_TEXT:
-            return controls.overlays.text_layers.move_mode_layer == drag.slot
-        return controls.layer_lifecycle.move_mode_slot == drag.slot
+        return controls.layer_rows.moving == drag.slot
 
     def finish(self, kind: str) -> None:
         """Move the dragged row under the pointer, or confirm it on release.
@@ -536,10 +531,8 @@ class RowDrag:
         if not imgui.is_mouse_down(0):
             if kind == DRAG_PRESET:
                 controls.preset_list.confirm_move_mode()
-            elif kind == DRAG_TEXT:
-                controls.overlays.text_layers.confirm_move_mode()
             else:
-                controls.layer_lifecycle.confirm_move_mode()
+                controls.layer_rows.confirm_move_mode()
             self.gesture = None
             return
         target = drag.target(imgui.get_mouse_pos().y)
@@ -550,11 +543,7 @@ class RowDrag:
             controls.preset_list.move_item_to(target)
             moved = controls.preset_list.move_mode_preset
             drag.index = drag.index if moved is None else moved[1]
-        elif kind == DRAG_TEXT:
-            text_layers = controls.overlays.text_layers
-            text_layers.move_to(drag.slot, target)
-            index = text_layers.index_of(drag.slot)
-            drag.index = drag.index if index is None else index
         else:
-            controls.layer_lifecycle.move_slot_to(drag.slot, target)
-            drag.index = controls.session.layer_z_order.index(drag.slot)
+            controls.layer_rows.move_to(drag.slot, target)
+            place = row_place(controls.session, drag.slot)
+            drag.index = drag.index if place is None else place

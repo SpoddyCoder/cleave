@@ -4,7 +4,9 @@
 
 A **layer** is one Milkdrop visual driven by one stem. New projects start with one layer per stem (four, or six for a 6-stem project), and a project can hold up to eight.
 
-Layers stack from the top of the Layers list down, so the first layer sits in front. Milkdrop renders on black, and the default blend mode, colour, lets the bright parts of each layer show through over the ones below while keeping their colours vivid where layers overlap. Every layer's blend mode and opacity are set together on Layout > [Mixer](layout-and-mixer.md#mixer). To place layers side by side instead, set the [Layout](layout-and-mixer.md) to split, or to put one in a box anywhere on the frame, make it a [placed layer](#placement).
+The Layers list also holds your [text and credits cards](text-and-credits.md), above a line; the rest of this page is about the visual layers below it.
+
+Layers stack from the top of the list down, so the first layer sits in front. Milkdrop renders on black, and the default blend mode, colour, lets the bright parts of each layer show through over the ones below while keeping their colours vivid where layers overlap. Every layer's blend mode and opacity are set together on Layout > [Mixer](layout-and-mixer.md#mixer). To place layers side by side instead, set the [Layout](layout-and-mixer.md) to split, or to put one in a box anywhere on the frame, make it a [placed layer](#placement).
 
 Each layer has these pages in the navigator:
 
@@ -18,10 +20,10 @@ Each layer has these pages in the navigator:
 
 ## Managing layers
 
-- **Add** a layer with the **+** on the Layers row, **Add layer** on the Layers page, or Ctrl+L. It goes to the top of the list and starts on the full mix.
+- **Add** a layer with the **+** on the Layers row, **Add layer** on the Layers page, or Ctrl+L. It goes at the end of the list, behind the others, and starts on the full mix.
 - **Delete** a layer with **Delete layer** on its page, from its context menu, or with the Delete key on its row. Cleave asks first. A locked layer has to be unlocked before you can delete it, and a project keeps at least one layer.
 - **Shake up the presets** with **Randomize presets** on the Layers page; see [Randomizing presets](presets.md#randomizing-presets).
-- **Reorder** by dragging the dotted handle in front of a layer's name, or by pressing M and moving it with Up/Down.
+- **Reorder** by dragging the dotted handle in front of a layer's name, or by pressing M and moving it with Up/Down. **Move up** and **Move down** in its right-click menu do the same.
 - **Jump** to a layer with its number key, 1 to 8.
 - **Switch** a layer from the keyboard with E (on/off), S (solo), and L (lock); see [Keys on a row](keyboard-shortcuts.md#keys-on-a-row).
 

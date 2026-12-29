@@ -42,7 +42,7 @@ These act on the highlighted row, or on the part of the show whose page is open.
 | E | Turn a layer, a text layer, a Post-FX effect, or the Washout Guards on or off. |
 | S | Solo a layer. |
 | L | Lock or unlock: a layer, a text layer, or all of Layout, Timeline, or Post-FX. |
-| V | Hold the text layers on screen (Overlay). |
+| V | On a text layer, [hold all text on screen](text-and-credits.md#text-layers), or let it go. |
 | M | Pick up a layer, a text layer, or a preset list entry; Up/Down moves it, and M puts it down. On a [Mixer](layout-and-mixer.md#mixer) card, M mutes instead. |
 | P | Add the preset you are looking at to the layer's preset list, while preset switching is on. |
 | F / B / T | Favourite, blacklist, or tag the highlighted preset. |

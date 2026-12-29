@@ -22,7 +22,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from cleave.preset_list_entry import PresetListEntry
-from cleave.stems import stem_overlay_header
 from cleave.timeline import (
     TimelineClip,
     clear_clip_preset,
@@ -38,7 +37,7 @@ from cleave.viz.edit_history import EditSnapshot
 from cleave.viz.overlay_items import text_layer_key, text_layer_label
 from cleave.viz.row_lanes import row_lane
 from cleave.viz.session import TuningSession
-from cleave.viz.strip_rows import row_locked
+from cleave.viz.strip_rows import row_locked, row_name
 
 # Shown for a clip that continues the preset of the clip before it.
 CONTINUES_GLYPH = "\u21b3"
@@ -299,17 +298,11 @@ def rows_label(session: TuningSession, keys: Iterable[str]) -> str:
     return f"{', '.join(names[:-1])} and {names[-1]}"
 
 
-def layer_label(session: TuningSession, slot: str) -> str:
-    """The layer's number and stem, as the panel names it: ``3 Vocals``."""
-    number = session.layer_z_order.index(slot) + 1
-    return f"{number} {stem_overlay_header(session.layers[slot].stem)}"
-
-
 def own_clips_message(session: TuningSession, slots: Sequence[str]) -> str:
     """Says that *slots* stopped following their stems: "3 Vocals now has its
     own clips"."""
     order = session.layer_z_order
-    names = [layer_label(session, slot) for slot in sorted(slots, key=order.index)]
+    names = [row_name(session, slot) for slot in sorted(slots, key=order.index)]
     if len(names) == 1:
         return f"{names[0]} now has its own clips"
     if len(names) == 2:

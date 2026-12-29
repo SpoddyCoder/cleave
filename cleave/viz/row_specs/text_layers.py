@@ -31,7 +31,7 @@ from cleave.viz.fonts import overlay_font_display, overlay_system_fonts
 from cleave.viz.inline_edit import ColourTarget
 from cleave.viz.numeric_entry import Limits, NumericEntry, format_entry_number
 from cleave.viz.overlay_card_layout import card_rest_box
-from cleave.viz.overlay_items import text_layer_id_of, text_layer_label
+from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import FieldMutator, FitStrategy, RowPresentStyle, RowSpec
 from cleave.viz.row_specs.common import (
@@ -554,26 +554,6 @@ def _clip_number(controls: TuningControls, desc: RowDescriptor) -> float:
     return 0.0 if clip is None else layer.clips().index(clip) + 1
 
 
-def _open_layer(controls: TuningControls, desc: RowDescriptor) -> None:
-    from cleave.viz.navigator import overlay_node_id
-
-    controls.navigator.follow_link(overlay_node_id(desc.text_layer or ""))
-
-
-def _format_layer_item(state: TuningViewState, desc: RowDescriptor) -> str:
-    from cleave.viz.navigator import clip_count_text
-
-    block = _block(state, desc)
-    count = clip_count_text(len(block.layer.clips))
-    return count if block.layer.enabled else f"{count}, off"
-
-
-def _layer_item_label(state: TuningViewState, desc: RowDescriptor) -> str:
-    from cleave.viz.navigator import short_text_layer_name
-
-    return short_text_layer_name(text_layer_label(_block(state, desc).layer))
-
-
 def _edit_clip_text(controls: TuningControls, desc: RowDescriptor) -> None:
     layer_id = text_layer_id_of(desc.text_layer)
     assert layer_id is not None
@@ -641,33 +621,6 @@ SPECS: dict[RowKind, RowSpec] = {
         parent_group="overlay",
         blocked_by_section_lock=True,
     ),
-    RowKind.TEXT_LAYERS_HEADER: RowSpec(
-        affordance=RowAffordance.HEADING,
-        panel_label="Text layers",
-        present_style=RowPresentStyle.HEADING,
-        fit_strategy=FitStrategy.NONE,
-        help_title="Text Layers",
-        help_description=(
-            "Your own words on the video. A text layer has one look and one place, and holds as many clips as you like, each with its own words and times.",
-            "Add a clip for more words in the same look and place. Add a text layer for another look or place, or for words on screen at the same time as others.",
-            "The + after the layers' tabs, and on this row in the navigator, adds a text layer too.",
-        ),
-        parent_group="overlay",
-    ),
-    RowKind.TEXT_LAYER_ITEM: RowSpec(
-        affordance=RowAffordance.VALUE_TEXT,
-        panel_label="text layer",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_label=_layer_item_label,
-        format_value=_format_layer_item,
-        apply_action=_open_layer,
-        click_action=_open_layer,
-        help_title="Text Layer",
-        help_entries=(("Enter", "open this text layer"),),
-        help_description=("A text layer and how many clips it holds.",),
-        parent_group="overlay",
-        blocked_by_section_lock=False,
-    ),
     RowKind.TEXT_LAYER_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="Text",
@@ -676,10 +629,12 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Layer",
         help_entries=(("E", "enable/disable"), ("L", "lock/unlock")),
         help_description=(
-            "Words on the video, in one or more clips that share a look and a place. One whose title is on is a card. A text layer higher in this list draws in front of those below it.",
+            "Words on the video, in one or more clips that share a look and a place. A card adds a title to each. Text always draws in front of the visualizers, and a text layer higher in the list draws in front of those below it.",
+            "Add a clip for more words in the same look and place. Add a text layer for another look or place, or for words on screen at the same time as others.",
             "Drag the row to reorder it. Right-click it to rename, duplicate, or delete it.",
         ),
         toggle_enabled=_toggle_enabled,
+        toggle_hold_text=lambda c, _d: c.overlays.text_layers.toggle_hold(),
         parent_group="overlay",
     ),
     RowKind.TEXT_LAYER_LOCKED: RowSpec(
@@ -692,6 +647,24 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Layer Lock",
         help_description=(
             "Protects this text layer from accidental edits: its settings, its clips on the timeline, its place in the order, and deleting it. The Timeline lock holds its clips too.",
+        ),
+        parent_group="overlay",
+        blocked_by_section_lock=False,
+    ),
+    RowKind.TEXT_LAYER_HOLD: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="hold all text",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=lambda s, _d: on_off_text(s.overlays.hold),
+        apply_horizontal=lambda c, _d, forward, _large: (
+            c.overlays.text_layers.set_hold(forward)
+        ),
+        choice=bool_choice(lambda s, _d: s.overlays.hold),
+        available=lambda s, _d: s.overlays.can_hold,
+        help_title="Hold Text On Screen",
+        help_description=(
+            "Keeps every text layer that is on in view, wherever the playhead is, so you can style them without seeking. This is one switch for all of them, also under View > Hold text on screen.",
+            "It changes only the preview. It is not saved or rendered, and locks do not stop it.",
         ),
         parent_group="overlay",
         blocked_by_section_lock=False,

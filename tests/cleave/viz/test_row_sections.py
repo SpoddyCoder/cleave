@@ -266,7 +266,7 @@ def test_mixer_page_sets_the_output_card_off_with_a_double_rule() -> None:
 
 
 def test_overlay_section_kinds_from_tree() -> None:
-    assert RowKind.OVERLAYS_HEADER in OVERLAY_SECTION_KINDS
+    assert RowKind.TEXT_LAYER_HEADER in OVERLAY_SECTION_KINDS
     assert RowKind.TEXT_LAYER_TITLE_FONT in OVERLAY_SECTION_KINDS
     assert RowKind.TEXT_CLIP_TITLE in OVERLAY_SECTION_KINDS
     assert RowKind.TEXT_LAYER_TITLE_COLOUR in OVERLAY_SECTION_KINDS
@@ -290,7 +290,7 @@ def _text_page(title: bool) -> list[RowKind]:
     clip = TextClip(1.0, 2.0, "Words", "Name")
     controls.session.overlays.text_layers = [text_layer(clip, title=title)]
     rows = build_inspector_rows(
-        controls.build_view_state(paused=True), "overlay.text_layer:text_1"
+        controls.build_view_state(paused=True), "layers.text_layer:text_1"
     )
     return [row.descriptor.kind for row in rows if row.descriptor is not None]
 
@@ -316,8 +316,9 @@ def test_a_text_layers_page_adds_its_title_rows_while_it_is_a_card() -> None:
     assert on[header + 1 : header + 6] == style
     style.append(RowKind.TEXT_LAYER_TITLE_HEADER)
     general = on.index(RowKind.TEXT_LAYER_ENABLED)
-    assert on[general + 1 : general + 3] == [
+    assert on[general + 1 : general + 4] == [
         RowKind.TEXT_LAYER_LOCKED,
+        RowKind.TEXT_LAYER_HOLD,
         RowKind.TEXT_LAYER_TYPE,
     ]
     assert [kind for kind in on if kind not in {*style, RowKind.TEXT_CLIP_TITLE}] == off

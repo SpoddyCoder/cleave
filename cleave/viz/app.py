@@ -623,7 +623,7 @@ def draw_live_overlay(
             runtime,
             t_sec,
             post_fx_solo=runtime.seed.session.post_fx_solo,
-            overlay_preview=runtime.seed.session.overlay_preview,
+            hold_text=runtime.seed.session.hold_text,
             held_layer=(
                 None
                 if runtime.controls.window.play_fullscreen

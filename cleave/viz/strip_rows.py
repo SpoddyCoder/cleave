@@ -1,21 +1,87 @@
-"""The timeline strip's rows, top to bottom: text layers, then layers.
+"""The project's layers as one list, front to back: text layers, then visualizers.
 
-Text draws in front of the layers and the top row is the front, so the text
-rows come first. A row is named by a key: a layer's slot, or
-``text_layer:<id>`` (``overlay_items.text_layer_key``). A row number counts
-from the top of the strip, so it is a layer's index only while there is no
-text. Everything that turns a row number into a layer or a text goes through
-here.
+The navigator, the Layers page's tabs, and the timeline strip all list them in
+this order. Text draws in front of the visualizers, so it comes first. A layer
+is named by a key: a visualizer's slot, or ``text_layer:<id>``
+(``overlay_items.text_layer_key``), and ``layer_row`` reads what every type
+has. Its clips are read through ``row_lanes`` or the text layer, and edited
+through ``TimelineControls.editor_for``. What every type can do is in
+``layer_row_controls.py``.
+
+A strip row number counts from the top of the strip, so it is a visualizer's
+index only while there is no text. Everything that turns a row number into a
+layer goes through here.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
+from typing import Literal
 
+from cleave.stems import stem_overlay_header
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
-from cleave.viz.overlay_items import find_text_layer, text_layer_id_of, text_layer_key
+from cleave.viz.overlay_items import (
+    find_text_layer,
+    text_layer_id_of,
+    text_layer_key,
+    text_layer_label,
+)
 from cleave.viz.session import TuningSession
+
+LayerType = Literal["visualizer", "text", "card"]
+
+
+@dataclass(frozen=True)
+class LayerRow:
+    """What every type of layer has. ``name`` is a visualizer's number and stem
+    (``1 Drums``), or a text layer's own name."""
+
+    key: str
+    type: LayerType
+    name: str
+    enabled: bool
+    locked: bool
+
+
+def layer_row(session: TuningSession, key: str | None) -> LayerRow | None:
+    """The layer *key* names, or None when there is none."""
+    layer_id = text_layer_id_of(key)
+    if layer_id is not None:
+        text = find_text_layer(session.overlays, layer_id)
+        if text is None:
+            return None
+        return LayerRow(
+            text_layer_key(layer_id),
+            text.type,
+            text_layer_label(text),
+            text.enabled,
+            text.locked,
+        )
+    if key is None or key not in session.layers or key not in session.layer_z_order:
+        return None
+    layer = session.layers[key]
+    number = session.layer_z_order.index(key) + 1
+    return LayerRow(
+        key,
+        "visualizer",
+        f"{number} {stem_overlay_header(layer.stem)}",
+        layer.enabled,
+        layer.locked,
+    )
+
+
+def layer_rows(session: TuningSession) -> tuple[LayerRow, ...]:
+    """Every layer, front to back."""
+    rows = (layer_row(session, key) for key in strip_row_keys(session))
+    return tuple(row for row in rows if row is not None)
+
+
+def row_name(session: TuningSession, key: str) -> str:
+    """The layer's name, as ``LayerRow`` has it. Empty when it is gone."""
+    row = layer_row(session, key)
+    return "" if row is None else row.name
 
 
 def is_text_key(key: str | None) -> bool:
@@ -25,16 +91,12 @@ def is_text_key(key: str | None) -> bool:
 
 def row_locked(session: TuningSession, key: str | None) -> bool:
     """Whether the layer or text a row key names has its own lock on."""
-    layer_id = text_layer_id_of(key)
-    if layer_id is not None:
-        text_layer = find_text_layer(session.overlays, layer_id)
-        return text_layer is not None and text_layer.locked
-    layer = session.layers.get(key or "")
-    return layer is not None and layer.locked
+    row = layer_row(session, key)
+    return row is not None and row.locked
 
 
 def text_row_keys(session: TuningSession) -> tuple[str, ...]:
-    """The text rows. Preset curation has no overlay, so it has none."""
+    """The text rows. Preset curation has none."""
     if is_preset_curation_mode(session.settings.editor_mode):
         return ()
     return tuple(text_layer_key(text_layer.id) for text_layer in session.overlays.text_layers)
@@ -48,6 +110,13 @@ def rows_like(session: TuningSession, key: str) -> tuple[str, ...]:
     """The rows of *key*'s kind: every text, or every layer. A selection, a
     paste, and Select all stay within one kind."""
     return text_row_keys(session) if is_text_key(key) else tuple(session.layer_z_order)
+
+
+def row_place(session: TuningSession, key: str) -> int | None:
+    """Where the layer is among those of its kind, from the front, or None
+    when it is gone. Layers are only ever reordered among their own kind."""
+    keys = rows_like(session, key)
+    return keys.index(key) if key in keys else None
 
 
 def strip_row_count(session: TuningSession) -> int:

@@ -44,7 +44,7 @@ def _draw(
         core,
         t_sec,
         session,
-        overlay_preview=preview,
+        hold_text=preview,
         held_layer=held_layer,
         panel_cache=cache,
         song_duration=SONG,

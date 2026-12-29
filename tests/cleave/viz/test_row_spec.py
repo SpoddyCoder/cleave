@@ -249,7 +249,7 @@ def test_row_is_pinned() -> None:
     assert row_is_pinned(RowKind.SETTINGS_UI_SHOW_TOOLTIPS) is True
     assert row_is_pinned(RowKind.SETTINGS_GENERAL_ANIMATED_SPLASH) is True
     assert row_is_pinned(RowKind.TRACK_HEADER) is False
-    assert row_is_pinned(RowKind.OVERLAYS_HEADER) is False
+    assert row_is_pinned(RowKind.TEXT_LAYER_HEADER) is False
 
 
 def test_repeat_row_kinds() -> None:
@@ -559,7 +559,7 @@ def test_render_value_children_blocked_by_section_lock() -> None:
 
 def test_render_headers_navigable_when_section_locked() -> None:
     for kind in (
-        RowKind.OVERLAYS_HEADER,
+        RowKind.TEXT_LAYER_HEADER,
         RowKind.POST_FX_HEADER,
         RowKind.TIMELINE_HEADER,
         RowKind.TEXT_LAYER_TITLE_HEADER,
@@ -620,7 +620,7 @@ def test_row_triggers_layer_delete_for_track_rows_only() -> None:
     assert row_triggers_layer_delete(RowKind.TRACK_HEADER) is True
     assert row_triggers_layer_delete(RowKind.LAYER_MANAGEMENT_DELETE) is True
     assert row_triggers_layer_delete(RowKind.LAYER_MANAGEMENT_ADD) is False
-    assert row_triggers_layer_delete(RowKind.OVERLAYS_HEADER) is False
+    assert row_triggers_layer_delete(RowKind.TEXT_LAYER_HEADER) is False
 
 
 def test_row_panel_label_names_a_track_effect() -> None:
@@ -881,7 +881,7 @@ def test_overlay_cards_share_kinds_and_isolate_runtime() -> None:
     assert first_desc != second_desc
     cards = {
         row.descriptor.text_layer
-        for node_id in (f"overlay.{CARD_1}", f"overlay.{CARD_2}")
+        for node_id in (f"layers.{CARD_1}", f"layers.{CARD_2}")
         for row in build_inspector_rows(view, node_id)
         if row.descriptor is not None
         and row.descriptor.kind is RowKind.TEXT_LAYER_SCALE

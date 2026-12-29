@@ -19,11 +19,11 @@ from cleave.viz.navigator_follow import FOLLOW_KEY_PAUSE_SEC
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import row_available
 from cleave.viz.shell_focus import ShellRegion
-from tests.support.overlay_cards import CARD_1, add_cards
+from tests.support.overlay_cards import CARD_1, CARD_2, add_cards
 from tests.support.viz import keydown, make_controls
 
 _LAYERS = ("layer_1", "layer_2")
-_ROOTS = ["layout", "layers", "timeline", "post_fx", "overlay"]
+_ROOTS = ["layout", "layers", "timeline", "post_fx"]
 
 
 def _controls(mode: str):
@@ -91,6 +91,8 @@ def test_compact_lights_the_layer_for_a_page_it_does_not_list() -> None:
     assert _rows(controls) == [
         "layout",
         "layers",
+        f"layers.{CARD_1}",
+        f"layers.{CARD_2}",
         layer_node_id("layer_1"),
         layer_node_id("layer_2"),
         *_ROOTS[2:],
@@ -128,11 +130,11 @@ def test_arrow_keys_wait_for_a_pause_before_the_tree_moves() -> None:
 
 def test_a_section_opened_by_hand_stays_until_another_page_is_selected() -> None:
     controls = _controls("one-at-a-time")
-    controls.shell_focus.nav_expanded.add("overlay")
+    controls.shell_focus.nav_expanded.add("layers")
     controls.navigator_follow.tick(1.0)
-    assert f"overlay.{CARD_1}" in _rows(controls)
+    assert f"layers.{CARD_1}" in _rows(controls)
     _go(controls, "timeline")
-    assert f"overlay.{CARD_1}" not in _rows(controls)
+    assert f"layers.{CARD_1}" not in _rows(controls)
 
 
 def test_drags_menus_and_skips_hold_the_tree() -> None:
@@ -246,17 +248,17 @@ def test_a_click_that_moves_the_rows_swallows_the_second_press() -> None:
         draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
         rows = {node.id: node for node in controls.navigator.rows()}
         panel = host.navigator
-        panel._label_click(rows["overlay"], True, False)
-        assert f"overlay.{CARD_1}" in _rows(controls)
+        panel._label_click(rows["layers"], True, False)
+        assert f"layers.{CARD_1}" in _rows(controls)
         _, x, y = panel._moving_click
         assert panel.swallows_press(x, y)
         assert not panel.swallows_press(x, y)
         # Already open: nothing moves, so the next press counts.
-        panel._label_click(rows["overlay"], True, False)
+        panel._label_click(rows["layers"], True, False)
         assert not panel.swallows_press(x, y)
-        panel.toggle_expanded("overlay")
+        panel.toggle_expanded("layers")
         controls.navigator_follow.tick(1.0)
-        assert f"overlay.{CARD_1}" not in _rows(controls)
+        assert f"layers.{CARD_1}" not in _rows(controls)
 
 
 def _navigator_px(controls, *, saved: int, content: int) -> int:

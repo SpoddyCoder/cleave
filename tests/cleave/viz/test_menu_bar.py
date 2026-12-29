@@ -962,7 +962,8 @@ def test_open_menu_ink_matches_the_mock() -> None:
         ctx = CommandContext(fullscreen=True)
         _paint_shell(host, menu, ctx, frames=1)
         menu.open_menu(view_index, MENUS)
-        menu.item_index = 8
+        # Timeline strip.
+        menu.item_index = 9
         lists = _paint_shell(host, menu, ctx)
         content = _content_lists(lists)
         names = [draw_list._owner_name for draw_list in content]
@@ -1111,7 +1112,7 @@ def test_focused_inspector_label_is_value() -> None:
         tracks={},
         paused=False,
         position_sec=0.0,
-        focus_cursor=MainFocus(RowDescriptor(RowKind.OVERLAYS_HEADER)),
+        focus_cursor=MainFocus(RowDescriptor(RowKind.POST_FX_HEADER)),
         move_mode_slot=None,
     )
     rows = build_inspector_rows(view, "post_fx.fade")

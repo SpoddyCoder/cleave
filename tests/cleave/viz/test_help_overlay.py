@@ -42,7 +42,7 @@ from cleave.viz.help_content import (
 from cleave.viz.shell_focus import CycleStop, ShellFocusState, ShellRegion
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import ROW_SPECS, RowSpec, row_choice_kind
-from tests.support.overlay_cards import CARD_2, add_cards, card
+from tests.support.overlay_cards import CARD_1, CARD_2, add_cards, card
 from tests.support.shell import closed_placement_grid, no_placement
 from tests.support.viz import make_controls
 
@@ -203,7 +203,7 @@ def test_navigation_left_right_expands_navigator() -> None:
 
 
 def test_help_follows_inspector_row_not_leftover() -> None:
-    leftover = RowDescriptor(RowKind.OVERLAYS_HEADER)
+    leftover = RowDescriptor(RowKind.POST_FX_HEADER)
     shell = ShellFocusState(
         region=ShellRegion.INSPECTOR,
         selected_id="layer:drums",
@@ -222,7 +222,7 @@ def test_help_follows_inspector_row_not_leftover() -> None:
 
 
 def test_help_follows_navigator_layer() -> None:
-    leftover = RowDescriptor(RowKind.OVERLAYS_HEADER)
+    leftover = RowDescriptor(RowKind.POST_FX_HEADER)
     sections = help_sections(
         leftover,
         shell_focus=ShellFocusState(
@@ -253,22 +253,21 @@ def test_help_follows_navigator_layer() -> None:
     assert "Credits overlays" not in _help_text(sections)
 
 
-def test_help_follows_navigator_render_node() -> None:
+def test_help_follows_a_text_layer_and_post_fx() -> None:
     leftover = RowDescriptor(RowKind.MIXER_CHANNEL, slot="drums")
     overlays = help_sections(
         leftover,
         shell_focus=ShellFocusState(
             region=ShellRegion.NAVIGATOR,
-            selected_id="overlay",
+            selected_id=f"layers.{CARD_1}",
         ),
     )
     description = _description_section(overlays)
     assert description is not None
-    assert description.title == "Overlay"
+    assert description.title == "Text Layer"
     keyboard = dict(_keyboard_section(overlays).entries)
-    assert "E" not in keyboard
     assert "S" not in keyboard
-    assert keyboard["V"] == "preview text"
+    assert keyboard["V"] == "hold all text on screen"
     assert overlays != (navigation_section(),)
 
     post = help_sections(
@@ -287,7 +286,7 @@ def test_help_follows_navigator_render_node() -> None:
 
 
 def test_navigator_other_nodes_keep_navigation_only() -> None:
-    leftover = RowDescriptor(RowKind.OVERLAYS_HEADER)
+    leftover = RowDescriptor(RowKind.POST_FX_HEADER)
     for selected_id in ("settings", "project", "layers"):
         sections = help_sections(
             leftover,
@@ -332,7 +331,7 @@ def test_inspector_command_rows_use_layer_management_help() -> None:
 
 def test_timeline_strip_help_keeps_lane_keys_when_layer_selected() -> None:
     sections = help_sections(
-        RowDescriptor(RowKind.OVERLAYS_HEADER),
+        RowDescriptor(RowKind.POST_FX_HEADER),
         shell_focus=ShellFocusState(
             region=ShellRegion.TIMELINE,
             selected_id="layer:drums",
@@ -1093,7 +1092,7 @@ def test_preview_stop_lists_the_box_gestures_while_a_box_shows() -> None:
 def test_the_preview_box_help_follows_the_open_card() -> None:
     controls = make_controls()
     add_cards(controls.session)
-    controls.shell_focus.selected_id = f"overlay.{CARD_2}"
+    controls.shell_focus.selected_id = f"layers.{CARD_2}"
     state = controls.build_view_state(paused=False)
     assert _box_on_preview(state, controls.shell_focus) == "text"
     card(controls.session, "card_2").enabled = False
