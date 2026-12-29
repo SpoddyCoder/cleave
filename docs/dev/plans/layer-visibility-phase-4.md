@@ -12,7 +12,7 @@ Status: agreed, 2026-12-29. Not started. [Phase 3](layer-visibility-phase-3.md) 
 - Stop after step 4 for the first check in the editor. Do not start step 5 until it has been tried.
 - As each step finishes, mark it done here and note what the next one can use, as [phase 3](layer-visibility-phase-3.md) does.
 - `CHANGELOG.md`, `README.md`, and the guide change in the step that makes them wrong. Step 6 is a read through.
-- Test projects have to be made again after step 1.
+- **No backward compatibility, and no migration.** Do not write any code or script that converts, detects, or accepts the old project file. See decision 6. Test projects are made again after step 1.
 - To run the full test suite, use the two parts described at the top of the [phase 1 plan](layer-visibility-phase-1.md).
 
 ## What changes for the user
@@ -35,6 +35,7 @@ These were settled on 2026-12-29, on top of what the proposal says.
 3. **One set of tabs, on the Layers page.** It lists every layer, text first, and wraps onto more lines when it has to. The second set that text pages show today goes, so the navigator is the way from one text layer to another. This may be revised after use.
 4. **A locked layer cannot be deleted,** whatever its type. The button, the menu item, and the Delete key all say which layer to unlock, before any dialog opens. Today a locked visualizer can be deleted.
 5. **Undo still does not cover adding, deleting, or reordering visualizers.** It covers all three for text, as now. Bringing the two into line is in [todos.md](../todos.md).
+6. **No backward compatibility.** The old keys and the code that reads them are removed in the same step that replaces them. There is no migration script, no conversion on opening, no format number, no fallback to the old keys, and no check or special message for an old project. The templates and test helpers are rewritten by hand in the new format. This holds for every step.
 
 Smaller choices:
 
@@ -110,10 +111,11 @@ Nothing changes on screen.
 - **Read and write the new list.** `config_schema/layers.py` reads it and passes each entry to the visualizer or text parser. Cues are read with their layer, and `timeline` keeps only its settings. `persisted_session_payload` writes the list in order.
 - **`type` replaces `title.enabled`** in the text layer's config class and everything that reads it.
 - **Everything that reads the YAML directly,** listed under Traps, starting with the preset clean-up.
+- **Run the preset clean-up only after the project has loaded.** In `cleave/viz/__init__.py` it runs before `load_config`, so a project that fails to open, because its file is old or has an error in it, would lose its preset copies first. Move the call to after `load_config`. This is a change of order, not support for old projects.
 - **Both templates** in `assets/project-templates/`, the test helpers in `tests/support/`, and any script that writes a project.
 - **Remove** `parse_layer_z_order_section`, `persist_layer_z_order`, the `lanes` parser, and `render.overlays`. Until step 2, the Overlay lock is written on each text layer, and a project opens with Overlay locked if all of them are.
 
-Tests: a project with every type of layer saves, opens, and saves again the same; order is kept; the errors for a repeated id, text behind a visualizer, no visualizers, and nine; a preset used only on a clip, and one used only in a list, both survive the clean-up; re-separating to four stems still moves guitar and piano; a new project's card gets its clips; moving a layer and pressing Esc leaves nothing unsaved.
+Tests: a project with every type of layer saves, opens, and saves again the same; order is kept; the errors for a repeated id, text behind a visualizer, no visualizers, and nine; a preset used only on a clip, and one used only in a list, both survive the clean-up; a project that fails to load keeps every preset file; re-separating to four stems still moves guitar and piano; a new project's card gets its clips; moving a layer and pressing Esc leaves nothing unsaved.
 
 ### 2. Locks
 
