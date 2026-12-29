@@ -9,8 +9,9 @@ before it. ``sync_each_clip_layers`` keeps list and clips in step at the end
 of every recorded edit: list edits flow along the clips, and timeline edits
 leave the other clips' presets alone.
 
-A row that follows its stem holds no presets: Cleave places its clips, and they
-are never stored. The writers here leave such a row alone.
+On a row that follows its stem, ``row_lane`` deals the list onto the clips each
+time they are worked out, and nothing is stored. The writers here leave such a
+row alone.
 """
 
 from __future__ import annotations
@@ -316,12 +317,19 @@ def edit_refusal(
 
     A locked timeline keeps each-clip layers' clips as they are. A locked
     layer keeps its preset list, when its presets change, and, with each
-    clip, which presets its clips hold.
+    clip, which presets its clips hold. The clips of a row that follows its
+    stem still move with what places them, taking presets in turn, so there
+    only a change to the list can be refused.
     """
     for slot in session.layer_z_order:
         each_clip = is_each_clip(session, slot)
+        was_each_clip = before.triggers.get(slot) == "timeline"
+        follows = session.layers[slot].follow_stem and before.follow_stem.get(slot, True)
+        list_changed = session.layers[slot].preset_list != before.preset_lists.get(slot)
         if session.timeline.locked and (
-            each_clip or before.triggers.get(slot) == "timeline"
+            each_clip and was_each_clip and list_changed
+            if follows
+            else each_clip or was_each_clip
         ):
             if _all_clips(session, slot, duration_sec) != _all_clips(
                 session, slot, duration_sec, before
@@ -329,10 +337,11 @@ def edit_refusal(
                 return TIMELINE_LOCK_REASON
         layer = session.layers[slot]
         if layer.locked and (
-            layer.preset_list != before.preset_lists.get(slot)
+            list_changed
             or layer.preset_switching_trigger != before.triggers.get(slot)
             or (
                 each_clip
+                and not follows
                 and clip_preset_list(session, slot, duration_sec)
                 != _clips_before(session, slot, before, duration_sec)
             )
@@ -352,7 +361,8 @@ def sync_each_clip_layers(
     deals the list along the clips. A timeline edit leaves the other clips'
     presets alone, and a preset a clip lost joins the end of the spares.
     Spares then fill empty clips. A layer the edit did not touch is left
-    alone, and so are the clips of one that follows its stem. Returns the slots
+    alone. One that follows its stem has only its list to look at: its clips
+    take their presets from that whenever they are worked out. Returns the slots
     whose list changed, so switching can reload.
     """
     changed: list[str] = []

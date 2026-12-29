@@ -23,7 +23,7 @@ from cleave.timeline import (
 )
 from cleave.viz.clip_fades import clip_fade_groups, clip_glide_seconds
 from cleave.viz.placement_snap import snap_active
-from cleave.viz.preset_schedule import strip_presets
+from cleave.viz.preset_schedule import row_presets
 from cleave.viz.row_lanes import playing_lane, row_lane, row_lanes, take_lane
 from cleave.viz.editor_mode_controls import (
     is_preset_curation_mode,
@@ -419,9 +419,7 @@ def build_timeline_view_state(
             slot: list(cues) for slot, cues in tl.record_buffer.items()
         },
         record_high_water_mark=tl.record_high_water_mark,
-        presets={
-            slot: strip_presets(session, slot) for slot in slots
-        },
+        presets={slot: row_presets(session, slot) for slot in slots},
         submenu_focused=submenu_focused,
         browse_slot=browse_slot,
         arm_flash_start_ms=dict(tl.arm_flash_start_ms),

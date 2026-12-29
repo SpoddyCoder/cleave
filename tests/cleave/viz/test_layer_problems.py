@@ -139,16 +139,14 @@ def test_a_missing_or_failed_preset_is_a_problem_only_while_switching_is_off() -
     assert layer_problems(session, "layer_1") == ()
 
 
-def test_timeline_trigger_needs_own_clips_on_the_layer() -> None:
+def test_timeline_trigger_needs_clips_with_presets() -> None:
     layer = _layer()
     layer.preset_switching = "on"
     layer.preset_switching_trigger = "timeline"
     layer.preset_list = entries(str(GOOD))
     session = _session(layer)
     layer.follow_stem = True
-    assert _messages(session) == [
-        "Preset switching is set to timeline clip, but this layer follows its stem"
-    ]
+    assert layer_problems(session, "layer_1") == ()
     layer.follow_stem = False
     session.timeline.lanes["layer_1"] = TimelineLane(baseline=0.0, cues=[])
     assert _messages(session) == [
@@ -197,8 +195,6 @@ def test_each_clip_says_how_many_presets_have_no_clip() -> None:
     (notice,) = layer_notices(session, "layer_1")
     assert notice.message == "3 presets in the list have no clip"
     assert notice.preset_index == 0
-    session.layers["layer_1"].follow_stem = True
-    assert layer_notices(session, "layer_1") == ()
     assert layer_notices(_timeline_layer((), presets=3), "layer_1") == ()
     session.layers["layer_1"].preset_switching_trigger = "timer"
     assert layer_notices(session, "layer_1") == ()

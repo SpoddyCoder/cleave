@@ -3,6 +3,9 @@
 A layer that follows its stem has clips where the stem plays, worked out here
 and never stored. Any other layer has its own, in ``timeline.lanes``. Ask here
 to read a row; write ``timeline.lanes`` only for a row that has its own.
+
+When a layer that follows its stem changes preset on each clip, its preset list
+is dealt onto the stem's clips here too, in order, and never stored on them.
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ from cleave.timeline import (
     SlotCue,
     TimelineLane,
     copy_lane,
+    deal_lane_presets,
     lane_blend_at,
     lane_role_at,
     phased_bar_times,
@@ -73,12 +77,28 @@ def row_lane(session: TuningSession, slot: str) -> TimelineLane:
 
     One clip for the whole song when there is no analysis, or when the full
     mix drives the layer. Its switch, solo, and an audition change what is
-    drawn, not this.
+    drawn, not this. A layer whose presets change on each clip has its list on
+    the stem's clips, in order; clips past the end of the list hold none, and
+    play on with the last preset.
     """
     layer = session.layers[slot]
     if not layer.follow_stem:
         return session.timeline.lanes[slot]
-    return _stem_lanes(session, enabled=layer.enabled).get(slot) or whole_song_lane()
+    lane = _stem_lanes(session, enabled=layer.enabled).get(slot) or whole_song_lane()
+    if layer.preset_switching != "on" or layer.preset_switching_trigger != "timeline":
+        return lane
+    return _dealt_lane(session, slot, lane)
+
+
+def _dealt_lane(session: TuningSession, slot: str, lane: TimelineLane) -> TimelineLane:
+    """*lane* with the layer's preset list on its clips, kept until either changes."""
+    entries = session.layers[slot].preset_list
+    cached = session.dealt_lanes.get(slot)
+    if cached is not None and cached[0] == lane and cached[1] == entries:
+        return cached[2]
+    dealt = deal_lane_presets(lane, entries)
+    session.dealt_lanes[slot] = (lane, list(entries), dealt)
+    return dealt
 
 
 def row_lanes(session: TuningSession) -> dict[str, RowLane]:

@@ -2,7 +2,7 @@
 
 The plan for phase 2 of the [layers and clips proposal](layer-visibility-proposal.md). A layer shows when it is on and one of its clips is under the playhead. The timeline switch, Automatic layer visibility, and the takeover all go.
 
-Status: steps 1 to 4 are done, 2026-12-28. Step 5 is next.
+Status: steps 1 to 5 are done, 2026-12-29. The first check in the editor is next, before step 6.
 
 **Done when** nothing in `cleave/` asks whether the timeline is on, and giving a row its own clips leaves every frame the same.
 
@@ -148,7 +148,7 @@ What the next steps can use:
 - `tests/support/viz.py` gives layers their own whole song clips unless told `follow_stem=True`. `tests/cleave/viz/test_row_lanes.py` scans for the removed names.
 - The guide's screenshots of the Layout page, Timeline page, and navigator are out of date, and `setup_capture.sh` still sets `timeline.enabled`. Both are for step 9.
 
-### 5. Presets on a stem's clips
+### 5. Presets on a stem's clips (done)
 
 - Work out each clip's preset from the list, in order, whenever the lane is worked out. Never store it.
 - When the list runs out, the last preset holds. These clips are marked as continuing on the strip, and raise no notice.
@@ -156,6 +156,15 @@ What the next steps can use:
 - **Populate** counts the stem's clips when it decides how many presets to pick.
 
 Tests: the presets on the strip match those played; a short list holds its last preset; changing a stem setting moves the clips and keeps the order.
+
+What the next steps can use:
+
+- `row_lane` deals the preset list onto a stem's clips (`deal_lane_presets` in `cleave/timeline.py`) when the layer changes preset on each clip. Every reader gets the presets with the clips, so `give_own_clips(session, slot, row_lane(session, slot))` in step 6 takes them over too.
+- Clips past the end of the list hold no preset. On a row that follows its stem they are not short of one: `RowPresets.holds_last` marks them as continuing on the strip, and `layer_problems.py` does not count them. Once the row is the user's own, both do.
+- `strip_presets` is gone. The strip uses `row_presets` for rows of both kinds.
+- An empty list on a row that follows its stem shows "Preset switching is on, but the preset list is empty". Presets that no stem clip reaches show the usual spare notice.
+- `edit_refusal` lets a locked row's clips move when something they depend on changes, as decision 4 says. While the timeline is locked it still refuses a list edit that changes their presets.
+- When an edit replaces a row's clips outright, as Reset timeline does, the presets its clips held go behind the spares, for rows of both kinds. The first spare then plays first. Fill all rows in step 7 may want to keep the list's order instead.
 
 ### First check in the editor
 

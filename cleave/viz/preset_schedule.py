@@ -148,12 +148,17 @@ def _same_throughout(
 
 @dataclass(frozen=True)
 class RowPresets:
-    """How a layer's presets change, as its timeline row needs it."""
+    """How a layer's presets change, as its timeline row needs it.
+
+    ``holds_last`` is set where Cleave deals the list onto the clips: those past
+    its end play on with its last preset, and are not short of one.
+    """
 
     trigger: str = "off"
     period: float = 0.0
     entries: tuple[PresetListEntry, ...] = ()
     layer_preset: str | None = None
+    holds_last: bool = False
 
 
 def row_presets(session: TuningSession, slot: str) -> RowPresets:
@@ -168,28 +173,10 @@ def row_presets(session: TuningSession, slot: str) -> RowPresets:
         trigger=layer.preset_switching_trigger,
         period=float(layer.preset_duration),
         entries=tuple(layer.preset_list),
+        holds_last=(
+            layer.follow_stem and layer.preset_switching_trigger == "timeline"
+        ),
     )
-
-
-def strip_presets(session: TuningSession, slot: str) -> RowPresets:
-    """How a layer's presets change on the clips its strip row shows.
-
-    On a row that follows its stem, a layer whose presets change on each clip
-    holds the one it is playing: the clips Cleave placed carry none.
-    """
-    presets = row_presets(session, slot)
-    layer = session.layers[slot]
-    if not layer.follow_stem or presets.trigger != "timeline":
-        return presets
-    held = layer.auto_preset_path or layer.playlist.current
-    if held is None:
-        return RowPresets()
-    # A list entry's file is a project copy; the row names its original.
-    name = next(
-        (e.display_name for e in layer.preset_list if e.file.name == held.name),
-        held.name,
-    )
-    return RowPresets(layer_preset=name)
 
 
 @dataclass(frozen=True)
@@ -216,7 +203,8 @@ def row_labels(
 ) -> list[RowLabel]:
     """What a row writes on its clips."""
     if presets.trigger == "timeline":
-        return [_each_clip_label(clips, clip) for clip in clips]
+        short = not (presets.holds_last and presets.entries)
+        return [_each_clip_label(clips, clip, short=short) for clip in clips]
     if presets.trigger == "timer":
         return _timer_labels(clips, presets)
     if presets.trigger == "projectm":
@@ -227,12 +215,13 @@ def row_labels(
 
 
 def _each_clip_label(
-    clips: Sequence[TimelineClip], clip: TimelineClip
+    clips: Sequence[TimelineClip], clip: TimelineClip, *, short: bool
 ) -> RowLabel:
+    """*short* marks a clip that starts a preset but holds none as empty."""
     if not clip_starts_preset(clips, clip):
         return RowLabel(clip, clip.start, clip.end, CONTINUES_GLYPH, soft=True)
     if clip.preset is None:
-        return RowLabel(clip, clip.start, clip.end, CONTINUES_GLYPH, empty=True)
+        return RowLabel(clip, clip.start, clip.end, CONTINUES_GLYPH, empty=short)
     return RowLabel(
         clip, clip.start, clip.end, preset_label(clip.preset.display_name)
     )
@@ -462,7 +451,7 @@ def enter_each_clip(
     From the timer, the row is cut where the timer changes preset. Otherwise
     the clips stay and take the list's presets in order, unless they already
     hold the start of the list. Spares then fill empty clips. A row that
-    follows its stem has no clips of its own to give presets to.
+    follows its stem is left alone: ``row_lane`` deals the list onto its clips.
     """
     if session.layers[slot].follow_stem:
         return

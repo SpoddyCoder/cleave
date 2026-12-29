@@ -686,6 +686,12 @@ class TuningSession:
     # The same for layers that are off, which only the strip shows. A cache
     # holds one result, so sharing one would rebuild both every frame.
     off_stem_presence: StemPresenceCache = field(default_factory=StemPresenceCache)
+    # Per layer that follows its stem and changes preset on each clip: the
+    # stem's clips and the preset list, then the clips with the list on them.
+    # Kept by ``row_lane``; not persisted.
+    dealt_lanes: dict[str, tuple[TimelineLane, list[PresetListEntry], TimelineLane]] = (
+        field(default_factory=dict, repr=False)
+    )
 
     @property
     def borrowed_slot(self) -> str | None:

@@ -1229,6 +1229,24 @@ def set_clip_preset(
     return _lane_from_cues(updated, duration_sec)
 
 
+def deal_lane_presets(
+    lane: TimelineLane, presets: Sequence[PresetListEntry]
+) -> TimelineLane:
+    """The lane with its Nth clip that starts a preset holding ``presets[N]``.
+
+    Clips past the end of ``presets`` hold none, so they play on with the last.
+    """
+    left = iter(presets)
+    cues: list[SlotCue] = []
+    level = 0.0
+    for cue in _explicit_cues(lane):
+        if float(cue.level) > LEVEL_EPS and (level <= LEVEL_EPS or cue.recast):
+            cue = replace(cue, preset=next(left, None))
+        cues.append(cue)
+        level = float(cue.level)
+    return TimelineLane(baseline=0.0, cues=cues)
+
+
 def clear_clip_preset(
     lane: TimelineLane,
     start: float,

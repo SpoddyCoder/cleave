@@ -353,9 +353,6 @@ def _advance_timeline_indexed(
             continue
         if runtime.preset_switching_trigger != "timeline":
             continue
-        if runtime.follow_stem:
-            # The clips Cleave placed hold no presets: play on with this one.
-            continue
         if layer.preset_rotation is None:
             continue
         switch = clip_switch(session, slot, t_sec)

@@ -154,8 +154,8 @@ def layer_problems(session: TuningSession, slot: str) -> tuple[LayerProblem, ...
     )
     if layer.preset_switching == "on":
         if not layer.preset_list:
-            # Each-clip layers say which clips lack a preset instead.
-            if not each_clip:
+            # A layer with its own clips says how many lack a preset instead.
+            if not each_clip or layer.follow_stem:
                 problems.append(
                     LayerProblem(
                         "Preset switching is on, but the preset list is empty",
@@ -195,16 +195,7 @@ def layer_problems(session: TuningSession, slot: str) -> tuple[LayerProblem, ...
             )
 
             missing = clips_missing_preset_count(session, slot)
-            if layer.follow_stem:
-                problems.append(
-                    LayerProblem(
-                        "Preset switching is set to timeline clip, "
-                        "but this layer follows its stem",
-                        ProblemPage.MILKDROP_PRESET,
-                        RowKind.TRACK_PRESET_SWITCHING_TRIGGER,
-                    )
-                )
-            elif on_segment_count(session, slot) == 0:
+            if on_segment_count(session, slot) == 0:
                 problems.append(
                     LayerProblem(
                         "Presets change on each clip, but this layer has no clips",
@@ -212,7 +203,8 @@ def layer_problems(session: TuningSession, slot: str) -> tuple[LayerProblem, ...
                         RowKind.TRACK_PRESET_SWITCHING_TRIGGER,
                     )
                 )
-            elif missing:
+            elif missing and not layer.follow_stem:
+                # A stem's clips past the end of the list hold its last preset.
                 noun = "clip has" if missing == 1 else "clips have"
                 problems.append(
                     LayerProblem(
@@ -298,7 +290,6 @@ def _spare_presets_notice(session: TuningSession, slot: str) -> LayerNotice | No
     if (
         layer.preset_switching != "on"
         or layer.preset_switching_trigger != "timeline"
-        or layer.follow_stem
     ):
         return None
     from cleave.viz.preset_list_populate import (

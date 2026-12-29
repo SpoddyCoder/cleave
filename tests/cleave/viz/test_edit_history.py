@@ -50,6 +50,7 @@ def _session() -> SimpleNamespace:
                 stem="drums",
                 follow_stem=False,
                 preset_list=entries("a.milk"),
+                preset_switching="off",
                 preset_switching_trigger="off",
                 opacity_pct=50,
                 preset_duration=30.0,

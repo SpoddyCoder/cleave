@@ -74,7 +74,7 @@ PRESET_SWITCHING_TRIGGER_HELP_ENTRIES: tuple[
     ),
     (
         "timeline",
-        "every timeline clip holds its own preset. From timer, the row is cut into clips where the presets change.",
+        "every timeline clip holds its own preset. On a layer that follows its stem, the stem's clips play the list in order, and the last preset holds once the list runs out. Otherwise, from timer, the row is cut into clips where the presets change.",
     ),
 )
 DEFAULT_PRESET_SWITCHING: PresetSwitchingMode = "off"

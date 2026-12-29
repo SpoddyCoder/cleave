@@ -8,14 +8,12 @@ from dataclasses import replace
 import pytest
 
 from cleave.viz.clip_selection import ClipSelection
-from cleave.preset_list_entry import PresetListEntry
 from cleave.timeline import SlotCue, TimelineLane, clip_at, lane_clips
 from cleave.viz.clip_presets import CONTINUES_GLYPH
 from cleave.viz.preset_schedule import (
     PROJECTM_LABEL,
     RowPresets,
     row_presets,
-    strip_presets,
     bake_timer_slices,
     clip_preset_row,
     label_at,
@@ -117,27 +115,6 @@ def test_a_switching_layer_with_an_empty_list_names_its_own_preset(trigger) -> N
     assert row_presets(session, "layer_1").trigger == trigger
     layer.preset_list, layer.preset_switching_trigger = [], "timeline"
     assert row_presets(session, "layer_1").trigger == "timeline"
-
-
-def test_a_timeline_clip_layer_names_the_preset_it_holds_on_a_row_that_follows() -> None:
-    session = make_controls(("layer_1",), follow_stem=True).session
-    layer = session.layers["layer_1"]
-    layer.preset_switching, layer.preset_switching_trigger = "on", "timeline"
-    copy = PresetListEntry("/proj/presets/a-2.milk", source="/packs/a.milk")
-    layer.preset_list = [B, copy]
-
-    # Before the live layer has said what it plays.
-    layer.auto_preset_path = None
-    assert strip_presets(session, "layer_1") == RowPresets(
-        layer_preset=layer.playlist.current.name
-    )
-    # A project copy reads as the preset it came from.
-    layer.auto_preset_path = copy.file
-    assert strip_presets(session, "layer_1") == RowPresets(layer_preset="a.milk")
-    assert row_labels(_clips(), strip_presets(session, "layer_1"))[0].text == "a"
-
-    layer.follow_stem = False
-    assert strip_presets(session, "layer_1") == row_presets(session, "layer_1")
 
 
 def test_each_clip_marks_empty_clips_apart_from_continuing_ones() -> None:

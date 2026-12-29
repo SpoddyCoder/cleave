@@ -450,7 +450,7 @@ A layer can move through presets on its own. Two settings work together here: th
 | never | The layer keeps its own preset. |
 | timer | The next preset in the list starts after a fixed number of seconds (**preset duration**), blending in over **soft cut length**; at 0s it cuts straight to it. |
 | projectM | projectM plays the list on its own schedule, including hard cuts on strong beats. It is live: each play and each render can switch at different moments, so the editor will not match a render exactly. Moving the playhead leaves the playing preset as it is. Use timer or timeline clip when the order and timing must be the same every time. |
-| timeline clip | Every timeline clip on the layer holds its own preset. A clip that touches the one before it and has a soft cut in blends into its preset over **soft cut length**; any other clip cuts straight to it. See [Presets on clips](#presets-on-clips). |
+| timeline clip | Every timeline clip on the layer holds its own preset. A clip that touches the one before it and has a soft cut in blends into its preset over **soft cut length**; any other clip cuts straight to it. On a layer that [follows its stem](#layers-that-follow-their-stems), each clip the stem makes plays the next preset in the list. See [Presets on clips](#presets-on-clips). |
 
 The timeline strip shows each layer's presets on its clips, whichever setting you choose. See [Presets on clips](#presets-on-clips).
 
@@ -544,8 +544,8 @@ A red exclamation mark on a layer's navigator row, and in the icon line under th
 | --- | --- |
 | Preset switching is on, but the preset list is empty. | Add presets to the list, or use Populate list. |
 | Some or all of the presets in the list can't load. | Replace or remove the entries marked in the list. |
-| Preset switching is set to timeline clip, but the layer follows its stem, or has no clips. | Give the layer its own clips with Generate timeline, add clips to it, or choose another preset switching setting. |
-| Presets change on each clip, but some clips have no preset. | Add presets to the list, use Populate list on the Preset List page, or choose a preset for each clip. |
+| Presets change on each clip, but the layer has no clips. | Give the layer clips with Generate timeline, or add some to its row. If it follows its stem, raise **sensitivity** on the Timeline page or pick another stem. Or choose another preset switching setting. |
+| Presets change on each clip, but some of the layer's own clips have no preset. | Add presets to the list, use Populate list on the Preset List page, or choose a preset for each clip. |
 | The layer's preset folder is not found (moved, renamed, or left out of a restored project), whether or not switching is on. | Put the folder back, or choose another preset. |
 | Switching is off, and the layer's preset file is not found, or failed to load. | Put the file back, or choose another preset. |
 | The layer's stem is silent in this song (for example, vocals on an instrumental). | Pick another stem on the layer's page. |
@@ -554,7 +554,7 @@ An amber mark in the same place is a notice: the layer works, but there is somet
 
 | Notice | What to do |
 | --- | --- |
-| Presets change on each clip, and the list has presets that no clip holds. | Add clips for them, or remove them from the list. |
+| Presets change on each clip, and the list has presets that no clip holds. | Add clips for them, or remove them from the list. On a layer that follows its stem, the stem comes in fewer times than there are presets, so you can also leave them for when that changes. |
 | The favourite tag the layer browses is not in your library. The layer keeps playing. | Choose another folder, or add a tag with that name. |
 
 #### More than one problem
@@ -1064,11 +1064,11 @@ Every row shows what its layer's presets do, depending on the layer's **preset s
 | never | The layer's preset on the first clip, and a hooked arrow (the preset continues) on the others. |
 | timer | Each preset at the time it plays, with a faint line inside a clip where the preset changes. A clip that opens partway through a preset already shown has the hooked arrow. The names follow the list, the preset duration, and your clips as you change them; your clips are never cut. |
 | projectM | "projectM" on the first clip, and the hooked arrow on the others. projectM's own timing can't be worked out ahead of time. |
-| timeline clip | The preset each clip holds. |
+| timeline clip | The preset each clip holds. On a layer that follows its stem, clips past the end of the preset list have the hooked arrow, since the last preset carries on. |
 
 A timer or projectM layer with an empty preset list plays its own preset, so its row looks as it does for never.
 
-Names are shortened to fit. On a clip below 50% opacity the name gets smaller, down to a minimum size. Drag the timeline taller and the names grow a little with the rows. Click a clip to see its preset in the inspector. A timeline clip layer that [follows its stem](#layers-that-follow-their-stems) plays one preset throughout, so its row names that one.
+Names are shortened to fit. On a clip below 50% opacity the name gets smaller, down to a minimum size. Drag the timeline taller and the names grow a little with the rows. Click a clip to see its preset in the inspector.
 
 To take the names and hooked arrows (red ones too) off the strip, set **preset names on clips** to hide, under **General** on the **Timeline** page. The lines between presets stay, and clicking a clip still shows its preset in the inspector.
 
@@ -1105,11 +1105,13 @@ The clips and the layer's Preset List page stay in step:
 - **Too many presets** is fine: the spares wait at the end of the list, marked **spare**, and the layer shows an amber warning.
 - **Too few presets** leaves clips without one. They show a red hooked arrow and carry on with the preset before them, and the layer shows its red warning.
 
+A layer that [follows its stem](#layers-that-follow-their-stems) plays its list in order, a new preset each time the stem comes in. When the stem's clips move, such as when you change **sensitivity**, the presets keep their order on the new clips. If the stem comes in more often than the list has presets, the last one holds to the end of the song, with no warning; add presets, or use Populate list, which picks one for every clip. To change which preset a clip plays, change the list.
+
 Populate list and Generate timeline give every clip a preset.
 
-Locks protect both sides. While the timeline is locked, list edits that would change its clips, and switching a layer to timeline clip, are refused. While a layer is locked, timeline edits that would free or take one of its presets (such as deleting a clip) are refused and the layer cannot be armed for recording, but you can still move and trim its clips. A message says which lock to open.
+Locks protect both sides. While the timeline is locked, list edits that would change its clips, and switching a layer with its own clips to timeline clip, are refused. While a layer is locked, timeline edits that would free or take one of its presets (such as deleting a clip) are refused and the layer cannot be armed for recording, but you can still move and trim its clips. A message says which lock to open.
 
-When you choose **timeline clip** on a layer set to **timer** (or choose **Convert to timeline clip** from a clip's right-click menu), the row is cut into clips where the timer changes preset, so the same presets play at the same times. Presets the timer never shows stay in the list as spares. From **never** or **projectM**, your clips stay as they are and take the list's presets in order; clips that already hold the start of the list, as when you come back to timeline clip without editing the list, keep what they hold. Changing to or from timeline clip with the arrow keys goes through the settings in between, so to convert a timer layer, use the menu or pick timeline clip from the row's list. On a layer that [follows its stem](#layers-that-follow-their-stems), choosing it changes no clips, and the layer holds the preset it is playing.
+When you choose **timeline clip** on a layer set to **timer** (or choose **Convert to timeline clip** from a clip's right-click menu), the row is cut into clips where the timer changes preset, so the same presets play at the same times. Presets the timer never shows stay in the list as spares. From **never** or **projectM**, your clips stay as they are and take the list's presets in order; clips that already hold the start of the list, as when you come back to timeline clip without editing the list, keep what they hold. Changing to or from timeline clip with the arrow keys goes through the settings in between, so to convert a timer layer, use the menu or pick timeline clip from the row's list. On a layer that [follows its stem](#layers-that-follow-their-stems), choosing it changes no clips: the stem's clips take the list's presets in order.
 
 When choosing timeline clip would cut clips, or replace presets your clips already hold, Cleave first tells you exactly what will change. Cancel leaves everything as it was, and Ctrl+Z puts it back afterwards.
 
