@@ -160,7 +160,7 @@ def test_preset_list_row_takes_the_page_menu() -> None:
     assert labels.count("Populate list…") == 1
 
 
-def test_card_row_preview_and_lock_act_on_overlay() -> None:
+def test_card_row_previews_the_overlay_and_locks_the_card() -> None:
     controls = make_controls(("layer_1",))
     add_cards(controls.session)
     _open(controls, "overlay")
@@ -171,5 +171,16 @@ def test_card_row_preview_and_lock_act_on_overlay() -> None:
     items["navigator.toggle.preview"].run()
     assert controls.session.overlay_preview is not was
     assert _entries(controls, page)["navigator.toggle.preview"].checked is not was
+    assert items["navigator.toggle.lock"].label == "Locked"
     items["navigator.toggle.lock"].run()
-    assert controls.session.overlays.locked is True
+    layers = controls.session.overlays.text_layers
+    assert [layer.locked for layer in layers] == [True, False]
+
+
+def test_a_locked_layers_menu_greys_out_delete_and_says_why() -> None:
+    controls, _manager = make_controls_with_manager(("layer_1", "layer_2"))
+    assert _entries(controls, "layer:layer_2")["navigator.layer.delete"].enabled
+    controls.session.layers["layer_2"].locked = True
+    delete = _entries(controls, "layer:layer_2")["navigator.layer.delete"]
+    assert not delete.enabled
+    assert delete.hint == "Unlock layer 2 to delete it"

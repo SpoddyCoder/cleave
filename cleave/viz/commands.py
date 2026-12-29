@@ -44,6 +44,7 @@ from cleave.viz.row_fill_controls import (
     whole_song_label,
 )
 from cleave.viz.shell_focus import ShellRegion
+from cleave.viz.strip_rows import row_locked
 from cleave.viz.take_waits import (
     ADD_LAYERS,
     CHANGE_PRESETS,
@@ -54,7 +55,11 @@ from cleave.viz.take_waits import (
     waits_for_take,
 )
 from cleave.viz.theme import palette
-from cleave.viz.clip_presets import clips_lock_reason
+from cleave.viz.clip_presets import (
+    clips_lock_reason,
+    row_lock_reason,
+    text_clips_lock_reason,
+)
 
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
@@ -114,11 +119,15 @@ class CommandContext:
     can_add_layer: bool = False
     can_remove_layer: bool = False
     selected_layer_locked: bool = False
-    # The text layer whose page is open.
     timeline_scope: bool = False
     timeline_recording: bool = False
     timeline_locked: bool = False
-    overlay_locked: bool = False
+    # Why Delete layer, or Delete text layer, is refused on the page's layer:
+    # its lock. None while that is off.
+    layer_delete_lock: str | None = None
+    text_delete_lock: str | None = None
+    # Which lock, the timeline's or the text's own, holds the page's clips.
+    text_clips_lock: str | None = None
     can_undo: bool = False
     can_redo: bool = False
     # The section the top Undo / Redo entry edits is locked.
@@ -133,10 +142,9 @@ class CommandContext:
     # The focused strip row while the strip has the keys: Cut, Copy, Paste,
     # and Duplicate act on clips there instead of on presets.
     clip_row: str | None = None
-    # Whether that row's lock holds its clips: the timeline's, or the Overlay's
-    # on a text row.
+    # Whether a take or a lock holds its clips: the timeline's or its own.
     clip_locked: bool = False
-    # The lock is that row's layer's own.
+    # The lock is that row's own, a layer's or a text's.
     clip_layer_locked: bool = False
     # What fills the layer row whose page is open, or None on any other page.
     row_fill: RowFillState | None = None
@@ -189,6 +197,14 @@ class Command:
     # What a take keeps waiting, as ``take_waits`` words it (``_waits``).
     waits: str | None = None
 
+    # Which layer's lock refuses it, or None. Running it says the same.
+    lock_reason: Callable[[CommandContext], str | None] | None = None
+
+    def refusal(self, ctx: CommandContext) -> str | None:
+        """Why a take, or a layer's lock, keeps this from working, or None."""
+        locked = None if self.lock_reason is None else self.lock_reason(ctx)
+        return self.wait_reason(ctx) or locked
+
     def wait_reason(self, ctx: CommandContext) -> str | None:
         """Why a take keeps this waiting, or None. Running it says the same."""
         if self.waits is None or not ctx.timeline_recording:
@@ -230,6 +246,7 @@ def command_context(controls: TuningControls) -> CommandContext:
     """Read the fields menu predicates need from tuning controls."""
     session = controls.session
     selected_slot = layer_slot_of(controls.shell_focus.selected_id)
+    text_key = overlay_item_of(controls.shell_focus.selected_id)
     lifecycle = controls.layer_lifecycle
     timeline = session.timeline
     timeline_scope = (
@@ -263,7 +280,17 @@ def command_context(controls: TuningControls) -> CommandContext:
         timeline_scope=timeline_scope,
         timeline_recording=bool(timeline.recording),
         timeline_locked=bool(timeline.locked),
-        overlay_locked=bool(session.overlays.locked),
+        layer_delete_lock=(
+            None
+            if selected_slot is None
+            else row_lock_reason(session, selected_slot, "delete it")
+        ),
+        text_delete_lock=(
+            None if text_key is None else row_lock_reason(session, text_key, "delete it")
+        ),
+        text_clips_lock=(
+            None if text_key is None else text_clips_lock_reason(session, (text_key,))
+        ),
         can_undo=controls.edit_history.can_undo,
         can_redo=controls.edit_history.can_redo,
         undo_locked=controls.edit_history.undo_locked,
@@ -274,8 +301,7 @@ def command_context(controls: TuningControls) -> CommandContext:
         clip_row=clip_row,
         clip_locked=clip_row is not None
         and not controls.clip_editor_for(clip_row).row_allowed(clip_row),
-        clip_layer_locked=clip_row in session.layers
-        and bool(session.layers[clip_row].locked),
+        clip_layer_locked=row_locked(session, clip_row),
         row_fill=None if filled_slot is None else controls.row_fill.state(filled_slot),
         row_layer_locked=filled_slot is not None
         and bool(session.layers[filled_slot].locked),
@@ -323,7 +349,8 @@ def command_menu_item(
     """Context menu row for *command*: its label, shortcut, enabled state, and check.
 
     *enabled* False also disables it, for a reason the command does not know.
-    *disabled_hint* says why when the row is disabled, unless a take is why.
+    *disabled_hint* says why when the row is disabled, unless a take or a
+    layer's lock is why.
     """
     ctx = command_context(controls)
     live = enabled and bool(command.enabled(ctx))
@@ -334,7 +361,7 @@ def command_menu_item(
         enabled=live,
         checked=None if command.checked is None else bool(command.checked(ctx)),
         shortcut=command.shortcut,
-        hint=None if live else command.wait_reason(ctx) or disabled_hint,
+        hint=None if live else command.refusal(ctx) or disabled_hint,
     )
 
 
@@ -662,8 +689,18 @@ def _delete_enabled(ctx: CommandContext) -> bool:
     return (
         ctx.selected_slot is not None
         and ctx.can_remove_layer
+        and ctx.layer_delete_lock is None
         and not is_preset_curation_mode(ctx.editor_mode)
     )
+
+
+def _delete_lock(ctx: CommandContext) -> str | None:
+    return None if is_preset_curation_mode(ctx.editor_mode) else ctx.layer_delete_lock
+
+
+def _delete_runs(ctx: CommandContext) -> bool:
+    """On a locked layer it runs too: it says why."""
+    return _delete_lock(ctx) is not None or _delete_enabled(ctx)
 
 
 def _layer_unlocked(ctx: CommandContext) -> bool:
@@ -678,12 +715,17 @@ def _timeline_locked(ctx: CommandContext) -> bool:
     return ctx.timeline_locked
 
 
-def _overlay_locked(ctx: CommandContext) -> bool:
-    return ctx.overlay_locked
+def _text_shown(ctx: CommandContext) -> bool:
+    """Preset curation has no text. A locked layer's commands run, to say why."""
+    return not is_preset_curation_mode(ctx.editor_mode)
 
 
-def _text_edits_enabled(ctx: CommandContext) -> bool:
-    return not is_preset_curation_mode(ctx.editor_mode) and not ctx.overlay_locked
+def _text_delete_enabled(ctx: CommandContext) -> bool:
+    return _text_shown(ctx) and ctx.text_delete_lock is None
+
+
+def _text_clips_enabled(ctx: CommandContext) -> bool:
+    return _text_shown(ctx) and ctx.text_clips_lock is None
 
 
 def _run_add_text_layer(controls: TuningControls) -> None:
@@ -1139,7 +1181,9 @@ _DELETE = _waits(
         label="Delete layer…",
         kind="command",
         enabled=_delete_enabled,
-        run=_when_enabled(_delete_enabled, _run_delete),
+        run=_when_enabled(_delete_runs, _run_delete),
+        locked=lambda ctx: _delete_lock(ctx) is not None,
+        lock_reason=_delete_lock,
     ),
 )
 _POPULATE_PRESETS = _waits(
@@ -1202,18 +1246,18 @@ _ADD_TEXT_LAYER = Command(
     id="overlay.add_text_layer",
     label="Add text layer…",
     kind="command",
-    enabled=_text_edits_enabled,
-    run=_when_enabled(_text_edits_enabled, _run_add_text_layer),
-    locked=_overlay_locked,
+    enabled=_text_shown,
+    run=_when_enabled(_text_shown, _run_add_text_layer),
 )
 # On a text layer's page.
 _DELETE_TEXT_LAYER = Command(
     id="overlay.delete_text_layer",
     label="Delete text layer…",
     kind="command",
-    enabled=_text_edits_enabled,
-    run=_when_enabled(_text_edits_enabled, _run_delete_text_layer),
-    locked=_overlay_locked,
+    enabled=_text_delete_enabled,
+    run=_when_enabled(_text_shown, _run_delete_text_layer),
+    locked=lambda ctx: ctx.text_delete_lock is not None,
+    lock_reason=lambda ctx: ctx.text_delete_lock,
 )
 _ADD_TEXT_CLIP = _waits(
     EDIT_CLIPS,
@@ -1221,9 +1265,10 @@ _ADD_TEXT_CLIP = _waits(
         id="overlay.add_text_clip",
         label="Add clip…",
         kind="command",
-        enabled=_text_edits_enabled,
-        run=_when_enabled(_text_edits_enabled, _run_add_text_clip),
-        locked=_overlay_locked,
+        enabled=_text_clips_enabled,
+        run=_when_enabled(_text_shown, _run_add_text_clip),
+        locked=lambda ctx: ctx.text_clips_lock is not None,
+        lock_reason=lambda ctx: ctx.text_clips_lock,
     ),
 )
 _DELETE_TEXT_CLIP = _waits(
@@ -1232,9 +1277,10 @@ _DELETE_TEXT_CLIP = _waits(
         id="overlay.delete_text_clip",
         label="Delete clip…",
         kind="command",
-        enabled=_text_edits_enabled,
-        run=_when_enabled(_text_edits_enabled, _run_delete_text_clip),
-        locked=_overlay_locked,
+        enabled=_text_clips_enabled,
+        run=_when_enabled(_text_shown, _run_delete_text_clip),
+        locked=lambda ctx: ctx.text_clips_lock is not None,
+        lock_reason=lambda ctx: ctx.text_clips_lock,
     ),
 )
 _FILL_ALL_ROWS = _waits(

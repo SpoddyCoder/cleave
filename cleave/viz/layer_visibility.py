@@ -40,7 +40,7 @@ from cleave.viz.editor_mode_controls import (
 from cleave.viz.focus_nav import FocusCursor, TimelineFocus
 from cleave.viz.overlay_items import text_layer_key, text_layer_label
 from cleave.viz.session import TuningSession
-from cleave.viz.strip_rows import text_row_keys
+from cleave.viz.strip_rows import row_locked, text_row_keys
 from cleave.viz.timeline_strip_flash import (
     prune_expired_arm_flashes,
     prune_expired_selected_clip_flash,
@@ -360,10 +360,16 @@ def _empty_row_texts(
         if not session.timeline.in_take(slot)
         and not lane_clips(row.lane, duration_sec=duration_sec)
     }
-    empty_text = (
-        "No clips" if session.overlays.locked else "No clips. Double-click to add one"
+    texts.update(
+        (
+            row.key,
+            "No clips"
+            if session.timeline.locked or row_locked(session, row.key)
+            else "No clips. Double-click to add one",
+        )
+        for row in text_rows
+        if not row.clips
     )
-    texts.update((row.key, empty_text) for row in text_rows if not row.clips)
     return texts
 
 
@@ -420,12 +426,11 @@ def build_timeline_view_state(
     return TimelineViewState(
         layer_z_order=list(session.layer_z_order),
         text_rows=text_rows,
-        text_locked=session.overlays.locked,
         lanes={slot: copy_lane(rows[slot].lane) for slot in slots},
         derived_slots=derived_slots,
         empty_rows=_empty_row_texts(session, rows, text_rows, duration_sec),
-        locked_slots=frozenset(
-            slot for slot in slots if session.layers[slot].locked
+        locked_rows=frozenset(
+            key for key in (*shown, *slots) if row_locked(session, key)
         ),
         dimmed_slots=_strip_dimmed_slots(session),
         position_sec=position_sec,

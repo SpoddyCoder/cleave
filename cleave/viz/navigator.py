@@ -140,7 +140,7 @@ NAV_ROOTS: tuple[NavPage, ...] = (
             NavPage("post_fx.fade", "Fade", switch="post_fx.fade.enabled"),
         ),
     ),
-    NavPage("overlay", "Overlay", special=TOGGLE_PREVIEW, block="overlays"),
+    NavPage("overlay", "Overlay", special=TOGGLE_PREVIEW),
 )
 
 # Pages under each layer. The layer's own row carries their controls.
@@ -598,7 +598,7 @@ def page_toggles(
 
     Each comes from the nearest node in the page's chain that has it, so a
     Post-FX child page acts on Post-FX, a layer page solos its layer, and a
-    text layer's on/off acts on it while its preview and lock are Overlay's.
+    text layer's on/off and lock act on it while its preview is Overlay's.
     Config pages and preset curation have none.
     """
     if is_preset_curation_mode(session.settings.editor_mode):
@@ -665,16 +665,9 @@ def _root_node(session: TuningSession, page: NavPage) -> NavNode:
     )
 
 
-def add_text_layer_toggle(*, locked: bool) -> NavToggle:
+def add_text_layer_toggle() -> NavToggle:
     """The + that adds a text layer, at the end of the text layers' tabs."""
-    return NavToggle(
-        TOGGLE_ADD,
-        True,
-        locked,
-        detail="Locked: unlock Overlay to add a text layer"
-        if locked
-        else "Add text layer",
-    )
+    return NavToggle(TOGGLE_ADD, True, detail="Add text layer")
 
 
 def _page_row_toggles(
@@ -729,7 +722,6 @@ def clip_count_text(count: int) -> str:
 
 def _text_layer_nodes(session: TuningSession) -> tuple[NavNode, ...]:
     """A row for each text layer, front to back."""
-    overlays = session.overlays
     return tuple(
         NavNode(
             id=overlay_node_id(text_layer_key(layer.id)),
@@ -737,11 +729,14 @@ def _text_layer_nodes(session: TuningSession) -> tuple[NavNode, ...]:
             label_value=clip_count_text(len(layer.clips)),
             depth=1,
             parent_id="overlay",
-            toggles=(NavToggle(TOGGLE_ENABLED, layer.enabled, overlays.locked),),
+            toggles=(
+                NavToggle(TOGGLE_ENABLED, layer.enabled, layer.locked),
+                NavToggle(TOGGLE_LOCK, layer.locked),
+            ),
             draggable=True,
-            drag_blocked=overlays.locked,
+            drag_blocked=layer.locked,
         )
-        for layer in overlays.text_layers
+        for layer in session.overlays.text_layers
     )
 
 

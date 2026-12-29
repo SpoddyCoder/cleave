@@ -209,7 +209,8 @@ def _spans(strip: _FollowingStrip) -> list[tuple[float, float]]:
     return [(round(c.start), round(c.end)) for c in strip.clips()]
 
 
-def test_every_text_edit_works(strip: _FollowingStrip) -> None:
+def test_every_text_edit_works() -> None:
+    strip = _FollowingStrip()
     strip.drag(TOP, 65.0, 85.0)
     assert _spans(strip) == [(10, 20), (20, 30), (80, 90)]
     strip.drag(TOP, 89.9, 95.0)
@@ -243,10 +244,16 @@ def test_every_text_edit_works(strip: _FollowingStrip) -> None:
     assert strip.untouched()
 
 
-def test_text_menu_items_are_enabled(strip: _FollowingStrip) -> None:
+def test_text_menu_items_follow_the_timeline_lock(strip: _FollowingStrip) -> None:
     menu = strip.menu(TOP, 65.0)
+    locked = strip.session.timeline.locked
     for item_id in ("edit_text", "split_here", "cut", "duplicate", "delete"):
-        assert menu[f"timeline.clip.{item_id}"].enabled, item_id
+        item = menu[f"timeline.clip.{item_id}"]
+        assert item.enabled is not locked, item_id
+        if locked:
+            assert item.hint.startswith("Unlock the timeline to "), item_id
+    if locked:
+        return
     menu["timeline.clip.delete"].run()
     confirm(strip.controls.modal_host)
     assert strip.clips() == (A, B)

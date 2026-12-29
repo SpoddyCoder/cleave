@@ -124,7 +124,7 @@ def command_row_view(command: Command, ctx: CommandContext) -> MenuRowView:
         ),
         shortcut=command.shortcut,
         color=command.label_role(ctx) if command.label_role is not None else palette().value,
-        hint=command.wait_reason(ctx),
+        hint=command.refusal(ctx),
     )
 
 

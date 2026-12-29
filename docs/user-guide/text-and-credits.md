@@ -97,7 +97,7 @@ The grid button at the right of the **Placement** heading opens the same [placem
 
 When its words or scale change, text grows away from the edges it is near. A card in the bottom right corner grows up and to the left, so it stays in its corner, and one in the middle grows evenly.
 
-Text covers the same share of the frame in the preview and at any render size. Its font sizes, padding, and border are in pixels on a 1080p frame, so they double at 4K. The Overlay lock covers placement as well.
+Text covers the same share of the frame in the preview and at any render size. Its font sizes, padding, and border are in pixels on a 1080p frame, so they double at 4K.
 
 ## Text on the strip
 
@@ -113,9 +113,17 @@ Each text layer has a row on the [timeline strip](timeline.md#reading-the-strip)
 
 Selecting, rolling a join, copying, pasting, and [snapping](timeline.md#snapping) work as they do for [layer clips](clips.md#selecting-and-changing-clips), including Alt to ignore snap. A selection holds layer clips or text clips, not both, and text clips paste only onto text rows. Right-click a clip or a gap for the same edits, along with the row's own items such as Rename and Duplicate.
 
-The Overlay lock protects text rows, and the timeline's lock does not. Generate timeline, Fill all rows, Snap clips, Set cut type, recording a take, and moving a song marker all leave text alone.
+Generate timeline, Fill all rows, Snap clips, Set cut type, recording a take, and moving a song marker all leave text alone.
 
-Undo brings deleted text back with its look, but does not step back through changes to the look, such as font and colour. The Overlay lock covers all of this.
+Undo brings deleted text back with its look, but does not step back through changes to the look, such as font and colour.
+
+## Locking text
+
+Once a card or a line of lyrics is right, lock it with the lock icon on its navigator row, **lock** at the top of its page, or L. You can then look through its clips but not change them, or its look, place, name, or position in the order, and you cannot turn it on or off or delete it. A message says what to unlock. The other text layers are not affected, and you can still move them past a locked one. A duplicate of a locked text layer starts unlocked.
+
+The timeline's lock holds the clips of every text layer, words included. Their look and place can still be changed, and you can still add, duplicate, and delete whole text layers.
+
+## Letters and symbols
 
 The bundled font covers Latin, Greek, Cyrillic, and Arabic letters and music notes. Emoji and other scripts, such as Chinese, Japanese, Korean, Hebrew, and Thai, show as boxes.
 

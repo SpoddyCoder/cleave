@@ -35,8 +35,10 @@ from cleave.timeline import (
     switching_clips,
 )
 from cleave.viz.edit_history import EditSnapshot
+from cleave.viz.overlay_items import text_layer_key, text_layer_label
 from cleave.viz.row_lanes import row_lane
 from cleave.viz.session import TuningSession
+from cleave.viz.strip_rows import row_locked
 
 # Shown for a clip that continues the preset of the clip before it.
 CONTINUES_GLYPH = "\u21b3"
@@ -280,6 +282,23 @@ def layers_label(session: TuningSession, slots: Sequence[str]) -> str:
     return f"layers {', '.join(numbers[:-1])} and {numbers[-1]}"
 
 
+def rows_label(session: TuningSession, keys: Iterable[str]) -> str:
+    """The rows *keys* name, in a sentence: each text by its name, then the
+    layers by number, as in ``Card 1 and layer 2``."""
+    keys = set(keys)
+    names = [
+        text_layer_label(layer)
+        for layer in session.overlays.text_layers
+        if text_layer_key(layer.id) in keys
+    ]
+    slots = [slot for slot in session.layer_z_order if slot in keys]
+    if slots:
+        names.append(layers_label(session, slots))
+    if len(names) < 2:
+        return "".join(names)
+    return f"{', '.join(names[:-1])} and {names[-1]}"
+
+
 def layer_label(session: TuningSession, slot: str) -> str:
     """The layer's number and stem, as the panel names it: ``3 Vocals``."""
     number = session.layer_z_order.index(slot) + 1
@@ -308,14 +327,30 @@ def layer_lock_reason(session: TuningSession, slots: Sequence[str]) -> str:
     return f"Unlock {layers_label(session, slots)} to change {whose} presets"
 
 
-def clips_lock_reason(session: TuningSession, slots: Iterable[str]) -> str | None:
-    """Why an edit to the clips on *slots* is refused: the locked layers among
-    them. None when there are none."""
-    locked = [slot for slot in slots if session.layers[slot].locked]
+def row_lock_reason(session: TuningSession, key: str, what: str) -> str | None:
+    """Why *what*, such as "delete it", is refused on the layer or text *key*
+    names: its own lock. None while that is off."""
+    if not row_locked(session, key):
+        return None
+    return f"Unlock {rows_label(session, (key,))} to {what}"
+
+
+def clips_lock_reason(session: TuningSession, keys: Iterable[str]) -> str | None:
+    """Why an edit to the clips on the rows *keys* is refused: the locked layers
+    and texts among them. None when there are none."""
+    locked = {key for key in keys if row_locked(session, key)}
     if not locked:
         return None
-    whose = "its" if len(set(locked)) == 1 else "their"
-    return f"Unlock {layers_label(session, locked)} to change {whose} clips"
+    whose = "its" if len(locked) == 1 else "their"
+    return f"Unlock {rows_label(session, locked)} to change {whose} clips"
+
+
+def text_clips_lock_reason(session: TuningSession, keys: Iterable[str]) -> str | None:
+    """Why an edit to the clips on the text rows *keys* is refused: the
+    timeline's lock, else their own. None when neither is on."""
+    if session.timeline.locked:
+        return TIMELINE_LOCK_REASON
+    return clips_lock_reason(session, keys)
 
 
 def clip_preset_lock_reason(session: TuningSession, slot: str) -> str | None:

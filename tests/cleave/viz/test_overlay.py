@@ -161,7 +161,6 @@ def test_overlay_root_has_switches_and_cards_have_settings() -> None:
     assert _inspector_kinds(state, "overlay") == [
         RowKind.PAGE_GENERAL_HEADER,
         RowKind.OVERLAYS_PREVIEW,
-        RowKind.OVERLAYS_LOCKED,
         RowKind.TEXT_LAYERS_HEADER,
         RowKind.TEXT_LAYER_ITEM,
         RowKind.TEXT_LAYER_ITEM,

@@ -663,7 +663,10 @@ def _row_menu_actions(**kwargs) -> _MenuActions:
     # The row menu reads these; the pointer tests only check entry order.
     actions.row_arm_available = lambda row: True  # type: ignore[attr-defined]
     editor = SimpleNamespace(
-        session=_menu_session(), allowed=True, row_allowed=lambda key: True
+        session=_menu_session(),
+        allowed=True,
+        row_allowed=lambda key: True,
+        targets_lock_reason=lambda key: None,
     )
     actions.clip_editor = editor  # type: ignore[attr-defined]
     actions.editor_for = lambda key: editor  # type: ignore[method-assign]

@@ -74,7 +74,7 @@ from cleave.viz.row_lanes import row_lane
 from cleave.viz.session import TuningSession
 from cleave.viz.edit_history import EditHistory, EditSnapshot
 from cleave.viz.modal import ModalHost
-from cleave.viz.strip_rows import is_text_key, rows_like
+from cleave.viz.strip_rows import is_text_key, row_locked, rows_like
 
 # Length of a new clip, and the large trim step, when the song has no bar grid.
 DEFAULT_BAR_SEC = 2.0
@@ -93,16 +93,15 @@ def clip_selection_allowed(session: TuningSession) -> bool:
     return not session.timeline.recording
 
 
-def clip_edits_allowed(session: TuningSession) -> bool:
-    """Layer clip edits need the timeline unlocked, and no take running."""
+def clip_edits_allowed(session: TuningSession, *keys: str) -> bool:
+    """Whether the clips on the rows *keys*, of layers or text, can be edited:
+    the timeline and each row's own layer unlocked, and no take running."""
     tl = session.timeline
-    return not tl.locked and not tl.recording
-
-
-def text_edits_allowed(session: TuningSession) -> bool:
-    """Text clip edits need an unlocked Overlay, whatever the timeline's lock
-    says, and no take running."""
-    return not session.overlays.locked and not session.timeline.recording
+    return (
+        not tl.locked
+        and not tl.recording
+        and not any(row_locked(session, key) for key in keys)
+    )
 
 
 def snap_for_session(
@@ -483,7 +482,7 @@ class ClipEditor:
 
     def row_allowed(self, slot: str) -> bool:
         """Whether the clips on *slot*'s row can be edited now."""
-        return self.allowed and not self.session.layers[slot].locked
+        return clip_edits_allowed(self.session, slot)
 
     def _refused(self, slots: Iterable[str]) -> bool:
         """Whether a layer's lock keeps the clips on *slots*; says which when one does."""

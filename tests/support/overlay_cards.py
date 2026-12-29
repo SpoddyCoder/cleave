@@ -206,3 +206,12 @@ def text_layer(
         ),
         clips=clips,
     )
+
+
+def lock_text(session: TuningSession, locked: bool = True, *, ids: tuple[str, ...] = ()) -> None:
+    """Lock or unlock the text layers *ids*, or every one."""
+    layers = session.overlays.text_layers
+    layers[:] = [
+        replace(layer, locked=locked) if not ids or layer.id in ids else layer
+        for layer in layers
+    ]

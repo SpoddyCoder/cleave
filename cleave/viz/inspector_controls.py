@@ -22,7 +22,7 @@ from cleave.viz.row_spec import (
     row_inert,
     row_spec,
     second_choice_target,
-    section_lock_blocks_mutation,
+    refused_by_lock,
 )
 from cleave.viz.key_repeat import hold_travel_sec
 from cleave.viz.numeric_entry import begin_numeric_entry
@@ -139,7 +139,7 @@ class InspectorControls:
         self.focus_row(row)
         view = self._view()
         if (
-            section_lock_blocks_mutation(self._controls.session, desc)
+            refused_by_lock(self._controls, desc)
             or not row_available(view, desc)
             or row_inert(view, desc)
         ):
@@ -158,7 +158,7 @@ class InspectorControls:
         self.focus_row(row)
         spec = row_spec(desc.kind)
         choice = spec.second_choice if second else spec.choice
-        if choice is None or section_lock_blocks_mutation(self._controls.session, desc):
+        if choice is None or refused_by_lock(self._controls, desc):
             return
         view = self._view()
         if not row_available(view, desc):
@@ -261,9 +261,10 @@ def inspector_command_enabled(ctx: CommandContext, command_id: str) -> bool:
     return bool(command_by_id(command_id).enabled(ctx))
 
 
-def inspector_command_waits(ctx: CommandContext, command_id: str) -> bool:
-    """Whether a take keeps the command waiting. Running it then says so."""
-    return command_by_id(command_id).wait_reason(ctx) is not None
+def inspector_command_says_why(ctx: CommandContext, command_id: str) -> bool:
+    """Whether a take or a layer's lock keeps the command from working. Running
+    it then says so."""
+    return command_by_id(command_id).refusal(ctx) is not None
 
 
 def inspector_command_locked(ctx: CommandContext, command_id: str) -> bool:
@@ -272,7 +273,7 @@ def inspector_command_locked(ctx: CommandContext, command_id: str) -> bool:
 
 def run_inspector_command(controls: TuningControls, command_id: str) -> None:
     ctx = command_context(controls)
-    if inspector_command_enabled(ctx, command_id) or inspector_command_waits(
+    if inspector_command_enabled(ctx, command_id) or inspector_command_says_why(
         ctx, command_id
     ):
         command_by_id(command_id).run(controls)

@@ -104,7 +104,7 @@ Many navigator rows carry icons on the right. The ones in boxes are controls: a 
 
 - **On/off** (power icon) enables or bypasses that part of the show. Green means on. Turning a layer off hides it, whatever its clips say, and its clips on the timeline strip turn grey. The icon does not follow the playhead, so a layer that is on stays green in a gap between its clips. A layer cannot be turned on or off while it is locked, or while you [record a take](timeline.md#recording-a-take).
 - **Solo** (**S**) isolates a layer so you can judge it on its own. It ends when you start recording a take, and waits until you stop.
-- **Lock** protects settings from accidental edits. Locked settings turn red and stay fixed until you unlock them. A layer's lock also holds [its clips on the timeline](clips.md#selecting-and-changing-clips).
+- **Lock** protects settings from accidental edits. Locked settings turn red and stay fixed until you unlock them. A layer's lock also holds [its clips on the timeline](clips.md#selecting-and-changing-clips), and a locked layer cannot be deleted. Each [text layer](text-and-credits.md#locking-text) has a lock of its own.
 - **Preview** (an eye, Overlay only) holds every [text layer](text-and-credits.md#text-layers) on screen so you can style them without seeking. It is yellow while they are held.
 
 Icons with no box, left of the controls, tell you something about a layer. They show only when they apply:
@@ -121,7 +121,7 @@ The same icons, in the same order, also sit at the right of the icon line under 
 
 The menu item names the step it would undo, and you can go back up to 100 steps.
 
-A step that changes a locked layer's clips, presets, or placement, the clips or song markers of a locked timeline, or text under the Overlay lock, waits until you unlock it; one that changes several waits for them all. Ctrl+Z then tells you which to unlock.
+A step that changes a locked layer's clips, presets, or placement, a locked text layer, or the clips or song markers of a locked timeline, waits until you unlock it; one that changes several waits for them all. Ctrl+Z then tells you which to unlock.
 
 Other settings, and turning a layer on or off, are not steps: they apply as you change them, so save when you are happy, or close without saving to discard your changes.
 

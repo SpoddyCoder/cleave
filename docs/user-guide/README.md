@@ -94,6 +94,8 @@ You don't need to read this guide cover to cover before starting. Open a song, p
   - [Cards](text-and-credits.md#cards)
   - [Placing text](text-and-credits.md#placing-text)
   - [Text on the strip](text-and-credits.md#text-on-the-strip)
+  - [Locking text](text-and-credits.md#locking-text)
+  - [Letters and symbols](text-and-credits.md#letters-and-symbols)
 - **[Finishing touches (Post-FX)](post-fx.md)** - mirror, bloom, colour, and fades on the finished picture.
   - [Mirror](post-fx.md#mirror)
   - [Bloom](post-fx.md#bloom)

@@ -36,12 +36,13 @@ from cleave.placement import (
 )
 from cleave.text_layers import TextClip, text_clip_at
 from cleave.viz.card_placement import config_box_at_rest, config_size
+from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.edit_history import (
-    OVERLAY_SCOPE,
     EditHistory,
     EditScope,
     EditSnapshot,
     placement_scope,
+    text_layer_scope,
 )
 from cleave.viz.layer_placement import placement_at
 from cleave.viz.navigator import layer_slot_of, overlay_item_of
@@ -52,6 +53,7 @@ from cleave.viz.overlay_items import (
     text_layer_card_config,
     text_layer_drawn,
     text_layer_id_of,
+    text_layer_key,
     text_layer_or_blank,
 )
 from cleave.viz.session import TuningSession
@@ -87,6 +89,11 @@ class PlacementTarget(Protocol):
 
     @property
     def locked(self) -> bool: ...
+
+    @property
+    def row_key(self) -> str:
+        """The layer or text it is, as ``strip_rows`` keys them."""
+        ...
 
     @property
     def handles(self) -> tuple[Handle, ...]:
@@ -149,6 +156,10 @@ class LayerPlacementTarget:
     @property
     def noun(self) -> str:
         return "layer"
+
+    @property
+    def row_key(self) -> str:
+        return self.slot
 
     @property
     def scope(self) -> EditScope:
@@ -227,6 +238,10 @@ class TextLayerPlacementTarget:
         return "text layer"
 
     @property
+    def row_key(self) -> str:
+        return text_layer_key(self.layer_id)
+
+    @property
     def state(self) -> CardPlacement:
         return self._text_layer().placement
 
@@ -245,7 +260,7 @@ class TextLayerPlacementTarget:
 
     @property
     def scope(self) -> EditScope:
-        return OVERLAY_SCOPE
+        return text_layer_scope(self.layer_id)
 
     @property
     def locked(self) -> bool:
@@ -404,12 +419,22 @@ class PlacementControls:
         return None if self._drag is None else self._drag.guides
 
     def begin_drag(self, handle: Handle | None) -> bool:
-        """Take hold of the box, by *handle* or to move it. False when it cannot change."""
+        """Take hold of the box, by *handle* or to move it. False when it cannot
+        change, saying what to unlock when a lock is why."""
         self.end_drag()
         target = self.target()
-        if target is None or target.locked:
+        if target is None or self._refused(target):
             return False
         self._drag = _Drag(target, handle, target.state, target.box())
+        return True
+
+    def _refused(self, target: PlacementTarget) -> bool:
+        """Whether *target* is locked. Says so."""
+        if not target.locked:
+            return False
+        reason = row_lock_reason(self._session, target.row_key, "move it")
+        if reason is not None:
+            self._history.report_refused(reason)
         return True
 
     def drag_by(
@@ -474,7 +499,7 @@ class PlacementControls:
         target = self.target()
         if target is None:
             return False
-        if target.locked or self.dragging:
+        if self.dragging or self._refused(target):
             return True
         state, _placed = target.moved(target.state, target.box(), dx, dy, None)
         if self._history.pending:

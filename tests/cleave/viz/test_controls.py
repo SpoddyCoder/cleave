@@ -13,7 +13,7 @@ from unittest.mock import MagicMock, patch
 
 import pygame
 import pytest
-from tests.support.overlay_cards import CARD_2, CARD_1, add_cards, card
+from tests.support.overlay_cards import CARD_1, CARD_2, add_cards, card, lock_text
 from tests.support.viz import (
     choose_modal_option,
     keydown,
@@ -930,7 +930,7 @@ def test_overlay_title_text_lock_blocks_enter() -> None:
     view = controls.build_view_state(paused=False)
     row = RowDescriptor(RowKind.TEXT_CLIP_TITLE, text_layer=CARD_1)
     controls.focus_descriptor = _desc(view, row)
-    controls.session.overlays.locked = True
+    lock_text(controls.session)
     _press_focused(controls, keydown(pygame.K_RETURN))
     assert not controls.inline_edit.active
 
@@ -1048,7 +1048,7 @@ def test_overlay_title_colour_lock_blocks_enter() -> None:
     view = controls.build_view_state(paused=False)
     row = RowDescriptor(RowKind.TEXT_LAYER_TITLE_COLOUR, text_layer=CARD_1)
     controls.focus_descriptor = _desc(view, row)
-    controls.session.overlays.locked = True
+    lock_text(controls.session)
     _press_focused(controls, keydown(pygame.K_RETURN))
     assert not controls.inline_edit.active
 
@@ -1134,7 +1134,7 @@ def test_overlay_body_text_lock_blocks_enter() -> None:
     view = controls.build_view_state(paused=False)
     row = RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=CARD_1)
     controls.focus_descriptor = _desc(view, row)
-    controls.session.overlays.locked = True
+    lock_text(controls.session)
     _press_focused(controls, keydown(pygame.K_RETURN))
     assert controls.modal_host.view_state() is None
 
@@ -1328,6 +1328,7 @@ def test_overlay_remaining_colour_rows_invalid_hex_stays_open() -> None:
 
 def test_overlay_remaining_colour_rows_lock_blocks_enter() -> None:
     controls = make_controls()
+    add_cards(controls.session)
     for kind in (
         RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,
         RowKind.TEXT_LAYER_BODY_COLOUR,
@@ -1336,10 +1337,10 @@ def test_overlay_remaining_colour_rows_lock_blocks_enter() -> None:
         RowKind.TEXT_LAYER_BORDER_COLOUR,
     ):
         _focus_overlay_colour_row(controls, kind, CARD_1)
-        controls.session.overlays.locked = True
+        lock_text(controls.session)
         _press_focused(controls, keydown(pygame.K_RETURN))
         assert not controls.inline_edit.active
-        controls.session.overlays.locked = False
+        lock_text(controls.session, False)
 
 
 def test_strip_solo_letter_sits_centred_in_its_box() -> None:
@@ -3978,14 +3979,14 @@ def test_l_toggles_lock() -> None:
     assert controls.session.layers["layer_1"].locked is False
 
 
-def test_l_toggles_overlay_lock() -> None:
+def test_l_toggles_one_text_layers_lock() -> None:
     controls = make_controls(("layer_1",))
-    controls.focus_descriptor = RowDescriptor(RowKind.OVERLAYS_HEADER)
-    assert controls.session.overlays.locked is False
-    _press_focused(controls, keydown(pygame.K_l))
-    assert controls.session.overlays.locked is True
-    _press_focused(controls, keydown(pygame.K_l))
-    assert controls.session.overlays.locked is False
+    add_cards(controls.session)
+    controls.navigator.select(f"overlay.{CARD_2}")
+    for locked in (True, False):
+        controls.navigator.handle_hotkey(keydown(pygame.K_l))
+        layers = controls.session.overlays.text_layers
+        assert [layer.locked for layer in layers] == [False, locked]
 
 
 def test_l_toggles_post_fx_lock() -> None:
@@ -4010,28 +4011,29 @@ def test_l_refused_on_timeline_header_while_recording() -> None:
     assert controls.session.timeline.locked is False
 
 
-def test_overlay_lock_blocks_e_enable_disable() -> None:
+def test_a_cards_lock_blocks_e_enable_disable() -> None:
     controls = make_controls(("layer_1",))
     add_cards(controls.session)
-    controls.session.overlays.locked = True
-    controls.focus_descriptor = RowDescriptor(RowKind.OVERLAYS_HEADER)
+    lock_text(controls.session)
     assert card(controls.session).enabled is True
-    _press_focused(controls, keydown(pygame.K_e))
+    controls.navigator.select(f"overlay.{CARD_1}")
+    controls.navigator.handle_hotkey(keydown(pygame.K_e))
     assert card(controls.session).enabled is True
 
 
-def test_overlay_lock_allows_preview() -> None:
+def test_locked_text_allows_preview() -> None:
     controls = make_controls(("layer_1",))
-    controls.session.overlays.locked = True
+    add_cards(controls.session)
+    lock_text(controls.session)
     controls.focus_descriptor = RowDescriptor(RowKind.OVERLAYS_HEADER)
     _press_focused(controls, keydown(pygame.K_v))
     assert controls.session.overlay_preview is True
 
 
-def test_overlay_locked_skips_children_in_nav() -> None:
+def test_a_locked_cards_rows_draw_locked() -> None:
     controls = make_controls(("layer_1",))
     add_cards(controls.session)
-    controls.session.overlays.locked = True
+    lock_text(controls.session)
     view = controls.build_view_state(paused=False)
     scale_row = RowDescriptor(
         RowKind.TEXT_LAYER_SCALE, text_layer=CARD_1

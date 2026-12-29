@@ -11,11 +11,12 @@ from cleave.viz.controls import TuningControls
 from cleave.viz.navigator import layer_node_id
 from cleave.text_layers import TextClip
 from tests.support.overlay_cards import (
-    CARD_2,
     CARD_1,
+    CARD_2,
     add_cards,
     card,
     card_layer,
+    lock_text,
 )
 from tests.support.viz import make_controls
 
@@ -137,16 +138,16 @@ def test_cancel_puts_every_field_back(controls: TuningControls) -> None:
         assert not controls.edit_history.can_undo
 
 
-def test_the_overlay_lock_refuses_drags_and_undo(controls: TuningControls) -> None:
+def test_a_cards_lock_refuses_drags_and_undo(controls: TuningControls) -> None:
     assert controls.placement.nudge(0.1, 0.0)
-    controls.session.overlays.locked = True
+    lock_text(controls.session)
     moved = _card(controls)
     assert moved != START
     assert not controls.placement.begin_drag(None)
     assert controls.placement.nudge(0.1, 0.0)
     controls.undo()
     assert _card(controls) == moved
-    controls.session.overlays.locked = False
+    lock_text(controls.session, False)
     controls.undo()
     assert _card(controls) == START
 

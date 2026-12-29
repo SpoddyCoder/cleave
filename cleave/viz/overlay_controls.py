@@ -8,7 +8,7 @@ from cleave.viz.text_layer_controls import TextLayersControls
 
 
 class OverlaysControls:
-    """The overlay's lock and preview, and its text layers."""
+    """The overlay's preview, and its text layers."""
 
     def __init__(
         self,
@@ -22,16 +22,6 @@ class OverlaysControls:
         self.text_layers = text_layers or TextLayersControls(
             session, duration_sec, history
         )
-
-    def set_locked(self, locked: bool) -> None:
-        overlays = self.session.overlays
-        if overlays.locked == locked:
-            return
-        overlays.locked = locked
-
-    def toggle_locked(self) -> None:
-        overlays = self.session.overlays
-        overlays.locked = not overlays.locked
 
     def enter_preview(self) -> None:
         if self.session.overlay_preview:

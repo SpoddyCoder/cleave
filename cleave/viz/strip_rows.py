@@ -14,13 +14,23 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
-from cleave.viz.overlay_items import text_layer_id_of, text_layer_key
+from cleave.viz.overlay_items import find_text_layer, text_layer_id_of, text_layer_key
 from cleave.viz.session import TuningSession
 
 
 def is_text_key(key: str | None) -> bool:
     """True when a row key names a text layer rather than a layer."""
     return text_layer_id_of(key) is not None
+
+
+def row_locked(session: TuningSession, key: str | None) -> bool:
+    """Whether the layer or text a row key names has its own lock on."""
+    layer_id = text_layer_id_of(key)
+    if layer_id is not None:
+        text_layer = find_text_layer(session.overlays, layer_id)
+        return text_layer is not None and text_layer.locked
+    layer = session.layers.get(key or "")
+    return layer is not None and layer.locked
 
 
 def text_row_keys(session: TuningSession) -> tuple[str, ...]:

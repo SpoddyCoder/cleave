@@ -46,7 +46,7 @@ from cleave.viz.row_specs.timeline import selected_clip_span
 from cleave.viz.inspector_controls import (
     inspector_command_enabled,
     inspector_command_locked,
-    inspector_command_waits,
+    inspector_command_says_why,
     run_inspector_command,
 )
 from cleave.viz.material_icons import (
@@ -845,7 +845,7 @@ class InspectorPanel:
                 subtabs,
                 line_gap,
                 reveal=focus.selected_id != self._subtab_page,
-                button=add_text_layer_button(locked=session.overlays.locked)
+                button=add_text_layer_button()
                 if shows_text_layer_tabs(session, focus.selected_id)
                 else None,
             )
@@ -1540,5 +1540,5 @@ class InspectorPanel:
                 self._follow.follow((focus.selected_id, command_id))
             if clicked:
                 self._ctx.controls.inspector.focus_command(row, command_id)
-                if enabled or inspector_command_waits(ctx, command_id):
+                if enabled or inspector_command_says_why(ctx, command_id):
                     self._ctx.controls.inspector.activate(row)

@@ -316,7 +316,10 @@ def test_a_text_layers_page_adds_its_title_rows_while_it_is_a_card() -> None:
     assert on[header + 1 : header + 6] == style
     style.append(RowKind.TEXT_LAYER_TITLE_HEADER)
     general = on.index(RowKind.TEXT_LAYER_ENABLED)
-    assert on[general + 1] is RowKind.TEXT_LAYER_TYPE
+    assert on[general + 1 : general + 3] == [
+        RowKind.TEXT_LAYER_LOCKED,
+        RowKind.TEXT_LAYER_TYPE,
+    ]
     assert [kind for kind in on if kind not in {*style, RowKind.TEXT_CLIP_TITLE}] == off
 
 

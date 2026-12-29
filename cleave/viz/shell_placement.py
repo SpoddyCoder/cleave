@@ -139,10 +139,12 @@ class ShellPlacement:
         content = self._ctx.controls.visualiser_resolution.applied_size
         return present_dest_rect(layout.visualiser, 0, 0, *content)
 
-    def _hit(self, x: float, y: float) -> Handle | None:
+    def _hit(self, x: float, y: float, *, locked: bool = False) -> Handle | None:
+        """What a press here would hold. A locked box has nothing to hold, but
+        with *locked* counts too, to say so."""
         layout = self._ctx.layout
         target = self._ctx.controls.placement.target()
-        if target is None or target.locked or layout is None:
+        if target is None or layout is None or (target.locked and not locked):
             return None
         frame = self._frame()
         if frame is None or not rect_has_point(layout.visualiser, x, y):
@@ -155,7 +157,7 @@ class ShellPlacement:
 
     def press(self, x: float, y: float) -> bool:
         """Take hold of the box under the pointer. False when there is none."""
-        held = self._hit(x, y)
+        held = self._hit(x, y, locked=True)
         if held is None:
             return False
         controls = self._ctx.controls

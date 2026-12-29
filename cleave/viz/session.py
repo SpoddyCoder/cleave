@@ -57,7 +57,6 @@ from cleave.config_schema.layers import (
 )
 from cleave.stem_presence import StemPresenceCache, StemSnap
 from cleave.config_schema.render import (
-    DEFAULT_RENDER_OVERLAYS_LOCKED,
     DEFAULT_RENDER_LAYOUT_LOCKED,
     DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,
     DEFAULT_RENDER_LAYOUT_TRANSITION,
@@ -171,7 +170,6 @@ class OverlaysRuntime:
     text_layers: list[RenderTextLayerConfig] = field(default_factory=list)
     # Track id and start of the clip last added or edited. Not saved.
     selected_text_clip: tuple[str, float] | None = None
-    locked: bool = DEFAULT_RENDER_OVERLAYS_LOCKED
 
 
 @dataclass
@@ -713,12 +711,7 @@ class TuningSession:
 
 
 def overlays_runtime_from_cfg(cfg: CleaveConfig) -> OverlaysRuntime:
-    layers = list(cfg.text_layers)
-    # One lock holds them all, so it is on when every layer in the file has it.
-    return OverlaysRuntime(
-        text_layers=layers,
-        locked=bool(layers) and all(layer.locked for layer in layers),
-    )
+    return OverlaysRuntime(text_layers=list(cfg.text_layers))
 
 
 def post_fx_runtime_from_cfg(

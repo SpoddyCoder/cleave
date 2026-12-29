@@ -19,7 +19,7 @@ Each layer has these pages in the navigator:
 ## Managing layers
 
 - **Add** a layer with the **+** on the Layers row, **Add layer** on the Layers page, or Ctrl+L. It goes to the top of the list and starts on the full mix.
-- **Delete** a layer with **Delete layer** on its page, from its context menu, or with the Delete key on its row. Cleave asks first. A project keeps at least one layer.
+- **Delete** a layer with **Delete layer** on its page, from its context menu, or with the Delete key on its row. Cleave asks first. A locked layer has to be unlocked before you can delete it, and a project keeps at least one layer.
 - **Shake up the presets** with **Randomize presets** on the Layers page; see [Randomizing presets](presets.md#randomizing-presets).
 - **Reorder** by dragging the dotted handle in front of a layer's name, or by pressing M and moving it with Up/Down.
 - **Jump** to a layer with its number key, 1 to 8.

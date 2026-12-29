@@ -11,6 +11,7 @@ from cleave.config import RenderTextLayerConfig
 from cleave.viz.overlay_items import (
     find_text_layer,
     text_layer_id_of,
+    text_layer_key,
     text_layer_label,
 )
 from cleave.viz.layer_mutations import SWITCH_DURING_TAKE_REASON
@@ -21,9 +22,7 @@ from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_widgets import rect_has_point
 from cleave.viz.strip_rows import strip_row_key, strip_row_layer
 from cleave.viz.take_waits import SOLO_LAYER, wait_text
-from cleave.viz.timeline_clip_edits import (
-    text_edits_allowed,
-)
+from cleave.viz.timeline_clip_edits import clip_edits_allowed
 from cleave.viz.timeline_pointer import TimelinePointer
 from cleave.viz.tooltips import show_tooltip
 
@@ -73,7 +72,7 @@ def strip_solo_tooltip(*, solo: bool, recording: bool) -> str:
 def strip_text_switch_tooltip(*, enabled: bool, locked: bool) -> str:
     """Hover text for a text row's power button."""
     if locked:
-        return "Locked: unlock the Overlay to turn text on or off"
+        return "Locked: unlock this text layer to turn it on or off"
     return "Turn this text layer off" if enabled else "Turn this text layer on"
 
 
@@ -227,7 +226,7 @@ class StripPointerRouter:
             elif target == "power":
                 show_tooltip(
                     strip_text_switch_tooltip(
-                        enabled=text.enabled, locked=session.overlays.locked
+                        enabled=text.enabled, locked=text.locked
                     )
                 )
             return
@@ -273,7 +272,9 @@ class StripPointerRouter:
     def _show_gap_tooltip(self, row: int) -> None:
         """Say how to add a clip in a text row's free time."""
         text = self._text_layer(row)
-        if text is not None and text_edits_allowed(self._ctx.controls.session):
+        if text is not None and clip_edits_allowed(
+            self._ctx.controls.session, text_layer_key(text.id)
+        ):
             show_tooltip(f"Double-click to add a clip to {text_layer_label(text)}")
 
     def _show_marker_tooltip(self, index: int) -> None:

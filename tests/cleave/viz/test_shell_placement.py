@@ -169,6 +169,8 @@ def test_a_locked_box_is_not_dragged(host: ShellHost) -> None:
     host.context.controls.session.layers["layer_1"].locked = True
     _drag(host, (0.5, 0.5), (0.7, 0.5))
     assert _box(host) == START
+    said = host.context.controls.notification_active().message
+    assert said == "Unlock layer 1 to move it"
 
 
 def test_losing_the_window_puts_the_box_back(host: ShellHost) -> None:

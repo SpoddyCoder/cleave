@@ -3,7 +3,8 @@
 ``TextClipEditor`` is to a text row what ``ClipEditor`` is to a layer row: the
 same names for the same gestures, so the strip's pointer, keys, menu, and
 clipboard use whichever fits the row. A text clip has words where a layer clip
-has a level, blend, cuts, and a preset. The Overlay lock governs these edits.
+has a level, blend, cuts, and a preset. The timeline's lock and the text
+layer's own refuse these edits, on every row one would change.
 Rows are named by row key (``strip_rows``), and what each edit does to a text_layer's clips is in
 ``cleave.text_layers``.
 """
@@ -33,7 +34,8 @@ from cleave.text_layers import (
 )
 from cleave.timeline import MIN_CLIP_SEC, ClipGrip
 from cleave.viz.clip_selection import ClipSelection
-from cleave.viz.edit_history import OVERLAY_SCOPE, EditSnapshot
+from cleave.viz.clip_presets import clips_lock_reason, text_clips_lock_reason
+from cleave.viz.edit_history import EditSnapshot
 from cleave.viz.overlay_items import (
     clip_words,
     find_text_layer,
@@ -46,11 +48,11 @@ from cleave.viz.timeline_clip_edits import (
     ClipEditor,
     ask_delete_clips,
     clear_clip_selection,
+    clip_edits_allowed,
     clip_selection_allowed,
     select_all_clips,
     select_clip,
     set_clip_selection,
-    text_edits_allowed,
 )
 
 
@@ -87,11 +89,25 @@ class TextClipEditor:
 
     @property
     def allowed(self) -> bool:
-        return text_edits_allowed(self.session)
+        return clip_edits_allowed(self.session)
 
-    def row_allowed(self, _key: str) -> bool:
-        """As ``ClipEditor.row_allowed``: every text row has its own clips."""
-        return self.allowed
+    def row_allowed(self, key: str) -> bool:
+        """Whether the clips on the row *key* can be edited now."""
+        return clip_edits_allowed(self.session, key)
+
+    def refused(self, keys: Iterable[str]) -> bool:
+        """Whether a take, or a lock, keeps the clips on the rows *keys*; says
+        which lock when one does."""
+        if self.session.timeline.recording:
+            return True
+        reason = text_clips_lock_reason(self.session, keys)
+        if reason is not None:
+            self.history.report_refused(reason)
+        return reason is not None
+
+    def targets_lock_reason(self, key: str) -> str | None:
+        """Which texts' locks keep the clips an edit from *key*'s row acts on."""
+        return clips_lock_reason(self.session, [row for row, _ in self.targets(key)])
 
     def snap(self, t_sec: float) -> float:
         return self._grid.snap(t_sec)
@@ -136,7 +152,7 @@ class TextClipEditor:
     def add_clip_at(self, key: str, t_sec: float) -> bool:
         """Add a clip of sample words from *t_sec* (snapped), up to the next
         clip, and select it. False when there is no room or edits are blocked."""
-        if not self.allowed:
+        if not self.row_allowed(key):
             return False
         clips = self.clips(key)
         if text_clip_at(clips, t_sec) is not None:
@@ -152,7 +168,7 @@ class TextClipEditor:
     def add_clip_after(self, key: str, t_sec: float) -> bool:
         """Add a clip of sample words at *t_sec*, or in the first gap after it,
         and select it. False when there is no room or edits are blocked."""
-        if not self.allowed:
+        if not self.row_allowed(key):
             return False
         start = free_clip_start(self.clips(key), t_sec, self.duration_sec)
         return start is not None and self._add(key, round(start, 3))
@@ -170,7 +186,7 @@ class TextClipEditor:
         added = add_text_clip(clips, clip, self.duration_sec)
         if added == clips:
             return False
-        with self.history.recording("Add text clip", scope=OVERLAY_SCOPE):
+        with self.history.recording("Add text clip"):
             self.write(key, added)
             select_clip(self.session, key, start)
         return True
@@ -192,7 +208,7 @@ class TextClipEditor:
     def prompt_delete_selected(self, key: str) -> None:
         """Ask, then delete the selected clips. One clip is named by its words."""
         targets = self.targets(key)
-        if not self.allowed or not targets:
+        if not targets or self.refused(row for row, _ in targets):
             return
         ask_delete_clips(
             self.modal,
@@ -215,11 +231,11 @@ class TextClipEditor:
         """Remove the selected clips, without asking. After one, the next on its row is
         selected, else the one before; after several, none."""
         targets = self.targets(key)
-        if not self.allowed or not targets:
+        if not targets or self.refused(row for row, _ in targets):
             return
         if label is None:
             label = "Delete text clip" if len(targets) == 1 else "Delete text clips"
-        with self.history.recording(label, scope=OVERLAY_SCOPE):
+        with self.history.recording(label):
             for row, clip in targets:
                 self.write(row, remove_text_clip(self.clips(row), clip))
             if len(targets) > 1:
@@ -239,9 +255,9 @@ class TextClipEditor:
         """Split the clip under *t_sec*, with its words on both parts, and
         select the second. False when it cannot split there."""
         clip = text_clip_at(self.clips(key), t_sec)
-        if clip is None or not _splits(clip, t_sec) or not self.allowed:
+        if clip is None or not _splits(clip, t_sec) or not self.row_allowed(key):
             return False
-        with self.history.recording("Split text clip", scope=OVERLAY_SCOPE):
+        with self.history.recording("Split text clip"):
             self.write(key, split_text_clip(self.clips(key), clip, t_sec))
             select_clip(self.session, key, t_sec)
         return True
@@ -249,9 +265,9 @@ class TextClipEditor:
     def split_selected_at(self, key: str, t_sec: float) -> bool:
         """Split every selected clip *t_sec* crosses, and select the second parts."""
         crossed = [item for item in self.targets(key) if _splits(item[1], t_sec)]
-        if not crossed or not self.allowed:
+        if not crossed or self.refused(row for row, _ in crossed):
             return False
-        with self.history.recording("Split text clips", scope=OVERLAY_SCOPE):
+        with self.history.recording("Split text clips"):
             for row, clip in crossed:
                 self.write(row, split_text_clip(self.clips(row), clip, t_sec))
             set_clip_selection(
@@ -287,7 +303,7 @@ class TextClipEditor:
         when the grabbed one is selected."""
         self.cancel_drag()
         clip = text_clip_at(self.clips(key), clip_t)
-        if clip is None or not self.allowed:
+        if clip is None or not self.row_allowed(key):
             return False
         moving: dict[str, TextClips] = {key: (clip,)}
         selection = self.session.timeline.clip_selection
@@ -296,6 +312,8 @@ class TextClipEditor:
             for row, target in self.targets(key):
                 grouped[row] = (*grouped.get(row, ()), target)
             moving = grouped
+        if self.refused(moving):
+            return False
         label = {None: "Move text clip", "roll": "Roll text clips"}.get(
             grip, "Trim text clip"
         )
@@ -309,7 +327,7 @@ class TextClipEditor:
             clips={row: self.clips(row) for row in moving},
             selection=selection,
             grab_offset=grab_t - clip.start,
-            before=self.history.begin(label, scope=OVERLAY_SCOPE),
+            before=self.history.begin(label),
         )
         return True
 
@@ -324,6 +342,10 @@ class TextClipEditor:
         from the clips the drag began with."""
         drag = self._live_drag()
         if drag is None:
+            return
+        if self.refused(drag.moving):
+            # Locked while the clips were held.
+            self.cancel_drag()
             return
         self._restore_drag(drag)
         offsets = (0.0,)
@@ -346,9 +368,14 @@ class TextClipEditor:
 
     def end_drag(self) -> None:
         """Keep the drag's result as one undo step."""
-        if self._live_drag() is not None:
-            self._drag = None
-            self.history.commit()
+        drag = self._live_drag()
+        if drag is None:
+            return
+        if self.refused(drag.moving):
+            self.cancel_drag()
+            return
+        self._drag = None
+        self.history.commit()
 
     def cancel_drag(self) -> None:
         """Put the clips back where the drag began; nothing is recorded."""

@@ -129,7 +129,6 @@ DEFAULT_RENDER_TEXT_LAYER_ENABLED = True
 # A new card is numbered under this name.
 DEFAULT_RENDER_CARD_NAME = "Card"
 DEFAULT_RENDER_TEXT_LAYER_LOCKED = False
-DEFAULT_RENDER_OVERLAYS_LOCKED = False
 # What Add text layer makes: words in the middle of the frame, to drag from there.
 NEW_TEXT_CLIP_TEXT = "Text"
 NEW_TEXT_CLIP_TITLE = "Title"
@@ -592,13 +591,8 @@ def new_card_layer(layer_id: str, name: str, clips: TextClips) -> Any:
 
 
 def persist_text_layers(ctx: PersistCtx) -> list[dict[str, Any]]:
-    """The text layers, front to back. One lock holds them all, so each has it."""
-    overlays = ctx.session.overlays
+    """The text layers, front to back."""
     return [
-        dump_section_fields(
-            RENDER_TEXT_LAYER_FIELDS,
-            {**asdict(layer), "locked": overlays.locked},
-            ctx,
-        )
-        for layer in overlays.text_layers
+        dump_section_fields(RENDER_TEXT_LAYER_FIELDS, asdict(layer), ctx)
+        for layer in ctx.session.overlays.text_layers
     ]

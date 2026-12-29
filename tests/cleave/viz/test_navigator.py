@@ -41,7 +41,7 @@ from cleave.viz.navigator import (
 from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.viz.theme import palette
 from cleave.viz.shell_focus import ShellRegion
-from tests.support.overlay_cards import CARD_2, CARD_1, add_cards, card
+from tests.support.overlay_cards import CARD_1, CARD_2, add_cards, card, lock_text
 from tests.support.viz import (
     keydown,
     make_controls,
@@ -429,16 +429,14 @@ def test_root_toggles_follow_session_and_replace_marks() -> None:
     card(session, "card_2").enabled = False
     session.layout.mode = "stack"
     session.overlay_preview = True
-    session.overlays.locked = True
     session.post_fx.locked = True
     session.layout.locked = True
     session.timeline.locked = True
     nodes = {node.id: node for node in build_navigator(session)}
 
     overlay = _toggles(nodes["overlay"])
-    assert tuple(overlay) == (TOGGLE_PREVIEW, TOGGLE_LOCK)
+    assert tuple(overlay) == (TOGGLE_PREVIEW,)
     assert overlay[TOGGLE_PREVIEW] == NavToggle(TOGGLE_PREVIEW, True)
-    assert overlay[TOGGLE_LOCK] == NavToggle(TOGGLE_LOCK, True)
     assert _toggles(nodes["post_fx"]) == {TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, True)}
     # Layout is never off: a stack / split switch left of its lock, with the
     # mode after its name.
@@ -450,16 +448,19 @@ def test_root_toggles_follow_session_and_replace_marks() -> None:
     assert _toggles(nodes["timeline"]) == {TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, True)}
 
 
-def test_cards_have_their_own_enabled_toggle() -> None:
+def test_cards_have_their_own_switch_and_lock() -> None:
     session = _session()
     card(session).enabled = False
+    lock_text(session, ids=("card_2",))
     nodes = {node.id: node for node in build_navigator(session, {"overlay"})}
 
     assert nodes[f"overlay.{CARD_1}"].toggles == (
         NavToggle(TOGGLE_ENABLED, False),
+        NavToggle(TOGGLE_LOCK, False),
     )
     assert nodes[f"overlay.{CARD_2}"].toggles == (
-        NavToggle(TOGGLE_ENABLED, True),
+        NavToggle(TOGGLE_ENABLED, True, blocked=True),
+        NavToggle(TOGGLE_LOCK, True),
     )
 
 
@@ -659,8 +660,9 @@ def test_page_status_names_the_nearest_off_and_locked_owner() -> None:
     assert page_status(session, "overlay").off_by is None
     assert page_status(session, f"overlay.{CARD_1}").off_by == "Card 1"
     assert page_status(session, f"overlay.{CARD_2}") == PageStatus()
-    session.overlays.locked = True
-    assert page_status(session, f"overlay.{CARD_2}").locked_by == "Overlay"
+    lock_text(session, ids=("card_2",))
+    assert page_status(session, f"overlay.{CARD_2}").locked_by == "Card 2"
+    assert page_status(session, f"overlay.{CARD_1}").locked_by is None
     assert page_status(session, "settings.ui") == PageStatus()
 
 
@@ -681,9 +683,9 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
     assert owners(f"overlay.{CARD_1}") == [
         (TOGGLE_ENABLED, f"overlay.{CARD_1}"),
         (TOGGLE_PREVIEW, "overlay"),
-        (TOGGLE_LOCK, "overlay"),
+        (TOGGLE_LOCK, f"overlay.{CARD_1}"),
     ]
-    assert owners("overlay") == [(TOGGLE_PREVIEW, "overlay"), (TOGGLE_LOCK, "overlay")]
+    assert owners("overlay") == [(TOGGLE_PREVIEW, "overlay")]
     effects = layer_page_node_id("layer_1", "effects")
     layer = layer_node_id("layer_1")
     assert owners(effects) == [

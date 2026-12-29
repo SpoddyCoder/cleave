@@ -648,6 +648,7 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
         children=(
             _general_section(
                 RowKind.TEXT_LAYER_ENABLED,
+                RowKind.TEXT_LAYER_LOCKED,
                 RowKind.TEXT_LAYER_TYPE,
                 RowKind.TEXT_LAYER_ON_SCREEN,
                 text_layer=item,
@@ -699,7 +700,6 @@ OVERLAY_PAGE_SECTION = SectionDef(
     children=(
         _general_section(
             RowKind.OVERLAYS_PREVIEW,
-            RowKind.OVERLAYS_LOCKED,
         ),
         SectionNode(subsection=_TEXT_LAYERS_SECTION),
     ),
@@ -1631,6 +1631,17 @@ OVERLAY_SECTION_KINDS = (
         RowKind.TEXT_CLIP_DELETE,
     }
 )
+# The rows that change a text clip, which the timeline's lock holds too.
+TEXT_CLIP_EDIT_KINDS = frozenset(
+    {
+        RowKind.TEXT_CLIP_TITLE,
+        RowKind.TEXT_CLIP_TEXT,
+        RowKind.TEXT_CLIP_START,
+        RowKind.TEXT_CLIP_END,
+        RowKind.TEXT_CLIP_ADD,
+        RowKind.TEXT_CLIP_DELETE,
+    }
+)
 POST_FX_SECTION_KINDS = kinds_in_section(POST_FX_SECTION) | kinds_in_section(
     POST_FX_PAGE_SECTION
 )
@@ -1703,16 +1714,15 @@ ON_SCREEN_KINDS = frozenset(
     }
 )
 
-# On/off, solo, and lock rows of a root or layer page, and each text layer's
-# on/off row. They stay readable while their block is off, since they turn it back on.
+# On/off, solo, and lock rows of a root, layer, or text layer page. They stay readable while their block is off, since they turn it back on.
 SECTION_SWITCH_KINDS = frozenset(
     {
         RowKind.TRACK_ENABLED,
         RowKind.TRACK_SOLO,
         RowKind.TRACK_LOCKED,
         RowKind.OVERLAYS_PREVIEW,
-        RowKind.OVERLAYS_LOCKED,
         RowKind.TEXT_LAYER_ENABLED,
+        RowKind.TEXT_LAYER_LOCKED,
         RowKind.POST_FX_LOCKED,
         RowKind.LAYOUT_MODE,
         RowKind.LAYOUT_LOCKED,

@@ -36,7 +36,7 @@ The opening and closing cards stay as they are. They have a title and a body, an
 | Timeline row per item or per text layer | Per text layer | Forty lyric lines need one row, not forty. |
 | Overlapping clips on one text layer | Not allowed; they can touch | Same rule as layer clips. Text that overlaps in time needs its own text layer. |
 | Row order | Text rows above the layer rows, split off by a rule | Text draws in front of the layers, and the top row is the front. |
-| On/off and lock | The text layer's own switch and the Overlay lock | Turning off or locking the timeline must not hide or lock the lyrics. |
+| On/off and lock | The text layer's own switch and lock. The timeline's lock holds its clips too | Turning off the timeline must not hide the lyrics. |
 | Fades between lines | The text layer's animation, not Clip Cuts | Cards already animate in and out within their time, and short clips shorten the animation to fit. |
 | Placement per line | Not now | A drag on the preview always moves the text layer, so its target is never in doubt. |
 | Line or word timing | Line | A word at a time is hard to tap and to edit. |
@@ -133,13 +133,13 @@ Makes a label possible without the strip.
 
 **Undo**
 
-- `EditSnapshot` gains each text layer's clips and placement, and the text layer order. All use `OVERLAY_SCOPE`.
+- `EditSnapshot` gains each text layer's clips and placement, and the text layer order. Each text layer has its own scope (`text_layer_scope`), and a change to its clips counts as a timeline change too.
 - Style changes stay outside undo, as they do for cards, and must not stop an undo. A deleted text layer comes back with its style.
 
 **Done when**
 
 - A user can add, type, style, place, time, duplicate, and delete a label, save, reopen, and render it.
-- The Overlay lock blocks all of it.
+- The text layer's lock blocks all of it.
 - README, the user guide, and the changelog cover it.
 
 **Found while building**
@@ -168,7 +168,7 @@ Makes a label possible without the strip.
 - Splitting copies the words to both halves.
 - Reuse the pointer gestures, and send edits to a text clip editor beside `ClipEditor` in `timeline_clip_edits.py`. Keep level, blend, cut, and preset out of it.
 - A selection holds layer clips or text clips, never both. Text clips paste only onto text rows.
-- The Overlay lock governs text rows, and the timeline lock governs layer rows. Text rows stay editable while the timeline is off.
+- The timeline's lock governs text rows and layer rows, and each row has a lock of its own. Text rows stay editable while the timeline is off.
 
 **Left alone by timeline commands**
 

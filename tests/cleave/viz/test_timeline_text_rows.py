@@ -17,16 +17,16 @@ from cleave.config_schema.render.overlays import (
 from cleave.text_layers import TextClip
 from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
-from cleave.viz.edit_history import OVERLAY_SCOPE
+from cleave.viz.edit_history import TIMELINE_SCOPE, text_layer_scope
 from cleave.viz.navigator import overlay_node_id, timeline_row_node_id
-from cleave.viz.overlay_items import clip_words
+from cleave.viz.overlay_items import clip_words, text_layer_key
 from cleave.viz.placement_snap import marker_snap_start
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_strip import StripPointerRouter
 from cleave.viz.strip_rows import strip_row_key, strip_row_keys, strip_row_layer
 from cleave.viz.timeline_pointer import MARKER_SNAP_PX
 from tests.support.confirm import confirm
-from tests.support.overlay_cards import text_layer
+from tests.support.overlay_cards import lock_text, text_layer
 from tests.support.timeline_strip import A, B, C, D, LANE, LOW, TOP, ComposedStrip
 from tests.support.viz import keydown
 
@@ -87,15 +87,17 @@ def test_a_text_row_has_a_label_and_power_and_no_other_button(strip: ComposedStr
     ).target == "label"
 
 
-def test_power_turns_the_text_off_unless_the_overlay_is_locked(strip: ComposedStrip) -> None:
+def test_power_turns_the_text_off_unless_it_is_locked(strip: ComposedStrip) -> None:
     x = strip.overlay.layout.header_button_x("power") + 2
     strip.session.timeline.locked = True
     strip.pointer.press(x, strip.row_y(1))
     assert [t.enabled for t in strip.session.overlays.text_layers] == [True, False]
-    strip.session.overlays.locked = True
+    lock_text(strip.session, ids=("text_2",))
     assert not strip.strip.strip_target_pressable("power", 1)
-    strip.pointer.press(x, strip.row_y(1))
+    assert strip.strip.strip_target_pressable("power", 0)
+    strip.strip.toggle_row_enabled(1)
     assert not strip.session.overlays.text_layers[1].enabled
+    assert _said(strip) == f"Unlock {_name(strip, LOW)} to turn it on or off"
 
 
 def test_focusing_a_row_shows_its_page(strip: ComposedStrip) -> None:
@@ -226,7 +228,7 @@ def test_dragging_moves_trims_and_rolls_as_one_undo_step(
     strip.drag(TOP, start, end)
     assert _spans(strip.clips()) == [(a, b) for a, b in after]
     history = strip.controls.edit_history
-    assert history.undo_scopes == {OVERLAY_SCOPE}
+    assert history.undo_scopes == {TIMELINE_SCOPE, text_layer_scope("text_1")}
     assert history.undo_label == label
     strip.controls.undo()
     assert strip.clips() == (A, B, C)
@@ -283,8 +285,11 @@ def test_hover_offers_the_gesture_only_where_text_can_be_edited(strip: ComposedS
     strip.pointer.motion(*strip.at(TOP, 65.0))
     assert strip.pointer.clip_gesture == "move"
     strip.session.timeline.locked = True
+    assert strip.pointer.clip_gesture is None
+    strip.session.timeline.locked = False
+    lock_text(strip.session, ids=("text_2",))
     assert strip.pointer.clip_gesture == "move"
-    strip.session.overlays.locked = True
+    lock_text(strip.session)
     assert strip.pointer.clip_gesture is None
 
 
@@ -349,17 +354,31 @@ def test_double_click_in_a_gap_adds_a_clip_up_to_the_next(strip: ComposedStrip) 
 def test_double_click_says_why_text_cannot_be_edited(
     strip: ComposedStrip, t_sec: float
 ) -> None:
-    strip.session.overlays.locked = True
+    lock_text(strip.session)
     before = strip.clips()
     strip.double_click(TOP, t_sec)
     assert not strip.controls.modal_host.active
     assert strip.clips() == before
     assert strip.controls.playhead_sec() == 0.0
-    said = strip.controls.notification_active().message
-    assert said == "Unlock the Overlay to edit text"
+    assert _said(strip) == f"Unlock {_name(strip, TOP)} to edit its clips"
+    strip.session.timeline.locked = True
+    strip.double_click(TOP, t_sec)
+    assert _said(strip) == "Unlock the timeline to edit clips"
 
 
 # --- locks
+
+
+def _said(strip: ComposedStrip) -> str:
+    return strip.controls.notification_active().message
+
+
+def _name(strip: ComposedStrip, key: str) -> str:
+    return next(
+        layer.name
+        for layer in strip.session.overlays.text_layers
+        if text_layer_key(layer.id) == key
+    )
 
 
 def _edit_everything(strip: ComposedStrip, key: str) -> None:
@@ -375,23 +394,103 @@ def _edit_everything(strip: ComposedStrip, key: str) -> None:
         command_by_id(command).run(strip.controls)
 
 
-def test_the_overlay_lock_holds_text_rows_and_not_layer_rows(strip: ComposedStrip) -> None:
-    strip.session.overlays.locked = True
+def test_a_texts_lock_holds_its_row_and_no_other(strip: ComposedStrip) -> None:
+    lock_text(strip.session, ids=("text_1",))
     strip.click(TOP, 15.0)
     strip.key(pygame.K_DELETE)
     assert not strip.controls.modal_host.active
+    reason = f"Unlock {_name(strip, TOP)} to change its clips"
+    assert _said(strip) == reason
+    for command in ("edit.cut", "edit.paste", "edit.duplicate"):
+        strip.controls.dismiss_notification()
+        command_by_id(command).run(strip.controls)
+        assert _said(strip) == reason
     _edit_everything(strip, TOP)
     assert strip.clips() == (A, B, C)
+    strip.click(LOW, 45.0)
+    strip.drag(LOW, 45.0, 60.0)
+    assert strip.clips(LOW) != (D,)
+    strip.controls.undo()
+    assert strip.clips(LOW) == (D,)
     _edit_everything(strip, "layer_1")
     assert strip.session.timeline.lanes["layer_1"] != LANE
 
 
-def test_the_timeline_lock_holds_layer_rows_and_not_text_rows(strip: ComposedStrip) -> None:
+def test_the_timeline_lock_holds_every_row(strip: ComposedStrip) -> None:
     strip.session.timeline.locked = True
     _edit_everything(strip, "layer_1")
     assert strip.session.timeline.lanes["layer_1"] == LANE
     _edit_everything(strip, TOP)
-    assert strip.clips() != (A, B, C)
+    assert strip.clips() == (A, B, C)
+    strip.key(pygame.K_DELETE)
+    assert _said(strip) == "Unlock the timeline to change clips"
+
+
+def test_an_edit_to_several_rows_minds_every_rows_lock(strip: ComposedStrip) -> None:
+    lock_text(strip.session, ids=("text_2",))
+    reason = f"Unlock {_name(strip, LOW)} to change its clips"
+    strip.click(TOP, 15.0)
+    strip.click(LOW, 45.0, ctrl=True)
+    editor = strip.strip.text_clip_editor
+
+    def drag() -> None:
+        assert not editor.begin_drag(TOP, 15.0, None, 15.0)
+
+    for edit in (
+        lambda: editor.prompt_delete_selected(TOP),
+        lambda: editor.delete_selected(TOP),
+        lambda: editor.split_selected_at(TOP, 45.0),
+        drag,
+        lambda: strip.strip.clip_clipboard.cut(TOP),
+        lambda: strip.strip.clip_clipboard.duplicate(TOP),
+    ):
+        strip.controls.dismiss_notification()
+        edit()
+        assert not strip.controls.modal_host.active
+        assert (strip.clips(), strip.clips(LOW)) == ((A, B, C), (D,))
+        assert _said(strip) == reason
+    # A paste that would reach down onto the locked row.
+    clipboard = strip.strip.clip_clipboard
+    assert clipboard.copy(TOP)
+    assert clipboard.paste_hint(TOP) == reason
+    assert not clipboard.paste(TOP, 80.0)
+    assert (strip.clips(), strip.clips(LOW)) == ((A, B, C), (D,))
+
+
+def test_a_lock_put_on_during_a_drag_puts_the_clips_back(strip: ComposedStrip) -> None:
+    editor = strip.strip.text_clip_editor
+    for lock_then in (lambda: editor.update_drag(50.0), editor.end_drag):
+        lock_text(strip.session, False)
+        assert editor.begin_drag(TOP, 65.0, None, 65.0)
+        editor.update_drag(75.0)
+        assert strip.clips() != (A, B, C)
+        lock_text(strip.session)
+        lock_then()
+        assert strip.clips() == (A, B, C)
+        assert not editor.dragging
+        assert not strip.controls.edit_history.can_undo
+
+
+def test_undo_of_a_text_clip_waits_for_the_timeline_and_its_own_text(
+    strip: ComposedStrip,
+) -> None:
+    strip.drag(TOP, 65.0, 75.0)
+    moved = strip.clips()
+    lock_text(strip.session, ids=("text_2",))
+    strip.session.timeline.locked = True
+    strip.controls.undo()
+    assert strip.clips() == moved
+    assert _said(strip) == "Unlock the timeline to undo this step"
+    lock_text(strip.session)
+    strip.controls.undo()
+    assert _said(strip) == f"Unlock the timeline and {_name(strip, TOP)} to undo this step"
+    strip.session.timeline.locked = False
+    strip.controls.undo()
+    assert strip.clips() == moved
+    lock_text(strip.session, False, ids=("text_1",))
+    strip.controls.undo()
+    assert strip.clips() == (A, B, C)
+    assert strip.session.overlays.text_layers[1].locked
 
 
 def test_a_take_holds_text_rows(strip: ComposedStrip) -> None:
@@ -425,7 +524,10 @@ def test_copied_text_pastes_over_the_clips_on_another_text_row(strip: ComposedSt
     )
     assert strip.selection == {(LOW, 45.0)}
     assert strip.controls.playhead_sec() == pytest.approx(55.0)
-    assert strip.controls.edit_history.undo_scopes == {OVERLAY_SCOPE}
+    assert strip.controls.edit_history.undo_scopes == {
+        TIMELINE_SCOPE,
+        text_layer_scope("text_2"),
+    }
 
 
 def test_cut_and_duplicate(strip: ComposedStrip) -> None:
@@ -512,11 +614,14 @@ def test_text_does_not_spill_onto_the_layers_below(strip: ComposedStrip) -> None
 
 
 def test_edit_commands_follow_the_lock_of_the_focused_row(strip: ComposedStrip) -> None:
-    strip.session.timeline.locked = True
     strip.click(TOP, 15.0)
     cut = command_by_id("edit.cut")
+    lock_text(strip.session, ids=("text_2",))
     assert cut.enabled(command_context(strip.controls))
-    strip.session.overlays.locked = True
+    lock_text(strip.session)
+    assert not cut.enabled(command_context(strip.controls))
+    lock_text(strip.session, False)
+    strip.session.timeline.locked = True
     assert not cut.enabled(command_context(strip.controls))
 
 
@@ -561,13 +666,14 @@ def test_the_menu_in_a_cards_gap_asks_for_the_title_and_words(strip: ComposedStr
     assert strip.controls.modal_host.view_state().cta == "Edit title and text"
 
 
-def test_a_locked_overlay_disables_the_menu_and_says_so(strip: ComposedStrip) -> None:
-    strip.session.overlays.locked = True
+def test_a_locked_text_disables_its_menu_and_says_so(strip: ComposedStrip) -> None:
+    lock_text(strip.session)
     items = _menu(strip, TOP, 15.0)
     for label in ("Edit text…", "Delete clip…", "Show text layer", "Rename…"):
         assert not items[label].enabled
-        assert "Overlay" in items[label].hint
+        assert items[label].hint.startswith(f"Unlock {_name(strip, TOP)} to ")
     assert items["Copy"].enabled
+    assert items["Duplicate text layer"].enabled
 
 
 # --- the inspector and the strip
@@ -682,8 +788,8 @@ def test_a_gap_says_how_to_add_a_clip(strip: ComposedStrip, monkeypatch) -> None
         return list(shown)
 
     assert tooltip(TOP, 40.0) == ["Double-click to add a clip to Lyrics"]
-    # Not on a layer's row, over a clip, or while text is locked.
+    # Not on a layer's row, over a clip, or while the text is locked.
     assert tooltip("layer_2", 40.0) == []
     assert tooltip(TOP, 15.0) == ["Hello\nthere"]
-    strip.session.overlays.locked = True
+    lock_text(strip.session)
     assert tooltip(TOP, 40.0) == []

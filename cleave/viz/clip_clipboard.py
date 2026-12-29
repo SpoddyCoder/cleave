@@ -32,7 +32,6 @@ from cleave.timeline import (
 )
 from cleave.viz.clip_presets import clips_lock_reason, is_each_clip, start_new_clips
 from cleave.viz.clip_selection import ClipSelection
-from cleave.viz.edit_history import OVERLAY_SCOPE, TIMELINE_SCOPE
 from cleave.viz.strip_rows import is_text_key, rows_like
 from cleave.viz.timeline_clip_edits import (
     ClipEditor,
@@ -120,11 +119,10 @@ class ClipClipboard:
         editor = self._editor_for(slot)
         if not editor.allowed:
             return False
-        if isinstance(editor, ClipEditor):
-            reason = editor.targets_lock_reason(slot)
-            if reason is not None:
-                self._say(reason)
-                return False
+        reason = editor.targets_lock_reason(slot)
+        if reason is not None:
+            self._say(reason)
+            return False
         if not self.copy(slot):
             return False
         editor.delete_selected(slot, label="Cut clips")
@@ -177,8 +175,6 @@ class ClipClipboard:
         top = order.index(slot)
         if top + max(clip.row for clip in clips) >= len(order):
             return NO_TEXT_BELOW_HINT if text else NO_ROOM_BELOW_HINT
-        if text:
-            return None
         return clips_lock_reason(
             self._editor.session, {order[top + clip.row] for clip in clips}
         )
@@ -216,11 +212,10 @@ class ClipClipboard:
             return None
         top = order.index(top_slot)
         text = is_text_key(top_slot)
-        scope = OVERLAY_SCOPE if text else TIMELINE_SCOPE
         rows = () if text else {order[top + clip.row] for clip in clips}
         duration = editor.duration_sec
         placed: list[tuple[str, float, float]] = []
-        with editor.history.recording(label, scope=scope, rows=rows) as edit:
+        with editor.history.recording(label, rows=rows) as edit:
             for clip in clips:
                 slot = order[top + clip.row]
                 clip_start = start + clip.offset

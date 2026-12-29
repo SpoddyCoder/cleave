@@ -577,9 +577,9 @@ def test_page_toggle_buttons_show_a_parent_that_is_off_or_locked() -> None:
     blocked = PageToggle(
         NavToggle(TOGGLE_ENABLED, True, blocked=True), f"overlay.{CARD_1}", "Card 1"
     )
-    (refused,) = page_toggle_buttons((blocked,), PageStatus(locked_by="Overlay"))
+    (refused,) = page_toggle_buttons((blocked,), PageStatus(locked_by="Card 1"))
     assert not refused.enabled
-    assert refused.tooltip() == "Locked: unlock Overlay to change"
+    assert refused.tooltip() == "Locked: unlock Card 1 to change"
 
 
 def test_choice_tone_follows_row_value_colour() -> None:

@@ -89,8 +89,9 @@ class TimelineViewState:
     derived_slots: frozenset[str] = frozenset()
     # What each row with no clips says in their place, by row key.
     empty_rows: dict[str, str] = field(default_factory=dict)
-    # Layers whose own lock holds their clips.
-    locked_slots: frozenset[str] = frozenset()
+    # Rows, of layers and text, whose own lock holds their clips. ``locked`` is
+    # the timeline's, which holds every row's.
+    locked_rows: frozenset[str] = frozenset()
     # Layer rows drawn grey: off, or hidden by another layer's solo.
     dimmed_slots: frozenset[str] = frozenset()
     clip_selection: ClipSelection = EMPTY_SELECTION
@@ -108,8 +109,6 @@ class TimelineViewState:
     presets: dict[str, RowPresets] = field(default_factory=dict)
     # Text rows, above the layer rows. Row numbers count these first.
     text_rows: tuple[TextRow, ...] = ()
-    # Whether the Overlay lock holds the text rows; ``locked`` holds the layers'.
-    text_locked: bool = False
 
     @property
     def row_keys(self) -> tuple[str, ...]:

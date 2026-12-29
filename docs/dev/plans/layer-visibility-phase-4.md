@@ -2,7 +2,7 @@
 
 The plan for phase 4 of the [layers and clips proposal](layer-visibility-proposal.md). Text layers and cards join the visualizers in the Layers list, each with its own lock, and the Overlay section goes.
 
-Status: agreed, 2026-12-29. Step 1 is done; step 2 is next. [Phase 3](layer-visibility-phase-3.md) has its second check in the editor first.
+Status: agreed, 2026-12-29. Steps 1 and 2 are done; step 3 is next. [Phase 3](layer-visibility-phase-3.md) has its second check in the editor first.
 
 **Done when** the Overlay section is gone, and a project saves and opens with every type of layer.
 
@@ -113,7 +113,7 @@ Nothing changes on screen.
 - **Everything that reads the YAML directly,** listed under Traps, starting with the preset clean-up.
 - **Run the preset clean-up only after the project has loaded.** In `cleave/viz/__init__.py` it runs before `load_config`, so a project that fails to open, because its file is old or has an error in it, would lose its preset copies first. Move the call to after `load_config`. This is a change of order, not support for old projects.
 - **Both templates** in `assets/project-templates/`, the test helpers in `tests/support/`, and any script that writes a project.
-- **Remove** `parse_layer_z_order_section`, `persist_layer_z_order`, the `lanes` parser, and `render.overlays`. Until step 2, the Overlay lock is written on each text layer, and a project opens with Overlay locked if all of them are.
+- **Remove** `parse_layer_z_order_section`, `persist_layer_z_order`, the `lanes` parser, and `render.overlays`.
 
 Tests: a project with every type of layer saves, opens, and saves again the same; order is kept; the errors for a repeated id, text behind a visualizer, no visualizers, and nine; a preset used only on a clip, and one used only in a list, both survive the clean-up; a project that fails to load keeps every preset file; re-separating to four stems still moves guitar and piano; a new project's card gets its clips; moving a layer and pressing Esc leaves nothing unsaved.
 
@@ -121,12 +121,11 @@ What the next steps can use:
 
 - `parse_layers_section` in `config_schema/layers.py` returns the visualizers by slot and the text layers, both front to back. Errors name the layer by id, such as `layers.text_1`. Text ids must be `text_` and a number.
 - `CleaveConfig.text_layers` holds the text layers, and `LayerConfig.lane` a visualizer's own clips, or None while it follows its stem.
-- `RenderTextLayerConfig` has `type` and `locked`. In the session its `locked` is not read or kept up to date yet: `overlays_runtime_from_cfg` works out the Overlay lock from the file, and `persist_text_layers` writes the Overlay lock on every layer. Step 2 makes `locked` the real one and removes both.
-- With no text layers there is nowhere to write the Overlay lock, so it is not saved. That ends with the Overlay lock in step 2.
+- `RenderTextLayerConfig` has `type` and `locked`.
 - `persisted_session_payload` takes a `layer_z_order`, which the unsaved changes check uses while a layer is being moved (`LayerLifecycleController.order_before_move`).
 - In tests, `saved_layer(data, id)` in `tests/support/config.py` finds a layer in a saved file.
 
-### 2. Locks
+### 2. Locks (done)
 
 - **Each text layer has `locked`.** The Overlay lock goes, with its row and its place in `OverlaysRuntime`. Until step 3, a text layer's lock shows on its row under Overlay.
 - **What it refuses:** everything under "What a text layer's lock holds", from the page, the strip, the navigator, the preview, and the menus. Each says "Unlock Card 1 to ...".
@@ -135,6 +134,17 @@ What the next steps can use:
 - **Deleting a locked visualizer** is refused in `LayerLifecycleController.prompt_delete`, so that every way in is covered. The menu item is greyed out with the reason.
 
 Tests: each edit to a locked text layer, from each place it can be made, changes nothing and says why; another text layer stays editable, and its edits can be undone; a paste over a locked row; text clips under the Timeline lock, while the look and place can still be changed; undo of a text clip edit waits for the Timeline lock; deleting a locked layer of each type from the button, menu, and key opens no dialog; the lock itself is not undone.
+
+What the next steps can use:
+
+- `row_locked(session, key)` in `strip_rows.py` answers for a visualizer's slot or a text layer's key. It is the first piece of the shared interface in step 3.
+- The wording is in `clip_presets.py`. `rows_label` names any mix of layers ("Card 1 and layer 2"), and `row_lock_reason(session, key, what)` gives "Unlock Card 1 to delete it", or None when it is unlocked. `clips_lock_reason` takes any row keys.
+- `TextLayersControls` and `TextLayerControls` refuse edits to a locked layer themselves and say why, so a new way in, such as Move up in step 3, needs no check of its own. Adding a text layer is never refused by a lock.
+- `text_layer_scope(id)` in `edit_history.py` is the undo scope of one text layer. An edit's scopes are worked out from what changed, so a new edit only has to pass the scope of the layer it is for.
+- A menu bar command can set `Command.lock_reason`. `Command.refusal(ctx)` is then both its hint in the menu and what its button says when pressed.
+- The navigator's Overlay row has only its preview icon. Each text row has a power icon and a lock, and takes E and L, so step 3 can move those rows as they are.
+- `RowKind.TEXT_LAYER_LOCKED` is the lock row on a text layer's page.
+- In tests, `lock_text(session, locked, ids=...)` in `tests/support/overlay_cards.py` locks some or all of the text layers.
 
 ### 3. The Layers list
 

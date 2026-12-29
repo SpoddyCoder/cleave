@@ -2,8 +2,9 @@
 
 A layer is a frozen config, so every edit swaps it for a changed copy. Its
 clips, its place, and which layers there are in what order go through undo.
-Its look, type, name, and on/off do not. A card is a text layer whose title
-shows.
+Its look, type, name, on/off, and lock do not. A card is a text layer whose
+title shows. A layer's lock refuses every edit to it here, and the timeline's
+lock those to its clips, each saying what to unlock.
 """
 
 from __future__ import annotations
@@ -58,7 +59,13 @@ from cleave.text_layers import (
 from cleave.timeline import ClipEdge
 from cleave.viz.card_placement import config_box_at_rest, config_size
 from cleave.viz.clip_selection import EMPTY_SELECTION
-from cleave.viz.edit_history import OVERLAY_SCOPE, EditHistory
+from cleave.viz.clip_presets import row_lock_reason, text_clips_lock_reason
+from cleave.viz.edit_history import (
+    TIMELINE_SCOPE,
+    EditHistory,
+    EditScope,
+    text_layer_scope,
+)
 from cleave.viz.fonts import step_overlay_font
 from cleave.viz.modal import ModalHost, TextAnswer, TextChoice, TextField
 from cleave.viz.overlay_items import (
@@ -133,17 +140,21 @@ def _retyped(layer: RenderTextLayerConfig, card: bool) -> RenderTextLayerConfig:
 
 
 def recording_overlay(
-    history: EditHistory | None, label: str, merge_key: Hashable | None = None
+    history: EditHistory | None,
+    label: str,
+    scope: EditScope,
+    merge_key: Hashable | None = None,
 ) -> AbstractContextManager[object]:
-    """One undo step for an overlay edit. A run on one *merge_key* folds into
+    """One undo step for a text layer edit. A run on one *merge_key* folds into
     one, and an edit made during a take joins the take's."""
     if history is None or history.pending:
         return nullcontext()
-    return history.recording(label, merge_key=merge_key, scope=OVERLAY_SCOPE)
+    return history.recording(label, merge_key=merge_key, scope=scope)
 
 
 class TextLayerControls:
-    """Edits to one text layer. All are ignored once the layer is gone."""
+    """Edits to one text layer. All are ignored once the layer is gone, and
+    refused while a lock holds what they change."""
 
     def __init__(
         self,
@@ -154,6 +165,7 @@ class TextLayerControls:
         *,
         now: Callable[[], float] = lambda: 0.0,
         step_time: StepTime = _free_step,
+        on_notification: Callable[[str], None] | None = None,
     ) -> None:
         self.session = session
         self.key = text_layer_key(layer_id)
@@ -162,6 +174,22 @@ class TextLayerControls:
         self._history = history
         self._now = now
         self._step_time = step_time
+        self._on_notification = on_notification
+
+    def _refused(self, reason: str | None) -> bool:
+        """Say *reason*, when a lock gives one. True when it does."""
+        if reason is not None and self._on_notification is not None:
+            self._on_notification(reason)
+        return reason is not None
+
+    def refused(self, what: str) -> bool:
+        """Whether the layer's lock refuses *what*, such as "move it". Says so."""
+        return self._refused(row_lock_reason(self.session, self.key, what))
+
+    def clips_refused(self) -> bool:
+        """Whether the timeline's lock or the layer's own holds its clips. Says
+        which."""
+        return self._refused(text_clips_lock_reason(self.session, (self.key,)))
 
     def _layer(self) -> RenderTextLayerConfig:
         return text_layer_or_blank(self.session.overlays, self.layer_id)
@@ -170,6 +198,8 @@ class TextLayerControls:
         return text_layer_look(self._layer())
 
     def _set(self, **values: Any) -> None:
+        if self.refused("change it"):
+            return
         layer = self._layer()
         look = replace(text_layer_look(layer), **values)
         swap_text_layer(self.session.overlays, with_look(layer, look))
@@ -182,7 +212,7 @@ class TextLayerControls:
         return text_layer_card_config(self._layer(), self.clip(), self._duration_sec)
 
     def set_enabled(self, enabled: bool) -> None:
-        if self.look().enabled == enabled:
+        if self.look().enabled == enabled or self.refused("turn it on or off"):
             return
         self._set(enabled=enabled)
         if not enabled:
@@ -196,8 +226,11 @@ class TextLayerControls:
         self, label: str, part: Hashable | None, placement: CardPlacement
     ) -> None:
         """Take *placement*, moved back if the text's centre would leave the frame."""
+        if self.refused("move it"):
+            return
         merge_key = None if part is None else (*text_layer_placement_key(self.layer_id), part)
-        with recording_overlay(self._history, label, merge_key):
+        scope = text_layer_scope(self.layer_id)
+        with recording_overlay(self._history, label, scope, merge_key):
             self._set(placement=placement)
             box = card_box(placement, *self.size())
             self._set(placement=card_in_box(placement, box))
@@ -295,11 +328,14 @@ class TextLayerControls:
 
     def set_card(self, card: bool) -> None:
         """Make the layer a card or plain text. The first time it is a card, the
-        clip on the page gets a sample title, so there is something to see."""
-        if (self.look().type == "card") == card:
+        clip on the page gets a sample title, so there is something to see,
+        unless the timeline's lock holds it."""
+        if (self.look().type == "card") == card or self.refused("change it"):
             return
         swap_text_layer(self.session.overlays, _retyped(self._layer(), card))
         clip = self.clip()
+        if self.session.timeline.locked:
+            return
         if card and clip is not None and not any(c.title for c in self.clips()):
             self.set_clip_title(clip, NEW_TEXT_CLIP_TITLE)
 
@@ -400,10 +436,12 @@ class TextLayerControls:
     ) -> None:
         """Swap in *clips*. With *moved_from*, the clip that started there now
         starts at *selected_start*, and stays selected on the strip if it was."""
+        if self.clips_refused():
+            return
         overlays = self.session.overlays
         timeline = self.session.timeline
         merge_key = None if part is None else ("text_clip", self.layer_id, *part)
-        with recording_overlay(self._history, label, merge_key):
+        with recording_overlay(self._history, label, TIMELINE_SCOPE, merge_key):
             swap_text_layer(overlays, replace(self._layer(), clips=clips))
             overlays.selected_text_clip = (self.layer_id, selected_start)
             if moved_from is not None:
@@ -463,10 +501,6 @@ class TextLayersControls:
         self._move_mode_order: list[str] = []
 
     @property
-    def locked(self) -> bool:
-        return bool(self.session.overlays.locked)
-
-    @property
     def _layers(self) -> list[RenderTextLayerConfig]:
         return self.session.overlays.text_layers
 
@@ -478,7 +512,14 @@ class TextLayersControls:
             self._history,
             now=self._now,
             step_time=self._step_time,
+            on_notification=self._on_notification,
         )
+
+    def toggle_locked(self, layer_id: str) -> None:
+        """Lock or unlock the layer. Not an undo step."""
+        layer = find_text_layer(self.session.overlays, layer_id)
+        if layer is not None:
+            swap_text_layer(self.session.overlays, replace(layer, locked=not layer.locked))
 
     def tick(self) -> None:
         """Let go of the selected clip once the playhead moves onto another.
@@ -510,7 +551,7 @@ class TextLayersControls:
     def prompt_add(self) -> None:
         """Ask for a new layer's type and words, then add it where the playhead
         is now. Nothing is added until the dialog is confirmed."""
-        if self.locked or self._modal is None:
+        if self._modal is None:
             return
         at = self._now()
 
@@ -539,8 +580,6 @@ class TextLayersControls:
     ) -> None:
         """Add a layer with one clip at *at*, by default the playhead. *title*
         is for a card."""
-        if self.locked:
-            return
         # Moved back near the end of the song, so the clip keeps its length.
         latest = max(0.0, self._duration_sec - NEW_TEXT_CLIP_SEC)
         start = round(max(0.0, min(self._now() if at is None else at, latest)), 3)
@@ -558,7 +597,9 @@ class TextLayersControls:
     def set_card(self, layer_id: str, card: bool) -> None:
         """Make the layer a card or plain text. A numbered name follows its type."""
         layer = find_text_layer(self.session.overlays, layer_id)
-        if layer is None or self.locked or (layer.type == "card") == card:
+        if layer is None or (layer.type == "card") == card:
+            return
+        if self.layer(layer_id).refused("change it"):
             return
         taken = {other.name for other in self._layers}
         name = retyped_name(layer.name, _name_stem(card), taken)
@@ -566,17 +607,21 @@ class TextLayersControls:
         self.rename(layer_id, name)
 
     def duplicate(self, layer_id: str) -> None:
-        """Add a copy of the layer right after it."""
+        """Add a copy of the layer right after it, unlocked."""
         layer = find_text_layer(self.session.overlays, layer_id)
-        if layer is None or self.locked:
+        if layer is None:
             return
-        copy = replace(layer, id=self._new_id(), name=self._free_name(layer.name))
+        copy = replace(
+            layer, id=self._new_id(), name=self._free_name(layer.name), locked=False
+        )
         self._insert("Duplicate text layer", self._layers.index(layer) + 1, copy)
 
     def prompt_delete(self, layer_id: str) -> None:
         """Ask, then delete the layer."""
         layer = find_text_layer(self.session.overlays, layer_id)
-        if layer is None or self.locked or self._modal is None:
+        if layer is None or self._modal is None:
+            return
+        if self.layer(layer_id).refused("delete it"):
             return
         self._modal.prompt_confirm(
             f"Delete {text_layer_label(layer)}?",
@@ -589,14 +634,16 @@ class TextLayersControls:
     def delete(self, layer_id: str) -> None:
         """Remove the layer. Texts numbered after it move down by one."""
         layer = find_text_layer(self.session.overlays, layer_id)
-        if layer is None or self.locked:
+        if layer is None or self.layer(layer_id).refused("delete it"):
             return
         self._note_ids()
         index = self._layers.index(layer)
         timeline = self.session.timeline
         with (
             keeping_focus_row(self.session),
-            recording_overlay(self._history, "Delete text layer"),
+            recording_overlay(
+                self._history, "Delete text layer", text_layer_scope(layer_id)
+            ),
         ):
             self._layers.remove(layer)
             self._layers[:] = close_name_gap(self._layers, layer)
@@ -617,12 +664,16 @@ class TextLayersControls:
     def rename(self, layer_id: str, name: str) -> None:
         layer = find_text_layer(self.session.overlays, layer_id)
         name = " ".join(name.split())
-        if layer is not None and name and not self.locked:
+        if layer is None or not name or name == layer.name:
+            return
+        if not self.layer(layer_id).refused("rename it"):
             swap_text_layer(self.session.overlays, replace(layer, name=name))
 
     def prompt_rename(self, layer_id: str) -> None:
         layer = find_text_layer(self.session.overlays, layer_id)
-        if layer is None or self.locked or self._modal is None:
+        if layer is None or self._modal is None:
+            return
+        if self.layer(layer_id).refused("rename it"):
             return
         self._modal.prompt_text(
             cta="Rename text layer",
@@ -640,7 +691,7 @@ class TextLayersControls:
             self.prompt_clip_text(layer_id, select_all=True)
             return
         clip = layer.clip()
-        if clip is None or self.locked or self._modal is None:
+        if clip is None or self._modal is None or layer.clips_refused():
             return
         self._modal.prompt_text_fields(
             "Edit title and text",
@@ -653,7 +704,7 @@ class TextLayersControls:
         """Edit the title of the layer's current clip."""
         layer = self.layer(layer_id)
         clip = layer.clip()
-        if clip is None or self.locked or self._modal is None:
+        if clip is None or self._modal is None or layer.clips_refused():
             return
         self._modal.prompt_text(
             cta="Edit title",
@@ -667,7 +718,7 @@ class TextLayersControls:
         may be left empty under a title."""
         layer = self.layer(layer_id)
         clip = layer.clip()
-        if clip is None or self.locked or self._modal is None:
+        if clip is None or self._modal is None or layer.clips_refused():
             return
         titled = layer.look().type == "card" and bool(clip.title.strip())
         self._modal.prompt_text(
@@ -682,16 +733,21 @@ class TextLayersControls:
 
     def move_to(self, layer_id: str, target: int) -> None:
         """Move the layer to *target* from the front, as one undo step unless
-        a drag or move mode holds it. Out of range is ignored."""
+        a drag or move mode holds it. Out of range is ignored. It can pass a
+        locked layer, but not be one."""
         order = [layer.id for layer in self._layers]
-        if self.locked or layer_id not in order or not 0 <= target < len(order):
+        if layer_id not in order or not 0 <= target < len(order):
+            return
+        if self.layer(layer_id).refused("move it"):
             return
         order.remove(layer_id)
         order.insert(target, layer_id)
         if self.move_mode_layer == layer_id:
             self._reorder(order)
             return
-        with recording_overlay(self._history, "Reorder text layers"):
+        with recording_overlay(
+            self._history, "Reorder text layers", text_layer_scope(layer_id)
+        ):
             self._reorder(order)
 
     @property
@@ -708,20 +764,23 @@ class TextLayersControls:
             self.move_to(layer_id, index + delta)
 
     def enter_move_mode(self, layer_id: str) -> None:
-        if self.locked or self.index_of(layer_id) is None:
+        if self.index_of(layer_id) is None or self.layer(layer_id).refused("move it"):
             return
         self._move_mode_order = [layer.id for layer in self._layers]
         self.move_mode_layer = layer_id
 
     def confirm_move_mode(self) -> None:
         """Keep the new order, as one undo step."""
-        if self.move_mode_layer is None:
+        layer_id = self.move_mode_layer
+        if layer_id is None:
             return
         self.move_mode_layer = None
         moved = [layer.id for layer in self._layers]
         # The step starts from the order the move began with.
         self._reorder(self._move_mode_order)
-        with recording_overlay(self._history, "Reorder text layers"):
+        with recording_overlay(
+            self._history, "Reorder text layers", text_layer_scope(layer_id)
+        ):
             self._reorder(moved)
 
     def cancel_move_mode(self) -> None:
@@ -737,7 +796,10 @@ class TextLayersControls:
 
     def _insert(self, label: str, index: int, layer: RenderTextLayerConfig) -> None:
         self.confirm_move_mode()
-        with keeping_focus_row(self.session), recording_overlay(self._history, label):
+        with (
+            keeping_focus_row(self.session),
+            recording_overlay(self._history, label, text_layer_scope(layer.id)),
+        ):
             self._layers.insert(index, layer)
             clip = nearest_text_clip(layer.clips, self._now())
             if clip is not None:

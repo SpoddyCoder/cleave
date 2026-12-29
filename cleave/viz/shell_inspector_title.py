@@ -282,13 +282,13 @@ def page_toggle_buttons(
     return tuple(buttons)
 
 
-def add_text_layer_button(*, locked: bool) -> TitleButton:
+def add_text_layer_button() -> TitleButton:
     """The + after the text layers' tabs."""
-    toggle = add_text_layer_toggle(locked=locked)
+    toggle = add_text_layer_toggle()
     return TitleButton(
         ADD_TEXT_LAYER_COMMAND,
         navigator_toggle_glyph(toggle),
-        not locked,
+        True,
         lambda: toggle.detail,
         color=navigator_toggle_color(toggle),
         fill=navigator_toggle_fill(toggle),

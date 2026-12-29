@@ -5,20 +5,22 @@ from __future__ import annotations
 from dataclasses import replace
 from types import SimpleNamespace
 
+import pytest
+
 from cleave.placement import FULL_FRAME, CardPlacement, Placement
 from cleave.song_markers import SongMarker
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.edit_history import (
-    OVERLAY_SCOPE,
     TIMELINE_SCOPE,
     EditHistory,
     placement_scope,
     clips_scope,
     preset_list_scope,
+    text_layer_scope,
 )
 from cleave.viz.session import SongMarkerRuntime
-from tests.support.overlay_cards import card, card_layers
+from tests.support.overlay_cards import card, card_layers, text_layer
 from tests.support.preset_list import entries
 
 
@@ -427,22 +429,49 @@ def test_a_placement_edit_carries_its_own_scope_and_undoes() -> None:
     assert (layer.placed, layer.placement, layer.edge_softness_pct) == (True, box, 10)
 
 
-def test_a_card_placement_edit_carries_the_overlay_scope_and_undoes() -> None:
+def test_a_card_placement_edit_carries_the_cards_scope_and_undoes() -> None:
     session = _session()
     locked: set[tuple[str, ...]] = set()
     history = EditHistory(session, scope_locked=lambda scope: scope in locked)
     moved = CardPlacement("bottom-left", 0.2, 0.95, 1.5, True, 0.3)
-    with history.recording("Move card", scope=OVERLAY_SCOPE):
+    scope = text_layer_scope("card_2")
+    with history.recording("Move card", scope=scope):
         card(session, "card_2").placement = moved
-    assert history.undo_scopes == {OVERLAY_SCOPE}
-    locked.add(OVERLAY_SCOPE)
-    assert history.undo_locks == {OVERLAY_SCOPE}
+    assert history.undo_scopes == {scope}
+    locked.add(scope)
+    assert history.undo_locks == {scope}
     history.undo()
     assert card(session, "card_2").placement == CARD
     history.redo()
     assert card(session, "card_2").placement == moved
     card(session).placement = moved
     assert not history.can_undo
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "begun", "moved"),
+    [
+        ("abc", "bca", None, "a"),
+        ("abc", "cab", None, "c"),
+        # Either of two that swapped may have moved, unless the edit says.
+        ("abc", "bac", None, "ab"),
+        ("abc", "bac", "b", "b"),
+        ("abcd", "dcba", None, "abcd"),
+    ],
+)
+def test_a_new_order_carries_the_scope_of_the_text_that_moved(
+    before: str, after: str, begun: str | None, moved: str
+) -> None:
+    session = _session()
+    layers = {name: text_layer(layer_id=name) for name in before}
+    session.overlays.text_layers = [layers[name] for name in before]
+    history = EditHistory(session)
+    scope = TIMELINE_SCOPE if begun is None else text_layer_scope(begun)
+    with history.recording("Reorder", scope=scope):
+        session.overlays.text_layers = [layers[name] for name in after]
+    assert history.undo_scopes - {TIMELINE_SCOPE} == {
+        text_layer_scope(name) for name in moved
+    }
 
 
 def test_a_change_to_follow_stem_alone_is_a_change() -> None:

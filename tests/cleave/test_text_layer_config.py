@@ -109,16 +109,10 @@ def test_a_new_card_is_a_card() -> None:
     assert (layer.type, layer.clips) == ("card", (clip,))
 
 
-def _overlay_locked(tmp_path: Path, *layers: dict[str, Any]) -> bool:
+def test_each_text_layer_opens_with_its_own_lock(tmp_path: Path) -> None:
     config = write_minimal_config(tmp_path / "song", tmp_path / "presets")
     data = yaml.safe_load(config.read_text(encoding="utf-8"))
-    data["layers"][:0] = layers
+    data["layers"][:0] = [_text(locked=True), _text(id="text_2")]
     config.write_text(yaml.safe_dump(data), encoding="utf-8")
-    return overlays_runtime_from_cfg(load_config(config)).locked
-
-
-def test_the_overlay_opens_locked_only_when_every_text_layer_is(tmp_path: Path) -> None:
-    first, second = _text(locked=True), _text(id="text_2", locked=True)
-    assert _overlay_locked(tmp_path, first, second)
-    assert not _overlay_locked(tmp_path, first, {**second, "locked": False})
-    assert not _overlay_locked(tmp_path)
+    layers = overlays_runtime_from_cfg(load_config(config)).text_layers
+    assert [layer.locked for layer in layers] == [True, False]

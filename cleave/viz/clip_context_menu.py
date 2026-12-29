@@ -31,6 +31,7 @@ from cleave.viz.clip_presets import (
     clip_preset_view,
     is_each_clip,
     preset_label,
+    rows_label,
     spare_presets,
 )
 from cleave.viz.clip_clipboard import ClipClipboard
@@ -424,7 +425,7 @@ def text_clip_menu_entries(
     layer_id = text_layer_id_of(key)
     if not targets or layer_id is None:
         return ()
-    edit_hint = clip_edit_hint(editor, key)
+    edit_hint = clip_edit_hint(editor, key) or editor.targets_lock_reason(key)
     playhead = playhead_sec()
     split_hint = edit_hint
     if split_hint is None and not any(
@@ -534,9 +535,7 @@ def clipboard_entries(
     """
     edit_hint = clip_edit_hint(editor, slot)
     has_targets = clip and bool(editor.targets(slot))
-    selection_hint = edit_hint
-    if selection_hint is None and isinstance(editor, ClipEditor):
-        selection_hint = editor.targets_lock_reason(slot)
+    selection_hint = edit_hint or editor.targets_lock_reason(slot)
     items: list[ContextMenuEntry] = []
     if has_targets:
         items += [
@@ -618,10 +617,10 @@ def clip_edit_hint(editor: ClipEditor | TextClipEditor, key: str) -> str | None:
     waits = take_hint(editor.session, EDIT_CLIPS)
     if waits is not None:
         return waits
-    if isinstance(editor, TextClipEditor):
-        return "Unlock the Overlay to edit text"
     if editor.session.timeline.locked:
         return "Unlock the timeline to edit clips"
+    if isinstance(editor, TextClipEditor):
+        return f"Unlock {rows_label(editor.session, (key,))} to edit its clips"
     return "Unlock the layer to edit its clips"
 
 

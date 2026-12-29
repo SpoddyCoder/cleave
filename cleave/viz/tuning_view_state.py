@@ -116,7 +116,6 @@ from cleave.config_schema.render import (
     DEFAULT_VISUAL_LIMITER_THRESHOLD,
     LayoutMode,
     SplitPattern,
-    DEFAULT_RENDER_OVERLAYS_LOCKED,
     default_render_layout_runtime_values,
     default_render_post_fx_runtime_values,
 )
@@ -318,7 +317,6 @@ class OverlaysBlock:
     # Front to back, by overlay item key.
     text_layers: dict[str, TextLayerBlock] = field(default_factory=dict)
     preview: bool = False
-    locked: bool = DEFAULT_RENDER_OVERLAYS_LOCKED
     song_duration: float = math.inf
 
     def text_layer(self, key: str) -> TextLayerBlock:
@@ -346,7 +344,6 @@ class OverlaysBlock:
                 for layer in ro.text_layers
             },
             preview=session.overlay_preview,
-            locked=ro.locked,
             song_duration=song_duration,
         )
 

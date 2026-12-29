@@ -11,7 +11,7 @@ from cleave.viz.row_spec import row_spec
 from cleave.viz.shell_inspector_values import apply_value_drag
 from cleave.viz.shell_widgets import VALUE_DRAG_THRESHOLD_PX, smoothed_drag_speed
 from cleave.viz.value_nudge import ValueNudgeHold
-from tests.support.overlay_cards import text_layer
+from tests.support.overlay_cards import lock_text, text_layer
 from tests.support.viz import make_controls
 
 _END = RowDescriptor(RowKind.TEXT_CLIP_END, text_layer="text_layer:text_1")
@@ -66,8 +66,8 @@ def test_travel_lands_on_the_snap_grid(controls) -> None:
     assert _end(controls) == pytest.approx(9.8)
 
 
-def test_the_overlay_lock_stops_travel(controls) -> None:
-    controls.session.overlays.locked = True
+def test_a_texts_lock_stops_travel(controls) -> None:
+    lock_text(controls.session)
     apply_value_drag(controls, _END, 100.0, 0.0, speed=1500.0)
     assert _end(controls) == 5.0
 

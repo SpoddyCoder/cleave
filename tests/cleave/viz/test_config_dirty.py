@@ -117,9 +117,8 @@ def _mutate_preset_switching(controls: TuningControls) -> None:
     press_layer_row(controls, RowDescriptor( RowKind.TRACK_PRESET_SWITCHING_TRIGGER, slot="layer_1" ), keydown(pygame.K_RIGHT))
 
 
-def _mutate_overlay_locked(controls: TuningControls) -> None:
-    controls.focus_descriptor = RowDescriptor(RowKind.OVERLAYS_HEADER)
-    press_main_row(controls, keydown(pygame.K_l))
+def _mutate_text_layer_locked(controls: TuningControls) -> None:
+    controls.toggle_text_layer_locked(CARD_1)
 
 
 def _mutate_post_fx_locked(controls: TuningControls) -> None:
@@ -422,7 +421,7 @@ _PERSISTED_MUTATIONS: list[
     ("stem.preset", _mutate_preset_path, ("layer_1",), {}),
     ("stem.preset_switching", _mutate_preset_switching, ("layer_1",), {}),
     ("post_fx.fade.enabled", _mutate_post_fx_fade_enabled, ("layer_1",), {}),
-    ("overlay.locked", _mutate_overlay_locked, ("layer_1",), {}),
+    ("overlay.locked", _mutate_text_layer_locked, ("layer_1",), {}),
     ("overlay.placement", _mutate_overlay_scale, ("layer_1",), {}),
     ("overlay.title_font_size", _mutate_overlay_title_font_size, ("layer_1",), {}),
     ("overlay.clip_title", _mutate_overlay_title_content, ("layer_1",), {}),

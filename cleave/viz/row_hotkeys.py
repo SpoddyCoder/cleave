@@ -139,11 +139,8 @@ def toggle_header_locked(controls: TuningControls, desc: RowDescriptor) -> bool:
         if slot is not None:
             controls.toggle_layer_locked(slot)
         return True
-    if kind in (
-        RowKind.OVERLAYS_HEADER,
-        RowKind.TEXT_LAYER_HEADER,
-    ):
-        controls.toggle_overlay_locked()
+    if kind == RowKind.TEXT_LAYER_HEADER:
+        controls.toggle_text_layer_locked(desc.text_layer or "")
         return True
     if kind == RowKind.POST_FX_HEADER or kind in _POST_FX_CHILD_HEADER_KINDS:
         controls.toggle_post_fx_locked()

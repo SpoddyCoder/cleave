@@ -28,6 +28,7 @@ from cleave.viz.clip_presets import (
     is_each_clip,
     layers_label,
     own_clips_message,
+    rows_label,
     sync_each_clip_layers,
 )
 from cleave.viz.preset_schedule import (
@@ -115,11 +116,11 @@ from cleave.viz.welcome_host import (
 from cleave.viz.window_controls import WindowControls
 from cleave.viz.timeline_phase_controls import TimelinePhaseController
 from cleave.viz.edit_history import (
-    OVERLAY_SCOPE,
     TIMELINE_SCOPE,
     EditHistory,
     EditScope,
     layer_scope_slot,
+    scope_text_layer,
 )
 from cleave.viz.timeline_clip_edits import (
     ClipEditor,
@@ -166,7 +167,12 @@ from cleave.viz.row_fill_controls import RowFillController
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import section_lock_blocks_mutation
 from cleave.viz.session import TuningSession
-from cleave.viz.strip_rows import is_text_key, strip_row_count, strip_row_key
+from cleave.viz.strip_rows import (
+    is_text_key,
+    row_locked,
+    strip_row_count,
+    strip_row_key,
+)
 from cleave.viz.take_waits import waits_for_take
 from cleave.viz.text_layer_controls import TextLayersControls
 from cleave.viz.timeline_text_edits import TextClipEditor
@@ -1294,7 +1300,7 @@ class TuningControls:
         """Add a clip to the text layer at the playhead, or in the next gap,
         and open its words."""
         layer_id = text_layer_id_of(key)
-        if layer_id is None or not self.text_clip_editor.allowed:
+        if layer_id is None or self.text_clip_editor.refused((key,)):
             return
         if not self.text_clip_editor.add_clip_after(key, self.playhead_sec()):
             self.show_notification("No room for a clip after the playhead")
@@ -1304,7 +1310,7 @@ class TuningControls:
     def delete_text_clip(self, key: str) -> None:
         """Ask, then remove the clip the text layer's page shows."""
         clip = self._current_text_clip(key)
-        if clip is None or not self.text_clip_editor.allowed:
+        if clip is None or self.text_clip_editor.refused((key,)):
             return
         select_clip(self.session, key, clip.start)
         self.text_clip_editor.prompt_delete_selected(key)
@@ -1459,8 +1465,8 @@ class TuningControls:
             return
         layer.locked = not layer.locked
 
-    def toggle_overlay_locked(self) -> None:
-        self.overlays.toggle_locked()
+    def toggle_text_layer_locked(self, key: str) -> None:
+        self.overlays.text_layers.toggle_locked(text_layer_id_of(key) or "")
 
     def toggle_post_fx_locked(self) -> None:
         post_fx = self.session.post_fx
@@ -1702,8 +1708,10 @@ class TuningControls:
         session = self.session
         if scope == TIMELINE_SCOPE:
             return bool(session.timeline.locked)
-        if scope == OVERLAY_SCOPE:
-            return bool(session.overlays.locked)
+        text_id = scope_text_layer(scope)
+        if text_id is not None:
+            # One the step would bring back is not here to be locked.
+            return row_locked(session, text_layer_key(text_id))
         slot = layer_scope_slot(scope)
         if slot is None or slot not in session.layers:
             return True
@@ -1725,15 +1733,17 @@ class TuningControls:
         if not scopes:
             return False
         names = ["the timeline"] if TIMELINE_SCOPE in scopes else []
-        if OVERLAY_SCOPE in scopes:
-            names.append("the Overlay")
-        slots = {
+        rows = {
             slot
             for scope in scopes
             if (slot := layer_scope_slot(scope)) in self.session.layers
+        } | {
+            text_layer_key(text_id)
+            for scope in scopes
+            if (text_id := scope_text_layer(scope)) is not None
         }
-        if slots:
-            names.append(layers_label(self.session, sorted(slots)))
+        if rows:
+            names.append(rows_label(self.session, rows))
         self.show_notification(f"Unlock {' and '.join(names)} to {verb} this step")
         return True
 

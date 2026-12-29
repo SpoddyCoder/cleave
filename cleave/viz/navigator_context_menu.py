@@ -18,6 +18,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from cleave.config_schema.render import LAYOUT_MODES
+from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.commands import command_by_id, command_menu_item
 from cleave.viz.context_menu import (
     CONTEXT_SEPARATOR,
@@ -193,7 +194,7 @@ def _placement_grid_items(controls: TuningControls) -> tuple[ContextMenuItem, ..
             label="Position on frame…",
             run=controls.open_placement_grid,
             enabled=not target.locked,
-            hint=_LOCKED_HINT if target.locked else None,
+            hint=row_lock_reason(controls.session, target.row_key, "move it"),
         ),
     )
 
@@ -344,7 +345,6 @@ def _add_text_layer_item(controls: TuningControls) -> ContextMenuItem:
         command_by_id("overlay.add_text_layer"),
         controls,
         item_id="navigator.text.add",
-        disabled_hint=_LOCKED_HINT,
     )
 
 
@@ -369,7 +369,9 @@ def _layer_items(
     move_hint = take_hint(session, REORDER_LAYERS) or (
         "Locked: unlock to move" if locked else None
     )
-    delete_waits = take_hint(session, DELETE_LAYERS)
+    delete_hint = take_hint(session, DELETE_LAYERS) or row_lock_reason(
+        session, slot, "delete it"
+    )
 
     def move(delta: int) -> None:
         lifecycle.move_slot_to(slot, order.index(slot) + delta)
@@ -397,9 +399,9 @@ def _layer_items(
             id="navigator.layer.delete",
             label="Delete layer…",
             run=lambda: lifecycle.prompt_delete(slot),
-            enabled=can_remove and delete_waits is None,
+            enabled=can_remove and delete_hint is None,
             shortcut="Delete",
-            hint=delete_waits
+            hint=delete_hint
             or (None if can_remove else "Must have at least 1 layer"),
         ),
     )

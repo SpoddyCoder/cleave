@@ -39,10 +39,12 @@ from cleave.viz.row_specs.common import (
     bool_choice,
     clip_step_time,
     colour_edit_action,
+    lock_text,
     on_off_text,
     on_screen_row_spec,
     options_choice,
 )
+from cleave.viz.strip_rows import row_locked
 from cleave.viz.text_layer_controls import TextLayerControls
 from cleave.viz.tuning_view_state import TextLayerBlock, TuningViewState
 
@@ -59,13 +61,6 @@ def _controls(controls: TuningControls, desc: RowDescriptor) -> TextLayerControl
     layer_id = text_layer_id_of(desc.text_layer)
     assert layer_id is not None
     return controls.overlays.text_layers.layer(layer_id)
-
-
-def _toggle_enabled(controls: TuningControls, desc: RowDescriptor) -> None:
-    if controls.session.overlays.locked:
-        return
-    layer = _controls(controls, desc)
-    layer.set_enabled(not layer.look().enabled)
 
 
 def _format_clip_title(state: TuningViewState, desc: RowDescriptor) -> str:
@@ -361,10 +356,20 @@ def _apply_enabled(
 def _toggle_enabled(
     controls: TuningControls, desc: RowDescriptor
 ) -> None:
-    if controls.session.overlays.locked:
-        return
     look = _controls(controls, desc).look()
     _controls(controls, desc).set_enabled(not look.enabled)
+
+
+def _format_locked(state: TuningViewState, desc: RowDescriptor) -> str:
+    return lock_text(_block(state, desc).layer.locked)
+
+
+def _apply_locked(
+    controls: TuningControls, desc: RowDescriptor, forward: bool, _large: bool
+) -> None:
+    key = desc.text_layer or ""
+    if row_locked(controls.session, key) != forward:
+        controls.toggle_text_layer_locked(key)
 
 
 def _jump_animation_type(
@@ -621,7 +626,6 @@ SPECS: dict[RowKind, RowSpec] = {
             "They start at the playhead: text in the middle of the frame, a card in the bottom left. Drag them on the preview to place them.",
             "For more words with the same look and place, such as the next line of a verse, use Add clip on the layer's page instead.",
         ),
-        blocked_by_section_lock=True,
     ),
     RowKind.TEXT_LAYER_DELETE: RowSpec(
         affordance=RowAffordance.COMMAND,
@@ -662,6 +666,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Enter", "open this text layer"),),
         help_description=("A text layer and how many clips it holds.",),
         parent_group="overlay",
+        blocked_by_section_lock=False,
     ),
     RowKind.TEXT_LAYER_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -669,13 +674,27 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Text Layer",
-        help_entries=(("E", "enable/disable"),),
+        help_entries=(("E", "enable/disable"), ("L", "lock/unlock")),
         help_description=(
             "Words on the video, in one or more clips that share a look and a place. One whose title is on is a card. A text layer higher in this list draws in front of those below it.",
             "Drag the row to reorder it. Right-click it to rename, duplicate, or delete it.",
         ),
         toggle_enabled=_toggle_enabled,
         parent_group="overlay",
+    ),
+    RowKind.TEXT_LAYER_LOCKED: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="lock",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_locked,
+        apply_horizontal=_apply_locked,
+        choice=bool_choice(lambda s, d: _block(s, d).layer.locked, lock_text),
+        help_title="Text Layer Lock",
+        help_description=(
+            "Protects this text layer from accidental edits: its settings, its clips on the timeline, its place in the order, and deleting it. The Timeline lock holds its clips too.",
+        ),
+        parent_group="overlay",
+        blocked_by_section_lock=False,
     ),
     RowKind.TEXT_CLIP_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
+from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.stems import stem_control_label
 from cleave.viz.modal import ModalHost
@@ -136,7 +137,13 @@ class LayerLifecycleController:
             self._on_notification(f"Added layer {len(self.session.layer_z_order)}")
 
     def prompt_delete(self, slot: str) -> None:
+        """Ask, then delete the layer. A locked one, or the last, says why not."""
         if self._layer_manager is None or self._waits(DELETE_LAYERS):
+            return
+        locked = row_lock_reason(self.session, slot, "delete it")
+        if locked is not None:
+            if self._on_notification is not None:
+                self._on_notification(locked)
             return
         if not self.can_remove():
             if self._on_notification is not None:

@@ -686,8 +686,13 @@ def _draw_text_row_clips(
         row.clips,
         key=row.key,
         row_index=row_index,
-        editable=not state.text_locked and not state.recording,
+        editable=_row_editable(state, row.key),
     )
+
+
+def _row_editable(state: TimelineViewState, key: str) -> bool:
+    """Whether the clips on the row *key* can be edited."""
+    return not state.locked and not state.recording and key not in state.locked_rows
 
 
 def build_static_panel(
@@ -844,14 +849,14 @@ def build_static_panel(
                 RECORD_GLYPH,
                 color=header_rest_color(
                     hover_target == "arm",
-                    blocked=state.locked or slot in state.locked_slots,
+                    blocked=state.locked or slot in state.locked_rows,
                 ),
                 line_height=layout.icon_h,
             ),
             (layout.header_button_x("arm"), icon_y),
         )
         follows = slot in state.derived_slots
-        blocked = state.locked or state.recording or slot in state.locked_slots
+        blocked = not _row_editable(state, slot)
         panel.blit(
             render_header_toggle(
                 FOLLOW_STEM_GLYPH,
@@ -979,9 +984,7 @@ def build_static_panel(
             row_clips,
             key=slot,
             row_index=row_index,
-            editable=not state.locked
-            and not state.recording
-            and slot not in state.locked_slots,
+            editable=_row_editable(state, slot),
         )
 
         if focused:

@@ -17,13 +17,16 @@ from cleave.effects.registry import effect_label
 from cleave.preset_library import BlacklistReason
 from cleave.viz.inline_edit import ColourTarget
 from cleave.viz.numeric_entry import NumericEntry
+from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_sections import (
     OVERLAY_SECTION_KINDS,
     LAYOUT_SECTION_KINDS,
     POST_FX_SECTION_KINDS,
+    TEXT_CLIP_EDIT_KINDS,
     TIMELINE_SECTION_KINDS,
 )
+from cleave.viz.strip_rows import row_locked
 from cleave.viz.tuning_view_state import TuningViewState
 
 if TYPE_CHECKING:
@@ -356,6 +359,14 @@ def _state_track_locked(state: object, slot: str) -> bool:
     return bool(state.layers[slot].locked)
 
 
+def _state_text_layer_locked(state: object, key: str) -> bool:
+    text_layers = state.overlays.text_layers
+    if isinstance(text_layers, dict):
+        block = text_layers.get(key)
+        return block is not None and bool(block.layer.locked)
+    return row_locked(state, key)
+
+
 def row_lock_section(kind: RowKind) -> str | None:
     if kind == RowKind.MIXER_CHANNEL:
         return "mixer"
@@ -399,7 +410,11 @@ def section_locked(state: object, desc: RowDescriptor) -> bool:
             return True
         return desc.slot is not None and _state_track_locked(state, desc.slot)
     if section == "overlay":
-        return bool(state.overlays.locked)
+        if desc.text_layer is None:
+            return False
+        if desc.kind in TEXT_CLIP_EDIT_KINDS and bool(state.timeline.locked):
+            return True
+        return _state_text_layer_locked(state, desc.text_layer)
     if section == "post_fx":
         return bool(state.post_fx.locked)
     if section == "layout":
@@ -414,6 +429,22 @@ def section_locked(state: object, desc: RowDescriptor) -> bool:
 
 def section_lock_blocks_mutation(state: object, desc: RowDescriptor) -> bool:
     return section_locked(state, desc) and row_blocked_by_section_lock(desc.kind)
+
+
+def refused_by_lock(controls: TuningControls, desc: RowDescriptor) -> bool:
+    """Whether a lock refuses a change to *desc*. On a text layer's row it says
+    which lock."""
+    if not section_lock_blocks_mutation(controls.session, desc):
+        return False
+    if desc.text_layer is not None:
+        layer = controls.overlays.text_layers.layer(
+            text_layer_id_of(desc.text_layer) or ""
+        )
+        if desc.kind in TEXT_CLIP_EDIT_KINDS:
+            layer.clips_refused()
+        else:
+            layer.refused("change it")
+    return True
 
 
 def row_triggers_layer_delete(kind: RowKind) -> bool:
@@ -493,7 +524,7 @@ def apply_field_horizontal(
     spec = ROW_SPECS.get(desc.kind)
     if spec is None or spec.apply_horizontal is None:
         return False
-    if section_lock_blocks_mutation(controls.session, desc):
+    if refused_by_lock(controls, desc):
         return False
     spec.apply_horizontal(controls, desc, forward, large)
     return True
@@ -515,7 +546,7 @@ def apply_field_travel(
         or spec.numeric is None
     ):
         return apply_field_horizontal(controls, desc, forward, False)
-    if section_lock_blocks_mutation(controls.session, desc):
+    if refused_by_lock(controls, desc):
         return False
     start = spec.numeric.read(controls, desc)
     target = spec.step_time(controls, start, forward)
@@ -538,7 +569,7 @@ def apply_field_choice(
     spec = ROW_SPECS.get(desc.kind)
     if spec is None or spec.choice is None or delta == 0:
         return False
-    if section_lock_blocks_mutation(controls.session, desc):
+    if refused_by_lock(controls, desc):
         return False
     if spec.choice.jump is not None:
         spec.choice.jump(controls, desc, delta)
@@ -563,7 +594,7 @@ def apply_field_second_choice(
     spec = ROW_SPECS.get(desc.kind)
     if spec is None or spec.second_choice is None or delta == 0:
         return False
-    if section_lock_blocks_mutation(controls.session, desc):
+    if refused_by_lock(controls, desc):
         return False
     assert spec.second_choice.jump is not None
     spec.second_choice.jump(controls, desc, delta)
@@ -577,7 +608,7 @@ def apply_field_action(
     spec = ROW_SPECS.get(desc.kind)
     if spec is None or spec.apply_action is None:
         return False
-    if section_lock_blocks_mutation(controls.session, desc):
+    if refused_by_lock(controls, desc):
         return True
     spec.apply_action(controls, desc)
     return True
@@ -591,7 +622,7 @@ def apply_field_click(
     spec = ROW_SPECS.get(desc.kind)
     if spec is None or spec.click_action is None:
         return False
-    if section_lock_blocks_mutation(controls.session, desc):
+    if refused_by_lock(controls, desc):
         return True
     spec.click_action(controls, desc)
     return True
@@ -605,7 +636,7 @@ def apply_field_double_click(
     spec = ROW_SPECS.get(desc.kind)
     if spec is None or spec.double_click_action is None:
         return False
-    if section_lock_blocks_mutation(controls.session, desc):
+    if refused_by_lock(controls, desc):
         return True
     spec.double_click_action(controls, desc)
     return True
@@ -617,7 +648,7 @@ def apply_field_nav_button(
     index: int,
 ) -> bool:
     """Run the icon button at *index*. False when the section lock blocks it."""
-    if section_lock_blocks_mutation(controls.session, desc):
+    if refused_by_lock(controls, desc):
         return False
     button = row_spec(desc.kind).nav_buttons[index]
     button.action(controls, desc)

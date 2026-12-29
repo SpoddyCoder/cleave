@@ -42,7 +42,6 @@ class TimelineStaticSignature:
 
     layer_z_order: tuple[str, ...]
     text_rows: tuple[TextRow, ...]
-    text_locked: bool
     lanes_fingerprint: tuple[
         tuple[
             str,
@@ -53,7 +52,7 @@ class TimelineStaticSignature:
     ]
     derived_slots: frozenset[str]
     empty_rows: tuple[tuple[str, str], ...]
-    locked_slots: frozenset[str]
+    locked_rows: frozenset[str]
     dimmed_slots: frozenset[str]
     duration_sec: float
     focus_row: int
@@ -174,11 +173,10 @@ def timeline_static_signature(
     return TimelineStaticSignature(
         layer_z_order=tuple(state.layer_z_order),
         text_rows=state.text_rows,
-        text_locked=state.text_locked,
         lanes_fingerprint=_lanes_fingerprint(state.lanes),
         derived_slots=state.derived_slots,
         empty_rows=tuple(sorted(state.empty_rows.items())),
-        locked_slots=state.locked_slots,
+        locked_rows=state.locked_rows,
         dimmed_slots=state.dimmed_slots,
         duration_sec=state.duration_sec,
         focus_row=state.focus_row,

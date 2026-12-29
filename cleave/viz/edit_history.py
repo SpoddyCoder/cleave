@@ -11,9 +11,10 @@ thrown away. Layer changes count, since lanes and preset lists are keyed by
 slot.
 
 Each entry names its scopes, so the Undo command can refuse one that changes
-a locked section: :data:`TIMELINE_SCOPE`, :data:`OVERLAY_SCOPE`, and
-:func:`preset_list_scope`, :func:`placement_scope`, and :func:`clips_scope`
-for each layer. They are
+a locked section: :data:`TIMELINE_SCOPE`, :func:`preset_list_scope`,
+:func:`placement_scope`, and :func:`clips_scope` for each layer, and
+:func:`text_layer_scope` for each text layer, whose clips count as the
+timeline's too. They are
 the scope the edit was begun with plus whatever it changed. An edit a lock forbids is put back as it finishes, unrecorded.
 
 An edit to a row that follows its stem names the row (``rows``, or
@@ -70,8 +71,6 @@ _MERGE_WINDOW_SEC = 1.0
 EditScope = tuple[str, ...]
 TIMELINE_SCOPE: EditScope = ("timeline",)
 TAKE_KEEPS_PRESETS_TEXT = wait_text(CHANGE_PRESETS)
-# Each text layer's clips and where it sits. One lock covers them all.
-OVERLAY_SCOPE: EditScope = ("overlay",)
 
 
 def preset_list_scope(slot: str) -> EditScope:
@@ -87,6 +86,17 @@ def placement_scope(slot: str) -> EditScope:
 def clips_scope(slot: str) -> EditScope:
     """Scope of an edit to the clips on *slot*'s row."""
     return ("clips", slot)
+
+
+def text_layer_scope(layer_id: str) -> EditScope:
+    """Scope of an edit to a text layer: its clips, where it sits, its place in
+    the order, or whether it is there."""
+    return ("text_layer", layer_id)
+
+
+def scope_text_layer(scope: EditScope) -> str | None:
+    """The id of the text layer *scope* names, or None for any other scope."""
+    return scope[1] if len(scope) == 2 and scope[0] == "text_layer" else None
 
 
 def layer_scope_slot(scope: EditScope) -> str | None:
@@ -446,7 +456,7 @@ class EditHistory:
             self._restore(pending.before, restores_browse=pending.restores_browse)
             self.report_refused(refused)
             return refused
-        scopes = _changed_scopes(pending.before, after) | {pending.scope}
+        scopes = _changed_scopes(pending.before, after, pending.scope) | {pending.scope}
         if pending.restores_browse:
             scopes |= _browse_scopes(pending.before, after)
         now = self._clock()
@@ -806,8 +816,45 @@ def _browse_scopes(
     )
 
 
+def _moved_text_layers(before: list[str], after: list[str]) -> set[str]:
+    """Which of the same layers moved between two orders: the one whose move
+    explains it, both of two that swapped, or else every one now elsewhere."""
+    alone = {
+        layer_id
+        for layer_id in before
+        if [other for other in before if other != layer_id]
+        == [other for other in after if other != layer_id]
+    }
+    return alone or {old for old, new in zip(before, after, strict=True) if old != new}
+
+
+def _text_scopes(
+    before: EditSnapshot, after: EditSnapshot, scope: EditScope
+) -> set[EditScope]:
+    """Each text layer the edit changed, and the timeline when it changed the
+    clips of one that was there before and after. *scope*, which the edit was
+    begun with, settles which of two swapped layers moved."""
+    old = {layer.id: layer for layer in before.text_layers}
+    new = {layer.id: layer for layer in after.text_layers}
+    scopes: set[EditScope] = set()
+    changed = old.keys() ^ new.keys()
+    for layer_id in old.keys() & new.keys():
+        if old[layer_id].clips != new[layer_id].clips:
+            scopes.add(TIMELINE_SCOPE)
+            changed.add(layer_id)
+        if old[layer_id].placement != new[layer_id].placement:
+            changed.add(layer_id)
+    order = [layer_id for layer_id in old if layer_id in new]
+    new_order = [layer_id for layer_id in new if layer_id in old]
+    if order != new_order:
+        moved = _moved_text_layers(order, new_order)
+        named = scope_text_layer(scope)
+        changed |= {named} if named in moved else moved
+    return scopes | {text_layer_scope(layer_id) for layer_id in changed}
+
+
 def _changed_scopes(
-    before: EditSnapshot, after: EditSnapshot
+    before: EditSnapshot, after: EditSnapshot, scope: EditScope
 ) -> frozenset[EditScope]:
     scopes: set[EditScope] = set()
     if (
@@ -829,6 +876,4 @@ def _changed_scopes(
     for slot, placement in after.placements.items():
         if placement != before.placements.get(slot):
             scopes.add(placement_scope(slot))
-    if _text_layer_state(before.text_layers) != _text_layer_state(after.text_layers):
-        scopes.add(OVERLAY_SCOPE)
-    return frozenset(scopes)
+    return frozenset(scopes | _text_scopes(before, after, scope))

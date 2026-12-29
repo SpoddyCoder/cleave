@@ -18,7 +18,7 @@ from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import apply_field_horizontal, apply_field_nav_button
 from cleave.viz.shell_focus import ShellRegion
 from tests.support.confirm import confirm
-from tests.support.overlay_cards import CARD_2, CARD_1, add_cards
+from tests.support.overlay_cards import CARD_1, CARD_2, add_cards, lock_text
 from tests.support.viz import (
     keydown,
     layer_page_id_for_row,
@@ -131,7 +131,13 @@ def test_navigator_layer_lock_and_delete_follow_selected_node() -> None:
     assert dispatch_keydown(keydown(pygame.K_l), runtime) is True
     assert controls.session.layers["layer_2"].locked is True
     assert controls.session.layers["layer_1"].locked is False
-    assert controls.session.overlays.locked is False
+
+    # Locked, it stays, and says what to unlock.
+    assert dispatch_keydown(keydown(pygame.K_DELETE), runtime) is True
+    assert controls.modal_host.view_state() is None
+    said = controls.notification_active().message
+    assert said == "Unlock layer 2 to delete it"
+    assert dispatch_keydown(keydown(pygame.K_l), runtime) is True
 
     assert dispatch_keydown(keydown(pygame.K_DELETE), runtime) is True
     modal = controls.modal_host.view_state()
@@ -188,7 +194,6 @@ def test_inspector_value_row_l_locks_the_page_layer() -> None:
     assert dispatch_keydown(keydown(pygame.K_l), runtime) is True
     assert controls.session.layers["layer_1"].locked is True
     assert controls.session.layers["layer_2"].locked is False
-    assert controls.session.overlays.locked is False
 
 
 def test_move_mode_up_reorders_layers_before_navigator_cursor() -> None:
@@ -216,14 +221,16 @@ def test_move_mode_up_reorders_layers_before_navigator_cursor() -> None:
     assert controls.shell_focus.selected_id == selected
 
 
-def test_navigator_overlays_l_toggles_overlay_lock() -> None:
+def test_navigator_l_locks_the_selected_text() -> None:
     controls = make_controls(("layer_1",))
+    add_cards(controls.session)
     controls.shell_focus.region = ShellRegion.NAVIGATOR
-    controls.shell_focus.selected_id = "overlay"
+    controls.navigator.select(f"overlay.{CARD_1}")
     runtime = _runtime(controls)
 
     assert dispatch_keydown(keydown(pygame.K_l), runtime) is True
-    assert controls.session.overlays.locked is True
+    layers = controls.session.overlays.text_layers
+    assert [layer.locked for layer in layers] == [True, False]
     assert controls.session.layers["layer_1"].locked is False
 
 
@@ -233,7 +240,7 @@ def _focus_inspector(controls, slot: str, desc: RowDescriptor) -> None:
     controls.shell_focus.inspector_cursor = desc
 
 
-def test_section_lock_inspector_refuses_edits_and_delete_still_prompts() -> None:
+def test_section_lock_inspector_refuses_edits_and_delete() -> None:
     controls, _manager = make_controls_with_manager(("layer_1", "layer_2"))
     layer = controls.session.layers["layer_1"]
     layer.locked = True
@@ -284,6 +291,12 @@ def test_section_lock_inspector_refuses_edits_and_delete_still_prompts() -> None
 
     # Enter clears a timed toast (the lock refusals) before it acts.
     controls.dismiss_notification()
+
+    assert dispatch_keydown(keydown(pygame.K_RETURN), runtime) is True
+    assert controls.modal_host.view_state() is None
+    assert controls.notification_active().message == "Unlock layer 1 to delete it"
+    controls.dismiss_notification()
+    layer.locked = False
 
     assert dispatch_keydown(keydown(pygame.K_RETURN), runtime) is True
     modal = controls.modal_host.view_state()
@@ -382,9 +395,10 @@ def test_section_switch_rows_step_their_flags_and_respect_the_lock() -> None:
     assert session.layout.locked is False
 
 
-def test_overlay_preview_row_ignores_the_section_lock() -> None:
+def test_overlay_preview_row_ignores_a_texts_lock() -> None:
     controls = make_controls(("layer_1",))
-    controls.session.overlays.locked = True
+    add_cards(controls.session)
+    lock_text(controls.session)
     preview = RowDescriptor(RowKind.OVERLAYS_PREVIEW)
     assert apply_field_horizontal(controls, preview, True, False) is True
     assert controls.session.overlay_preview is True
@@ -400,7 +414,7 @@ def test_card_enabled_row_steps_one_card_and_respects_the_lock() -> None:
     assert overlays.text_layers[0].enabled is False
     assert overlays.text_layers[1].enabled is True
 
-    overlays.locked = True
+    lock_text(controls.session, ids=("card_1",))
     assert apply_field_horizontal(controls, row, True, False) is False
     assert overlays.text_layers[0].enabled is False
 

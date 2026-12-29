@@ -43,7 +43,7 @@ from tests.support.config import (
     slot_for_stem,
     write_minimal_config,
 )
-from tests.support.overlay_cards import card, card_layer, text_layer
+from tests.support.overlay_cards import card, card_layer, lock_text, text_layer
 from cleave.placement import CardPlacement
 from cleave.config_snapshot import (
     persisted_session_payload,
@@ -997,13 +997,13 @@ def test_write_session_snapshot_overwrites_stale_layout(tmp_path: Path) -> None:
 
 def test_write_session_snapshot_persists_full_render_payload(tmp_path: Path) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
-    session.overlays.locked = True
+    lock_text(session, ids=(session.overlays.text_layers[0].id,))
     session.post_fx.locked = True
     session.layout.highlight_rolloff.ceiling_pct = 40
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    assert [layer["locked"] for layer in data["layers"][:2]] == [True, True]
+    assert [layer["locked"] for layer in data["layers"][:2]] == [True, False]
     assert data["render"]["post_fx"]["locked"] is True
     hr = data["render"]["layout"]["highlight_rolloff"]
     assert hr["ceiling_pct"] == 40

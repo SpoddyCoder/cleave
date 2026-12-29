@@ -151,7 +151,7 @@ def test_layer_page_opens_with_its_switches() -> None:
 
 
 @pytest.mark.parametrize("card", (CARD_1, CARD_2))
-def test_card_pages_open_with_their_own_enabled_row(card: str) -> None:
+def test_card_pages_open_with_their_own_switch_and_lock(card: str) -> None:
     rows = build_inspector_rows(_view_state(), f"overlay.{card}")
     assert rows[0].descriptor == RowDescriptor(RowKind.PAGE_GENERAL_HEADER, text_layer=card)
     assert rows[1].descriptor == RowDescriptor(RowKind.TEXT_LAYER_ENABLED, text_layer=card)
@@ -161,7 +161,8 @@ def test_card_pages_open_with_their_own_enabled_row(card: str) -> None:
         if row.descriptor is not None
         and row.descriptor.kind in SECTION_SWITCH_KINDS
     ]
-    assert switches == [rows[1]]
+    assert rows[2].descriptor == RowDescriptor(RowKind.TEXT_LAYER_LOCKED, text_layer=card)
+    assert switches == list(rows[1:3])
 
 
 def test_layout_page_is_its_mode_and_lock() -> None:
@@ -701,7 +702,8 @@ def test_song_markers_page_is_marker_rows_then_snap() -> None:
 
 def test_locked_blocks_still_build() -> None:
     state = _view_state()
-    state.overlays.locked = True
+    block = state.overlays.text_layers[CARD_1]
+    block.layer = replace(block.layer, locked=True)
     state.post_fx.locked = True
     state.layout.locked = True
 

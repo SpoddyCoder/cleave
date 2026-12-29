@@ -65,6 +65,7 @@ from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.row_fill_controls import RowFillController
 from cleave.viz.strip_rows import (
     is_text_key,
+    row_locked,
     strip_row_count,
     strip_row_key,
     strip_row_layer,
@@ -403,8 +404,8 @@ class TimelineControls:
         return waits_for_take(self.session, EDIT_CLIPS, self._notify)
 
     def _handle_text_row_key(self, event: pygame.event.Event) -> bool:
-        """Clip keys on a text row, which follow the Overlay lock and not the
-        timeline's. Keys for what only a layer has do nothing there."""
+        """Clip keys on a text row. Keys for what only a layer has do nothing
+        there."""
         if event.key == pygame.K_k and mod_ctrl(event.mod):
             self.split_at_playhead()
             return True
@@ -605,7 +606,7 @@ class TimelineControls:
         """Edit the words of the text clip at *t_sec*, or add one in a gap and
         edit its words. Nothing where text cannot be edited."""
         layer_id = text_layer_id_of(key)
-        if layer_id is None or not self.text_clip_editor.allowed:
+        if layer_id is None or self.text_clip_editor.refused((key,)):
             return
         if self.select_clip_at(key, t_sec):
             self.text_layers.prompt_clip_text(layer_id)
@@ -652,12 +653,10 @@ class TimelineControls:
             self._notify("No clip to split at the playhead")
 
     def _clips_locked(self, key: str) -> bool:
-        """Whether a layer's lock keeps the clips on the row *key*, or a selection
-        it is part of. Says which when one does."""
-        if is_text_key(key):
-            return False
+        """Whether a layer's or text's lock keeps the clips on the row *key*, or a
+        selection it is part of. Says which when one does."""
         reason = clips_lock_reason(
-            self.session, [key, *(slot for slot, _ in self.clip_editor.targets(key))]
+            self.session, [key, *(row for row, _ in self.editor_for(key).targets(key))]
         )
         if reason is not None:
             self._notify(reason)
@@ -694,8 +693,7 @@ class TimelineControls:
         self.focus_row(row)
         text = self.text_layer(self.row_key(row) or "")
         if text is not None:
-            if not self.text_layers.locked:
-                text.set_enabled(not text.look().enabled)
+            text.set_enabled(not text.look().enabled)
             return
         slot = strip_row_layer(self.session, row)
         if slot is not None:
@@ -738,7 +736,7 @@ class TimelineControls:
         ``row_arm_available``, its Follow stem button needs the row's clips free
         to change, its solo button needs no take running, its power button
         needs that and the layer unlocked, and its number needs the
-        row in a take. A text row's power button needs the Overlay unlocked. A
+        row in a take. A text row's power button needs its text unlocked. A
         row label only selects.
         """
         tl = self.session.timeline
@@ -748,8 +746,9 @@ class TimelineControls:
             return not tl.locked and (tl.recording or bool(tl.armed_slots))
         if row is None:
             return False
-        if is_text_key(self.row_key(row)):
-            return target == "power" and not self.text_layers.locked
+        key = self.row_key(row)
+        if is_text_key(key):
+            return target == "power" and not row_locked(self.session, key)
         slot = strip_row_layer(self.session, row)
         if slot is None:
             return False

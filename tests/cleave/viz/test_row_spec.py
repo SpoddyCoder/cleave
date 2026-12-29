@@ -68,8 +68,8 @@ from cleave.viz.tuning_view_state import (
 )
 from tests.support.config import TEST_LAYER_STEMS
 from tests.support.overlay_cards import (
-    CARD_2,
     CARD_1,
+    CARD_2,
     add_cards,
     card,
     card_layer,
@@ -515,10 +515,12 @@ def test_preset_list_actions_are_action_rows() -> None:
 
 
 def _render_lock_state(
-    *, overlay: bool = False, post_fx: bool = False, timeline: bool = False
+    *, text: bool = False, post_fx: bool = False, timeline: bool = False
 ) -> SimpleNamespace:
     return SimpleNamespace(
-        overlays=SimpleNamespace(locked=overlay),
+        overlays=SimpleNamespace(
+            text_layers=[replace(card_layer("card_1"), locked=text), card_layer("card_2")]
+        ),
         post_fx=SimpleNamespace(locked=post_fx),
         timeline=SimpleNamespace(locked=timeline),
     )
@@ -572,18 +574,20 @@ def test_render_headers_navigable_when_section_locked() -> None:
 
 
 def test_section_locked_resolves_render_sections() -> None:
-    overlay_desc = RowDescriptor(RowKind.TEXT_LAYER_SCALE)
+    text_desc = RowDescriptor(RowKind.TEXT_LAYER_SCALE, text_layer=CARD_1)
+    other_desc = RowDescriptor(RowKind.TEXT_LAYER_SCALE, text_layer=CARD_2)
     post_fx_desc = RowDescriptor(RowKind.POST_FX_FADE_IN_START)
     timeline_desc = RowDescriptor(RowKind.TIMELINE_GENERATE)
-    assert section_locked(_render_lock_state(overlay=True), overlay_desc) is True
-    assert section_locked(_render_lock_state(), overlay_desc) is False
+    assert section_locked(_render_lock_state(text=True), text_desc) is True
+    assert section_locked(_render_lock_state(text=True), other_desc) is False
+    assert section_locked(_render_lock_state(), text_desc) is False
     assert section_locked(_render_lock_state(post_fx=True), post_fx_desc) is True
     assert section_locked(_render_lock_state(timeline=True), timeline_desc) is True
 
 
 def test_section_locked_reads_session_timeline_attribute() -> None:
     session_like = SimpleNamespace(
-        overlays=SimpleNamespace(locked=False),
+        overlays=SimpleNamespace(text_layers=[]),
         post_fx=SimpleNamespace(locked=False),
         timeline=SimpleNamespace(locked=True),
     )
@@ -594,7 +598,9 @@ def test_section_locked_ignored_in_preset_curation() -> None:
     state = SimpleNamespace(
         settings=SimpleNamespace(editor_mode="preset_curation"),
         tracks={"layer_1": SimpleNamespace(locked=True)},
-        overlays=SimpleNamespace(locked=True),
+        overlays=SimpleNamespace(
+            text_layers=[replace(card_layer("card_1"), locked=True)]
+        ),
         post_fx=SimpleNamespace(locked=True),
         timeline=SimpleNamespace(locked=True),
     )
@@ -603,7 +609,10 @@ def test_section_locked_ignored_in_preset_curation() -> None:
         is False
     )
     assert (
-        section_locked(state, RowDescriptor(RowKind.TEXT_LAYER_SCALE)) is False
+        section_locked(
+            state, RowDescriptor(RowKind.TEXT_LAYER_SCALE, text_layer=CARD_1)
+        )
+        is False
     )
 
 

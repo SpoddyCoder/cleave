@@ -24,6 +24,7 @@ from cleave.viz.shell_strip import StripPointerRouter, strip_stem_clip_tooltip
 from cleave.viz.theme import palette
 from cleave.viz.timeline_overlay import TimelineOverlay
 from cleave.viz.timeline_panel_cache import timeline_static_signature
+from tests.support.overlay_cards import lock_text
 from tests.support.following_strip import (
     DURATION,
     FIRST,
@@ -304,7 +305,7 @@ def test_an_empty_text_row_says_how_to_add_a_clip() -> None:
     layers[1] = _with(layers[1], clips=())
     assert _state(strip).empty_rows[LOW] == "No clips. Double-click to add one"
     assert TOP not in _state(strip).empty_rows
-    strip.session.overlays.locked = True
+    lock_text(strip.session)
     assert _state(strip).empty_rows[LOW] == "No clips"
 
 
