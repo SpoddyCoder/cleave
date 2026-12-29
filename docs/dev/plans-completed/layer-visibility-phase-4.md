@@ -233,7 +233,7 @@ What the next step can use:
 - **The user guide.** `text-and-credits.md` loses "(Overlay)" from its title, and its parts on the list, tabs, preview, and lock change. `layers.md` introduces the three types and says that most of the page is about visualizers. `the-editor.md` has the navigator, tabs, icons, and locks. Also the strip in `timeline.md`, `clips.md`, `keyboard-shortcuts.md`, `projects.md`, and the contents page.
 - **The changelog and `README.md`,** read through, including that projects have to be made again.
 - [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md), [architecture-principles](../../../.claude/rules/architecture-principles.md), the file map in [AGENTS.md](../../../AGENTS.md), and the `change-touchpoints` skill.
-- **The [text layers plan](../plans/text-layers-plan.md):** its phases 5 and 6 still say where Add lyrics goes in terms of the Text Layers page.
+- **The [text layers plan](text-layers-plan.md):** its phases 5 and 6 still say where Add lyrics goes in terms of the Text Layers page.
 - **[todos.md](../todos.md):** two entries there are about the Overlay. The out of date help text goes with its page, and the fade bug's file names change.
 - **Screenshots** that no longer match: every full window one, and `overlay-card.png`. Retake them if asked.
 

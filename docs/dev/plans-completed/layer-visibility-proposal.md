@@ -6,7 +6,7 @@ Status: done, 2026-12-29. All five phases are built and checked in the editor: s
 
 This is a clean break. Old project files are not converted, and old keys, switches, and code paths are removed rather than kept alongside.
 
-Related: [text-layers-plan.md](../plans/text-layers-plan.md), [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md), [architecture-principles](../../../.claude/rules/architecture-principles.md). Where this differs from the text layers plan (the Overlay section and its lock, markers leaving text alone), this wins.
+Related: [text-layers-plan.md](text-layers-plan.md), [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md), [architecture-principles](../../../.claude/rules/architecture-principles.md). Where this differs from the text layers plan (the Overlay section and its lock, markers leaving text alone), this wins.
 
 ---
 
@@ -280,7 +280,7 @@ Plan: [layer-visibility-phase-5.md](layer-visibility-phase-5.md).
 
 **Done when** all of these tools move clip edges through the same code, none of them can remove a clip, and text moves only where the user asked for it.
 
-Pasting lyrics and tap timing, phases 5 and 6 of the [text layers plan](../plans/text-layers-plan.md), come after this.
+Pasting lyrics and tap timing, phases 5 and 6 of the [text layers plan](text-layers-plan.md), come after this.
 
 ## Settled questions
 

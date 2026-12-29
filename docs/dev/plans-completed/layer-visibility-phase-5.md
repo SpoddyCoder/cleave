@@ -193,5 +193,5 @@ Tests: nothing on screen says "Clip Cuts" or "Set cut type on clips", checked as
 
 ## Left for later
 
-- Pasting lyrics and tap timing: phases 5 and 6 of the [text layers plan](../plans/text-layers-plan.md).
+- Pasting lyrics and tap timing: phases 5 and 6 of the [text layers plan](text-layers-plan.md).
 - Making Visualizer Cuts clearer in split: in [todos.md](../todos.md).
