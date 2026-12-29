@@ -7,7 +7,7 @@ Shared agent instructions for Claude Code and Cursor. Path-scoped rules live in 
 Live Milkdrop/libprojectM editor. Windows app is the product; CLI is for checkout, scripts, and CI.
 
 - Entry: `python -m cleave play`. Commands: `separate`, `play`, `render`, `backup`, `restore`.
-- Layers: up to eight, default four. Live at display rate; offline fps from `render.fps`.
+- Layers: visualizers (one to eight, default four), and any number of text and card layers in front of them. In the code, `session.layers`, `layer_z_order`, and slots mean visualizers only; `session.text` holds the rest. Live at display rate; offline fps from `render.fps`.
 - Data: `projects/<slug>/`. Override with `CLEAVE_DATA`. Config: `cleave/config_schema/`. Templates: `assets/project-templates/`.
 - Stem PCM stays native mono/stereo for projectM; mix playback is stereo; analysis is mono.
 - Work list: [docs/dev/todos.md](docs/dev/todos.md).

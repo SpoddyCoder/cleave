@@ -17,7 +17,7 @@ These work anywhere in the editor. Press H to see the keys for whatever you are 
 | Ctrl+X / Ctrl+C / Ctrl+V | Cut, copy, or paste a preset on a preset list entry or the preset row. Ctrl+Shift+V pastes after the entry, Ctrl+D duplicates it. On the timeline strip they cut, copy, paste, and duplicate the selected clips instead. |
 | Ctrl+Enter | Drop a song marker. |
 | Ctrl+L | [Add a layer](layers.md#managing-layers): opens a menu to choose a visualizer, text, or a card. |
-| 1 to 8 | Jump to a layer, from the number row or the number pad. While you [record a take](timeline.md#recording-a-take), show or hide an armed layer instead. |
+| 1 to 8 | Jump to a visualizer, from the number row or the number pad. While you [record a take](timeline.md#recording-a-take), show or hide an armed visualizer instead. |
 | R | Start or stop [recording a take](timeline.md#recording-a-take). |
 | Ctrl+R | Render. |
 | Ctrl+, | Open Settings > UI. On the timeline strip it nudges a clip's opacity instead. |
@@ -39,15 +39,15 @@ These act on the highlighted row, or on the part of the show whose page is open.
 
 | Key | What it does |
 | --- | --- |
-| E | Turn a layer, a text layer, a Post-FX effect, or the Washout Guards on or off. |
-| S | Solo a layer. |
-| L | Lock or unlock: a layer, a text layer, or all of Layout, Timeline, or Post-FX. |
-| V | On a text layer, [hold all text on screen](text-and-credits.md#text-layers), or let it go. |
-| M | Pick up a layer, a text layer, or a preset list entry; Up/Down moves it, and M puts it down. On a [Mixer](layout-and-mixer.md#mixer) card, M mutes instead. |
-| P | Add the preset you are looking at to the layer's preset list, while preset switching is on. |
+| E | Turn a layer of any type, a Post-FX effect, or the Washout Guards on or off. |
+| S | Solo a visualizer. |
+| L | Lock or unlock a layer of any type, or all of Layout, Timeline, or Post-FX. |
+| V | On text or a card, [hold all text on screen](text-and-credits.md#text-layers), or let it go. |
+| M | Pick up a layer of any type, or a preset list entry; Up/Down moves it, and M puts it down. On a [Mixer](layout-and-mixer.md#mixer) card, M mutes instead. |
+| P | Add the preset you are looking at to the visualizer's preset list, while preset switching is on. |
 | F / B / T | Favourite, blacklist, or tag the highlighted preset. |
 | I | Open the intensity list of a song marker. |
-| Delete | Delete the layer, text layer, preset list entry, or song marker, once you confirm. |
+| Delete | Delete the layer, preset list entry, or song marker, once you confirm. |
 
 ## Keys for one part of the editor
 
@@ -55,7 +55,7 @@ These act on the highlighted row, or on the part of the show whose page is open.
 - [The preset browser](presets.md#searching-and-keys)
 - [The Mixer](layout-and-mixer.md#mixer)
 - [Text boxes](the-editor.md#editing-text)
-- [Moving a box on the preview](layers.md#drag-it-on-the-preview)
+- [Moving a box on the preview](layers.md#drag-it-on-the-preview), and [text](text-and-credits.md#placing-text)
 
 ---
 

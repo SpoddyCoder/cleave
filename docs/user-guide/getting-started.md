@@ -37,7 +37,7 @@ Click **OK** to run the ones you left on, one after the other: **Measure audio l
 ## A good first project
 
 1. Open a song and let Cleave prepare it.
-2. Press H, then [browse presets](presets.md#browsing-presets) on each layer's **Milkdrop Preset** page until the mix works.
+2. Press H, then [browse presets](presets.md#browsing-presets) on each visualizer's **Milkdrop Preset** page until the mix works.
 3. Drop [song markers](song-markers-and-generate.md#song-markers) (Ctrl+Enter) where each section starts as the song plays, then set their types (verse, chorus, drop) on **Timeline > Song Markers**.
 4. Choose [**Generate timeline**](song-markers-and-generate.md#generate-a-whole-timeline) on the **Timeline** page.
 5. Refine [clips on the strip](clips.md#selecting-and-changing-clips), change the words on the [credits card](text-and-credits.md#cards), and turn on a [fade](post-fx.md#fade) in and out.

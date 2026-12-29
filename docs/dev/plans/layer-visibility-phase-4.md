@@ -2,7 +2,7 @@
 
 The plan for phase 4 of the [layers and clips proposal](layer-visibility-proposal.md). Text layers and cards join the visualizers in the Layers list, each with its own lock, and the Overlay section goes.
 
-Status: agreed, 2026-12-29. Steps 1 to 5 and the first check in the editor are done; step 6 is next. [Phase 3](layer-visibility-phase-3.md) has its second check in the editor first.
+Status: agreed, 2026-12-29. All six steps and the first check in the editor are done. Next is the second check in the editor. [Phase 3](layer-visibility-phase-3.md) has its second check in the editor first.
 
 **Done when** the Overlay section is gone, and a project saves and opens with every type of layer.
 
@@ -228,7 +228,7 @@ What the next step can use:
 - `tests/cleave/test_wording.py` reads every string in the code for the word "overlay".
 - The guide has the new labels, and `AGENTS.md`, the rules, and [todos.md](../todos.md) have the new file names. The rest of the guide's wording is still to do: it says "layer" for a visualizer in most places, and `layers.md` still opens with "A layer is one Milkdrop visual".
 
-### 6. Documents
+### 6. Documents (done)
 
 - **The user guide.** `text-and-credits.md` loses "(Overlay)" from its title, and its parts on the list, tabs, preview, and lock change. `layers.md` introduces the three types and says that most of the page is about visualizers. `the-editor.md` has the navigator, tabs, icons, and locks. Also the strip in `timeline.md`, `clips.md`, `keyboard-shortcuts.md`, `projects.md`, and the contents page.
 - **The changelog and `README.md`,** read through, including that projects have to be made again.
@@ -236,6 +236,17 @@ What the next step can use:
 - **The [text layers plan](text-layers-plan.md):** its phases 5 and 6 still say where Add lyrics goes in terms of the Text Layers page.
 - **[todos.md](../todos.md):** two entries there are about the Overlay. The out of date help text goes with its page, and the fade bug's file names change.
 - **Screenshots** that no longer match: every full window one, and `overlay-card.png`. Retake them if asked.
+
+Settled on the way:
+
+- The guide says "visualizer" wherever something is true of visualizers only, and "layer" for all three types. Its headings changed to match, such as "Visualizers that follow their stems", and so did the links to them. The page is still called Layers.
+- The changelog follows the same rule under Unreleased. Its notes on what happens to older projects are gone, since those do not open.
+- In the text layers plan, lyrics are added from the Add layer menu, as a fourth item.
+
+Left over:
+
+- The screenshots have not been retaken. Every full window one, `overlay-card.png`, `preview-menu.png`, and `randomize-presets.png` show the old names or the Overlay section.
+- With clips selected on several visualizers, the inspector's title still says "6 clips on 3 layers" (`timeline_row_title` in `navigator.py`). The guide quotes it as it is.
 
 ### Second check in the editor
 

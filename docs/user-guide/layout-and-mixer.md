@@ -2,10 +2,10 @@
 
 # Layout and Mixer
 
-The **Layout** page decides how your layers share the frame. Its **mode** is one of two:
+The **Layout** page decides how your visualizers share the frame. Its **mode** is one of two:
 
-- **stack**: layers lie on top of one another, front to back in the Layers list. Each layer's blend mode and opacity, set on the [Mixer](#mixer) page, decide how it combines with the ones below.
-- **split** (how a new project starts): the frame is divided into regions, one per visible layer that is not a [placed visualizer](layers.md#placement), using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline, or [layers that follow their stems](timeline.md#layers-that-follow-their-stems), bring layers in and out, the regions resize to make room. Each layer fills its own region at full strength, so blend mode and opacity no longer apply to it: they are left off its Mixer card, and the clip rows on the timeline leave them out. Your settings are kept for when you switch back to stack. This is why a project can look brighter in split than in stack, where you may have lowered opacity to keep the layers from washing out.
+- **stack**: visualizers lie on top of one another, front to back in the Layers list. Each visualizer's blend mode and opacity, set on the [Mixer](#mixer) page, decide how it combines with the ones below.
+- **split** (how a new project starts): the frame is divided into regions, one per visible visualizer that is not a [placed visualizer](layers.md#placement), using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline, or [visualizers that follow their stems](timeline.md#visualizers-that-follow-their-stems), bring visualizers in and out, the regions resize to make room. Each visualizer fills its own region at full strength, so blend mode and opacity no longer apply to it: they are left off its Mixer card, and the clip rows on the timeline leave them out. Your settings are kept for when you switch back to stack. This is why a project can look brighter in split than in stack, where you may have lowered opacity to keep the visualizers from washing out.
 
 Layout sits at the top of the navigator, with its current mode after its name, such as **Layout: SPLIT**. To switch mode, click the icon left of its lock (stacked sheets on blue while stack, side-by-side panels on magenta while split), click the same icon beside the lock at the top right of the Layout or Mixer page, use the Layout row's right-click menu, or choose **Layout** in the preview's right-click menu.
 
@@ -17,31 +17,31 @@ The Layout page itself holds the mode and the lock.
 
 While the Layout is split, its **Regions** page holds the shape of the split and how it changes. Under **Shape**:
 
-- **pattern:** the shape of the regions: strips, bars, radial, checker, or plasma. Radial cuts the frame into slices from the centre, sized so that each covers the same area whatever the shape of the video. Checker gives every layer the same number of tiles.
-- **density:** how many times the pattern repeats across the frame. At 1.0x each layer gets a single region. Checker may use more tiles than that, to keep them close to square. Plasma starts at 5.0x and the other patterns at 1.0x: changing the pattern moves density to its starting value, unless you have set your own.
-- **invert:** reverses the order in which layers are given regions.
+- **pattern:** the shape of the regions: strips, bars, radial, checker, or plasma. Radial cuts the frame into slices from the centre, sized so that each covers the same area whatever the shape of the video. Checker gives every visualizer the same number of tiles.
+- **density:** how many times the pattern repeats across the frame. At 1.0x each visualizer gets a single region. Checker may use more tiles than that, to keep them close to square. Plasma starts at 5.0x and the other patterns at 1.0x: changing the pattern moves density to its starting value, unless you have set your own.
+- **invert:** reverses the order in which visualizers are given regions.
 - **seed** (plasma only): pick a different plasma shape.
 - **feather:** how soft the edges between regions are, from hard lines at 0% to the most overlap at 100%. A new project starts at 40%.
 
-Under **Transition**, set how long the regions take to wipe when a layer comes in or goes out:
+Under **Transition**, set how long the regions take to wipe when a visualizer comes in or goes out:
 
 - **transition in:** what the length is counted in. beats (the default) and bars follow the song's tempo, so a wipe keeps time with the music; time counts in seconds. Switching keeps the length as close as it can.
 - **transition:** 1/4, 1/2, 1 (the default), 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or 0.0 to 5.0 seconds. 0 is instant.
 
-Placed visualizers, and every layer in stack, fade by their [cuts](clips.md#cuts-and-fades) instead. Wipes play only as the song plays: when you seek, move the playhead while paused, or turn a layer on or off while paused, the frame shows the new regions at once.
+Placed visualizers, and every visualizer in stack, fade by their [cuts](clips.md#cuts-and-fades) instead. Wipes play only as the song plays: when you seek, move the playhead while paused, or turn a visualizer on or off while paused, the frame shows the new regions at once.
 
 ## Mixer
 
-The **Mixer** page shows every layer on one card, in the same order as the navigator, so you can balance them against each other, then an [Output](#output) card for the finished frame, set off from them by a solid band. The **blend mode** and **opacity** columns are named on a narrow row above the cards, ruled off from them by a line, which stays in view as the cards scroll, with an **audio** button at its right end (see [Audio controls](#audio-controls)), and each layer card has two lines:
+The **Mixer** page shows every visualizer on one card, in the same order as the navigator, so you can balance them against each other, then an [Output](#output) card for the finished frame, set off from them by a solid band. The **blend mode** and **opacity** columns are named on a narrow row above the cards, ruled off from them by a line, which stays in view as the cards scroll, with an **audio** button at its right end (see [Audio controls](#audio-controls)), and each visualizer card has two lines:
 
-- A drag handle and the layer's number and stem (with an icon if it is a [placed visualizer](layers.md#placement)), then its **blend mode** list, then its **opacity** fader, marked with a drop: a thin rail filled in the layer's colour (the same as its row on the timeline) with a handle, also in the layer's colour, at the current opacity. Hover or drag it to see the percentage. The handle is what tells the fader apart from the meters below it. The layer's name dims while the layer is not on screen; hover it to see [why](layers.md#is-a-layer-on-screen).
-- **S**, **M**, and **FX**, then two meters: the stem's **audio** level under the blend mode, marked with a speaker, and the **light** the layer adds under the fader, marked with a light bulb.
+- A drag handle and the visualizer's number and stem (with an icon if it is a [placed visualizer](layers.md#placement)), then its **blend mode** list, then its **opacity** fader, marked with a drop: a thin rail filled in the visualizer's colour (the same as its row on the timeline) with a handle, also in the visualizer's colour, at the current opacity. Hover or drag it to see the percentage. The handle is what tells the fader apart from the meters below it. The visualizer's name dims while the visualizer is not on screen; hover it to see [why](layers.md#is-a-layer-on-screen).
+- **S**, **M**, and **FX**, then two meters: the stem's **audio** level under the blend mode, marked with a speaker, and the **light** the visualizer adds under the fader, marked with a light bulb.
 
 ![The Mixer with its audio controls showing](images/mixer.png)
 
-**S** (solo) shows only this layer; press it again to bring the others back. **M** (mute) turns the layer off, and lights yellow while it is off. It is the same switch as the layer's power icon in the navigator and on the timeline strip, so a muted layer stays out even when its stem plays or it has a clip at the playhead. **FX** opens the layer's Effects page, where its Cleave Effects are.
+**S** (solo) shows only this visualizer; press it again to bring the others back. **M** (mute) turns the visualizer off, and lights yellow while it is off. It is the same switch as the visualizer's power icon in the navigator and on the timeline strip, so a muted visualizer stays out even when its stem plays or it has a clip at the playhead. **FX** opens the visualizer's Effects page, where its Cleave Effects are.
 
-To change the layer order, drag the handle in front of a card's number (or the number itself) up or down, the same as a layer row in the navigator. Press Esc while dragging to put the layer back. A locked layer's handle cannot be dragged.
+To change the visualizer order, drag the handle in front of a card's number (or the number itself) up or down, the same as a visualizer row in the navigator. Press Esc while dragging to put the visualizer back. A locked visualizer's handle cannot be dragged.
 
 Keys on a selected card:
 
@@ -54,51 +54,51 @@ Keys on a selected card:
 | M or E | Mute. |
 | A | Show or hide the [audio controls](#audio-controls). |
 
-The clip under the playhead can change a layer. A yellow tick on the fader shows the opacity the layer actually has at the playhead (its opacity times the clip's level). A `*` after the blend mode, as in `add*`, means the clip uses another blend mode. Hover over the card to see both.
+The clip under the playhead can change a visualizer. A yellow tick on the fader shows the opacity the visualizer actually has at the playhead (its opacity times the clip's level). A `*` after the blend mode, as in `add*`, means the clip uses another blend mode. Hover over the card to see both.
 
-The Layout lock and the layer's own lock both stop the card being changed. Solo still works while a card is locked.
+The Layout lock and the visualizer's own lock both stop the card being changed. Solo still works while a card is locked.
 
 ### Blend modes
 
-**Blend mode** controls how a layer combines with everything beneath it. There are seven:
+**Blend mode** controls how a visualizer combines with everything beneath it. There are seven:
 
-- **colour** (the default) keeps stacked layers vivid. Overlaps still glow, but each pixel takes its colour mostly from the strongest, most colourful layer there, and a layer on its own keeps its exact colour. The other modes work on each colour channel separately, so as layers pile up the colours drain towards a pale grey.
+- **colour** (the default) keeps stacked visualizers vivid. Overlaps still glow, but each pixel takes its colour mostly from the strongest, most colourful visualizer there, and a visualizer on its own keeps its exact colour. The other modes work on each colour channel separately, so as visualizers pile up the colours drain towards a pale grey.
 - **screen** is the plain overlay, the classic Milkdrop look: black is see-through and overlaps brighten.
 - **add** gives hotter overlaps that burn out to white. Good for drums.
-- **lighten** keeps whichever layer is brighter, so overlaps never get brighter than either layer on its own.
-- **multiply** darkens the layers beneath it: white leaves them alone and black blacks them out. On the bottom layer it shows nothing, since there is nothing beneath it to darken. Lowering its opacity fades the darkening away.
-- **difference** inverts colours where bright layers overlap, for a psychedelic look.
-- **solid** covers the layers beneath it, black included. Use it for a [placed visualizer](layers.md#placement), or lower its opacity to let what is behind show through evenly.
+- **lighten** keeps whichever visualizer is brighter, so overlaps never get brighter than either visualizer on its own.
+- **multiply** darkens the visualizers beneath it: white leaves them alone and black blacks them out. On the bottom visualizer it shows nothing, since there is nothing beneath it to darken. Lowering its opacity fades the darkening away.
+- **difference** inverts colours where bright visualizers overlap, for a psychedelic look.
+- **solid** covers the visualizers beneath it, black included. Use it for a [placed visualizer](layers.md#placement), or lower its opacity to let what is behind show through evenly.
 
-Highlight a card to see every mode described in the help column. Colour applies in stack and on placed visualizers; a layer in a split draws as screen.
+Highlight a card to see every mode described in the help column. Colour applies in stack and on placed visualizers; a visualizer in a split draws as screen.
 
 ### Opacity
 
-**Opacity** sets how strongly the layer shows, down to 0% for hidden. Drag the fader's handle, or click anywhere along the fader, to set it, or select the card and press Left/Right (1%) or PgUp/PgDn (10%). Double-click the card, or press Enter, to type a value.
+**Opacity** sets how strongly the visualizer shows, down to 0% for hidden. Drag the fader's handle, or click anywhere along the fader, to set it, or select the card and press Left/Right (1%) or PgUp/PgDn (10%). Double-click the card, or press Enter, to type a value.
 
-### Setting every layer at once
+### Setting every visualizer at once
 
-To give every layer the same blend mode or opacity at once, click the **blend mode** or **opacity** heading (left or right click; it lights up under the pointer) and point at **Set all to**. Blend mode lists every blend mode, and opacity lists 0%, 25%, 33%, 50%, 66%, 75%, and 100%; the value every layer already shares is ticked. Locked layers are left alone, and a locked Layout leaves them all alone. Setting every layer to 0% and then raising them one at a time is a quick way to bring layers in from nothing.
+To give every visualizer the same blend mode or opacity at once, click the **blend mode** or **opacity** heading (left or right click; it lights up under the pointer) and point at **Set all to**. Blend mode lists every blend mode, and opacity lists 0%, 25%, 33%, 50%, 66%, 75%, and 100%; the value every visualizer already shares is ticked. Locked visualizers are left alone, and a locked Layout leaves them all alone. Setting every visualizer to 0% and then raising them one at a time is a quick way to bring visualizers in from nothing.
 
 ### The meters
 
 The two meters show what the controls are working with.
 
-The **audio** meter (green) is how loud the layer's stem reaches its preset at the playhead, with any mix blend added and its [audio gain](layers.md#audio-gain) applied, so you can see which layers have something to react to; it empties while playback is paused. Gain is set on the [audio controls](#audio-controls) line or the layer's own page, and the meter moves as you change it. When the gain pushes the level past full scale, the meter pins full and its right end lights yellow, staying lit for a second after the level drops back. projectM does not clip, so nothing breaks, but waveforms can grow until they run off the frame; lower the gain if that is not the look you want.
+The **audio** meter (green) is how loud the visualizer's stem reaches its preset at the playhead, with any mix blend added and its [audio gain](layers.md#audio-gain) applied, so you can see which visualizers have something to react to; it empties while playback is paused. Gain is set on the [audio controls](#audio-controls) line or the visualizer's own page, and the meter moves as you change it. When the gain pushes the level past full scale, the meter pins full and its right end lights yellow, staying lit for a second after the level drops back. projectM does not clip, so nothing breaks, but waveforms can grow until they run off the frame; lower the gain if that is not the look you want.
 
-The **light** meter is how much brightness the layer adds to the frame right now: its picture's average brightness times the opacity it is shown at, effects and the timeline included. Two layers at the same opacity can add very different amounts of light, and this meter is the quickest way to find the one washing the frame out. A thin tick holds the recent peak for a moment before it falls. A red line marks the highest the meter has read and stays there, so after a playthrough you can see which layer hit hardest; right-click the meter (its bulb or its bar) and choose **Reset this peak** or **Reset all peaks** to clear it. The red line keeps its place when you leave the Mixer page and clears only when you reset it; hover the meter to read it, such as `max 87%`.
+The **light** meter is how much brightness the visualizer adds to the frame right now: its picture's average brightness times the opacity it is shown at, effects and the timeline included. Two visualizers at the same opacity can add very different amounts of light, and this meter is the quickest way to find the one washing the frame out. A thin tick holds the recent peak for a moment before it falls. A red line marks the highest the meter has read and stays there, so after a playthrough you can see which visualizer hit hardest; right-click the meter (its bulb or its bar) and choose **Reset this peak** or **Reset all peaks** to clear it. The red line keeps its place when you leave the Mixer page and clears only when you reset it; hover the meter to read it, such as `max 87%`.
 
-Hover over either meter to see what it shows; when the visual limiter is dimming a layer, hovering the card also says how much opacity it is taking off, such as `limiter -28% opacity`, updated once per half second.
+Hover over either meter to see what it shows; when the visual limiter is dimming a visualizer, hovering the card also says how much opacity it is taking off, such as `limiter -28% opacity`, updated once per half second.
 
 ### Audio controls
 
-Click the **audio** button at the right end of the headings row, or press A on a card, to give every card a third line for what its preset hears: a **gain** fader, marked with sliders, under the audio meter, and a **mix** ([mix blend](layers.md#mix-blend)) fader, marked with two arrows joining, under the light meter. Hover or drag a fader to see its value, such as `Audio gain: 1.50`; gain runs from 0 at the left end to 5.0 at the right. Drag a fader, or click anywhere along it, while you watch the preset respond; the audio meter rises as you raise the gain or blend in more of the mix. The faders stay put while Layout or the layer is locked. A layer that follows the full mix leaves mix greyed out. Click **audio** again (the button is lit blue while the line shows), or press A, to hide the line. Right-click **audio** for the same switch as a menu item. The project remembers whether the line is showing.
+Click the **audio** button at the right end of the headings row, or press A on a card, to give every card a third line for what its preset hears: a **gain** fader, marked with sliders, under the audio meter, and a **mix** ([mix blend](layers.md#mix-blend)) fader, marked with two arrows joining, under the light meter. Hover or drag a fader to see its value, such as `Audio gain: 1.50`; gain runs from 0 at the left end to 5.0 at the right. Drag a fader, or click anywhere along it, while you watch the preset respond; the audio meter rises as you raise the gain or blend in more of the mix. The faders stay put while Layout or the visualizer is locked. A visualizer that follows the full mix leaves mix greyed out. Click **audio** again (the button is lit blue while the line shows), or press A, to hide the line. Right-click **audio** for the same switch as a menu item. The project remembers whether the line is showing.
 
 ### The Mixer in a split Layout
 
-While the Layout is split, each layer fills its own region at full strength, so the cards leave out the blend mode and opacity, and their headings go (your settings are kept for stack). A [placed visualizer](layers.md#placement) sits over the regions, so its card keeps both, and **Set all to** changes only placed visualizers. The audio and light meters move up to the first line in their place. Solo, mute, FX, and the meters still work. The light meter shows how bright the layer's own picture is, at full strength, however small its region, so a layer with a quarter of the frame can still read full. It measures the whole picture, not only the part its region shows, and reads empty while the layer has no region. The Output card's regions bar shows how much of the frame each layer holds.
+While the Layout is split, each visualizer fills its own region at full strength, so the cards leave out the blend mode and opacity, and their headings go (your settings are kept for stack). A [placed visualizer](layers.md#placement) sits over the regions, so its card keeps both, and **Set all to** changes only placed visualizers. The audio and light meters move up to the first line in their place. Solo, mute, FX, and the meters still work. The light meter shows how bright the visualizer's own picture is, at full strength, however small its region, so a visualizer with a quarter of the frame can still read full. It measures the whole picture, not only the part its region shows, and reads empty while the visualizer has no region. The Output card's regions bar shows how much of the frame each visualizer holds.
 
-Under split the headings row holds only **audio** unless there is a placed visualizer, and the cards of layers in the split stay two lines: the gain and mix faders sit on the second line, under the meters.
+Under split the headings row holds only **audio** unless there is a placed visualizer, and the cards of visualizers in the split stay two lines: the gain and mix faders sit on the second line, under the meters.
 
 ### Output
 
@@ -108,31 +108,31 @@ Each bar starts with an icon so you can tell them apart at a glance: squeezing a
 
 | Reading | Where | What it tells you |
 |---|---|---|
-| Limiter figure (stack) | under blend mode, first line | How much opacity the visual limiter is taking off the layers, such as `-28%`, or `limiter off` when it is not running. It is averaged over each half second and updated once per half second so you can read it. A background layer, which gives way first, can lose more than this, and the leading layer less |
+| Limiter figure (stack) | under blend mode, first line | How much opacity the visual limiter is taking off the visualizers, such as `-28%`, or `limiter off` when it is not running. It is averaged over each half second and updated once per half second so you can read it. A background visualizer, which gives way first, can lose more than this, and the leading visualizer less |
 | Light | under opacity, first line | How bright the frame is on average. The meter and its peak tick move with every frame, and a red line holds the highest it has read until you right-click the meter and choose **Reset this peak** or **Reset all peaks**; hover it for the percentage, averaged over each half second and updated once per half second so you can read it |
-| Limiter bar (stack) | under blend mode, second line | The same cut as a bar that grows from the right with every frame, like a compressor's gain reduction meter, full when the layers have lost all their opacity |
+| Limiter bar (stack) | under blend mode, second line | The same cut as a bar that grows from the right with every frame, like a compressor's gain reduction meter, full when the visualizers have lost all their opacity |
 | Drive (stack) | under opacity, second line | How much of the frame is washed out before the limiter dims it, which is what the limiter reacts to, against its threshold in yellow. The part past the line shows in orange |
-| Regions (split) | under blend mode, first line | How much of the frame each layer holds, in its timeline colour. Hover over it for a list of every layer that holds part of the frame, with its share |
-| Washout lamp (stack) | before Output, first line | Lights red while more of the frame than the visual limiter's threshold is bright but has lost its colour, even after the limiter, the pale wash stacked layers pile up to, and stays lit for a second so you catch it. Hover it for the share of the frame washed out, averaged over each half second and updated once per half second so you can read it |
+| Regions (split) | under blend mode, first line | How much of the frame each visualizer holds, in its timeline colour. Hover over it for a list of every visualizer that holds part of the frame, with its share |
+| Washout lamp (stack) | before Output, first line | Lights red while more of the frame than the visual limiter's threshold is bright but has lost its colour, even after the limiter, the pale wash stacked visualizers pile up to, and stays lit for a second so you catch it. Hover it for the share of the frame washed out, averaged over each half second and updated once per half second so you can read it |
 | Hot lamp (split) | before Output, first line | Lights red while more than a sliver of the frame is near white, and stays lit for a second so you catch it |
 
-Use it to tune the stack. If the drive sits past the threshold and the limiter works hard through most of the song, the layers are too bright together: lower their opacity, or pick a gentler blend mode, rather than leaning on the limiter. If the washout lamp keeps lighting, the layers are piling up to a pale wash even where the limiter lets them through: lower the opacity of the brightest layers (their light meters show which), pick a gentler blend mode, or raise chroma boost to win back colour. The guards keep a stacked frame from reaching white, which is why stack has a washout lamp instead of the hot lamp split uses. **WG** opens the Washout Guards page, as does Enter or a double-click on the card. **M**, in line with the layer cards' mute buttons, mutes all the guards at once, the same switch as the on/off icon on the Washout Guards row in the navigator, and lights while they are off: mute them to watch the meters with the layers stacked raw, then unmute, and each guard comes back as it was. It does nothing while Layout is locked. **FX**, in line with the layer cards' FX buttons, opens Post-FX on its first page, Mirror, where the tabs lead on to the other effects on the finished frame.
+Use it to tune the stack. If the drive sits past the threshold and the limiter works hard through most of the song, the visualizers are too bright together: lower their opacity, or pick a gentler blend mode, rather than leaning on the limiter. If the washout lamp keeps lighting, the visualizers are piling up to a pale wash even where the limiter lets them through: lower the opacity of the brightest visualizers (their light meters show which), pick a gentler blend mode, or raise chroma boost to win back colour. The guards keep a stacked frame from reaching white, which is why stack has a washout lamp instead of the hot lamp split uses. **WG** opens the Washout Guards page, as does Enter or a double-click on the card. **M**, in line with the visualizer cards' mute buttons, mutes all the guards at once, the same switch as the on/off icon on the Washout Guards row in the navigator, and lights while they are off: mute them to watch the meters with the visualizers stacked raw, then unmute, and each guard comes back as it was. It does nothing while Layout is locked. **FX**, in line with the visualizer cards' FX buttons, opens Post-FX on its first page, Mirror, where the tabs lead on to the other effects on the finished frame.
 
 While the Layout is split the Washout Guards stand down, so the card leaves out WG, M, and the limiter. Its first line holds the hot lamp before Output, then the regions bar, then the light; the second line keeps FX.
 
 ## Washout Guards
 
-While the Layout is stack, its **Washout Guards** page holds what keeps bright layers from piling up to flat white, which only happens when layers lie on top of one another, and a boost to win back the colour that takes:
+While the Layout is stack, its **Washout Guards** page holds what keeps bright visualizers from piling up to flat white, which only happens when visualizers lie on top of one another, and a boost to win back the colour that takes:
 
-- **visual limiter:** works like an audio compressor for washout, dimming the layers when too much of the frame turns bright and grey and letting them recover afterwards. It reads the same washout as the Mixer's washout lamp, after the other guards have done their work, so a busy but colourful frame is left alone. Its **threshold** is how much of the frame may wash out before it acts (45% in a new project), and the Mixer's washout lamp lights when the frame passes it. Lower it to guard harder, or raise it to let more of the stack's glow through. In a timeline made by **Generate timeline**, background layers give way first and the leading layer least. The Mixer's [Output](#output) card shows how hard it is working.
-- **highlight rolloff:** compresses highlights so stacked layers do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour instead of a darker grey; it gives up colour only where the screen cannot show it. A gentle rolloff of its own always fits the finished picture to the screen, in every layout; this one adds to it, and is the one you tune.
-- **chroma boost:** increases colour intensity, to win back saturation that stacking layers drains out. It is off in a new project.
+- **visual limiter:** works like an audio compressor for washout, dimming the visualizers when too much of the frame turns bright and grey and letting them recover afterwards. It reads the same washout as the Mixer's washout lamp, after the other guards have done their work, so a busy but colourful frame is left alone. Its **threshold** is how much of the frame may wash out before it acts (45% in a new project), and the Mixer's washout lamp lights when the frame passes it. Lower it to guard harder, or raise it to let more of the stack's glow through. In a timeline made by **Generate timeline**, background visualizers give way first and the leading visualizer least. The Mixer's [Output](#output) card shows how hard it is working.
+- **highlight rolloff:** compresses highlights so stacked visualizers do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour instead of a darker grey; it gives up colour only where the screen cannot show it. A gentle rolloff of its own always fits the finished picture to the screen, in every layout; this one adds to it, and is the one you tune.
+- **chroma boost:** increases colour intensity, to win back saturation that stacking visualizers drains out. It is off in a new project.
 
-The **enabled** row under **General**, at the top of the page, switches all three at once, as does the on/off icon on the Washout Guards row in the navigator (or E on the page). Turn the guards off to see the layers stacked raw; each guard keeps its own setting, so turning them back on restores them as they were.
+The **enabled** row under **General**, at the top of the page, switches all three at once, as does the on/off icon on the Washout Guards row in the navigator (or E on the page). Turn the guards off to see the visualizers stacked raw; each guard keeps its own setting, so turning them back on restores them as they were.
 
-None of these run while the Layout is split. Each pixel of a split is a mix of the layers that meet there, never brighter than the brightest of them, so there is nothing to pile up, no colour lost to win back, and dimming a layer would only darken its region. Their settings are kept, and come back when you switch to stack.
+None of these run while the Layout is split. Each pixel of a split is a mix of the visualizers that meet there, never brighter than the brightest of them, so there is nothing to pile up, no colour lost to win back, and dimming a visualizer would only darken its region. Their settings are kept, and come back when you switch to stack.
 
-Each guard has more settings under its switch, such as the limiter's **ratio** (how hard it dims) and **release** (how long the layers take to recover). The help column describes them all.
+Each guard has more settings under its switch, such as the limiter's **ratio** (how hard it dims) and **release** (how long the visualizers take to recover). The help column describes them all.
 
 ---
 

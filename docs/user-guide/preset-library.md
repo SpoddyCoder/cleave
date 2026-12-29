@@ -2,7 +2,7 @@
 
 # Your preset library
 
-Your preset packs, favourites, and tags belong to Cleave rather than to one project, so every project shares them. To put presets on a layer, see [Choosing presets](presets.md).
+Your preset packs, favourites, and tags belong to Cleave rather than to one project, so every project shares them. To put presets on a visualizer, see [Choosing presets](presets.md).
 
 ## The Presets menu
 
@@ -12,7 +12,7 @@ The **Presets** menu looks after your preset library, which every project shares
 | --- | --- |
 | Library | Counts what your library holds. See [The Library page](#the-library-page). |
 | Manage preset tags | Lists your favourite tags, to show, rename, delete, or add them. See [Managing tags](#managing-tags). |
-| Preset curation mode | Plays one layer on its own, for working through your presets and marking the keepers. It is ticked while you are in it; choose it again to go back to your project. See [Curating your presets](#curating-your-presets). |
+| Preset curation mode | Plays one visualizer on its own, for working through your presets and marking the keepers. It is ticked while you are in it; choose it again to go back to your project. See [Curating your presets](#curating-your-presets). |
 | Import Cleave favourites | Adds the author's favourite presets to yours, or just the new ones after an update. See [Importing Cleave's favourites](#importing-cleaves-favourites). |
 | Screening | Finds broken and bad-looking presets and blacklists them, in one sweep or as you work. See [Screening and the blacklist](screening.md). |
 | Import Cleave blacklists | Blacklists the presets Cleave has already screened for you. See [Importing Cleave's blacklists](screening.md#importing-cleaves-blacklists). |
@@ -30,7 +30,7 @@ The **Presets** menu looks after your preset library, which every project shares
 
 A preset with copies in several packs counts once. The counts update as you curate and after Check for new presets.
 
-Double-click a count under a heading, or highlight it and press Enter, to [open the preset browser](presets.md#browsing-without-a-layer) there: **favourites** in All favourites, each tag on the presets with that tag, and each Blacklisted count on the presets blacklisted for that reason.
+Double-click a count under a heading, or highlight it and press Enter, to [open the preset browser](presets.md#browsing-without-a-visualizer) there: **favourites** in All favourites, each tag on the presets with that tag, and each Blacklisted count on the presets blacklisted for that reason.
 
 ## Preset packs
 
@@ -64,7 +64,7 @@ Presets added to an existing pack folder, or added while Cleave is open, are not
 
 The [Cleave Presets](https://github.com/SpoddyCoder/cleave-presets) pack holds 47 presets, from equalizers and scopes to borders and full scenes, in the **cleave-presets** folder of your preset library. They come in four folders.
 
-**Spectrum and Meters** has clear readouts. They suit a [placed visualizer](layers.md#placement) in a corner, or a layer over something else:
+**Spectrum and Meters** has clear readouts. They suit a [placed visualizer](layers.md#placement) in a corner, or a place over something else:
 
 - **Analyzer Curve:** a smooth, filled curve like a studio analyzer, with a thin peak line above it.
 - **Analyzer Curve Thick:** Analyzer Curve with a line three times as thick, easier to read when small.
@@ -98,7 +98,7 @@ The [Cleave Presets](https://github.com/SpoddyCoder/cleave-presets) pack holds 4
 - **Three Band Scope Thick:** Three Band Scope with much thicker traces.
 - **Vectorscope:** left against right, so wide stereo spreads out. A mono sound draws loops.
 
-**Borders** has decorative frames for the whole picture or for one layer. The middle stays empty, and they stay lit in silence. See [Adding a border](#adding-a-border).
+**Borders** has decorative frames for the whole picture or for one visualizer. The middle stays empty, and they stay lit in silence. See [Adding a border](#adding-a-border).
 
 - **Bar Border** (medium): a rainbow equalizer around the frame, its bars growing inward, with the bass at the bottom and the treble at the top.
 - **Border Scope** (thin): a thin white line along all four edges, with the waveform running around just inside it.
@@ -123,7 +123,7 @@ The [Cleave Presets](https://github.com/SpoddyCoder/cleave-presets) pack holds 4
 - **Ridgeline:** white lines stacked into a mountain range, newest at the front.
 - **Spectrum Tunnel:** a flight through the last few seconds of the spectrum.
 
-They adjust to loud and quiet stems, and work on one stem or the full mix. Most have a black background, so a blend mode such as screen lets the layers below show through. To have one in another colour, use the layer's [Colour settings](layers.md#layer-colour).
+They adjust to loud and quiet stems, and work on one stem or the full mix. Most have a black background, so a blend mode such as screen lets the visualizers below show through. To have one in another colour, use the visualizer's [Colour settings](layers.md#visualizer-colour).
 
 Cleave downloads the pack on first start. [Importing Cleave's favourites](#importing-cleaves-favourites) tags them `utility`, and they come first when you browse that tag. They are there for you to place yourself: **Generate timeline** and the splash leave out every preset tagged `utility`, your own included. Take the tag off a preset to let them pick it.
 
@@ -131,11 +131,11 @@ Cleave downloads the pack on first start. [Importing Cleave's favourites](#impor
 
 To put a moving border around the whole picture, whatever the [Layout](layout-and-mixer.md):
 
-1. Give a layer a preset from the **Borders** folder, and set [preset switching](presets.md#preset-switching) to **never**.
-2. On the layer's **Placement** page, turn **placed visualizer** on. Click the grid button and choose **Full frame**.
-3. Move the layer to the top of the Layers list, so nothing covers it. Any blend mode but **solid** keeps the picture showing through the middle.
+1. Give a visualizer a preset from the **Borders** folder, and set [preset switching](presets.md#preset-switching) to **never**.
+2. On the visualizer's **Placement** page, turn **placed visualizer** on. Click the grid button and choose **Full frame**.
+3. Move the visualizer to the top of the Layers list, so nothing covers it. Any blend mode but **solid** keeps the picture showing through the middle.
 
-To frame another placed visualizer instead, drag the border's box until it snaps to that layer's edges. Keep **edge softness** at 0%, or the border fades out. To change a border's colours, use **hue** or **tint** in the layer's [Colour settings](layers.md#layer-colour). Border Scope is white, so only tint colours it.
+To frame another placed visualizer instead, drag the border's box until it snaps to that visualizer's edges. Keep **edge softness** at 0%, or the border fades out. To change a border's colours, use **hue** or **tint** in the visualizer's [Colour settings](layers.md#visualizer-colour). Border Scope is white, so only tint colours it.
 
 ## Curating your presets
 
@@ -143,19 +143,19 @@ Preset packs run to thousands of presets of very mixed quality. **Preset curatio
 
 ![Preset curation mode](images/preset-curation.png)
 
-Curation mode reduces the editor to a single layer playing the full song, so each preset is judged on its own. Step through with Left/Right and mark presets as you go:
+Curation mode reduces the editor to a single visualizer playing the full song, so each preset is judged on its own. Step through with Left/Right and mark presets as you go:
 
 | Key | What it does |
 | --- | --- |
 | F | Toggle favourite. |
-| B | Toggle blacklist. Blacklisting asks first. Blacklisted presets are excluded from browsing preset folders, and from Populate and random picks, even when they are also favourites. A layer set to browse Blacklisted still picks from there. Taking a preset that screening blacklisted off the blacklist also tells screening to leave it alone from now on. |
+| B | Toggle blacklist. Blacklisting asks first. Blacklisted presets are excluded from browsing preset folders, and from Populate and random picks, even when they are also favourites. A visualizer set to browse Blacklisted still picks from there. Taking a preset that screening blacklisted off the blacklist also tells screening to leave it alone from now on. |
 | T | Choose the preset's tags: tick or untick them, then Confirm. |
 
-The same keys work on a layer's **preset** row and on its preset list entries, outside curation mode too, and the same actions are in the preset's context menu.
+The same keys work on a visualizer's **preset** row and on its preset list entries, outside curation mode too, and the same actions are in the preset's context menu.
 
-Curation never moves, copies, or deletes preset files, and your marks survive renaming or moving a preset. The layer's page also has its **Audio** settings, so you can hear how a preset reacts to one stem instead of the full mix.
+Curation never moves, copies, or deletes preset files, and your marks survive renaming or moving a preset. The visualizer's page also has its **Audio** settings, so you can hear how a preset reacts to one stem instead of the full mix.
 
-To return to your project, click **Back to editor** under the layer list in the navigator, or choose **Presets > Preset curation mode** again.
+To return to your project, click **Back to editor** under the list in the navigator, or choose **Presets > Preset curation mode** again.
 
 ## Tagging favourites
 
@@ -163,16 +163,16 @@ Tags sort your favourites into groups of your own, such as `a-tier`, `b-tier`, o
 
 - **Tag a preset:** right-click it and choose **Tags**, or press T. A dialog lists every tag with a tickbox, ticked for the tags the preset already has. Click a tag, or highlight it and press Space or Enter, to tick or untick it, then choose **Confirm**. Nothing changes until you confirm; **Cancel** or Esc leaves the preset's tags as they were. The list scrolls when you have more tags than fit. **New tag** asks for a name, then brings you back to the list with the new tag ticked and your other ticks kept.
 - **Tags are for favourites:** tagging a preset also makes it a favourite. Unfavouriting a preset (F) also takes off its tags, and the message says how many.
-- **Browse a tag:** in the preset browser, open **Favourites** to see **All favourites** and one folder per tag. Open a tag to see just its presets. A layer can play All favourites or a tag the same way it plays a folder, and **Populate list** fills the list from it. **Jump to directory** on the preset directory row lists them too. The project saves the tag, so the layer is still in it when you reopen the project, with any presets you have tagged since.
-- **Tags and projects:** tags belong to your library, not to a project. If you delete or rename a tag that another saved project uses, or open the project on a computer without that tag, the layer keeps its preset and its preset list, and its preset directory row says the tag was not found. Choose another folder, or add a tag with that name.
+- **Browse a tag:** in the preset browser, open **Favourites** to see **All favourites** and one folder per tag. Open a tag to see just its presets. A visualizer can play All favourites or a tag the same way it plays a folder, and **Populate list** fills the list from it. **Jump to directory** on the preset directory row lists them too. The project saves the tag, so the visualizer is still in it when you reopen the project, with any presets you have tagged since.
+- **Tags and projects:** tags belong to your library, not to a project. If you delete or rename a tag that another saved project uses, or open the project on a computer without that tag, the visualizer keeps its preset and its preset list, and its preset directory row says the tag was not found. Choose another folder, or add a tag with that name.
 - **Names:** a tag name can be up to 40 characters, cannot contain `/` or `\`, and must differ from your other tags by more than capital letters.
 
 ### Managing tags
 
-Inside **Favourites** in the preset browser, right-click a tag folder to **Rename** or **Delete** it, or highlight it and press F2 (rename) or Delete. The **New tag** row at the end of the Favourites list, or a right-click anywhere in Favourites, adds a tag. To see every tag in one place, choose **Presets > Manage preset tags**: it lists your tags, each with how many presets it holds in brackets and three buttons on its right. The pencil renames the tag and the bin deletes it (after you confirm); either way you come back to the list. The arrow closes the list and opens the preset browser in that tag, [with no layer chosen](presets.md#browsing-without-a-layer). **New tag** at the bottom adds one, and **Close** shuts the list. From the keyboard, Up and Down move between tags, Left and Right pick a button, and Enter presses it; F2 renames the highlighted tag and Delete deletes it.
+Inside **Favourites** in the preset browser, right-click a tag folder to **Rename** or **Delete** it, or highlight it and press F2 (rename) or Delete. The **New tag** row at the end of the Favourites list, or a right-click anywhere in Favourites, adds a tag. To see every tag in one place, choose **Presets > Manage preset tags**: it lists your tags, each with how many presets it holds in brackets and three buttons on its right. The pencil renames the tag and the bin deletes it (after you confirm); either way you come back to the list. The arrow closes the list and opens the preset browser in that tag, [with no visualizer chosen](presets.md#browsing-without-a-visualizer). **New tag** at the bottom adds one, and **Close** shuts the list. From the keyboard, Up and Down move between tags, Left and Right pick a button, and Enter presses it; F2 renames the highlighted tag and Delete deletes it.
 
-- **Rename** keeps the tag on its presets, and a layer playing the tag stays on it. A new name can differ from the old one only in capital letters.
-- **Delete** asks first. The tag comes off its presets, which stay favourites, and a layer playing the tag moves to All favourites. Restoring a curation backup brings a deleted tag back.
+- **Rename** keeps the tag on its presets, and a visualizer playing the tag stays on it. A new name can differ from the old one only in capital letters.
+- **Delete** asks first. The tag comes off its presets, which stay favourites, and a visualizer playing the tag moves to All favourites. Restoring a curation backup brings a deleted tag back.
 
 ## Importing Cleave's favourites
 
@@ -199,7 +199,7 @@ Everything starts on Include, so Reset clears the lot unless you exclude somethi
 
 To take out only the favourites you imported, include **Cleave's favourites**, exclude the rest, and set **Presets also excluded** to **Clear**.
 
-Layers keep the preset they are playing, and one browsing a tag that is deleted moves to **All favourites**. A layer browsing favourites has no new presets to pick from until you favourite some more. **Import Cleave favourites** offers the ones you cleared again; once you have cleared every favourite it offers its whole list, including any you had unfavourited.
+Visualizers keep the preset they are playing, and one browsing a tag that is deleted moves to **All favourites**. A visualizer browsing favourites has no new presets to pick from until you favourite some more. **Import Cleave favourites** offers the ones you cleared again; once you have cleared every favourite it offers its whole list, including any you had unfavourited.
 
 Before anything changes, Cleave saves your whole preset curation to the `backups` folder, and the message afterwards names the file. To get your favourites and tags back, choose it in **Restore preset curation** (see [Backing up your curation](#backing-up-your-curation)).
 

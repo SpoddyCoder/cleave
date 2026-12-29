@@ -29,11 +29,11 @@ Each song becomes a **project**: a folder holding the stems, your settings, and 
 | 4 stems (the default) | drums, bass, vocals, other |
 | 6 stems | drums, bass, vocals, guitar, piano, other |
 
-Six stems gives guitar and piano parts their own layers, where four stems folds them into other. Piano separates less cleanly than the rest, so expect some bleed between piano and other.
+Six stems gives guitar and piano parts their own visualizers, where four stems folds them into other. Piano separates less cleanly than the rest, so expect some bleed between piano and other.
 
-Cleave cleans each stem as it writes it. It takes out everything below 20 Hz, where nothing is audible, and on the bass stem everything above 16 kHz, where separation leaves hiss that is not in the song. Without that, a stem could read as playing on the Mixer's audio meter, and bring in a layer that follows it, while you hear nothing. A project separated with an older Cleave keeps its old stems until you choose **Project > Re-separate stems**.
+Cleave cleans each stem as it writes it. It takes out everything below 20 Hz, where nothing is audible, and on the bass stem everything above 16 kHz, where separation leaves hiss that is not in the song. Without that, a stem could read as playing on the Mixer's audio meter, and bring in a visualizer that follows it, while you hear nothing. A project separated with an older Cleave keeps its old stems until you choose **Project > Re-separate stems**.
 
-A new 6-stem project starts with six layers, one per stem. To change an existing project, choose **Project > Re-separate stems** and pick a split; the project's current one is marked. Cleave asks to save unsaved changes, splits the song again, re-extracts its signals, and reopens the project. Your layers stay as they are, except that going from 6 stems to 4 moves guitar and piano layers to other and clears their Cleave Effects. Picking the current split simply splits the song again.
+A new 6-stem project starts with six visualizers, one per stem. To change an existing project, choose **Project > Re-separate stems** and pick a split; the project's current one is marked. Cleave asks to save unsaved changes, splits the song again, re-extracts its signals, and reopens the project. Your visualizers stay as they are, except that going from 6 stems to 4 moves guitar and piano visualizers to other and clears their Cleave Effects. Picking the current split simply splits the song again.
 
 ## Saving
 
@@ -45,7 +45,7 @@ A new 6-stem project starts with six layers, one per stem. To change an existing
 
 - **Resolution:** the output frame size, as width and height.
 - **Render:** the frame rate (**fps**), **quality**, and **format** of the rendered video, plus **peak brightness** and **SDR white** for an HDR format (see [Rendering a video](preview-and-render.md#rendering-a-video)), then a **Render** button that opens the Render dialog. The dialog starts from these.
-- **Default audio gain:** the audio gain a layer starts with. **full mix** (default 1.0) is for layers driven by the full mix, and **stems** (default 1.5) for layers driven by a separated stem, which is quieter. Changing a default also changes every layer still on the old one, and a layer you move between the full mix and a stem moves to the other default. A gain you set on the layer yourself stays.
+- **Default audio gain:** the audio gain a visualizer starts with. **full mix** (default 1.0) is for visualizers driven by the full mix, and **stems** (default 1.5) for visualizers driven by a separated stem, which is quieter. Changing a default also changes every visualizer still on the old one, and a visualizer you move between the full mix and a stem moves to the other default. A gain you set on the visualizer yourself stays.
 
 ## Backing up a project
 
@@ -58,7 +58,7 @@ A backup is one file holding the whole project folder: the song, its stems, the 
 
 Restoring closes the open project, asking to save unsaved changes first, then unpacks the backup with a progress bar and opens it. If you close Cleave while it unpacks, your projects folder is left as it was.
 
-A backup does not hold your preset packs, so install the same packs on the other computer (**Presets > Download preset packs**), and back up your preset curation separately (see [Backing up your curation](preset-library.md#backing-up-your-curation)). Presets in a layer's preset list are copied into the project, so those come with it.
+A backup does not hold your preset packs, so install the same packs on the other computer (**Presets > Download preset packs**), and back up your preset curation separately (see [Backing up your curation](preset-library.md#backing-up-your-curation)). Presets in a visualizer's preset list are copied into the project, so those come with it.
 
 You can also back up and restore projects [from the command line](command-line.md#backing-up-projects).
 
@@ -91,11 +91,11 @@ To keep the data folder somewhere else, such as a bigger drive, set the `CLEAVE_
 | The audio file | The song you opened. |
 | `stems` | The separated stems. |
 | `project.yaml` | The song's details, song markers, and render settings. |
-| `cleave-viz.yaml` | Your layers, timeline, text, and Post-FX, as last saved. |
+| `cleave-viz.yaml` | Your layers, timeline, Layout, and Post-FX, as last saved. |
 | `signals.json` | The beats, bars, and other song analysis that drive effects and the timeline. |
 | `renders` | Your finished videos. |
 | `captures` | Stills saved with Grab still. |
-| `presets` | Copies of the presets in the layers' preset lists. |
+| `presets` | Copies of the presets in the visualizers' preset lists. |
 
 ## Projects from earlier versions
 

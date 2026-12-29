@@ -24,12 +24,12 @@ button_bg: "#202040"
   - `button_sheen`, `button_shade`, and `button_gloss` take 0 to 1. `button_gloss` is the shine on the rewind, play, and fast-forward buttons.
   - `icon_lit_hover_lift` and `icon_lit_hover_edge_lift` take -1 to 1: positive values lighten a lit icon under the pointer, negative values darken it.
 - `subheading` is the heading over a group of rows, in the inspector and in dialogs, and over the Mouse and Keyboard lists in help.
-- `timeline_track_colors` is a list of up to eight colours, one per layer row on the timeline.
+- `timeline_track_colors` is a list of up to eight colours, one per visualizer row on the timeline.
 - `song_section_colors` is a list of eight colours, one per section type: intro, verse, build, chorus, drop, breakdown, bridge, outro. Each colours the section's name on the time ruler and, faintly, its rows.
 
 ## Window colours
 
-`background` fills the side panels, the help column, the timeline strip, and the space around the visualiser. `bar_bg` fills the top row, which holds the menus and the transport, usually a step lighter so it reads as a header. `panel_glow` is a soft wash that fades down from the top of each side panel and the help column; `panel_glow_alpha` sets how strong it is (0 turns it off). The line under the top row blends from `menu_rule_from` on the left to `menu_rule_to` on the right; give both the same colour for a plain line.
+`background` fills the side panels, the help column, the timeline strip, and the space around the preview. `bar_bg` fills the top row, which holds the menus and the transport, usually a step lighter so it reads as a header. `panel_glow` is a soft wash that fades down from the top of each side panel and the help column; `panel_glow_alpha` sets how strong it is (0 turns it off). The line under the top row blends from `menu_rule_from` on the left to `menu_rule_to` on the right; give both the same colour for a plain line.
 
 ## Text on panels and text on fills
 

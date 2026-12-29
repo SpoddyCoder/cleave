@@ -8,7 +8,7 @@ Cleave needs Milkdrop presets to draw anything. Get the starter set from **Prese
 
 ## A layer does not show
 
-Its page says whether it is on screen, and why not: see [Is a layer on screen?](layers.md#is-a-layer-on-screen). If it is on screen but black, look for a [problem mark](layers.md#when-a-layer-has-a-problem) on its row, and check its opacity on the [Mixer](layout-and-mixer.md#mixer).
+Its page says whether it is on screen, and why not: see [Is a layer on screen?](layers.md#is-a-layer-on-screen). If it is on screen but black, look for a [problem mark](layers.md#when-a-visualizer-has-a-problem) on its row, and check its opacity on the [Mixer](layout-and-mixer.md#mixer).
 
 ## The preview stutters
 

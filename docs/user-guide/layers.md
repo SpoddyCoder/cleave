@@ -2,67 +2,75 @@
 
 # Layers
 
-A **layer** is one Milkdrop visual driven by one stem. New projects start with one layer per stem (four, or six for a 6-stem project), and a project can hold up to eight.
+Everything on the picture is a **layer**. There are three types:
 
-The Layers list also holds your [text and credits cards](text-and-credits.md), above a line; the rest of this page is about the visual layers below it.
+| Type | What it is |
+| --- | --- |
+| **Visualizer** | One Milkdrop visual driven by one stem. A new project starts with one per stem (four, or six for a 6-stem project), and a project can hold from one to eight. |
+| **Text** | Words on the video, such as a label, a caption, or a line of lyrics. |
+| **Card** | Text with a title above its words, such as a credits card. |
 
-Layers stack from the top of the list down, so the first layer sits in front. Milkdrop renders on black, and the default blend mode, colour, lets the bright parts of each layer show through over the ones below while keeping their colours vivid where layers overlap. Every layer's blend mode and opacity are set together on Layout > [Mixer](layout-and-mixer.md#mixer). To place layers side by side instead, set the [Layout](layout-and-mixer.md) to split, or to put one in a box anywhere on the frame, make it a [placed visualizer](#placement).
+A layer of any type shows when it is turned on and the playhead is on one of its clips on [the timeline](timeline.md). Each has its own on/off switch and lock.
 
-Each layer has these pages in the navigator:
+The **Layers** list in the navigator holds them all, from the front of the picture to the back: text and cards first, then a line, then the visualizers. Text and cards always sit in front, and you can have as many as you like. Most of this page is about visualizers; for the rest, see [Credits cards and text](text-and-credits.md).
+
+Visualizers stack from the top of their list down, so the first one sits in front of the others. Milkdrop renders on black, and the default blend mode, colour, lets the bright parts of each visualizer show through over the ones below while keeping their colours vivid where they overlap. Every visualizer's blend mode and opacity are set together on Layout > [Mixer](layout-and-mixer.md#mixer). To place visualizers side by side instead, set the [Layout](layout-and-mixer.md) to split, or to put one in a box anywhere on the frame, make it a [placed visualizer](#placement).
+
+Each visualizer has these pages in the navigator:
 
 | Page | What it holds |
 | --- | --- |
-| **Main** (the layer's own page) | On/off, solo, and lock, whether the layer is [on screen now](#is-a-layer-on-screen), then, below a divider line, the stem that drives the layer, its audio gain, and its mix blend. See [What drives a layer](#what-drives-a-layer). |
-| Milkdrop Preset | The preset the layer renders, then whether and how the layer changes presets automatically. See [Choosing presets](presets.md). |
-| Preset List | The presets the layer cycles through. It shows once [preset switching](presets.md#preset-switching) is on. |
-| Effects | The audio-reactive effects Cleave adds on top of the preset, and the layer's own colour. See [Effects](#effects). |
-| Placement | Whether the layer fills the frame or is a placed visualizer, in a box on it. See [Placement](#placement). |
+| **Main** (its own page) | On/off, solo, and lock, whether the visualizer is [on screen now](#is-a-layer-on-screen), then, below a divider line, the stem that drives the visualizer, its audio gain, and its mix blend. See [What drives a visualizer](#what-drives-a-visualizer). |
+| Milkdrop Preset | The preset the visualizer renders, then whether and how the visualizer changes presets automatically. See [Choosing presets](presets.md). |
+| Preset List | The presets the visualizer cycles through. It shows once [preset switching](presets.md#preset-switching) is on. |
+| Effects | The audio-reactive effects Cleave adds on top of the preset, and the visualizer's own colour. See [Effects](#effects). |
+| Placement | Whether the visualizer fills the frame or is a placed visualizer, in a box on it. See [Placement](#placement). |
 
 ## Managing layers
 
 - **Add** a layer with the **+** on the Layers row, **Add layer** on the Layers page, or Ctrl+L, then choose **Visualizer**, **Text**, or **Card** from the menu. **Add layer** in the right-click menu of the Layers row, or of any layer, has the same choices. A visualizer is added at once: it goes at the end of the list, behind the others, and starts on the full mix. Text and cards [ask for their words first](text-and-credits.md#text-layers). With eight visualizers, or while you [record a take](timeline.md#recording-a-take), you can still add text and cards.
 - **Delete** a layer with **Delete visualizer**, **Delete text**, or **Delete card** on its page, from its context menu, or with the Delete key on its row. Cleave asks first. A locked layer has to be unlocked before you can delete it, and a project keeps at least one visualizer.
 - **Shake up the presets** with **Randomize presets** on the Layers page; see [Randomizing presets](presets.md#randomizing-presets).
-- **Reorder** by dragging the dotted handle in front of a layer's name, or by pressing M and moving it with Up/Down. **Move up** and **Move down** in its right-click menu do the same.
-- **Jump** to a layer with its number key, 1 to 8.
-- **Switch** a layer from the keyboard with E (on/off), S (solo), and L (lock); see [Keys on a row](keyboard-shortcuts.md#keys-on-a-row).
+- **Reorder** by dragging the dotted handle in front of a layer's name, or by pressing M and moving it with Up/Down. **Move up** and **Move down** in its right-click menu do the same. A layer moves among its own kind: text and cards stop at the line above the visualizers, and visualizers stop below it. A locked layer stays where it is, though others can move past it.
+- **Jump** to a visualizer with its number key, 1 to 8. The [tabs](the-editor.md#page-tabs) on the Layers page go to any layer.
+- **Switch** a layer from the keyboard with E (on/off) and L (lock), and solo a visualizer with S; see [Keys on a row](keyboard-shortcuts.md#keys-on-a-row).
 
-## What drives a layer
+## What drives a visualizer
 
-Three settings under **Audio** on the layer's page set what its preset hears. None of them changes the sound you hear.
+Three settings under **Audio** on the visualizer's page set what its preset hears. None of them changes the sound you hear.
 
 ### Driving stem
 
-**driving stem** lists the project's stems and the full mix; pick the one the layer reacts to. Changing it resets the layer's [Cleave Effects](#cleave-effects), since what drives them depends on the stem.
+**driving stem** lists the project's stems and the full mix; pick the one the visualizer reacts to. Changing it resets the visualizer's [Cleave Effects](#cleave-effects), since what drives them depends on the stem.
 
 ### Audio gain
 
-**audio gain** sets how loud the layer's stem is when it reaches the preset: higher values draw bigger waveforms and spectrum shapes. 1.0 leaves the audio as it is. A layer starts at the project's default for the full mix or for stems (see [Project settings](projects.md#project-settings)).
+**audio gain** sets how loud the visualizer's stem is when it reaches the preset: higher values draw bigger waveforms and spectrum shapes. 1.0 leaves the audio as it is. A visualizer starts at the project's default for the full mix or for stems (see [Project settings](projects.md#project-settings)).
 
 Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. The preset's waveforms and shapes can then grow past what it was designed for, so judge it by eye.
 
 ### Mix blend
 
-Presets are written for a whole song, so a stem on its own can leave them short: a vocal stem has almost no bass, and when a stem drops out the preset idles. **mix blend** feeds the preset a share of the full mix on top of the stem, from 0% (the stem alone, the default) to 100% (the stem plus the whole mix). A little, 10 to 30%, fills those gaps while the stem still leads. A layer that follows the full mix has nothing to blend.
+Presets are written for a whole song, so a stem on its own can leave them short: a vocal stem has almost no bass, and when a stem drops out the preset idles. **mix blend** feeds the preset a share of the full mix on top of the stem, from 0% (the stem alone, the default) to 100% (the stem plus the whole mix). A little, 10 to 30%, fills those gaps while the stem still leads. A visualizer that follows the full mix has nothing to blend.
 
 The Mixer's [audio controls](layout-and-mixer.md#audio-controls) set gain and mix blend too, while you watch.
 
 ## Effects
 
-The page opens with a **mixer** row, under **General**, that shows the layer's blend mode and opacity, such as `add, 60%`. Press Enter or double-click it to open Layout > [Mixer](layout-and-mixer.md#mixer) on this layer. When the [Layout](layout-and-mixer.md) is split, the row reads `full strength (split)` instead, unless it is a [placed visualizer](#placement). Under **Colour** are the layer's own colour settings, and under **Cleave effects** its Cleave Effects.
+The page opens with a **mixer** row, under **General**, that shows the visualizer's blend mode and opacity, such as `add, 60%`. Press Enter or double-click it to open Layout > [Mixer](layout-and-mixer.md#mixer) on this visualizer. When the [Layout](layout-and-mixer.md) is split, the row reads `full strength (split)` instead, unless it is a [placed visualizer](#placement). Under **Colour** are the visualizer's own colour settings, and under **Cleave effects** its Cleave Effects.
 
-### Layer colour
+### Visualizer colour
 
-Recolours one layer and leaves the others alone, such as a green equalizer you want in pink. The colour stays as you set it for the whole song.
+Recolours one visualizer and leaves the others alone, such as a green equalizer you want in pink. The colour stays as you set it for the whole song.
 
 | Setting | What it does |
 | --- | --- |
-| hue | Shifts every colour in the layer round the colour wheel, from -180 to +180 degrees, while greys stay grey. A picture with several colours keeps them as far apart as they were. |
+| hue | Shifts every colour in the visualizer round the colour wheel, from -180 to +180 degrees, while greys stay grey. A picture with several colours keeps them as far apart as they were. |
 | saturation | How strong the colours are: 100% as they are, 0% black and white, up to 200% more vivid. |
-| tint | One colour for the whole layer. Click the swatch to pick it, or press Enter to type a hex value. Black stays black. Choose **None** in the picker to take it off. |
+| tint | One colour for the whole visualizer. Click the swatch to pick it, or press Enter to type a hex value. Black stays black. Choose **None** in the picker to take it off. |
 | tint amount | How far the colours move toward the tint. At 100% the tint is the only colour left; lower keeps some of the preset's own. It needs a tint. |
 
-Use hue to keep a preset's mix of colours, and tint to get one exact colour, such as an artist's or a label's. The colour belongs to the layer, not to the preset, so a layer that [switches presets](presets.md#preset-switching) shows them all in it. To recolour the finished picture, use [Post-FX](post-fx.md) > Colour.
+Use hue to keep a preset's mix of colours, and tint to get one exact colour, such as an artist's or a label's. The colour belongs to the visualizer, not to the preset, so a visualizer that [switches presets](presets.md#preset-switching) shows them all in it. To recolour the finished picture, use [Post-FX](post-fx.md) > Colour.
 
 ### Cleave Effects
 
@@ -70,26 +78,26 @@ These effects react to the audio on top of whatever the preset is already doing.
 
 | Effect | What it does |
 | --- | --- |
-| Pulse | Modulates the layer's opacity with the music. |
+| Pulse | Modulates the visualizer's opacity with the music. |
 | Flash | Fires a brief white flash on strong hits. |
-| Pitch tint | Tints the layer in a colour that follows the vocal pitch. Vocals layers only. |
+| Pitch tint | Tints the visualizer in a colour that follows the vocal pitch. Vocals visualizers only. |
 | Grit | Adds film grain and chromatic fringing that intensify with loudness. |
 
 Most effects are labelled with the feature of the audio that drives them: `pulse (rms)` follows overall loudness, for example, and `pulse (sub_bass)` follows the lowest frequencies.
 
-![Cleave Effects on a vocals layer](images/cleave-effects.png)
+![Cleave Effects on a vocals visualizer](images/cleave-effects.png)
 
 ## Placement
 
-Every layer starts out filling the frame. A **placed visualizer** sits in a box instead, such as an equalizer in a corner over a broader visual. To make one, open the layer's **Placement** page and turn **placed visualizer** on. The box starts in the middle of the frame at half its size, and these settings appear, **edge softness** under **General** and the rest under **Placement**:
+Every visualizer starts out filling the frame. A **placed visualizer** sits in a box instead, such as an equalizer in a corner over a broader visual. To make one, open the visualizer's **Placement** page and turn **placed visualizer** on. The box starts in the middle of the frame at half its size, and these settings appear, **edge softness** under **General** and the rest under **Placement**:
 
 | Setting | What it does |
 | --- | --- |
 | x, y | Where the middle of the box sits across and down the frame, from 0% (left or top) to 100% (right or bottom). The box can hang off an edge. |
 | width, height | How much of the frame the box covers each way, from 5% to 100%. |
-| edge softness | How far in from its edges the layer fades out, so it blends into what is behind it. 0% is a hard edge; 100% fades all the way from the middle. |
+| edge softness | How far in from its edges the visualizer fades out, so it blends into what is behind it. 0% is a hard edge; 100% fades all the way from the middle. |
 
-A placed visualizer has a small picture-in-picture icon left of its on/off icon in the navigator and under the inspector title, and after its name on its [Mixer](layout-and-mixer.md#mixer) card, so you can tell it from the layers that fill the frame or share a split. Hover it to see how the layer is drawn, or click it to open its Placement page.
+A placed visualizer has a small picture-in-picture icon left of its on/off icon in the navigator and under the inspector title, and after its name on its [Mixer](layout-and-mixer.md#mixer) card, so you can tell it from the visualizers that fill the frame or share a split. Hover it to see how the visualizer is drawn, or click it to open its Placement page.
 
 ### Drag it on the preview
 
@@ -108,13 +116,13 @@ While any page of a placed visualizer is open, the preview shows an outline arou
 
 The box snaps to the frame's edges and centre lines, to a margin just inside the edges, and to the edges of other placed visualizers and any [text](text-and-credits.md#text-layers) that is on. A yellow line shows what it has caught on. One drag is one step for [Undo](the-editor.md#undo).
 
-Only the layer you have selected shows its outline, so pick another layer in the navigator to work on that one. A locked layer shows a plain outline with no handles. The outline and handles never appear in a render, a grabbed still, or Play full screen.
+Only the visualizer you have selected shows its outline, so pick another visualizer in the navigator to work on that one. A locked visualizer shows a plain outline with no handles. The outline and handles never appear in a render, a grabbed still, or Play full screen.
 
 ### Placement grid
 
-To put the box in a common spot, click the grid button (nine squares) at the right of the **Placement** heading on the layer's Placement page. It opens a small picture of the frame split into nine squares, with the box outlined on it. Point at a square to see on the preview where the box would go, and click to move it there: a corner, the middle of an edge, or the centre. The box keeps its size and sits just inside the frame's edges. **Full frame** makes the box fill the frame.
+To put the box in a common spot, click the grid button (nine squares) at the right of the **Placement** heading on the visualizer's Placement page. It opens a small picture of the frame split into nine squares, with the box outlined on it. Point at a square to see on the preview where the box would go, and click to move it there: a corner, the middle of an edge, or the centre. The box keeps its size and sits just inside the frame's edges. **Full frame** makes the box fill the frame.
 
-The grid stays open so you can try several spots: click outside it, click the button again, or press Esc to close it. Hold the mouse button and slide across the squares to move the box as you go, as one step for [Undo](the-editor.md#undo). The arrow keys and Enter work too, and Space, Ctrl+Z, and Ctrl+S still play, undo, and save while it is open. Squares are greyed out where the box already fills the frame and has no room to move. You can also open the grid with **Position on frame** in the right-click menu of the layer's Placement row in the navigator.
+The grid stays open so you can try several spots: click outside it, click the button again, or press Esc to close it. Hold the mouse button and slide across the squares to move the box as you go, as one step for [Undo](the-editor.md#undo). The arrow keys and Enter work too, and Space, Ctrl+Z, and Ctrl+S still play, undo, and save while it is open. Squares are greyed out where the box already fills the frame and has no room to move. You can also open the grid with **Position on frame** in the right-click menu of the visualizer's Placement row in the navigator.
 
 ### How placed visualizers behave
 
@@ -122,56 +130,56 @@ Turning **placed visualizer** off fills the frame again and remembers the box fo
 
 In a stack [Layout](layout-and-mixer.md), a placed visualizer keeps its position in the Layers list, so move it to the top if it should sit in front of everything. Its picture is still see-through where it is black: set its blend mode to **solid** on the [Mixer](layout-and-mixer.md#mixer) to cover what is behind it, which keeps an equalizer readable over a bright background. Its beat flash stays inside the box.
 
-The preset renders at the size of its box, so a small layer costs little to draw. Many presets draw lines and dots at a fixed pixel size, though, and can look brighter and fuller in a small box than they do full frame, more so in a small preview. Set **View > Preview quality** to **Output** to see what the render will look like. A preset starts its picture again when its box changes size: while you drag, the picture stretches to fit, and it blinks briefly when you let go.
+The preset renders at the size of its box, so a small visualizer costs little to draw. Many presets draw lines and dots at a fixed pixel size, though, and can look brighter and fuller in a small box than they do full frame, more so in a small preview. Set **View > Preview quality** to **Output** to see what the render will look like. A preset starts its picture again when its box changes size: while you drag, the picture stretches to fit, and it blinks briefly when you let go.
 
-Under a split Layout, a placed visualizer leaves the split. The other layers divide the whole frame between them, and placed visualizers always sit over them, the first in the Layers list in front. Each keeps its own blend mode, opacity, and clip fades, as in stack. Turn **placed visualizer** on or off while the song plays and the regions wipe to close up or make room. If every layer showing is a placed visualizer, the background is black.
+Under a split Layout, a placed visualizer leaves the split. The other visualizers divide the whole frame between them, and placed visualizers always sit over them, the first in the Layers list in front. Each keeps its own blend mode, opacity, and clip fades, as in stack. Turn **placed visualizer** on or off while the song plays and the regions wipe to close up or make room. If every visualizer showing is a placed visualizer, the background is black.
 
 [Generate timeline](song-markers-and-generate.md#generate-a-whole-timeline) leaves placed visualizers out, and the [visual limiter](layout-and-mixer.md#washout-guards) never dims them, so a bright background cannot fade your equalizer. Post-FX covers the whole frame, placed visualizers included, so Mirror reflects them too. The preset browser and preset curation mode always show a preset full frame.
 
 ## Is a layer on screen?
 
-The **on screen now** line on a layer's page answers for the playhead: **yes**, or **no** and the reason. The page that opens when you click the layer's row on the strip has it too, and so does each [text layer's](text-and-credits.md#text-layers) page.
+The **on screen now** line on a layer's page answers for the playhead: **yes**, or **no** and the reason. It is on every visualizer's page, on every [text layer's](text-and-credits.md#text-layers) page, and on the page that opens when you click a visualizer's row on the strip. Reasons to do with solo, stems, and takes are for visualizers only.
 
 | Reason | What to do |
 | --- | --- |
 | layer is off | Turn it on with its on/off icon. |
-| 1 Drums is solo | End solo on that layer. Solo does not hide text. |
+| 1 Drums is solo | End solo on that visualizer. Solo does not hide text or cards. |
 | next clip at 2:48 | Nothing plays here. Add a clip if you want the layer in now, or move to that time. |
 | no more clips | The layer has played its last clip. |
-| row has no clips | [Fill the row](timeline.md#filling-and-clearing-rows), or add clips by hand or with a take. |
-| stem has no sound | Give the layer another stem, or clips of its own. |
-| hidden in this take | You took the layer out in the take you are recording. Press its number to bring it back. |
+| row has no clips | Add clips by hand. A visualizer's row can also be [filled](timeline.md#filling-and-clearing-rows), or recorded in a take. |
+| stem has no sound | Give the visualizer another stem, or clips of its own. |
+| hidden in this take | You took the visualizer out in the take you are recording. Press its number to bring it back. |
 
 A layer counts as on screen while it fades in or out. The line is about the song: a text layer held on the preview while you edit it can still say no, because it does not play at that moment.
 
-## When a layer has a problem
+## When a visualizer has a problem
 
-A red exclamation mark on a layer's navigator row, and in the icon line under the title of each of its pages, means the layer cannot do what you have set it to do. Hover over it to see the problem, and click it to go to the page where you fix it, with the row to fix (such as the first bad preset list entry) selected. It shows when:
+A red exclamation mark on a visualizer's navigator row, and in the icon line under the title of each of its pages, means the visualizer cannot do what you have set it to do. Hover over it to see the problem, and click it to go to the page where you fix it, with the row to fix (such as the first bad preset list entry) selected. It shows when:
 
 | Problem | Fix |
 | --- | --- |
 | Preset switching is on, but the preset list is empty. | Add presets to the list, or use Populate list. |
 | Some or all of the presets in the list can't load. | Replace or remove the entries marked in the list. |
-| Presets change on each clip, but the layer has no clips. | Give the layer clips with Generate timeline, or add some to its row. If it follows its stem, raise **sensitivity** on the Timeline page or pick another stem. Or choose another preset switching setting. |
-| Presets change on each clip, but some of the layer's own clips have no preset. | Add presets to the list, use Populate list on the Preset List page, or choose a preset for each clip. |
-| The layer's preset folder is not found (moved, renamed, or left out of a restored project), whether or not switching is on. | Put the folder back, or choose another preset. |
-| Switching is off, and the layer's preset file is not found, or failed to load. | Put the file back, or choose another preset. |
-| The layer's stem is silent in this song (for example, vocals on an instrumental). | Pick another stem on the layer's page. |
+| Presets change on each clip, but the visualizer has no clips. | Give the visualizer clips with Generate timeline, or add some to its row. If it follows its stem, raise **sensitivity** on the Timeline page or pick another stem. Or choose another preset switching setting. |
+| Presets change on each clip, but some of the visualizer's own clips have no preset. | Add presets to the list, use Populate list on the Preset List page, or choose a preset for each clip. |
+| The visualizer's preset folder is not found (moved, renamed, or left out of a restored project), whether or not switching is on. | Put the folder back, or choose another preset. |
+| Switching is off, and the visualizer's preset file is not found, or failed to load. | Put the file back, or choose another preset. |
+| The visualizer's stem is silent in this song (for example, vocals on an instrumental). | Pick another stem on the visualizer's page. |
 
-An amber mark in the same place is a notice: the layer works, but there is something to know.
+An amber mark in the same place is a notice: the visualizer works, but there is something to know.
 
 | Notice | What to do |
 | --- | --- |
-| Presets change on each clip, and the list has presets that no clip holds. | Add clips for them, or remove them from the list. On a layer that follows its stem, the stem comes in fewer times than there are presets, so you can also leave them for when that changes. |
-| The favourite tag the layer browses is not in your library. The layer keeps playing. | Choose another folder, or add a tag with that name. |
+| Presets change on each clip, and the list has presets that no clip holds. | Add clips for them, or remove them from the list. On a visualizer that follows its stem, the stem comes in fewer times than there are presets, so you can also leave them for when that changes. |
+| The favourite tag the visualizer browses is not in your library. The visualizer keeps playing. | Choose another folder, or add a tag with that name. |
 
 ### More than one problem
 
-When a layer has more than one problem, hovering over the mark says Multiple problems instead of naming them. A click still goes to the first one. To see them all, right-click the mark, or the layer's navigator row: **View all problems** at the top of the menu lists every problem. Choose one to go to the page and row where you fix it.
+When a visualizer has more than one problem, hovering over the mark says Multiple problems instead of naming them. A click still goes to the first one. To see them all, right-click the mark, or the visualizer's navigator row: **View all problems** at the top of the menu lists every problem. Choose one to go to the page and row where you fix it.
 
 ### Marks on preset rows
 
-A preset that fails to load shows black on its layer, and a message names it and says why, such as *Failed to load x.milk: Could not compile per-frame code*. A preset file that is missing (moved, renamed, or left out of a restored project) or that failed to load shows the same red warning sign as the layer, just left of its position number (such as 4/15), on the preset row and on its preset list entry. Hover over the sign to see why. When the layer's whole preset folder is missing, the sign shows on the preset directory row instead, and the folders in its path that are not found show in red, there and in the preset browser's path. Cleave looks for missing files and folders when a project opens; a file that disappears while you work is marked once a layer tries to load it. A bad entry in the preset list also lights the layer's icon, since switching skips it. Playing a missing entry keeps its name on the preset row with the mark, so you can see which file is gone.
+A preset that fails to load shows black on its visualizer, and a message names it and says why, such as *Failed to load x.milk: Could not compile per-frame code*. A preset file that is missing (moved, renamed, or left out of a restored project) or that failed to load shows the same red warning sign as the visualizer, just left of its position number (such as 4/15), on the preset row and on its preset list entry. Hover over the sign to see why. When the visualizer's whole preset folder is missing, the sign shows on the preset directory row instead, and the folders in its path that are not found show in red, there and in the preset browser's path. Cleave looks for missing files and folders when a project opens; a file that disappears while you work is marked once a visualizer tries to load it. A bad entry in the preset list also lights the visualizer's icon, since switching skips it. Playing a missing entry keeps its name on the preset row with the mark, so you can see which file is gone.
 
 ---
 

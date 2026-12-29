@@ -2,7 +2,9 @@
 
 Labels and lyrics on the video, timed on the timeline strip. One feature covers two roadmap items: lyrics overlay cards, and the text items left over from placement.
 
-Status: phases 1 to 4 are built, then reworked as [text layers and clips](#after-phase-4-text-layers-and-clips). The rest is proposed.
+Status: phases 1 to 4 are built, then reworked as [text layers and clips](#after-phase-4-text-layers-and-clips), and again when text joined the [one list of layers](layer-visibility-phase-4.md). The rest is proposed.
+
+Phases 1 to 4 below are the record of how it was built. Where they mention the Overlay section, its Text Layers page, or the opening and closing cards, see [After phase 4](#after-phase-4-text-layers-and-clips) for what there is now.
 
 Related: [roadmap.md](../roadmap.md), [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md), [architecture-principles](../../../.claude/rules/architecture-principles.md).
 
@@ -12,19 +14,19 @@ Related: [roadmap.md](../roadmap.md), [live-tuning-ui](../../../.claude/rules/li
 
 A **text layer** is a named set of text clips that share one look.
 
-- The **text layer** owns the style, placement, and animation. It is a page under **Overlay > Text Layers** in the navigator and a row on the timeline strip.
+- The **text layer** owns the style, placement, and animation. It is a row under **Layers** in the navigator, with one page, and a row on the timeline strip.
 - Each **clip** owns its words, start, and end.
 
 A label is a text layer with one clip. Lyrics are a text layer with one clip per line. Restyling or moving the text layer changes every line at once. Text that needs another look, such as backing vocals on the other side of the frame, goes on a second text layer.
 
-The opening and closing cards stay as they are. They have a title and a body, and the closing card is timed from the end of the song.
+A card is a text layer whose clips have a title above their words.
 
 ## What the user does
 
 | Task | Steps |
 | --- | --- |
-| Add a label | **Add text layer** on the Text Layers page. A clip appears at the playhead with its text open for typing. Drag it on the preview to place it, and drag its edges on the strip to time it. |
-| Add lyrics | **Add lyrics** on the Text Layers page, then paste the words. Each line becomes a clip. |
+| Add a label | **Add layer > Text**, then type the words. A clip appears at the playhead. Drag it on the preview to place it, and drag its edges on the strip to time it. |
+| Add lyrics | **Add layer > Lyrics**, then paste the words. Each line becomes a clip. |
 | Time lyrics | **Tap timing** on the text layer's page. The song plays, and Enter starts each line as it is sung. |
 | Fix a line | Select its clip. Edit the words in the inspector, or drag the clip. |
 | Restyle | Change the text layer's page once. |
@@ -202,21 +204,30 @@ This replaces what phases 3 and 4 say about the navigator, the pages, and the bu
 - **Add clip** starts at the playhead, or in the next gap with at least a second free.
 - Pointing at a gap on a text row shows a tooltip that says to double-click.
 
+**One list of layers.** [Phase 4 of layers and clips](layer-visibility-phase-4.md) then removed the Overlay section and its Text Layers page. Where it differs from the points above, it wins:
+
+- Text layers are rows under **Layers**, above the visualizers, in the same order as the strip. The only tabs that list them are on the Layers page.
+- **Add layer** opens a menu of types: Visualizer, Text, and Card. It is on the Layers row (**+**), the Layers page, Ctrl+L, and every layer's right-click menu, all from `add_items` in `layer_row_menu.py`.
+- The opening and closing cards are one text layer of type `card`, with two clips.
+- Each text layer has its own lock, and the timeline's lock holds its clips.
+- **View > Hold text on screen** replaces Overlay's preview.
+- In the project file, text layers are entries in `layers`, read by `config_schema/layers.py` and `config_schema/text_layers.py`. The session holds them in `session.text`.
+
 Not done: keeping two text layers in the same look. **Duplicate** copies one to start from. If matching them by hand becomes a chore, add a command that copies a look to other text layers.
 
 ## Phase 5: Paste lyrics
 
-- **Add lyrics**, on the Text Layers page, makes a text layer named Lyrics and opens a dialog with a large text box. The modal has no multi-line text field yet, so build one here. It must take paste, scroll, and wrap.
+- **Lyrics...** is a fourth item in the Add layer menu, after Card. It opens a dialog with a large text box, and Confirm makes a text layer named Lyrics, at the back of the text layers like any other. It is a text layer of type `text`, not a type of its own. Like Text and Card, it can be added during a take and while the timeline is locked. The dialog's text box must take a pasted song's worth of lines, scroll, and wrap; check what the Add text dialog's box already does first.
 - Each line becomes a clip. Blank lines and section headings such as `[Chorus]` are skipped, and the dialog says how many lines it will add.
 - Lines are spread evenly from the playhead to the end of the song. They are real clips from the start, so there is no separate "untimed" state to store or show.
-- **Edit lyrics** on the text layer page opens the same dialog with the current lines. If the number of lines is unchanged, each keeps its time. Otherwise, matching lines keep theirs, and new ones share the gap between their neighbours. If there is no gap, the line before gives up half its time.
+- **Edit lyrics** on the text layer's page, under **Clip** beside Add clip, opens the same dialog with the current lines. If the number of lines is unchanged, each keeps its time. Otherwise, matching lines keep theirs, and new ones share the gap between their neighbours. If there is no gap, the line before gives up half its time. The layer's lock and the timeline's lock both refuse it, as they do any change to its clips.
 - The Lyrics text layer starts centred near the bottom, wrapped, with no background, and with a short fade.
 
 **Done when** pasting a full song's words gives an editable text layer in one undo step, with accents and non-Latin text either drawn or reported as missing from the font.
 
 ## Phase 6: Tap timing
 
-- **Tap timing** on the text layer page starts playback a few seconds before the selected clip, or at the start of the song with none selected. A panel shows the current line, the next line, and the keys.
+- **Tap timing** on the text layer's page, under **Clip**, starts playback a few seconds before the selected clip, or at the start of the song with none selected. A panel shows the current line, the next line, and the keys.
 
 | Key | Does |
 | --- | --- |
@@ -229,7 +240,7 @@ Not done: keeping two text layers in the same look. **Duplicate** copies one to 
 - Tap times come from `tap_sec`, so the user's tap latency setting applies. Placement snap does not, since singing rarely lands on the grid.
 - The last line ends at C, or after the average length of the tapped lines.
 - Stopping early spreads the lines not reached over the time left. Lines before the starting clip never move.
-- The whole pass is one undo step. While it runs it owns the keyboard, as tap latency calibration does, and recording a take is off.
+- The whole pass is one undo step. While it runs it owns the keyboard, as tap latency calibration does, and recording a take is off. It changes clips, so the layer's lock and the timeline's lock refuse it, and it waits for a take to stop.
 
 **Done when** a user can time a song in one play through, fix the second half in another pass without touching the first, and undo either.
 
@@ -241,7 +252,6 @@ Not done: keeping two text layers in the same look. **Duplicate** copies one to 
 - Highlight each word as it is sung, inside a line's clip.
 - Time lines from the vocal stem. Its loud and quiet parts could suggest line starts without speech recognition.
 - Placement per clip, together with the same idea for layers in the [roadmap](../roadmap.md).
-- Show the opening and closing cards on the strip.
 
 ## Risks
 

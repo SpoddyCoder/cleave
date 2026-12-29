@@ -13,7 +13,7 @@
 
 Turn an effect on with the icon on its navigator row, **enabled** at the top of its page, or E. The lock on the Post-FX row covers them all, and every setting is described in the help column.
 
-Highlight rolloff, chroma boost, and the visual limiter, which deal with stacked layers piling up, are on the Layout's [Washout Guards](layout-and-mixer.md#washout-guards) page.
+Highlight rolloff, chroma boost, and the visual limiter, which deal with stacked visualizers piling up, are on the Layout's [Washout Guards](layout-and-mixer.md#washout-guards) page.
 
 ## Mirror
 

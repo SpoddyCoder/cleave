@@ -9,7 +9,7 @@ The preview shows the live output at your video's aspect ratio. Right-click it f
 ![Right-click menu on the preview](images/preview-menu.png)
 
 - **Play** or pause.
-- **Solo visualizer** to isolate one layer.
+- **Solo visualizer** to see one on its own.
 - **Layout** to switch between stack and split.
 - **Preview quality** (see below).
 - **Grab still** saves the current frame as an image in the project's `captures` folder.
@@ -34,15 +34,15 @@ You can also click the transport bar's rewind and forward buttons (click for 10 
 
 ## Preview quality
 
-Running several Milkdrop layers at once is demanding. With a graphics card, the default **Full quality** runs smoothly and you can leave it alone. Without one (Cleave then draws on the CPU), the preview can stutter, so choose a lighter quality from **View > Preview quality**, or from the preview's right-click menu:
+Running several visualizers at once is demanding. With a graphics card, the default **Full quality** runs smoothly and you can leave it alone. Without one (Cleave then draws on the CPU), the preview can stutter, so choose a lighter quality from **View > Preview quality**, or from the preview's right-click menu:
 
 | Quality | What it does |
 | --- | --- |
-| Output | Every layer at the final video size, for judging exactly how the render will look. |
-| Full quality | Every layer at its displayed size. The default. |
-| Balanced | Top layer at full size, lower layers smaller. |
-| Performance | Smaller layers. |
-| Ultra performance | Smallest layers, lightest load. |
+| Output | Every visualizer at the final video size, for judging exactly how the render will look. |
+| Full quality | Every visualizer at its displayed size. The default. |
+| Balanced | Top visualizer at full size, lower visualizers smaller. |
+| Performance | Smaller visualizers. |
+| Ultra performance | Smallest visualizers, lightest load. |
 
 On first launch, Cleave checks for a graphics card. If it finds none, it asks whether to set the preview quality to **Performance**. Choose **Use Performance** for a smoother preview, or **Keep Full quality** to leave it. It asks only once; you can change your mind in the View menu at any time.
 
@@ -56,7 +56,7 @@ Milkdrop presets can look different at different sizes. Many draw dots, sprites,
 
 ## Rendering precision
 
-Cleave draws every layer, the mix, the Washout Guards, and Post-FX at 16 bits per colour channel, in the preview and the render alike. Presets draw their trails at 10 bits, so gradients stay smooth and fades reach black cleanly, and bright stacked layers keep their detail past white instead of clipping. A gentle rolloff then fits the finished picture to the screen, and a fine grain, too faint to see as grain, keeps gradients from banding in the 8-bit video.
+Cleave draws every visualizer, the mix, the Washout Guards, and Post-FX at 16 bits per colour channel, in the preview and the render alike. Presets draw their trails at 10 bits, so gradients stay smooth and fades reach black cleanly, and bright stacked visualizers keep their detail past white instead of clipping. A gentle rolloff then fits the finished picture to the screen, and a fine grain, too faint to see as grain, keeps gradients from banding in the 8-bit video.
 
 This needs a graphics card. Without one, or on one that cannot draw 16-bit buffers, Cleave draws at 8 bits and tells you once. **Settings > General > high precision rendering** shows **auto (8-bit)** then. On weak integrated graphics that stutters, set it to **off** to draw at 8 bits, at the cost of some banding and harder clipping. It applies to this computer, takes effect at once, and is not saved with the project.
 
@@ -88,7 +88,7 @@ When the show is ready, render it to a video file:
 
 The 10-bit formats are not listed while Cleave draws at 8 bits, because they would gain nothing (see [Rendering precision](#rendering-precision)). Press H on a format for what each one is for.
 
-Cleave keeps brightness past white as it stacks layers and adds bloom. An SDR render rolls that off to fit the screen; an HDR render lets it through as highlights up to the peak you set. When you pick an HDR format, two more settings appear: **peak brightness**, how bright the brightest highlights get (1000 nits suits most HDR TVs and monitors), and **SDR white**, how bright normal white and text layers look (203 nits is the usual level). Choose HDR10 when the video is going to HDR screens or YouTube HDR, where its brightness metadata helps the screen show it as graded. Choose HLG when you cannot tell who will watch it, or where: an SDR screen shows it as ordinary video instead of a dim, grey picture. The editor always previews in SDR, so an HDR render's highlights are brighter than the preview shows; watch the render on an HDR screen to judge them.
+Cleave keeps brightness past white as it stacks visualizers and adds bloom. An SDR render rolls that off to fit the screen; an HDR render lets it through as highlights up to the peak you set. When you pick an HDR format, two more settings appear: **peak brightness**, how bright the brightest highlights get (1000 nits suits most HDR TVs and monitors), and **SDR white**, how bright normal white and text layers look (203 nits is the usual level). Choose HDR10 when the video is going to HDR screens or YouTube HDR, where its brightness metadata helps the screen show it as graded. Choose HLG when you cannot tell who will watch it, or where: an SDR screen shows it as ordinary video instead of a dim, grey picture. The editor always previews in SDR, so an HDR render's highlights are brighter than the preview shows; watch the render on an HDR screen to judge them.
 
 A **Render project** dialog tracks progress and tells you when the render is done. The finished video lands in the project's `renders` folder.
 

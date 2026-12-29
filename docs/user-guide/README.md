@@ -1,6 +1,6 @@
 # Cleave User Guide
 
-Cleave turns a song into a music video. It separates the track into **stems** (drums, bass, vocals, and other, or with guitar and piano as well) and gives each one its own layer of Milkdrop visuals, so the kick can drive one layer while the vocal line shapes another. You stack and blend the layers, sequence them across the song, add effects and credits, then render the result to video.
+Cleave turns a song into a music video. It separates the track into **stems** (drums, bass, vocals, and other, or with guitar and piano as well) and gives each one its own **visualizer**, a layer of Milkdrop visuals, so the kick can drive one while the vocal line shapes another. You stack and blend the visualizers, sequence them across the song, add effects, put titles, credits, and lyrics in front as text and card layers, then render the result to video.
 
 You don't need to read this guide cover to cover before starting. Open a song, press **H**, and the help column will explain whatever you highlight. Come back here for the bigger picture and the workflows that span several pages. New to Cleave? Start with [a good first project](getting-started.md#a-good-first-project).
 
@@ -37,15 +37,15 @@ You don't need to read this guide cover to cover before starting. Open a song, p
 
 ### Layers and presets
 
-- **[Layers](layers.md)** - the visuals driven by each stem: audio, effects, colour, and placement.
+- **[Layers](layers.md)** - the three types of layer, and the visualizers driven by each stem: audio, effects, colour, and placement.
   - [Managing layers](layers.md#managing-layers)
-  - [What drives a layer](layers.md#what-drives-a-layer)
+  - [What drives a visualizer](layers.md#what-drives-a-visualizer)
   - [Effects](layers.md#effects)
   - [Placement](layers.md#placement)
   - [Is a layer on screen?](layers.md#is-a-layer-on-screen)
-  - [When a layer has a problem](layers.md#when-a-layer-has-a-problem)
-- **[Choosing presets](presets.md)** - picking presets for a layer, and having it switch between them.
-  - [A layer's preset](presets.md#a-layers-preset)
+  - [When a visualizer has a problem](layers.md#when-a-visualizer-has-a-problem)
+- **[Choosing presets](presets.md)** - picking presets for a visualizer, and having it switch between them.
+  - [A visualizer's preset](presets.md#a-visualizers-preset)
   - [Browsing presets](presets.md#browsing-presets)
   - [Preset switching](presets.md#preset-switching)
   - [The preset list](presets.md#the-preset-list)
@@ -70,7 +70,7 @@ You don't need to read this guide cover to cover before starting. Open a song, p
 
 - **[The timeline](timeline.md)** - when each layer plays: the strip, stems, snapping, and recording a take.
   - [Reading the strip](timeline.md#reading-the-strip)
-  - [Layers that follow their stems](timeline.md#layers-that-follow-their-stems)
+  - [Visualizers that follow their stems](timeline.md#visualizers-that-follow-their-stems)
   - [Filling and clearing rows](timeline.md#filling-and-clearing-rows)
   - [Snapping](timeline.md#snapping)
   - [Beats and bars](timeline.md#beats-and-bars)

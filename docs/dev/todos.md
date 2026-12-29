@@ -12,9 +12,9 @@ Outstanding bugs and issues.
 
 ## Editor
 
-- **Clip Cuts misleads in split.** With the Layout in split and no placed layers, **Timeline > Clip Cuts** still lists **Hard cuts**, **Soft cuts**, and **Glide** with their saved values, such as **enabled: on**, but dims them and refuses every change. Only the help column says why.
-  - Show the amber notice icon (the exclamation mark layers use) on the page, saying that layers in split wipe instead of fading, and that the wipe is set on **Layout > Regions**. The notice is made for layers today (`TOGGLE_NOTICE` in `cleave/viz/navigator.py`), so it needs a way to show on this page.
-  - Hide the rows that do not apply, including the on/off ones. The check is `_clip_fades_available` in `cleave/viz/row_specs/timeline.py`. Keep them all when any layer is placed, since placed layers still fade in split.
+- **Clip Cuts misleads in split.** With the Layout in split and no placed visualizers, **Timeline > Clip Cuts** still lists **Hard cuts**, **Soft cuts**, and **Glide** with their saved values, such as **enabled: on**, but dims them and refuses every change. Only the help column says why.
+  - Show the amber notice icon (the exclamation mark visualizers use) on the page, saying that visualizers in split wipe instead of fading, and that the wipe is set on **Layout > Regions**. The notice is made for visualizers today (`TOGGLE_NOTICE` in `cleave/viz/navigator.py`), so it needs a way to show on this page.
+  - Hide the rows that do not apply, including the on/off ones. The check is `_clip_fades_available` in `cleave/viz/row_specs/timeline.py`. Keep them all when there is a placed visualizer, since those still fade in split.
   - Decide whether **Set cut type on clips** stays on the page: soft cuts still blend presets where two clips touch, in split too.
 - **Three help texts are out of date.** The user guide already describes these correctly; only the help column is wrong.
   - Timeline strip: the Esc entry says "close timeline", but Esc returns focus to the navigator and leaves the strip open. In `cleave/viz/help_content.py`.
@@ -23,7 +23,7 @@ Outstanding bugs and issues.
 
 ## Backlog
 
-Agreed, but not part of the work in hand. Both come after [phase 4 of layers and clips](plans/layer-visibility-phase-4.md).
+Agreed, but not part of the work in hand. Both follow [phase 4 of layers and clips](plans/layer-visibility-phase-4.md).
 
 - **Split a text layer's page into several.** It is one long page, with the clip, placement, wrapping, animation, title, text, background, and border all on it, while a visualizer has separate Preset, Effects, and Placement pages. Decide which groups go together, and keep one clip's settings clearly apart from those every clip shares.
 - **Undo for adding, deleting, and reordering visualizers.** Undo covers all three for text layers but none for visualizers, which stands out once they share a list. `EditSnapshot` in `cleave/viz/edit_history.py` holds neither the order nor which visualizers there are. Reordering is the easy part. Bringing back a deleted one also means rebuilding its live projectM layer (`LayerManager` in `cleave/viz/wiring.py`), its preset list, and its clips.
