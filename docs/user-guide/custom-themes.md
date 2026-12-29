@@ -1,6 +1,8 @@
+[User guide](README.md)
+
 # Custom Themes
 
-Cleave ships with four themes: three dark ones (Ultraviolet, the default, plus Mint and Chocolate) and the light Daylight. You can add your own as small YAML files in the `themes` folder (see [Where your files live](README.md#where-your-files-live)); **Settings > UI > Open themes folder** takes you there.
+Cleave ships with four themes: three dark ones (Ultraviolet, the default, plus Mint and Chocolate) and the light Daylight. You can add your own as small YAML files in the `themes` folder (see [Where your files live](projects.md#where-your-files-live)); **Settings > UI > Open themes folder** takes you there.
 
 ## Making a theme
 

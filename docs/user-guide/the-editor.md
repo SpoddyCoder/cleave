@@ -1,0 +1,130 @@
+[User guide](README.md)
+
+# Finding your way around
+
+![The Cleave editor](images/editor-overview.png)
+
+The numbers refer to the screenshot:
+
+1. **Menu bar:** the Cleave logo (click it for **Help > About Cleave**), then File, Edit, View, Project, Presets, Settings, and Help. When a newer release of Cleave is out, **Update available** shows in yellow after Help, or just a yellow up arrow when the window is too narrow for the words (see [Updating Cleave](settings.md#updating-cleave)). Click a menu to open it; while it is open, move the pointer across the other menus to open each in turn. Click the menu again, or anywhere outside it, to close it.
+2. **Transport bar:** at the right of the same row, the rewind, play / pause, and forward buttons, current time, and current bar. The play / pause button is lit blue while the song plays; click it to toggle playback. Click the rewind or forward button either side of it to move 10 seconds back or forward; Shift+click moves 2 seconds and Ctrl+click 30 seconds, like Shift+Left/Right and Ctrl+Left/Right. Hold one down to seek quickly; it speeds up the longer you hold. Double-click one to go to the start or end of the song. Hover over play / pause, rewind, or forward to see its keyboard shortcuts. Drag the time or bar sideways to scrub, or double-click either to type a position. Warnings and errors show at the top of the preview; a long one scrolls to show the rest. Click one to dismiss it.
+3. **Navigator:** the structure of your show, under a title bar with the project's name (**Preset curation** in [preset curation mode](preset-library.md#curating-your-presets)). The rows are in the order each frame is built: Layout, Layers, Timeline, Post-FX, and Overlay. Click a row to open its page. When a project opens, Layout and Layers are expanded, plus Post-FX and Overlay when something under them is switched on, and the inspector shows Layout > [Mixer](layout-and-mixer.md#mixer). To keep the list short and give the inspector more room, see [Navigator sections](#navigator-sections).
+4. **Inspector:** the settings for the page selected in the navigator. The navigator and inspector share a column on the right of the window, beside the help column; to move them to the left, set **Settings > UI > navigator side** to **left**.
+5. **Preview:** the live output, at your video's aspect ratio.
+6. **Help column:** see [Help is always one key away](getting-started.md#help-is-always-one-key-away).
+7. **Timeline strip:** shows when each layer and text plays. **View > Timeline strip** (Ctrl+T) hides or shows it. See [The timeline](timeline.md).
+
+The first time Cleave opens, the window is sized to your screen so that a new project's preview is 16:9 beside the navigator and inspector column and above the timeline, centred in the space the taskbar leaves. On an ultrawide monitor it keeps that shape, with the desktop showing either side. After that, Cleave opens at the size you left it, maximised if you left it maximised.
+
+![The menu bar with the Project menu open](images/menu-bar.png)
+
+## Mouse
+
+The whole editor works with the mouse:
+
+- **Click** a row to select it, and click a setting's options or arrows to change it.
+- **Drag** a number sideways for quick, coarse changes. A clip's start and end, and those of [text](text-and-credits.md#text-layers), move further the faster you drag, so slow down to land on an exact time. Holding their arrows, or Left/Right, also speeds up the longer you hold. Over any setting you can drag, its value lights up and the pointer turns into a left-right arrow. **Double-click** the setting (or select it and press Enter) to type a value instead. You can leave the unit off or type it (`75` or `75%`), and times also take minutes and seconds (`1:30`). A value outside the setting's range turns the field red and says what it accepts; fix it and press Enter, or press Esc to keep the old value.
+- **Drag** a [placed layer](layers.md#placement)'s box, or the [text](text-and-credits.md#placing-text) whose page is open, on the preview to move or resize it.
+- **Right-click** a navigator row, a preset, the preview, or anything on the timeline strip for a context menu.
+  On a sub-row (a text layer, a Post-FX effect, a layer's page, or a Timeline or Layout page), the menu has the switches that act for that page, such as Solo and Locked for its layer, with the owner's name in brackets when it belongs to the row above, then the page's own buttons: the list's Paste, Populate list, and Clear list on Preset List, Snap clips and Snap song markers on Beat / Bar Grid, Set cut type on clips on Clip Cuts, Drop song marker at playhead and Snap clips to markers on Song Markers, and Position on frame, which opens the [placement grid](layers.md#placement-grid), on a text layer or a placed layer's Placement page. A text layer's menu also has Rename, Duplicate, Move up, Move down, and Delete.
+- **Drag** the borders between panels to resize them, including the divider between the navigator and the inspector. A small rounded handle sits at the middle of each border you can drag, and lights up when the pointer is over it. **Double-click** a border to reset it, or use **View > Reset panel layout** to reset them all. Help resets to the same width as the navigator and inspector column. Above 100% UI scale, both reset to a wider width so the larger text fits. Each border stops before the layout becomes unusable: the navigator and inspector column is at least 390 pixels wide and help at least 240, the navigator and the inspector are each at least 100 pixels tall, the preview is at least 100 pixels wide, and the timeline can take up to half the window. Above 100% UI scale the column and panel minimums grow with the text.
+- **Scroll** long lists with the mouse wheel.
+
+## Keyboard
+
+Everything can also be driven from the keyboard:
+
+| Key | What it does |
+| --- | --- |
+| Tab / Shift+Tab | Cycle focus between the menu bar, navigator, inspector, preview, and timeline strip. The focused area has a blue outline. |
+| Up / Down | Move between rows. |
+| Left / Right | Expand or collapse a navigator row, or change a setting. |
+| PgUp / PgDn | Change a setting in larger steps. |
+| Enter | Press a button, or open a list. |
+| Esc | Close a menu or dialog, or step back. |
+| Alt or F10 | Focus the menu bar. Alt plus an underlined letter opens that menu. |
+| Shift+F10 or the Menu key | Open the context menu for the highlighted item. |
+
+## Editing text
+
+Text boxes (a card's title, the words of a text, a typed number or time, a dialog that asks for a name, the preset browser's filter) work like text boxes elsewhere. A box you open from the inspector or the transport bar starts with its text selected, so typing replaces it; press End or click to put the caret where you want it.
+
+| Key or mouse | What it does |
+| --- | --- |
+| Shift+Left/Right, Shift+Home/End | Select text (Shift+Up/Down too in a box of several lines) |
+| Ctrl+Left/Right | Move a word at a time (add Shift to select) |
+| Home / End | Go to the start or end of the line |
+| Backspace / Delete | Delete the selection, or one character (a word with Ctrl) |
+| Ctrl+A | Select all |
+| Ctrl+X / Ctrl+C / Ctrl+V | Cut, copy, and paste, to and from other apps too |
+| Click / Shift+click | Place the caret / select up to the click |
+| Drag | Select |
+| Double-click | Select a word |
+
+Pasting into a box that takes one line turns line breaks into spaces.
+
+## Navigator sections
+
+A project with everything open fills a long list, which leaves less room for the settings under it. **View > Navigator sections**, or **navigator sections** on Settings > UI, chooses how much of the navigator stays open:
+
+| Choice | What stays open |
+|---|---|
+| Keep open | Sections stay as you leave them. This is the default. |
+| One at a time | Only the section you are working on, and only the selected layer in Layers. Going to another page, by any route, closes the rest. |
+| Compact | The same, and a layer's own pages are never listed: the layer's row stays lit while you switch between them with the [page tabs](#page-tabs). |
+
+With One at a time or Compact, a click on a row opens it. Selecting a timeline clip or a Settings, Project, or Presets page closes every section. To look inside another section without leaving your page, click the arrow beside it; it stays open until you next go to another page. When you move with Up/Down, the list waits for you to pause before it opens and closes anything. If you have dragged the divider under the navigator, that height becomes the most it takes, and any room it does not need goes to the inspector.
+
+In every mode, a closed section still shows what matters inside it. Layers shows a [problem](layers.md#when-a-layer-has-a-problem) icon when one of its layers has one, and a red **S** while a layer is soloed, which you can click to end the solo. Post-FX and Overlay show how many of their effects, or text layers, are on, such as **Post-FX: 2 on**. Layout says when its Washout Guards are off (**Layout: STACK, guards off**), and a closed layer shows how many of its [effects](layers.md#cleave-effects) are on, such as **1  Drums: 2 effects**; its Colour settings count as one.
+
+## Page tabs
+
+Layout, Layers, Timeline, Post-FX, Overlay, and each layer have a row of tabs at the left of the line under the inspector title, so you can move between their pages without going back to the navigator. **Main**, the first tab, is the parent's own page, with its main settings; the rest are the pages under it. When the inspector is too narrow for every tab, **Main** is left out; use the [title link](#title-links) above it instead. The tabs show on the parent's own page and on every page under it. The open page's tab is filled in the colour of the Back and Forward buttons; the others are outlined in it. Click one to open its page:
+
+- **Layout**: **Mixer**, then **Guards** (Washout Guards) while the layout is stack, or **Regions** while it is split.
+- **Layers**: one tab for each layer in the project, in the order of the Layers list, each showing the layer's number and stem (**1 Drums**, **2 Bass**, and so on). When the inspector is too narrow for them all, the tabs show just the numbers: **1**, **2**, and so on. These show on the Layers page only, which has no **Main** tab; a layer's own page shows its page tabs.
+- **Layer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, **Effects**, and **Placement**.
+- **Timeline**: **Grid** (Beat / Bar Grid), **Cuts** (Clip Cuts), and **Markers** (Song Markers).
+- **Post-FX**: **Mirror**, **Bloom**, **Colour**, and **Fade**.
+- **Overlay**: **Main** only. A second set of tabs sits underneath, on the Overlay page and each [text layer](text-and-credits.md#text-layers)'s own page: one for each text layer by name, in the same order as the navigator, then a green **+** that adds another. They run onto as many lines as they need, and scroll once they would crowd out the settings below. A long name is cut short.
+
+## Title links
+
+Every part of the inspector title is a link: it lights up when you point at it, and clicking it opens that page. In Layers > 1  Drums > Milkdrop Preset > Preset List, for example, **Layers** opens the top-level page, **1  Drums** the layer's own page, and **Milkdrop Preset** the page above the list. The last part is the page you are on, so clicking it keeps you there.
+
+On a Settings, Project, or Presets page the first part opens the first page in that menu, such as Settings > General. On a timeline clip's page, the layer's name opens the layer's page.
+
+## Back and Forward
+
+The two arrow buttons at the right end of the inspector title step through your page history, as in a web browser. Alt+Left / Alt+Right, the mouse's back and forward buttons, and **View > Back** / **View > Forward** do the same.
+
+## On, solo, and lock icons
+
+Many navigator rows carry icons on the right. The ones in boxes are controls: a coloured box means on, and a grey box means off, or unlocked for the lock.
+
+- **On/off** (power icon) enables or bypasses that part of the show. Green means on. Turning a layer off hides it, whatever its clips say, and its clips on the timeline strip turn grey. The icon does not follow the playhead, so a layer that is on stays green in a gap between its clips. A layer cannot be turned on or off while it is locked, or while you [record a take](timeline.md#recording-a-take).
+- **Solo** (**S**) isolates a layer so you can judge it on its own.
+- **Lock** protects settings from accidental edits. Locked settings turn red and stay fixed until you unlock them. A layer's lock also holds [its clips on the timeline](clips.md#selecting-and-changing-clips).
+- **Preview** (an eye, Overlay only) holds every [text layer](text-and-credits.md#text-layers) on screen so you can style them without seeking. It is yellow while they are held.
+
+Icons with no box, left of the controls, tell you something about a layer. They show only when they apply:
+
+- **Placed** (a picture-in-picture icon) marks a [placed layer](layers.md#placement). Click it to open the layer's Placement page.
+- **Held** (a yellow pause icon) shows while you [preview a preset](presets.md#previewing-presets-while-switching-is-on). Click it to resume preset switching.
+- **Problem** (a red exclamation mark) shows when the layer cannot do what it is set to do, and an amber one is a notice. Click it to go to the cause. See [When a layer has a problem](layers.md#when-a-layer-has-a-problem).
+
+The same icons, in the same order, also sit at the right of the icon line under the inspector title, so you can solo a layer from any of its pages or preview the text from any Overlay page. When the inspector is too narrow for the tabs and the icons, the placed icon is left out there. When a page, or the part it belongs to, is off or locked, its settings dim, and hovering over the icon tells you which switch is responsible. A layer's settings stay lit while its clips or another layer's solo hide it, because they still apply when it next shows.
+
+## Undo
+
+**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, recorded takes, bar phase, and timeline commands such as Generate timeline), whether a layer [follows its stem](timeline.md#layers-that-follow-their-stems), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), Randomize presets, and any change to a layer's preset switching setting or its [placement](layers.md#placement), and to [text layers](text-and-credits.md#text-layers): adding, duplicating, deleting, reordering, its words, its times, and where it sits (a quick run of arrow presses is one step).
+
+The menu item names the step it would undo, and you can go back up to 100 steps.
+
+A step that changes a locked layer's clips, presets, or placement, the clips or song markers of a locked timeline, or text under the Overlay lock, waits until you unlock it; one that changes several waits for them all. Ctrl+Z then tells you which to unlock.
+
+Other settings, and turning a layer on or off, are not steps: they apply as you change them, so save when you are happy, or close without saving to discard your changes.
+
+---
+
+Previous: [Projects](projects.md) | Next: [Layers](layers.md)

@@ -1,0 +1,89 @@
+[User guide](README.md)
+
+# Projects
+
+Each song you open becomes a project. This page covers starting, saving, and moving projects, and the settings each one keeps.
+
+## Opening a song
+
+- **Windows:** drop an audio file onto `cleave.exe`, or launch Cleave and pick a file in the window.
+- **From the editor:** **File > New project** (Ctrl+N) starts a project from an audio file, and **File > Open project** (Ctrl+O) reopens an existing one.
+
+Supported formats are wav, mp3, flac, m4a, aac, ogg, aiff, and aif.
+
+In the file picker, click the up arrow beside the folder path to go to the folder above, or press Backspace, Left, or Alt+Up. The `..` row at the top of the list does the same: double-click it, or select it and press Enter. The path takes you further up: hover a folder in it and click to go straight there, or click **Drives** to list your drives. When the path is too long to fit, its first folders fold into an ellipsis; click it to go up one more.
+
+When you open a new song, Cleave first asks how to split it (see [4 or 6 stems](#4-or-6-stems)). It then analyses the song, with progress shown in a **Creating project** dialog:
+
+1. **Stem separation** into the stems you chose. This is the slow step; on CPU, a few minutes per song is normal.
+2. **Audio analysis**, which finds the beats, bars, loudness, and pitch that drive the visuals.
+
+This happens once per song; after that, the project opens immediately.
+
+Each song becomes a **project**: a folder holding the stems, your settings, and your renders. See [Where your files live](#where-your-files-live).
+
+## 4 or 6 stems
+
+| Choice | Stems |
+| --- | --- |
+| 4 stems (the default) | drums, bass, vocals, other |
+| 6 stems | drums, bass, vocals, guitar, piano, other |
+
+Six stems gives guitar and piano parts their own layers, where four stems folds them into other. Piano separates less cleanly than the rest, so expect some bleed between piano and other.
+
+Cleave cleans each stem as it writes it. It takes out everything below 20 Hz, where nothing is audible, and on the bass stem everything above 16 kHz, where separation leaves hiss that is not in the song. Without that, a stem could read as playing on the Mixer's audio meter, and bring in a layer that follows it, while you hear nothing. A project separated with an older Cleave keeps its old stems until you choose **Project > Re-separate stems**.
+
+A new 6-stem project starts with six layers, one per stem. To change an existing project, choose **Project > Re-separate stems** and pick a split; the project's current one is marked. Cleave asks to save unsaved changes, splits the song again, re-extracts its signals, and reopens the project. Your layers stay as they are, except that going from 6 stems to 4 moves guitar and piano layers to other and clears their Cleave Effects. Picking the current split simply splits the song again.
+
+## Saving
+
+**File > Save** (Ctrl+S) saves the project. A `*` after the project name, in the navigator's title bar and the window title, marks unsaved changes, and Cleave asks before discarding them when you open another project or quit.
+
+## Project settings
+
+**Project > Settings** holds settings saved with the current song:
+
+- **Resolution:** the output frame size, as width and height.
+- **Render:** the frame rate (**fps**), **quality**, and **format** of the rendered video, plus **peak brightness** and **SDR white** for an HDR format (see [Rendering a video](preview-and-render.md#rendering-a-video)), then a **Render** button that opens the Render dialog. The dialog starts from these.
+- **Default audio gain:** the audio gain a layer starts with. **full mix** (default 1.0) is for layers driven by the full mix, and **stems** (default 1.5) for layers driven by a separated stem, which is quieter. Changing a default also changes every layer still on the old one, and a layer you move between the full mix and a stem moves to the other default. A gain you set on the layer yourself stays.
+
+## Backing up a project
+
+A backup is one file holding the whole project folder: the song, its stems, the song analysis, your layers and timeline, renders, and stills. Use it to keep a copy, or to move a project to another computer, on Windows or Linux.
+
+1. Choose **Project > Back up**. A dialog names the project, its size, and the folder the backup goes to; choose **Back up**. If the project has unsaved changes, choose **Save and back up** to include them, or **Back up saved version** to leave them out. A progress bar shows while Cleave compresses the files; **Cancel** stops it and leaves nothing behind.
+2. The backup is saved in the `backups` folder (see [Where your files live](#where-your-files-live)) with the project name and the date and time, such as `my-song-2026-12-06-140512.cleave-tar.gz`, so a new backup never replaces an old one. **Show in folder** opens the folder so you can copy the file.
+3. To bring a project back, choose **Project > Restore** and pick the backup. The picker starts in the `backups` folder; use Home, Drives, or Windows files to find a copy saved elsewhere. Choose **Restore and open**.
+4. If you already have a project with that name, Cleave asks first. **Keep both** restores the backup beside it under a new name (such as `my-song-2`); **Replace** deletes your project and puts the backup in its place.
+
+Restoring closes the open project, asking to save unsaved changes first, then unpacks the backup with a progress bar and opens it. If you close Cleave while it unpacks, your projects folder is left as it was.
+
+A backup does not hold your preset packs, so install the same packs on the other computer (**Presets > Download preset packs**), and back up your preset curation separately (see [Backing up your curation](preset-library.md#backing-up-your-curation)). Presets in a layer's preset list are copied into the project, so those come with it.
+
+From the command line, `cleave backup <project> <folder>` saves a backup and `cleave restore <file>.cleave-tar.gz` restores one (add `--as <name>` to restore it under another name).
+
+## Where your files live
+
+| | Windows | Linux |
+| --- | --- | --- |
+| Projects, presets, textures, themes, project and curation backups (`backups`) | `Documents\Cleave\` | `~/.local/share/cleave/` |
+| Settings | `%APPDATA%\Cleave\config.yaml` | `~/.config/cleave/config.yaml` |
+
+Each song has its own folder under `projects`, containing:
+
+- the original audio and its `stems`
+- the song's settings (`project.yaml` and `cleave-viz.yaml`)
+- `renders`, your finished videos
+- `captures`, stills saved with Grab still
+- `presets`, copies of the presets in the layers' preset lists
+
+## Projects from earlier versions
+
+Until version 1.0, a new version of Cleave may not carry everything over from projects made with an older one:
+
+- A project made before layers could follow their stems opens with every layer [following its stem](timeline.md#layers-that-follow-their-stems), without the clips that were on its timeline. Its opening and closing credits cards are not carried over either; add them again with [**Add text layer**](text-and-credits.md#text-layers).
+- A project saved with one of the old song marker types (begin, sustain, crescendo, diminuendo) does not open. The message names the marker; change its `type` in the project's `project.yaml` to one of the [types](song-markers-and-generate.md#marker-types), or to `standard` for a plain marker.
+
+---
+
+Previous: [Getting started](getting-started.md) | Next: [Finding your way around](the-editor.md)

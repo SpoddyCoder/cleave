@@ -1,0 +1,158 @@
+[User guide](README.md)
+
+# The timeline
+
+The timeline sequences your layers across the song. Layers come in and drop out on clips: the drums might carry the chorus, then hand back to the vocals for the verse. A layer shows when it is turned on and the playhead is on one of its clips. A layer that is off stays hidden and keeps its clips.
+
+In a new project each layer [follows its stem](#layers-that-follow-their-stems), so Cleave places the clips where the stem plays. Edit those clips, or [generate a timeline](song-markers-and-generate.md#generate-a-whole-timeline), to give the layers clips of their own.
+
+The **timeline strip** along the bottom of the window shows when each layer plays. **View > Timeline strip** (Ctrl+T) hides or shows it, and Cleave remembers your choice. To have Cleave build an arrangement for you, see [Song markers and Generate timeline](song-markers-and-generate.md).
+
+In the [screenshot of the editor](the-editor.md), the strip (number 7) has a clip on layer 3, Vocals, selected, with its details in the inspector and the strip's keys in the help column. The red lines are song markers, with each section's type on the time ruler.
+
+## Reading the strip
+
+Each row of the strip is a layer. Coloured blocks, called **clips**, show when the layer is in, and gaps show when it is out. Red lines are song markers, and the white line is the playhead. Any [text](text-and-credits.md#text-layers) you add has rows of its own above the layers; see [Text on the strip](text-and-credits.md#text-on-the-strip).
+
+Each layer row's header holds:
+
+- the layer **number** and stem; while you [record a take](#recording-a-take), the number of a row in the take becomes a button that shows and hides the layer
+- **arm**, for [recording takes](#recording-a-take)
+- the **waveform** (Follow stem), lit blue while the layer [follows its stem](#layers-that-follow-their-stems); click it to follow the stem, or to keep the stem's clips as your own
+- **S** (solo), to isolate the layer; the other layers' clips turn grey while it lasts
+- the **power** icon, which turns the layer on or off. It is the same switch as the layer's on/off icon in the navigator and **M** on the [Mixer](layout-and-mixer.md#mixer)
+
+A layer that is off has grey clips. While the strip has the keys, the number keys open a layer's page, as they do elsewhere in the editor, except during a take.
+
+The clips of a layer that [follows its stem](#layers-that-follow-their-stems) have a muted fill and an outline. Hover one to see which stem placed it. They move by themselves when the stem settings, the bar phase, or a song marker near them changes. The first edit to one makes them the layer's own, and so does the waveform button.
+
+Play / pause, record, and grid buttons sit in the top-left corner. Play / pause is lit blue while the song plays, and record flashes red while you record. The grid button opens a menu for showing the beat grid and choosing what clips snap to, and is lit blue while snap is on; see [Snapping](#snapping).
+
+To move around the strip:
+
+- **Click the time ruler** to move the playhead, or drag along it to scrub.
+- **Scroll** to zoom. When zoomed in, drag a gap in a row sideways, use Shift+wheel, or drag the scrollbar to pan.
+- **Drag the strip's top edge** to make it taller or shorter, down to two rows. Double-click the edge to fit it to its rows again, up to half the window.
+- **When some rows are out of view**, scroll with the pointer over the row headers, use Ctrl+wheel anywhere on the strip, or drag the scrollbar at the right. Up/Down on the strip, and choosing a layer or text in the navigator, bring its row into view.
+- **Esc** returns focus to the navigator and leaves the strip open. **Ctrl+T** hides the strip, except while you are recording.
+
+A row with no clips says so. If the layer follows its stem, it says that the stem has no sound in the song, or is too quiet for the [stem settings](#layers-that-follow-their-stems); raise **sensitivity** to bring a quiet one in. Otherwise it says how to add a clip.
+
+A right-click on the time ruler offers Drop song marker, Drop section here, Undo, Redo, and a **Timeline** submenu holding Generate timeline, Snap clips, Snap clips to markers, Set cut type on clips, and Fill all rows.
+
+### Keys on the strip
+
+With the strip focused (click it, or press Tab until it has the blue outline):
+
+| Key | What it does |
+| --- | --- |
+| Up / Down | Move between rows. |
+| Left / Right | Select the previous or next clip on the row. |
+| Enter | Move the playhead to the start of the selected clip. |
+| `,` / `.` | Nudge the clip's opacity down or up by 1%, or by 10% with Ctrl. |
+| B | Next blend mode for the clip. |
+| C / Shift+C | Next cut in / cut out. |
+| Ctrl+K | Split the clip at the playhead. |
+| Delete | Delete the selected clips, once you confirm. |
+| Ctrl+A | Select every clip. |
+| Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+D | Cut, copy, paste, and duplicate clips. |
+| G | Turn [snap](#snapping) off, and back on. |
+| A | Arm or disarm the row for [recording](#recording-a-take). |
+| R, or Ctrl+Space | Start recording a take. |
+| 1 to 8 | Open a layer's page. |
+| Esc | Go back to the navigator. |
+
+Text rows have no opacity, blend, cuts, or arm button, so those keys do nothing there. While you record, some keys change; see [Recording a take](#recording-a-take).
+
+## Layers that follow their stems
+
+Every layer in a new project follows its stem: it comes in while its stem is playing and goes out while it is quiet, with no timeline to build. A vocal layer waits for the singer, and a bass layer drops out with the bass. Cleave works out where each stem plays from the song's analysis when the project opens, and places the clips for you. They have a muted fill and an outline on the strip.
+
+To change what a stem does, edit its clips like any others: drag or trim one, split it, delete it, or [record a take](#recording-a-take) over it. The layer then keeps all the clips it had as its own, with your change, and stops following its stem. Nothing else in the picture moves, and a message says so, such as **3 Vocals now has its own clips**. Clicking a clip only selects it, and Esc during a drag leaves the layer following. **Snap clips** and **Set cut type on clips** do the same to each layer they change.
+
+[Generate timeline](song-markers-and-generate.md#generate-a-whole-timeline) also gives clips to every layer it arranges, and so can the commands under [Filling and clearing rows](#filling-and-clearing-rows). One layer can follow its stem beside others with their own clips.
+
+To switch a layer yourself, click the **Follow stem** button (the waveform) on its row's header. It is lit blue while the layer follows its stem. Click it while lit and the layer keeps its clips, exactly as they are, as your own. Click it again to go back to following. If that would replace clips you have changed, Cleave asks first. Ctrl+Z undoes either.
+
+In split the regions wipe to make room, over the **transition** on the [Regions](layout-and-mixer.md#regions) page, so the frame opens up as parts come in and closes down as they drop out. In stack a layer fades, so the stack thins and fills with the music: it arrives fully at the change, and fades out from it. The fades are those of a hard cut, 1 beat to start with, set under **Hard cuts** on **Timeline > Clip Cuts** (see [Cuts and fades](clips.md#cuts-and-fades)); turn **enabled** off there and layers switch at once.
+
+### Tuning where the clips fall
+
+These settings, under **Rows that follow their stems** on the Timeline page, tune where the clips fall. They are dimmed when no layer follows its stem, and the timeline's lock holds them:
+
+- **sensitivity:** how little sound counts as playing. Raise it to catch quiet parts, such as a soft vocal; lower it so only the louder parts bring a layer in. Each stem is judged against its own loudest moments, so a quiet stem is not left out for being quieter than the drums.
+- **change on:** where a layer may come in or go out.
+  - **bar** (the default): on any bar, so changes keep time with the music.
+  - **song marker:** only at your [song markers](song-markers-and-generate.md#song-markers), showing a layer for a whole section when its stem plays for most of it. With no markers, layers change on the bar.
+  - **any time:** as soon as the stem starts or stops, without waiting for a bar. Use it for music without a steady beat, or when Cleave did not find the song's bars. Pair it with a length set in time: **transition in** on the Regions page in split, or **fade lengths in** for hard cuts on Clip Cuts in stack.
+- **hold:** how long a stem must play, or stay quiet, before its layer changes. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines. It counts in bars (1, 2, 4, or 8) when changing on the bar, and in seconds (0.5 to 8) when changing at any time or when the song has no bars. Song markers need no hold, so the row hides.
+
+A layer driven by the full mix has one clip for the whole song, and a layer whose stem is silent in the song has none. The frame never goes fully dark: when every stem is quiet, the layers that were showing stay, or at the start of the song the one closest to playing. Turning a layer off (its on/off icon, or M on the [Mixer](layout-and-mixer.md#mixer)) still takes it out, and solo still shows only one. To see why a layer is out, look at its [on screen now](layers.md#is-a-layer-on-screen) line.
+
+## Filling and clearing rows
+
+Three commands set all the clips on one layer's row. They are in the row's right-click menu, and on the page that opens in the inspector when you click the row, under whether the layer is [on screen now](layers.md#is-a-layer-on-screen) and a count of its clips and where they come from, such as **3, from the vocals stem** or **5, your own**.
+
+- **Follow stem** has Cleave place the clips where the stem plays. On the page the button reads **Keep as my own** while the layer follows its stem, and in the menu Follow stem has a check. The button on the row's header does the same.
+- **Fill whole song** gives the row one clip from start to end, so the layer plays throughout.
+- **Clear row** removes every clip, to start again by hand or with a take. It always asks first.
+
+Fill whole song asks before it replaces the row's clips, and Follow stem asks when it would replace clips of your own.
+
+**Fill all rows** does the same for every layer in one go. It is on the **Timeline** page, in a layer row's right-click menu, and in the **Timeline** submenu when you right-click the time ruler. Choose what to fill with: **stems**, **whole song**, or **nothing**. The dialog says how many of your own clips go.
+
+None of these turns a layer on or off. When a layer you fill is off, the message says so. Text rows are left alone. The timeline's lock and a layer's lock hold the rows' clips, so unlock them first; Fill all rows needs every layer unlocked. You cannot fill or clear rows while you record. Each command is one step for Ctrl+Z, which brings back the clips, their presets, and whether the layer followed its stem.
+
+## Snapping
+
+Snap keeps clips in time with the music. Click the **grid** button in the strip's top-left corner to choose what they snap to. The menu stays open while you change settings: click outside it, click the button again, or press Esc to close it.
+
+- **Snap to beats** or **Snap to bars** puts clips and song markers on the nearest beat or bar as you place, drag, or record them. **No grid snap** turns that off. These are greyed out in a song with no detected beats.
+- **Snap to song markers** catches a clip on a song marker when you drag it, or one of its edges, close by. It works with either of the others or on its own, and a marker wins over a beat, so a clip can land on a marker that sits off the beat.
+
+The button is lit blue while anything snaps, and pointing at it says what. **G** on the strip turns snap off, and back on as you last had it. To place one clip or song marker freely, hold **Alt** while you drag it. On some Linux desktops Alt+drag moves the window, so start the drag first, then hold Alt.
+
+**Show grid**, in the same menu, draws the bars over the rows. **Beat / Bar Grid settings** opens the page covered in [Beats and bars](#beats-and-bars).
+
+## Beats and bars
+
+Cleave detects the beat and bar grid when it first prepares a song. On **Timeline > Beat / Bar Grid**, under the headings **Snapping** and **Bars**:
+
+- **placement snap** puts clips and markers on the nearest beat or bar as you place or drag them. It is off in a new project; leave it off if detection got the song wrong.
+- **snap to song markers** catches dragged clips on song markers. It is on in a new project.
+- **move clips with markers** takes clip edges along when you move the song marker they sit on (see [Moving clips with markers](song-markers-and-generate.md#moving-clips-with-markers)). It is on in a new project.
+- **bar grid** draws the bars over the strip's rows, and adds a lane of bar numbers under the time ruler, which you can click to seek as you do the ruler. Zoom in to see the beats between bars; zoomed out, only every second, fourth, or eighth bar (and so on) is drawn.
+- **bar phase** shifts the grid, and the clips with it, by one beat, for when the downbeat has been detected in the wrong place. Set it before you record, if you can, so new clips land on the right bars. A locked layer's own clips stay put. Ctrl+Z undoes it, clips included.
+
+The first four are also in the menu of the strip's grid button (see [Snapping](#snapping)).
+
+**Snap song markers** on this page moves the markers you have already placed to the nearest beat or bar, which helps when you dropped them with placement snap off. The dialog says how many will move, and how many will merge because they land on the same time. Markers before or after the detected beats stay put.
+
+For bulk clean-up of clips, use **Snap clips** on this page, which moves clip edges to the nearest beat or bar, or onto song markers within a distance you set, **Snap clips to markers** at the foot of the Song Markers page, and **Set cut type on clips** on the Clip Cuts page. All three leave out locked layers, and the dialog names them.
+
+## Recording a take
+
+You can also perform the timeline live, bringing layers in and out by hand as the song plays:
+
+1. **Arm** the rows you want to record, with their arm buttons or A on a row. A layer that is off or locked has to be turned on or unlocked first.
+2. Press **R** (or click the red-dot record button) to start recording; playback starts with it.
+3. With the strip focused, press a layer's **number key**, or click its number on the strip, to bring it in or drop it out in time with the music. The number is lit green while the layer shows.
+4. Press **R** again to stop.
+
+Only armed rows are recorded, and each take is a single undo step. A layer that [follows its stem](#layers-that-follow-their-stems) gets its own clips as the take starts, and goes back to following if the take changes nothing.
+
+Starting a take ends solo, so you can see what you record. The other layers look as they do in normal playback. A layer in the take shows at its clip's opacity and steps on and off without fades until you stop, so you see each press as you make it. Those layers, and the others, cannot be turned on or off until the take stops; text layers can. If your presses land late or early, see [Markers and recorded clips land late](troubleshooting.md#markers-and-recorded-clips-land-late).
+
+These keys change while you record, with the strip focused:
+
+| Key | What it does |
+| --- | --- |
+| 1 to 8 | Bring an armed layer in, or drop it out. |
+| Ctrl+1 to Ctrl+8 | Start a new clip on an armed layer without a change on screen, to mark a place for a new preset or cut. |
+| Left / Right | Skip 10 seconds. The part you skip over is recorded as the layers are now. |
+| R or Esc | Stop recording. |
+| Space, or Ctrl+Space | Stop recording and pause. |
+
+---
+
+Previous: [Screening and the blacklist](screening.md) | Next: [Editing clips](clips.md)

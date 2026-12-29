@@ -16,3 +16,8 @@ Outstanding bugs and issues.
   - Show the amber notice icon (the exclamation mark layers use) on the page, saying that layers in split wipe instead of fading, and that the wipe is set on **Layout > Regions**. The notice is made for layers today (`TOGGLE_NOTICE` in `cleave/viz/navigator.py`), so it needs a way to show on this page.
   - Hide the rows that do not apply, including the on/off ones. The check is `_clip_fades_available` in `cleave/viz/row_specs/timeline.py`. Keep them all when any layer is placed, since placed layers still fade in split.
   - Decide whether **Set cut type on clips** stays on the page: soft cuts still blend presets where two clips touch, in split too.
+- **Four help texts are out of date.** The user guide already describes these correctly; only the help column is wrong.
+  - Timeline strip: the Esc entry says "close timeline", but Esc returns focus to the navigator and leaves the strip open. In `cleave/viz/help_content.py`.
+  - **Presets > Screening**: says **Screen presets** is at the foot of the page; it is at the top. In `cleave/viz/row_specs/settings.py`.
+  - **Import Cleave favourites**: lists the packs the favourites come from but leaves out Cleave Presets. In `cleave/viz/row_specs/settings.py` (`PRESETS_IMPORT_FAVOURITES`).
+  - **Overlay**: says a new project starts with a card near the start and another near the end; it starts with one card that has two clips. In `cleave/viz/row_specs/overlays.py`.
