@@ -13,8 +13,8 @@ the boundary rolls it (both clips change) and just inside either clip trims
 only that clip, opening a gap (``ClipGrip``, ``ClipEditor.begin_drag`` /
 ``update_drag``). Release keeps the
 result as one undo step; Esc puts the clip back. A text row takes the same
-gestures on its clips. There a double-click edits the clip's words, or adds a
-clip in a gap. A double-click on a layer row seeks, and holding the second press scrubs. A press
+gestures on its clips. A double-click in a gap adds a clip. On a clip it opens
+the preset browser for what plays there, or edits a text clip's words. A press
 on a song marker selects it, shows it on the Song Markers page, and seeks
 to it, on the ruler or a row; on a row a clip under the pointer wins.
 Dragging the marker moves it between its neighbours (``StripMarkers``), and
@@ -140,7 +140,7 @@ class StripActions(TimelineRowMenuActions, Protocol):
 
     def clear_clip_selection(self) -> None: ...
 
-    def open_text_at(self, key: str, t_sec: float) -> bool: ...
+    def open_clip_at(self, key: str, t_sec: float, clip_t: float) -> None: ...
 
     def seek_to(self, t_sec: float) -> None: ...
 
@@ -490,7 +490,9 @@ class TimelinePointer:
             self._actions.focus_row(hit.row)
             return True
         now = self._clock()
-        double = self._is_double_click(now, x, y, hit.row, hit.target)
+        double = not (ctrl or shift) and self._is_double_click(
+            now, x, y, hit.row, hit.target
+        )
         self._actions.focus_row(hit.row)
         if hit.t_sec is None:
             self._last_row_press = None
@@ -519,15 +521,10 @@ class TimelinePointer:
             if not on_clip and hit.marker_index is not None
             else None
         )
-        if double:
+        if double and marker_t is None:
             self._last_row_press = None
-            if (
-                marker_t is None
-                and slot is not None
-                and self._actions.open_text_at(slot, clip_t)
-            ):
-                return True
-            self._start_scrub(marker_t if marker_t is not None else hit.t_sec)
+            if slot is not None:
+                self._actions.open_clip_at(slot, hit.t_sec, clip_t)
             return True
         self._last_row_press = (now, x, y, hit.row, hit.target)
         if marker_t is not None and hit.marker_index is not None:

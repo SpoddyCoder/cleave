@@ -30,7 +30,14 @@ from cleave.viz.clip_presets import (
     own_clips_message,
     sync_each_clip_layers,
 )
-from cleave.viz.preset_schedule import clip_preset_row, each_clip_change, enter_each_clip
+from cleave.viz.preset_schedule import (
+    clip_preset_row,
+    each_clip_change,
+    enter_each_clip,
+    label_at,
+    row_labels,
+    row_presets,
+)
 from cleave.viz.config_save import ConfigSaveController
 from cleave.viz.layer_lifecycle_controls import LayerLifecycleController
 from cleave.viz.layer_mutations import LayerMutations
@@ -1481,11 +1488,11 @@ class TuningControls:
             body=change.summary(),
         )
 
-    def browse_clip_preset(self, slot: str) -> None:
+    def browse_clip_preset(self, slot: str, t_sec: float | None = None) -> None:
         """Open the preset browser to replace what plays during the selected clip.
 
         Timeline clip: the clip's own preset. Timer: the list entry the timer
-        plays as the clip starts. Never, or an empty list: the layer's own preset.
+        plays at *t_sec*, or as the clip starts. Never, or an empty list: the layer's own preset.
         projectM has nothing to replace.
         """
         clip = self.clip_editor.selected(slot)
@@ -1498,7 +1505,19 @@ class TuningControls:
             if row.trigger == "off":
                 self.preset_browser.open(slot)
             elif row.trigger == "timer" and row.list_index is not None:
-                self.browse_list_preset(slot, row.list_index)
+                played = (
+                    None
+                    if t_sec is None
+                    else label_at(
+                        row_labels(
+                            row_clips(self.session, slot, self.duration_sec),
+                            row_presets(self.session, slot),
+                        ),
+                        t_sec,
+                    )
+                )
+                index = None if played is None else played.index
+                self.browse_list_preset(slot, row.list_index if index is None else index)
             elif row.trigger == "projectm":
                 self.navigator.select(layer_page_node_id(slot, LAYER_PAGE_MILKDROP_PRESET))
                 self.navigator.activate()

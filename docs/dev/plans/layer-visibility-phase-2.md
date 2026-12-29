@@ -206,7 +206,7 @@ What the next steps can use:
 - **Follow stem** goes on each visualizer row's header, with the waveform icon, lit while it follows. It asks before replacing the user's own clips, unless they match the stem's. Pressed on a row that follows, it keeps the clips as the user's own.
 - **Follow stem, Fill whole song, and Clear row** go in the row's menu and on its page, under a count of its clips and where they come from. While the row follows, the page's button reads **Keep as my own**.
 - **Fill all rows** takes the place of Reset timeline on the Timeline page and in the menus. Its dialog offers stems, whole song, or nothing, and says how many of the user's own clips it replaces. Its message says how many layers are still off.
-- **Clear row** always asks. Fill whole song and Follow stem ask only when there are clips to lose.
+- **Clear row and Fill whole song** ask about any clips on the row, a stem's included. Follow stem asks only when there are clips of the user's own to lose.
 - Each is one undo step.
 
 Header width is tight, so draw the strip to an image at 75% UI scale before settling the button's place.

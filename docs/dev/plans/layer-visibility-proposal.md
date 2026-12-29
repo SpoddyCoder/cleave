@@ -80,7 +80,7 @@ Text rows always have their own clips.
 - **Fill all rows** does the same for every visualizer at once, and is on the Timeline page too. It replaces **Reset timeline**, a name nobody would look under to make every layer play throughout. It asks what to fill them with: **stems**, **whole song**, or **nothing**. A layer that is off gets its clips but stays off, and the message says so: "1 layer still off".
 - **Generate timeline** writes each row's own clips, as now. A layer that is off gets clips too but stays off, and the message says so.
 
-Each says how many of the user's own clips it replaces before it does so. Clear row always asks. Fill whole song and Follow stem do not ask when there are none to lose.
+Each says how many of the user's own clips it replaces before it does so. Clear row and Fill whole song ask about any clips on the row, a stem's included. Follow stem does not ask when there are none of the user's own to lose.
 
 ### On and off
 

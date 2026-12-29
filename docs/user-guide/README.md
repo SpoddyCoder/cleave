@@ -903,7 +903,7 @@ Three commands set all the clips on one layer's row. They are in the row's right
 - **Fill whole song** gives the row one clip from start to end, so the layer plays throughout.
 - **Clear row** removes every clip, to start again by hand or with a take. It always asks first.
 
-Follow stem and Fill whole song ask only when they would replace clips of your own.
+Fill whole song asks before it replaces the row's clips, and Follow stem asks when it would replace clips of your own.
 
 **Fill all rows** does the same for every layer in one go. It is on the **Timeline** page, in a layer row's right-click menu, and in the **Timeline** submenu when you right-click the time ruler. Choose what to fill with: **stems**, **whole song**, or **nothing**. The dialog says how many of your own clips go.
 
@@ -1018,7 +1018,7 @@ Play / pause, record, and grid buttons sit in the top-left corner. Play / pause 
 
 To move around the strip:
 
-- **Click or drag the time ruler**, or **double-click a layer's row**, to move the playhead. Hold the second click and drag to scrub.
+- **Click the time ruler** to move the playhead, or drag along it to scrub.
 - **Scroll** to zoom. When zoomed in, drag a gap in a row sideways, use Shift+wheel, or drag the scrollbar to pan.
 - **Drag the strip's top edge** to make it taller or shorter, down to two rows. Double-click the edge to fit it to its rows again, up to half the window.
 - **When some rows are out of view**, scroll with the pointer over the row headers, use Ctrl+wheel anywhere on the strip, or drag the scrollbar at the right. Up/Down on the strip, and choosing a layer or text in the navigator, bring its row into view.
@@ -1050,7 +1050,8 @@ Click a clip to select it and edit its details in the inspector. The inspector's
 
 | To do this | Do this |
 | --- | --- |
-| Add a clip | Right-click a gap and choose Add clip here. |
+| Add a clip | Double-click a gap, or right-click it and choose Add clip here. The clip is one bar long, or ends at the next clip. |
+| Replace the preset playing in a clip | Double-click the clip where the preset plays. This opens the [preset browser](#browsing-presets). |
 | Move a clip | Drag it. |
 | Trim a clip | Drag either end. |
 | Roll the edit point between two touching clips | Drag the centre of the join; one clip grows as the other shrinks. |

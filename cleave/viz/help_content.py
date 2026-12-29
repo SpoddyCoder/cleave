@@ -475,7 +475,6 @@ def timeline_strip_section(
         mouse.extend(
             (
                 ("Click number", "show / hide an armed layer"),
-                ("Dbl-click row", "seek, fills range"),
                 row_menu,
                 ("Click/Drag ruler", "seek / scrub, fills range"),
             )
@@ -510,7 +509,7 @@ def timeline_strip_section(
                 ("Drag selected clip", "move every selected clip"),
                 ("Drag song marker", "move it (on the ruler or in a gap)"),
                 ("Alt while dragging", "ignore snap"),
-                ("Dbl-click layer row", "seek; hold and drag to scrub"),
+                ("Dbl-click layer row", "add clip; on a clip, replace its preset"),
                 ("Dbl-click text row", "add clip; on a clip, edit its words"),
                 ("Click wave", "follow the stem / keep the clips"),
                 ("Click power", "turn the layer or text on / off"),

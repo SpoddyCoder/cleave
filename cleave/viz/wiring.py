@@ -286,9 +286,9 @@ def make_timeline_controls(
         if tuning_controls is not None:
             tuning_controls.select_song_marker(index)
 
-    def on_browse_clip_preset(slot: str) -> None:
+    def on_browse_clip_preset(slot: str, t_sec: float | None) -> None:
         if tuning_controls is not None:
-            tuning_controls.browse_clip_preset(slot)
+            tuning_controls.browse_clip_preset(slot, t_sec)
 
     def on_browse_list_preset(slot: str, index: int) -> None:
         if tuning_controls is not None:

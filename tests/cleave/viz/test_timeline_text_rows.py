@@ -345,14 +345,18 @@ def test_double_click_in_a_gap_adds_a_clip_up_to_the_next(strip: ComposedStrip) 
     assert strip.clips(LOW)[0].end == 40.0
 
 
-@pytest.mark.parametrize("lock", [True, False])
-def test_double_click_seeks_where_text_cannot_be_edited(
-    strip: ComposedStrip, lock: bool
+@pytest.mark.parametrize("t_sec", (15.0, 40.0))
+def test_double_click_says_why_text_cannot_be_edited(
+    strip: ComposedStrip, t_sec: float
 ) -> None:
-    strip.session.overlays.locked = lock
-    strip.double_click(TOP if lock else "layer_1", 15.0)
+    strip.session.overlays.locked = True
+    before = strip.clips()
+    strip.double_click(TOP, t_sec)
     assert not strip.controls.modal_host.active
-    assert strip.controls.playhead_sec() == pytest.approx(15.0, abs=0.2)
+    assert strip.clips() == before
+    assert strip.controls.playhead_sec() == 0.0
+    said = strip.controls.notification_active().message
+    assert said == "Unlock the Overlay to edit text"
 
 
 # --- locks

@@ -4,7 +4,8 @@
 header button, its menu, and its page. **Fill all rows** does the same for every
 layer from one dialog. Each is one undo step, keeps whether every layer is on,
 and leaves text alone. A row's own clips are never replaced without asking,
-unless what replaces them is the same.
+unless what replaces them is the same. Fill whole song and Clear row ask about a
+stem's clips too.
 """
 
 from __future__ import annotations
@@ -124,7 +125,7 @@ class RowFillController:
             follows=layer.follow_stem,
             has_clips=bool(self._row_clips(slot)),
             follow_asks=self._lost_clips(slot, "stems") > 0,
-            whole_song_asks=self._lost_clips(slot, "whole song") > 0,
+            whole_song_asks=self._replaced_clips(slot, "whole song") > 0,
             refusal=self.refusal((slot,)),
         )
 
@@ -148,6 +149,7 @@ class RowFillController:
         stem = stem_control_label(self.session.layers[slot].stem)
         self._ask_then_fill(
             slot,
+            self._lost_clips(slot, "stems"),
             "stems",
             "Follow stem",
             f"Cleave places the row's clips from the {stem} stem instead."
@@ -156,14 +158,17 @@ class RowFillController:
         )
 
     def prompt_whole_song(self, slot: str) -> None:
-        """Give the row one clip for the whole song, asking before the row's own
-        clips go."""
+        """Give the row one clip for the whole song, asking before any other clips
+        go, a stem's included."""
         if not self._refused((slot,)):
             self._ask_then_fill(
                 slot,
+                self._replaced_clips(slot, "whole song"),
                 "whole song",
                 "Fill whole song",
-                "The row gets one clip for the whole song instead.",
+                "The row stops following its stem and gets one clip for the whole song instead."
+                if self.session.layers[slot].follow_stem
+                else "The row gets one clip for the whole song instead.",
             )
 
     def prompt_clear(self, slot: str) -> None:
@@ -185,13 +190,15 @@ class RowFillController:
             destructive=True,
         )
 
-    def _ask_then_fill(self, slot: str, fill: RowFill, verb: str, body: str) -> None:
-        lost = self._lost_clips(slot, fill)
-        if not lost:
+    def _ask_then_fill(
+        self, slot: str, replaced: int, fill: RowFill, verb: str, body: str
+    ) -> None:
+        """Fill the row, asking first when *replaced* clips would go."""
+        if not replaced:
             self._fill((slot,), fill, verb)
             return
         self._modal.prompt_confirm(
-            f"Replace {_clips(lost)} on {layer_label(self.session, slot)}?",
+            f"Replace {_clips(replaced)} on {layer_label(self.session, slot)}?",
             verb,
             lambda: self._fill((slot,), fill, verb),
             body=body,
@@ -272,6 +279,11 @@ class RowFillController:
         """How many of the user's own clips *fill* would replace on the row."""
         if self.session.layers[slot].follow_stem:
             return 0
+        return self._replaced_clips(slot, fill)
+
+    def _replaced_clips(self, slot: str, fill: RowFill) -> int:
+        """How many clips *fill* would replace on the row, whoever placed them.
+        None when it leaves the same ones."""
         clips = self._row_clips(slot)
         if clips == self._row_clips(slot, self._filled_lane(slot, fill)):
             return 0

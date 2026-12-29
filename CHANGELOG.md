@@ -64,6 +64,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Recording a take leaves the other layers alone. They keep their clips' opacity, blend modes, and fades, and the visual limiter goes on working. A layer in the take shows at its clip's opacity, and steps on and off without fades until you stop.
 - In stack, layers that follow their stems now fade by **Hard cuts** on **Timeline > Clip Cuts**, the same as timeline clips. Hard cut fades start on in a new project, at 1 beat, which looks the same as before. A project saved with them off switches those layers with no fade until you turn **enabled** on there. In existing projects, the length you set for **transition** no longer applies in stack.
 - **transition** and **transition in** are now on **Layout > Regions**, under **Transition**, and are only for the split layout's wipe. The **Layer in / out** heading on the Layout page is gone.
+- Double-click a gap on a layer's timeline row to add a clip there, as on a text row. Double-click a clip to open the preset browser and replace the preset playing there. Before, both moved the playhead: click or drag the time ruler for that.
 - **Fill all rows** replaces **Reset timeline**, on the Timeline page and in the menus. It has every layer follow its stem, or gives each one clip for the whole song, or none. It says how many of your own clips it replaces, and leaves layers that are off turned off.
 - **Generate timeline** no longer opens or closes the timeline strip. Use **View > Timeline strip**.
 - The timeline strip opens no taller than half the window. Rows that do not fit scroll.
@@ -135,7 +136,6 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### Fixed
 
 - Recording a take no longer deletes the clip it starts on when you stop before pressing anything, or runs on a clip that ends where the take starts. A clip the take stops at or inside carries on afterwards with its own blend mode, role, and preset.
-- The help column for the timeline strip said a double-click on a layer's row adds a clip. It moves the playhead, and now says so.
 - A credits card with a line holding only invisible characters, which pasted text can bring in, no longer stops the preview or the render with an error.
 - Ctrl+S saves and Ctrl+Q quits while a right-click menu, the timeline's grid menu, or the placement grid is open. Saving leaves the menu open.
 - Presets now hear the song as it is. Cleave used to compress the audio for each frame, more so at low frame rates, which raised its pitch and made presets miss beats. Equalizer presets show the right frequencies, and presets react to the same sound live and in a render at any frame rate. Some presets will move a little differently from before.

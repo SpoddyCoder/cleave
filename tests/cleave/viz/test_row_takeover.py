@@ -9,7 +9,7 @@ from unittest.mock import MagicMock
 import pygame
 import pytest
 
-from cleave.timeline import lane_clips, whole_song_lane
+from cleave.timeline import empty_lane, lane_clips, whole_song_lane
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.commands import command_by_id
 from cleave.viz.layer_problems import layer_problems
@@ -26,6 +26,7 @@ from tests.support.following_strip import (
     BARS,
     DURATION,
     FIRST,
+    LAST,
     MIDDLE,
     SLOT,
     SLOTS,
@@ -363,6 +364,75 @@ def test_a_preset_chosen_in_the_browser_makes_the_row_the_users_own() -> None:
     opened.call_args.kwargs["on_choose"](D.file)
     assert strip.layer.preset_list == [A, D, C]
     assert not strip.layer.follow_stem
+
+
+def test_double_click_in_a_gap_adds_a_clip() -> None:
+    strip = FollowingStrip()
+    before = strip.state()
+    gap = 4 * BAR_SEC + 0.2
+    strip.double_click(SLOT, gap)
+    added = [c for c in strip.lane_clips() if c.start == pytest.approx(gap, abs=0.1)]
+    assert len(added) == 1
+    assert added[0].end == LAST
+    assert strip.controls.playhead_sec() == 0.0
+    assert strip.said() == "3 Vocals now has its own clips"
+    strip.controls.undo()
+    assert strip.state() == before
+
+
+def test_double_click_on_an_empty_row_adds_a_one_bar_clip() -> None:
+    strip = FollowingStrip()
+    strip.session.timeline.lanes[SLOT] = empty_lane()
+    strip.layer.follow_stem = False
+    strip.compose()
+    strip.double_click(SLOT, 4.0)
+    ((start, end),) = strip.spans()
+    assert start == pytest.approx(4.0, abs=0.1)
+    assert end - start == pytest.approx(BAR_SEC)
+
+
+def test_double_click_on_a_clip_browses_for_its_preset() -> None:
+    strip = FollowingStrip()
+    opened = MagicMock()
+    strip.controls.preset_browser.open = opened
+    strip.double_click(SLOT, MIDDLE + 0.5)
+    assert opened.call_args.args == (SLOT,)
+    assert opened.call_args.kwargs["replace_index"] == 1
+    assert strip.selection == {(SLOT, MIDDLE)}
+    assert strip.layer.follow_stem
+    assert strip.controls.playhead_sec() == 0.0
+
+
+def test_double_click_on_a_timer_layer_browses_for_the_preset_playing_there() -> None:
+    strip = FollowingStrip()
+    strip.layer.preset_switching_trigger = "timer"
+    strip.layer.preset_duration = BAR_SEC
+    strip.compose()
+    opened = MagicMock()
+    strip.controls.preset_browser.open = opened
+    for t_sec in (0.5, BAR_SEC + 0.5):
+        strip.double_click(SLOT, t_sec)
+    played = [call.kwargs["replace_index"] for call in opened.call_args_list]
+    assert played == [0, 1]
+
+
+@pytest.mark.parametrize("why", ("timeline", "layer", "take"))
+@pytest.mark.parametrize("t_sec", (MIDDLE + 0.5, 4 * BAR_SEC + 0.2))
+def test_double_click_says_why_it_is_refused(why: str, t_sec: float) -> None:
+    strip = FollowingStrip()
+    if why == "timeline":
+        strip.session.timeline.locked = True
+    elif why == "layer":
+        strip.layer.locked = True
+    else:
+        strip.session.timeline.recording = True
+    before = strip.state()
+    opened = MagicMock()
+    strip.controls.preset_browser.open = opened
+    strip.double_click(SLOT, t_sec)
+    assert not opened.called
+    assert strip.state() == before
+    assert strip.said()
 
 
 def test_a_list_edit_leaves_the_row_following() -> None:

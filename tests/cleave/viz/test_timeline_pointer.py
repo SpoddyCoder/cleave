@@ -123,8 +123,8 @@ class _Actions:
             session=_session(),
         )
 
-    def open_text_at(self, key: str, t_sec: float) -> bool:
-        return False
+    def open_clip_at(self, key: str, t_sec: float, clip_t: float) -> None:
+        self.calls.append(("open", key, t_sec))
 
     def strip_target_pressable(self, target: str, row: int | None) -> bool:
         return target != "power" or self.power_usable
@@ -211,9 +211,12 @@ def test_single_press_on_bar_selects_without_seeking() -> None:
     assert all(call[0] != "seek" for call in actions.calls)
 
 
-def test_double_click_on_row_seeks_and_held_drag_scrubs() -> None:
+@pytest.mark.parametrize("clip_hit", (False, True))
+def test_double_click_on_a_row_opens_what_is_there_and_does_not_seek(
+    clip_hit: bool,
+) -> None:
     clock = _Clock()
-    actions = _Actions(clip_hit=True)
+    actions = _Actions(clip_hit=clip_hit)
     pointer = TimelinePointer(
         _Geometry(StripHit(0, 5.0, 0.2)), actions, _session(), clock=clock
     )
@@ -225,19 +228,25 @@ def test_double_click_on_row_seeks_and_held_drag_scrubs() -> None:
     assert actions.calls == [
         ("focus", 0),
         ("select", "layer_1", 5.0),
-        ("seek", 5.0),
+        ("open", "layer_1", 5.0),
     ]
-    assert pointer.scrubbing
-    actions.calls.clear()
-    pointer.motion(100, 0)
-    pointer.motion(120, 0)
-    pointer.tick()
-    pointer.tick()
-    assert actions.calls == [("seek", 12.0)]
-    pointer.motion(150, 0)
-    pointer.release()
-    assert actions.calls[-1] == ("seek", 15.0)
     assert not pointer.scrubbing
+    pointer.motion(100, 0)
+    pointer.release()
+    assert all(call[0] != "seek" for call in actions.calls)
+
+
+def test_a_modified_second_press_only_changes_the_selection() -> None:
+    clock = _Clock()
+    actions = _Actions(clip_hit=True)
+    pointer = TimelinePointer(
+        _Geometry(StripHit(0, 5.0, 0.2)), actions, _session(), clock=clock
+    )
+    for _ in range(2):
+        pointer.press(10, 10, ctrl=True)
+        pointer.release()
+        clock.now += 0.1
+    assert [call[0] for call in actions.calls] == ["focus", "toggle"] * 2
 
 
 def test_slow_far_or_other_row_second_press_is_not_a_double_click() -> None:
@@ -252,22 +261,7 @@ def test_slow_far_or_other_row_second_press_is_not_a_double_click() -> None:
     pointer.press(30, 10)
     geometry.hit = StripHit(1, 5.0, 0.2)
     pointer.press(30, 10)
-    assert all(call[0] != "seek" for call in actions.calls)
-
-
-def test_double_click_in_a_gap_seeks_and_does_not_add_a_clip() -> None:
-    clock = _Clock()
-    actions = _Actions()
-    pointer = TimelinePointer(
-        _Geometry(StripHit(1, 5.0, 0.2)), actions, _session(), clock=clock
-    )
-    pointer.press(10, 10)
-    pointer.release()
-    clock.now += 0.2
-    pointer.press(12, 11)
-    assert actions.calls[-1] == ("seek", 5.0)
-    assert all(call[0] != "add" for call in actions.calls)
-    assert pointer.scrubbing
+    assert all(call[0] != "open" for call in actions.calls)
 
 
 def test_ruler_press_drags_and_scrubs_once_per_tick() -> None:
@@ -482,8 +476,7 @@ def test_a_pan_does_not_leave_a_double_click_armed() -> None:
     pointer.motion(500, 10)
     pointer.release()
     pointer.press(500, 10)
-    assert not pointer.scrubbing
-    assert not any(call[0] == "seek" for call in actions.calls)
+    assert not any(call[0] == "open" for call in actions.calls)
 
 
 def test_middle_drag_pans_from_the_ruler_at_once() -> None:
@@ -832,10 +825,10 @@ def test_row_double_click_on_a_marker_in_a_gap_seeks_to_the_marker() -> None:
     actions.calls.clear()
     pointer.press(12, 11)
     assert actions.calls[-1] == ("seek", 30.0)
-    assert pointer.scrubbing
+    assert all(call[0] != "open" for call in actions.calls)
 
 
-def test_row_double_click_on_a_clip_over_a_marker_seeks_where_clicked() -> None:
+def test_row_double_click_on_a_clip_over_a_marker_opens_the_clip() -> None:
     clock = _Clock()
     actions = _Actions(clip_hit=True)
     pointer = TimelinePointer(
@@ -848,7 +841,7 @@ def test_row_double_click_on_a_clip_over_a_marker_seeks_where_clicked() -> None:
     pointer.release()
     clock.now += 0.2
     pointer.press(12, 11)
-    assert actions.calls[-1] == ("seek", 30.2)
+    assert actions.calls[-1] == ("open", "layer_1", 30.2)
     assert ("marker", 0) not in actions.calls
 
 

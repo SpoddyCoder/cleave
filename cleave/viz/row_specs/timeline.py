@@ -1277,7 +1277,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Fill Whole Song",
         help_entries=(("Enter", "fill the row with one clip"),),
         help_description=(
-            "Gives the row one clip for the whole song, so the layer plays throughout. It asks before replacing clips of your own.",
+            "Gives the row one clip for the whole song, so the layer plays throughout. It asks before replacing the clips there.",
         ),
         blocked_by_section_lock=True,
     ),

@@ -52,6 +52,7 @@ from cleave.viz.timeline_clip_edits import (
     toggle_clip_selected,
 )
 from cleave.viz.clip_clipboard import ClipClipboard
+from cleave.viz.clip_context_menu import clip_edit_hint
 from cleave.viz.clip_presets import (
     clips_lock_reason,
     layers_label,
@@ -119,7 +120,7 @@ class TimelineControls:
         on_focus_row: Callable[[int], None] | None = None,
         on_select_song_marker: Callable[[int], None] | None = None,
         on_seek: Callable[[float], None] | None = None,
-        on_browse_clip_preset: Callable[[str], None] | None = None,
+        on_browse_clip_preset: Callable[[str, float | None], None] | None = None,
         on_browse_list_preset: Callable[[str, int], None] | None = None,
         on_convert_to_each_clip: Callable[[str], None] | None = None,
         on_notification: Callable[[str], None] | None = None,
@@ -516,7 +517,7 @@ class TimelineControls:
         """Add a clip on *slot* from *t_sec*, snapped, and select it. On a text
         row, then edit its words."""
         if is_text_key(slot):
-            self.open_text_at(slot, t_sec)
+            self._open_text_at(slot, t_sec)
             return
         editor = self.clip_editor
         if editor.allowed and not self._clips_locked(slot) and not editor.add_clip_at(slot, t_sec):
@@ -531,27 +532,46 @@ class TimelineControls:
         layer_id = text_layer_id_of(key)
         return None if layer_id is None else self.text_layers.layer(layer_id)
 
-    def open_text_at(self, key: str, t_sec: float) -> bool:
+    def open_clip_at(self, key: str, t_sec: float, clip_t: float) -> None:
+        """Open the clip at *clip_t*, or add one in a gap (double-click).
+
+        A text clip opens on its words, and a layer's on the preset browser for
+        what plays at *t_sec*, which on a clip's edge may be just outside it.
+        """
+        if not is_text_key(key) and self.select_clip_at(key, clip_t):
+            reason = clips_lock_reason(self.session, (key,))
+            if reason is not None:
+                self._notify(reason)
+            else:
+                self.browse_clip_preset(key, t_sec)
+            return
+        hint = clip_edit_hint(self.editor_for(key), key)
+        if hint is not None:
+            self._notify(hint)
+            return
+        self.add_clip_at(key, clip_t)
+
+    def _open_text_at(self, key: str, t_sec: float) -> None:
         """Edit the words of the text clip at *t_sec*, or add one in a gap and
-        edit its words. False on a layer row, and where text cannot be edited."""
+        edit its words. Nothing where text cannot be edited."""
         layer_id = text_layer_id_of(key)
         if layer_id is None or not self.text_clip_editor.allowed:
-            return False
+            return
         if self.select_clip_at(key, t_sec):
             self.text_layers.prompt_clip_text(layer_id)
         elif self.text_clip_editor.add_clip_at(key, t_sec):
             self.text_layers.prompt_new_clip(layer_id)
         else:
             self._notify("No room for a clip there")
-        return True
 
     def playhead_sec(self) -> float:
         return current_sec(self.playback, self.duration_sec)
 
-    def browse_clip_preset(self, slot: str) -> None:
-        """Open the preset browser to replace *slot*'s selected clip's preset."""
+    def browse_clip_preset(self, slot: str, t_sec: float | None = None) -> None:
+        """Open the preset browser to replace *slot*'s selected clip's preset, or
+        on a timer layer the one playing at *t_sec*."""
         if self._on_browse_clip_preset is not None:
-            self._on_browse_clip_preset(slot)
+            self._on_browse_clip_preset(slot, t_sec)
 
     def browse_list_preset(self, slot: str, index: int) -> None:
         """Open the preset browser to replace *slot*'s preset list entry *index*."""

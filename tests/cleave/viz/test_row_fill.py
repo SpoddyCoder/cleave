@@ -129,11 +129,15 @@ def test_follow_stem_does_not_ask_on_an_empty_row() -> None:
 
 
 @_ROW_WAYS
-def test_fill_whole_song_asks_only_for_your_own_clips(press: Press) -> None:
+def test_fill_whole_song_asks_before_any_clips_go(press: Press) -> None:
     strip = FollowingStrip()
     before = strip.state()
+    assert whole_song_label(strip.controls.row_fill.state(SLOT)).endswith("\u2026")
     press(strip, "whole_song")
-    assert _modal(strip) is None
+    assert _modal(strip).message == "Replace 3 clips on 3 Vocals?"
+    assert strip.state() == before
+    confirm(strip.controls.modal_host)
+    assert not strip.layer.follow_stem
     assert strip.spans() == [(0.0, DURATION)]
     assert strip.said() == "3 Vocals now has one clip for the whole song"
     # Already filled, so there is nothing to lose and nothing to undo.
@@ -189,6 +193,7 @@ def test_filling_keeps_the_preset_lists_order() -> None:
     strip = FollowingStrip(A, B, C, D)
     fill = strip.controls.row_fill
     fill.prompt_whole_song(SLOT)
+    confirm(strip.controls.modal_host)
     assert strip.layer.preset_list == [A, B, C, D]
     assert [clip.preset for clip in strip.lane_clips()] == [A]
     fill.prompt_clear(SLOT)
@@ -202,6 +207,7 @@ def test_filling_drops_the_selection_of_clips_that_went() -> None:
     strip = FollowingStrip()
     strip.select(MIDDLE)
     strip.controls.row_fill.prompt_whole_song(SLOT)
+    confirm(strip.controls.modal_host)
     assert strip.selection == set()
 
 
@@ -258,6 +264,8 @@ def test_filling_leaves_layers_off_and_says_so(fill: str) -> None:
     assert ("; 1 layer still off" in strip.said()) is (fill != "nothing")
     strip.layer.enabled = False
     strip.controls.row_fill.prompt_whole_song(SLOT)
+    if fill == "stems":
+        confirm(strip.controls.modal_host)
     assert strip.said() == (
         "3 Vocals now has one clip for the whole song, but is still off"
     )
@@ -337,12 +345,15 @@ def test_labels_end_in_an_ellipsis_only_when_they_ask() -> None:
     strip = FollowingStrip()
     state = strip.controls.row_fill.state
     assert follow_label(state(SLOT)) == "Keep as my own"
-    assert whole_song_label(state(SLOT)) == "Fill whole song"
+    assert whole_song_label(state(SLOT)) == "Fill whole song\u2026"
     strip.strip.toggle_row_follow(ROW)
     assert follow_label(state(SLOT)) == "Follow stem"
     assert whole_song_label(state(SLOT)) == "Fill whole song\u2026"
     _own(strip)
     assert follow_label(state(SLOT)) == "Follow stem\u2026"
+    strip.controls.row_fill.prompt_whole_song(SLOT)
+    confirm(strip.controls.modal_host)
+    assert whole_song_label(state(SLOT)) == "Fill whole song"
 
 
 def test_the_page_counts_the_rows_clips_and_says_where_they_come_from() -> None:
