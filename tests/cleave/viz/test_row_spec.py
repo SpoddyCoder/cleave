@@ -550,6 +550,7 @@ def test_render_value_children_blocked_by_section_lock() -> None:
     assert row_blocked_by_section_lock(RowKind.STACK_CHROMA_BOOST_AMOUNT) is True
     assert row_blocked_by_section_lock(RowKind.TIMELINE_GENERATE) is True
     assert row_blocked_by_section_lock(RowKind.TIMELINE_BAR_PHASE) is True
+    assert row_blocked_by_section_lock(RowKind.TIMELINE_BAR_PHASE_MOVES) is True
     assert row_blocked_by_section_lock(RowKind.TIMELINE_SNAP_CLIPS) is True
     assert row_blocked_by_section_lock(RowKind.TIMELINE_SNAP_SONG_MARKERS) is True
     assert row_blocked_by_section_lock(RowKind.SONG_MARKER_ITEM) is True

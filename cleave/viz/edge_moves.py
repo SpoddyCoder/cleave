@@ -16,7 +16,8 @@ from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 
 from cleave.clip_edges import EdgeMoves, Span, move_edges, span_edges
-from cleave.timeline import matches_song_marker, retime_lane
+from cleave.text_layers import TextClip
+from cleave.timeline import SlotCue, TimelineLane, matches_song_marker, retime_lane
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import row_locked
 from cleave.viz.text_items import find_text_layer, swap_text_layer, text_layer_id_of
@@ -24,6 +25,15 @@ from cleave.viz.timeline_clip_edits import follows_stem, strip_clips
 
 # The new time of each edge that moves, by its old one, on each row.
 RowTargets = Mapping[str, Mapping[float, float]]
+
+
+@dataclass(frozen=True)
+class RowClips:
+    """A row's own clips as they were: a lane's, or a text layer's."""
+
+    baseline: float = 0.0
+    cues: tuple[SlotCue, ...] = ()
+    texts: tuple[TextClip, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -132,6 +142,44 @@ def row_spans(session: TuningSession, key: str, duration_sec: float) -> list[Spa
     return [(clip.start, clip.end) for clip in strip_clips(session, key, duration_sec)]
 
 
+def own_row_clips(
+    session: TuningSession, keys: Iterable[str]
+) -> dict[str, RowClips]:
+    """The clips of each of *keys* that can be changed, for ``restore_row_clips``."""
+    kept: dict[str, RowClips] = {}
+    for key in keys:
+        if not _writable(session, key):
+            continue
+        layer_id = text_layer_id_of(key)
+        if layer_id is None:
+            lane = session.timeline.lanes[key]
+            kept[key] = RowClips(baseline=lane.baseline, cues=tuple(lane.cues))
+            continue
+        layer = find_text_layer(session.text, layer_id)
+        if layer is not None:
+            kept[key] = RowClips(texts=layer.clips)
+    return kept
+
+
+def restore_row_clips(
+    session: TuningSession,
+    key: str,
+    clips: RowClips,
+    starts: Mapping[float, float],
+) -> None:
+    """Put *clips* back on the row *key*. *starts* has their starts by the ones
+    the row has now, so the same clips stay selected."""
+    layer_id = text_layer_id_of(key)
+    if layer_id is None:
+        session.timeline.lanes[key] = TimelineLane(clips.baseline, list(clips.cues))
+    else:
+        layer = find_text_layer(session.text, layer_id)
+        if layer is None:
+            return
+        swap_text_layer(session.text, replace(layer, clips=clips.texts))
+    _move_selection(session, key, starts)
+
+
 def _writable(session: TuningSession, key: str) -> bool:
     return not row_locked(session, key) and not follows_stem(session, key)
 
@@ -158,10 +206,16 @@ def _write(
             for clip in layer.clips
         )
         swap_text_layer(texts, replace(layer, clips=clips))
-        selected = texts.selected_text_clip
-        if selected is not None and selected[0] == layer_id:
-            texts.selected_text_clip = (
-                layer_id,
-                times.get(selected[1], selected[1]),
-            )
+    _move_selection(session, key, times)
+
+
+def _move_selection(
+    session: TuningSession, key: str, times: Mapping[float, float]
+) -> None:
+    """Keep the same clips selected on the row *key*, by their new starts."""
+    timeline, texts = session.timeline, session.text
+    layer_id = text_layer_id_of(key)
+    selected = texts.selected_text_clip
+    if layer_id is not None and selected is not None and selected[0] == layer_id:
+        texts.selected_text_clip = (layer_id, times.get(selected[1], selected[1]))
     timeline.clip_selection = timeline.clip_selection.remapped(key, times)

@@ -94,6 +94,8 @@ from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_SOFT_FADE_OUT,
     DEFAULT_TIMELINE_LOCKED,
     DEFAULT_TIMELINE_BAR_PHASE,
+    DEFAULT_TIMELINE_BAR_PHASE_MOVES,
+    BarPhaseMoves,
     DEFAULT_TIMELINE_MARKER_SNAP,
     DEFAULT_TIMELINE_MARKERS_MOVE_CLIPS,
     DEFAULT_TIMELINE_PLACEMENT_SNAP,
@@ -392,6 +394,7 @@ class TimelineRuntime:
     # Visible time window of the strip (zoom and pan). Not persisted.
     strip_view: StripView = field(default_factory=StripView)
     bar_phase_offset: int = DEFAULT_TIMELINE_BAR_PHASE
+    bar_phase_moves: BarPhaseMoves = DEFAULT_TIMELINE_BAR_PHASE_MOVES
     show_bar_grid: bool = DEFAULT_TIMELINE_SHOW_BAR_GRID
     show_preset_names: bool = DEFAULT_TIMELINE_SHOW_PRESET_NAMES
     glide: float = DEFAULT_TIMELINE_GLIDE
@@ -843,6 +846,7 @@ def timeline_runtime_from_cfg(cfg: CleaveConfig) -> TimelineRuntime:
         marker_snap=timeline.marker_snap,
         markers_move_clips=timeline.markers_move_clips,
         bar_phase_offset=timeline.bar_phase,
+        bar_phase_moves=timeline.bar_phase_moves,
         show_bar_grid=timeline.show_bar_grid,
         show_preset_names=timeline.show_preset_names,
         glide=timeline.glide,

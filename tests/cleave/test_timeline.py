@@ -40,7 +40,6 @@ from cleave.timeline import (
     lane_on_transition_cues,
     lane_on_transition_trigger_times,
     punch_lane,
-    shift_lane_cues_by_beats,
     should_accept_toggle,
     snap_lane_to_beats,
     stem_abbreviation,
@@ -371,11 +370,6 @@ def test_snap_and_shift_preserve_blend_and_role_on_ons_strip_offs() -> None:
     assert snapped.cues == [
         SlotCue(t=0.0, level=1.0, blend="add", role="lead"),
         SlotCue(t=2.0, level=0.0),
-    ]
-    shifted = shift_lane_cues_by_beats(lane, (0.0, 1.0, 2.0, 3.0), 1)
-    assert shifted.cues == [
-        SlotCue(t=1.0, level=1.0, blend="add", role="lead"),
-        SlotCue(t=3.0, level=0.0),
     ]
 
 

@@ -345,6 +345,7 @@ _INSPECTOR_COMMANDS = {
 }
 _BEAT_INSPECTOR_KINDS = {
     RowKind.TIMELINE_BAR_PHASE,
+    RowKind.TIMELINE_BAR_PHASE_MOVES,
     RowKind.TIMELINE_BAR_GRID,
     RowKind.TIMELINE_PLACEMENT_SNAP,
     RowKind.TIMELINE_SNAP_CLIPS,
@@ -2614,7 +2615,7 @@ def test_timeline_bar_phase_right_nudges_cues_and_offset() -> None:
         bar_times=(0.0, 4.0),
     )
     controls.session.timeline.lanes = {
-        "layer_1": _lane(0.0, (0.0, True)),
+        "layer_1": _lane(0.0, (1.0, True)),
         "layer_2": _lane(1.0, (4.0, False)),
     }
     assert controls.session.timeline.bar_phase_offset == 0
@@ -2622,13 +2623,14 @@ def test_timeline_bar_phase_right_nudges_cues_and_offset() -> None:
     assert _press_focused(controls, keydown(pygame.K_RIGHT)) is True
     assert controls.session.timeline.bar_phase_offset == 1
     assert controls.session.timeline.lanes["layer_1"].cues == [
-        SlotCue(t=1.0, level=1.0),
+        SlotCue(t=2.0, level=1.0),
     ]
     assert controls.session.timeline.lanes["layer_2"].cues == [
+        SlotCue(t=0.0, level=1.0),
         SlotCue(t=5.0, level=0.0),
     ]
     view = controls.build_view_state(paused=False)
-    assert view.notification_message == "Bar phase +1"
+    assert view.notification_message == "Bar phase +1, moved 2 clip edges"
     phase_row = RowDescriptor(RowKind.TIMELINE_BAR_PHASE)
     assert "+1" in _row_text(view, phase_row)
 
@@ -2684,7 +2686,7 @@ def test_timeline_bar_phase_left_wraps_offset() -> None:
         SlotCue(t=0.0, level=1.0),
     ]
     view = controls.build_view_state(paused=False)
-    assert view.notification_message == "Bar phase +3"
+    assert view.notification_message == "Bar phase +3, moved 1 clip edge"
 
 
 def test_timeline_bar_phase_nudges_without_clips() -> None:

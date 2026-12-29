@@ -58,6 +58,14 @@ DEFAULT_TIMELINE_MARKERS_MOVE_CLIPS = True
 
 TIMELINE_BAR_PHASE_BEATS = 4
 DEFAULT_TIMELINE_BAR_PHASE = 0
+# Which layers' clip edges move with the bars.
+BarPhaseMoves = Literal["nothing", "visualizers", "all_layers"]
+TIMELINE_BAR_PHASE_MOVES_OPTIONS: tuple[BarPhaseMoves, ...] = (
+    "nothing",
+    "visualizers",
+    "all_layers",
+)
+DEFAULT_TIMELINE_BAR_PHASE_MOVES: BarPhaseMoves = "visualizers"
 DEFAULT_TIMELINE_SHOW_BAR_GRID = False
 DEFAULT_TIMELINE_SHOW_PRESET_NAMES = True
 
@@ -126,20 +134,21 @@ def parse_timeline_bar_phase(raw: Any, label: str) -> int:
     return raw
 
 
+def parse_timeline_bar_phase_moves(raw: Any, label: str) -> BarPhaseMoves:
+    if raw not in TIMELINE_BAR_PHASE_MOVES_OPTIONS:
+        allowed = ", ".join(TIMELINE_BAR_PHASE_MOVES_OPTIONS)
+        raise ValueError(f"{label} must be one of: {allowed}")
+    return raw
 
 
+def step_timeline_bar_phase_moves(
+    value: BarPhaseMoves, *, forward: bool
+) -> BarPhaseMoves:
+    return step_choice(TIMELINE_BAR_PHASE_MOVES_OPTIONS, value, 1 if forward else -1)
 
 
-
-
-
-
-
-
-
-
-
-
+def timeline_bar_phase_moves_display(value: BarPhaseMoves) -> str:
+    return value.replace("_", " ")
 
 
 def timeline_crossfade_display(crossfade: bool) -> str:
@@ -189,8 +198,6 @@ def _parse_timeline_fade_group(
     )
 
 
-
-
 def parse_timeline_section(data: dict[str, Any]) -> Any | None:
     from cleave.config import TimelineConfig, TimelineCutsConfig
 
@@ -212,6 +219,10 @@ def parse_timeline_section(data: dict[str, Any]) -> Any | None:
     bar_phase = parse_timeline_bar_phase(
         timeline_map.get("bar_phase", DEFAULT_TIMELINE_BAR_PHASE),
         "timeline.bar_phase",
+    )
+    bar_phase_moves = parse_timeline_bar_phase_moves(
+        timeline_map.get("bar_phase_moves", DEFAULT_TIMELINE_BAR_PHASE_MOVES),
+        "timeline.bar_phase_moves",
     )
     show_bar_grid = bool(
         timeline_map.get("show_bar_grid", DEFAULT_TIMELINE_SHOW_BAR_GRID)
@@ -293,6 +304,7 @@ def parse_timeline_section(data: dict[str, Any]) -> Any | None:
         marker_snap=marker_snap,
         markers_move_clips=markers_move_clips,
         bar_phase=bar_phase,
+        bar_phase_moves=bar_phase_moves,
         show_bar_grid=show_bar_grid,
         show_preset_names=show_preset_names,
         glide=glide,
@@ -322,6 +334,7 @@ def persist_timeline(ctx: PersistCtx) -> dict[str, Any]:
         "marker_snap": runtime.marker_snap,
         "markers_move_clips": runtime.markers_move_clips,
         "bar_phase": runtime.bar_phase_offset,
+        "bar_phase_moves": runtime.bar_phase_moves,
         "show_bar_grid": runtime.show_bar_grid,
         "show_preset_names": runtime.show_preset_names,
         "glide": runtime.glide,

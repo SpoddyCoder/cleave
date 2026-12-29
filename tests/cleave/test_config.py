@@ -1225,6 +1225,7 @@ def test_persist_timeline_placement_snap_round_trip() -> None:
             marker_snap=True,
             markers_move_clips=False,
             bar_phase_offset=3,
+            bar_phase_moves="all_layers",
             show_bar_grid=True,
             show_preset_names=False,
         ),
@@ -1244,6 +1245,7 @@ def test_persist_timeline_placement_snap_round_trip() -> None:
     assert payload["placement_snap"] == "bar"
     assert payload["marker_snap"] is True
     assert payload["bar_phase"] == 3
+    assert payload["bar_phase_moves"] == "all_layers"
     assert payload["show_bar_grid"] is True
     round_trip = parse_timeline_section(
         {"timeline": payload}
@@ -1254,10 +1256,16 @@ def test_persist_timeline_placement_snap_round_trip() -> None:
     assert round_trip.show_bar_grid is True
     runtime = timeline_runtime_from_cfg(replace(cfg, timeline=round_trip))
     assert runtime.bar_phase_offset == 3
+    assert runtime.bar_phase_moves == "all_layers"
     assert runtime.show_bar_grid is True
     assert runtime.marker_snap is True
     assert runtime.markers_move_clips is False
     assert runtime.show_preset_names is False
+
+
+def test_parse_timeline_rejects_unknown_bar_phase_moves() -> None:
+    with pytest.raises(ValueError, match="bar_phase_moves"):
+        parse_timeline_section({"timeline": {"bar_phase_moves": "text"}})
 
 
 def test_persist_layout_limiter_round_trip() -> None:

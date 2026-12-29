@@ -148,3 +148,4 @@ timeline:
   placement_snap: "off"
   marker_snap: true
   markers_move_clips: true
+  bar_phase_moves: visualizers

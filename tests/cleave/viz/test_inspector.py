@@ -634,6 +634,7 @@ def test_beat_bar_grid_page() -> None:
         RowKind.TIMELINE_MARKERS_MOVE_CLIPS,
         RowKind.TIMELINE_BAR_GRID,
         RowKind.TIMELINE_BAR_PHASE,
+        RowKind.TIMELINE_BAR_PHASE_MOVES,
     ]
     assert rows[-1].command_ids == (
         "timeline.snap_clips",

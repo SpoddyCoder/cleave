@@ -8,7 +8,7 @@ from cleave.timeline import (
     SlotCue,
     TimelineLane,
     shift_bars_by_beats,
-    shift_lane_cues_by_beats,
+    shift_times_on_grid,
     snap_lane_to_beats,
     snap_placement_time,
     snap_time_to_grid,
@@ -184,48 +184,52 @@ def test_shift_bars_by_beats_nearest_and_empty() -> None:
     assert shift_bars_by_beats((0.0,), (), 1) == ()
 
 
-def test_shift_lane_cues_by_beats_offsets() -> None:
-    lane = _lane(False, (0.1, True), (2.1, False))
-    result = shift_lane_cues_by_beats(lane, (0.0, 1.0, 2.0, 3.0), 1)
-    assert result.cues == [
-        SlotCue(t=1.0, level=1.0),
-        SlotCue(t=3.0, level=0.0),
-    ]
+_UNEVEN_BEATS = (2.0, 3.0, 4.0, 5.1, 6.0, 7.0, 8.0, 9.0, 10.0)
+# Detected a little off beats 0, 4, and 8.
+_OFF_BEAT_BARS = (2.03, 6.02, 9.96)
 
 
-def test_shift_lane_cues_by_beats_clamps_and_canonicalizes() -> None:
-    lane = _lane(False, (0.0, True), (0.1, False))
-    result = shift_lane_cues_by_beats(lane, (0.0, 1.0), -1)
-    assert result.cues == []
-    # Both cues collapse onto beat 1 as False; matches baseline -> dropped.
-    result_fwd = shift_lane_cues_by_beats(lane, (0.0, 1.0), 1)
-    assert result_fwd.cues == []
-    lane_on = _lane(False, (0.0, True), (0.9, True))
-    result_on = shift_lane_cues_by_beats(lane_on, (0.0, 1.0), 1)
-    assert result_on.cues == [SlotCue(t=1.0, level=1.0)]
+def _shifted(t: float, delta: int, bar_phase: int = 0) -> float | None:
+    result = shift_times_on_grid(
+        (t,), _UNEVEN_BEATS, _OFF_BEAT_BARS, bar_phase, delta
+    )
+    return result.get(t)
 
 
-def test_shift_lane_cues_before_first_beat_keeps_song_start() -> None:
-    # Intro before beat tracking: a cue at 0 shifts by one beat, not onto
-    # the first detected beat.
-    beats = (10.0, 11.0, 12.0, 13.0)
-    lane = _lane(False, (0.0, True), (12.0, False))
-    result = shift_lane_cues_by_beats(lane, beats, 1)
-    assert result.cues == [
-        SlotCue(t=1.0, level=1.0),
-        SlotCue(t=13.0, level=0.0),
-    ]
-    restored = shift_lane_cues_by_beats(result, beats, -1)
-    assert restored.cues == [
-        SlotCue(t=0.0, level=1.0),
-        SlotCue(t=12.0, level=0.0),
-    ]
+@pytest.mark.parametrize("delta", range(-4, 5))
+def test_a_time_off_the_grid_never_shifts(delta: int) -> None:
+    for t in (5.0, 5.12, 6.01, 2.5, 1.02, 11.4):
+        assert _shifted(t, delta) is None
 
 
-def test_shift_lane_cues_by_beats_empty_noop() -> None:
-    lane = _lane(None, (0.4, True))
-    assert shift_lane_cues_by_beats(lane, (), 1).cues == [SlotCue(t=0.4, level=1.0)]
-    assert shift_lane_cues_by_beats(_lane(True), (0.0, 1.0), 1).cues == []
+def test_times_on_beats_and_bars_shift_by_whole_beats() -> None:
+    assert _shifted(4.0, 1) == 5.1
+    assert _shifted(4.0, -2) == 2.0
+    # The bar, and the beat beside it.
+    assert _shifted(6.02, 1) == 7.0
+    assert _shifted(6.0, 1) == 7.0
+
+
+def test_a_time_on_a_bar_goes_back_to_the_bar() -> None:
+    assert _shifted(7.0, -1, bar_phase=1) == 6.02
+    # A whole bar on: the bar lands on a bar, the beat beside it on a beat.
+    assert _shifted(6.02, 4) == 9.96
+    assert _shifted(6.0, 4) == 10.0
+
+
+def test_the_grid_carries_on_past_the_detected_beats() -> None:
+    assert _shifted(1.0, 1) == 2.0
+    assert _shifted(1.0, 2) == 3.0
+    assert _shifted(2.0, -1) == 1.0
+    # Before the song, for the caller to refuse.
+    assert _shifted(1.0, -2) == -1.0
+    assert _shifted(10.0, 1) == 11.0
+    assert _shifted(12.0, -3) == 9.0
+
+
+def test_no_grid_shifts_nothing() -> None:
+    assert shift_times_on_grid((1.0,), (), (), 0, 1) == {}
+    assert shift_times_on_grid((1.0,), (1.0,), (1.0,), 0, 1) == {}
 
 
 def test_snap_carries_the_grid_on_from_the_last_beat() -> None:

@@ -2,7 +2,7 @@
 
 The plan for phase 5 of the [layers and clips proposal](layer-visibility-proposal.md). Tools that change time work on the clips of every type of layer, through one shared piece of code. Tools that change the picture stay with visualizers, and are named for them.
 
-Status: planned, 2026-12-29. Steps 1 to 3 are done. Next is step 4. The first check in the editor is still to be marked done here. [Phase 4](layer-visibility-phase-4.md) has its second check in the editor first.
+Status: planned, 2026-12-29. Steps 1 to 4 are done. Next is step 5. The first check in the editor is still to be marked done here. [Phase 4](layer-visibility-phase-4.md) has its second check in the editor first.
 
 **Done when** song markers, Snap clips, and the bar phase all move clip edges through the same code, none of them can remove a clip, and text moves only where the user asked for it.
 
@@ -149,7 +149,7 @@ What the next steps can use:
 - `move_edges` used to loop for ever on clips that overlap by a rounding error. It now leaves them as they are.
 - The user guide, the changelog, and live-tuning-ui are up to date for this step.
 
-### 4. Bar phase
+### 4. Bar phase (done)
 
 - **Only edges on the grid move,** by as many beats as the phase does. `shift_lane_cues_by_beats` goes.
 - **bar phase moves** sits under bar phase, in the **Bars** group on Timeline > Beat / Bar Grid. It follows the Timeline lock, as its neighbours do.
@@ -158,6 +158,14 @@ What the next steps can use:
 - **The setting** goes in `config_schema/timeline.py`, both templates, the session, and the view state. Follow the `change-touchpoints` skill.
 
 Tests: an edge off the grid does not move by any amount; edges on a beat and on a bar do, on a song whose bars are not exactly on its beats, and before the first beat; each choice, with text and visualizers both on the grid; an edge on a marker, with move clips with markers on and off; a clip starting at 0:00; forward then back returns every edge that moved; typing 3 gives the same as three presses; a stem's row moves under every choice; the setting saves and opens.
+
+What the next steps can use:
+
+- `shift_times_on_grid` in `timeline.py` says where times on a beat or a bar go. An edge on a bar goes to a bar, even one a little off its beat.
+- **A run of changes is worked out from its start.** `TimelinePhaseController.shift` keeps the clips as the first press found them, until something else changes them. So typing 3 is the same as three presses, an edge that passes a song marker does not catch on it, and going back returns every edge. `own_row_clips` and `restore_row_clips` in `edge_moves.py` do the keeping.
+- Typing a lower bar phase still goes forward to it, as pressing Right does: from +3, typing 0 moves the clips one more beat on, not three back.
+- The message also says how many edges had no room.
+- The user guide, the changelog, and live-tuning-ui are up to date for this step, so step 6 has only to read them through.
 
 ### 5. Names
 
@@ -171,7 +179,7 @@ Tests: nothing on screen says "Clip Cuts" or "Set cut type on clips", checked as
 
 - **The user guide.** `song-markers-and-generate.md` has moving clips with markers, and Snap song markers. `timeline.md` has the bar phase, Snap clips, and bulk clean-up. `text-and-credits.md` has what Snap clips does with text. `clips.md`, `the-editor.md`, `timeline.md`, and `song-markers-and-generate.md` have the renames.
 - **The changelog and `README.md`,** read through.
-- [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md) needs the bar phase added to the tools that move edges on any type of row. The new files are already in the file map in [AGENTS.md](../../../AGENTS.md).
+- [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md) is up to date for the bar phase. The new files are already in the file map in [AGENTS.md](../../../AGENTS.md).
 - **Screenshots** that no longer match. Retake them if asked.
 
 ### Second check in the editor

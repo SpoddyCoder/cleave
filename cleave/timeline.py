@@ -14,6 +14,7 @@ from cleave.cue_roles import CueRole
 from cleave.cut_types import CutType
 from cleave.easing import smoothstep
 from cleave.preset_list_entry import PresetListEntry
+from cleave.song_tempo import BEATS_PER_BAR
 from cleave.stems import STEM_SOURCES, StemSource
 
 RECORD_DEBOUNCE_SEC = 0.08
@@ -1333,38 +1334,30 @@ def _median_beat_interval(beats: np.ndarray) -> float:
     return interval
 
 
-def _beat_index_for_shift(t: float, beats: np.ndarray, interval: float) -> int:
-    """Nearest beat index, extended backward before the first detected beat.
+def _grid_index(t: float, beats: np.ndarray, interval: float) -> int:
+    """The index of the beat nearest *t*, the earlier on a tie.
 
-    Index 0 is ``beats[0]``. Negative indices are virtual beats at the median
-    interval, so a cue at song start is not treated as the first detected beat.
+    The grid carries on at *interval* before the first beat, with negative
+    indices, and after the last.
     """
-    first = float(beats[0])
-    if float(t) < first and interval > 0.0:
-        raw = (float(t) - first) / interval
-        lo = int(np.floor(raw))
-        earlier = first + lo * interval
-        later = first + (lo + 1) * interval
-        if (abs(earlier - t), earlier) <= (abs(later - t), later):
-            return lo
-        return lo + 1
+    last = len(beats) - 1
+    if interval > 0.0 and not float(beats[0]) <= t <= float(beats[last]):
+        origin = 0 if t < float(beats[0]) else last
+        steps = (t - float(beats[origin])) / interval
+        lo = int(np.floor(steps))
+        return origin + (lo if steps - lo <= 0.5 else lo + 1)
     return _nearest_beat_index(t, beats)
 
 
-def _beat_time_at_shift_index(
-    index: int,
-    beats: np.ndarray,
-    interval: float,
-) -> float:
-    """Beat time for ``index``. Past the last beat clamps; before 0 stays >= 0."""
+def _grid_time(index: int, beats: np.ndarray, interval: float) -> float:
+    """The time of the beat at *index*, as ``_grid_index`` counts them. Before
+    the song it is negative."""
     last = len(beats) - 1
-    if index >= len(beats):
-        return float(beats[last])
-    if index >= 0:
-        return float(beats[index])
-    if interval <= 0.0:
-        return float(beats[0])
-    return max(0.0, float(beats[0]) + index * interval)
+    if index < 0:
+        return float(beats[0]) + index * interval
+    if index > last:
+        return float(beats[last]) + (index - last) * interval
+    return float(beats[index])
 
 
 def snap_time_to_grid(t: float, grid: Sequence[float]) -> float:
@@ -1455,36 +1448,41 @@ def _phased_bar_times(
     return tuple(dict.fromkeys(shift_bars_by_beats(bar_times, beat_times, bar_phase)))
 
 
-def shift_lane_cues_by_beats(
-    lane: TimelineLane,
+def shift_times_on_grid(
+    times: Sequence[float],
     beat_times: Sequence[float],
+    bar_times: Sequence[float],
+    bar_phase: int,
     delta: int,
-) -> TimelineLane:
-    """Map each cue to the nearest beat, move by ``delta`` indices, canonicalize.
+) -> dict[float, float]:
+    """Where each of *times* that is on a beat or a bar goes when the bar phase
+    moves *delta* beats on from *bar_phase*, by its old time.
 
-    Cues before the first detected beat step along the median interval extended
-    backward, then clamp at 0. Indices past the last beat stay on that beat.
+    Times off the grid are left out. The beats carry on at the same spacing
+    before the first and after the last, so a new time can be outside the song.
+    A bar can sit a little off its beat, so a time on a bar goes to the bar at
+    the new phase, where there is one.
     """
-    if not lane.cues or not beat_times or delta == 0:
-        return TimelineLane(baseline=lane.baseline, cues=list(lane.cues))
-
     beats = np.asarray(beat_times, dtype=np.float64)
     interval = _median_beat_interval(beats)
-    shifted = [
-        replace(
-            cue,
-            t=_beat_time_at_shift_index(
-                _beat_index_for_shift(cue.t, beats, interval) + delta,
-                beats,
-                interval,
-            ),
+    if interval <= 0.0:
+        return {}
+    bars = phased_bar_times(bar_times, beat_times, bar_phase)
+    new_bars = {
+        _grid_index(bar, beats, interval): bar
+        for bar in phased_bar_times(
+            bar_times, beat_times, (bar_phase + delta) % BEATS_PER_BAR
         )
-        for cue in lane.cues
-    ]
-    return TimelineLane(
-        baseline=lane.baseline,
-        cues=canonicalize(lane.baseline, shifted),
-    )
+    }
+    shifted: dict[float, float] = {}
+    for t in times:
+        index = _grid_index(t, beats, interval)
+        to = _grid_time(index + delta, beats, interval)
+        if matches_song_marker(t, bars):
+            shifted[t] = new_bars.get(index + delta, to)
+        elif matches_song_marker(t, (_grid_time(index, beats, interval),)):
+            shifted[t] = to
+    return shifted
 
 
 def snap_time_to_beats(t: float, beat_times: Sequence[float]) -> float:

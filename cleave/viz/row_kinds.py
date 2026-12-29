@@ -204,6 +204,7 @@ class RowKind(Enum):
     TIMELINE_SNAPPING_HEADER = auto()
     TIMELINE_BARS_HEADER = auto()
     TIMELINE_BAR_PHASE = auto()
+    TIMELINE_BAR_PHASE_MOVES = auto()
     TIMELINE_BAR_GRID = auto()
     TIMELINE_PLACEMENT_SNAP = auto()
     TIMELINE_MARKER_SNAP = auto()

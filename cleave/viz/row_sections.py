@@ -1425,6 +1425,7 @@ TIMELINE_BARS_SECTION = SectionDef(
     children=(
         SectionNode(leaf_kind=RowKind.TIMELINE_BAR_GRID),
         SectionNode(leaf_kind=RowKind.TIMELINE_BAR_PHASE),
+        SectionNode(leaf_kind=RowKind.TIMELINE_BAR_PHASE_MOVES),
     ),
 )
 
@@ -1645,6 +1646,7 @@ TIMELINE_SECTION_KINDS = frozenset(
         RowKind.TIMELINE_MARKERS_MOVE_CLIPS,
         RowKind.TIMELINE_BAR_GRID,
         RowKind.TIMELINE_BAR_PHASE,
+        RowKind.TIMELINE_BAR_PHASE_MOVES,
         RowKind.TIMELINE_SNAP_CLIPS,
         RowKind.TIMELINE_SNAP_SONG_MARKERS,
         RowKind.TIMELINE_CUTS_HEADER,

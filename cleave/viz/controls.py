@@ -408,6 +408,8 @@ class TuningControls:
         self.timeline_phase = TimelinePhaseController(
             session,
             beat_times,
+            bar_times,
+            duration_sec=duration_sec,
             on_notification=self.show_notification,
             history=self.edit_history,
         )

@@ -134,6 +134,8 @@ from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_SOFT_FADE_OUT,
     DEFAULT_TIMELINE_LOCKED,
     DEFAULT_TIMELINE_BAR_PHASE,
+    DEFAULT_TIMELINE_BAR_PHASE_MOVES,
+    BarPhaseMoves,
     DEFAULT_TIMELINE_MARKER_SNAP,
     DEFAULT_TIMELINE_MARKERS_MOVE_CLIPS,
     DEFAULT_TIMELINE_PLACEMENT_SNAP,
@@ -621,6 +623,7 @@ def default_soft_timeline_fade_group_block() -> TimelineFadeGroupBlock:
 @dataclass
 class TimelineBlock:
     bar_phase_offset: int = DEFAULT_TIMELINE_BAR_PHASE
+    bar_phase_moves: BarPhaseMoves = DEFAULT_TIMELINE_BAR_PHASE_MOVES
     show_bar_grid: bool = DEFAULT_TIMELINE_SHOW_BAR_GRID
     show_preset_names: bool = DEFAULT_TIMELINE_SHOW_PRESET_NAMES
     glide: float = DEFAULT_TIMELINE_GLIDE
@@ -671,6 +674,7 @@ class TimelineBlock:
         selected = selected_timeline_clips(session, duration_sec)
         return cls(
             bar_phase_offset=tl.bar_phase_offset,
+            bar_phase_moves=tl.bar_phase_moves,
             show_bar_grid=tl.show_bar_grid,
             show_preset_names=tl.show_preset_names,
             glide=tl.glide,

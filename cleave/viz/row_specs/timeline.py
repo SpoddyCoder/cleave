@@ -69,7 +69,10 @@ from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.material_icons import DELETE_GLYPH
 from cleave.config_schema.timeline import (
     TIMELINE_BAR_PHASE_BEATS,
+    TIMELINE_BAR_PHASE_MOVES_OPTIONS,
     TIMELINE_FADE_SECONDS_MAX,
+    step_timeline_bar_phase_moves,
+    timeline_bar_phase_moves_display,
 )
 from cleave.viz.numeric_entry import begin_numeric_entry, Limits, NumericEntry
 from cleave.viz.timeline_clip_edits import clip_level_min_pct
@@ -121,6 +124,22 @@ def _apply_timeline_bar_phase(
     _large: bool,
 ) -> None:
     controls.timeline_phase.nudge(forward=forward)
+
+def _format_timeline_bar_phase_moves(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return timeline_bar_phase_moves_display(state.timeline.bar_phase_moves)
+
+def _apply_timeline_bar_phase_moves(
+    controls: TuningControls,
+    _desc: RowDescriptor,
+    forward: bool,
+    _large: bool,
+) -> None:
+    tl = controls.session.timeline
+    tl.bar_phase_moves = step_timeline_bar_phase_moves(
+        tl.bar_phase_moves, forward=forward
+    )
 
 def _format_timeline_bar_grid(
     state: TuningViewState, _desc: RowDescriptor
@@ -920,10 +939,9 @@ def _clip_spec(
 def _write_bar_phase(
     controls: TuningControls, _desc: RowDescriptor, value: float
 ) -> None:
-    """Nudge forward to *value*, so cues shift with the phase as Right does."""
+    """Go forward to *value* in one step, as pressing Right that far does."""
     current = controls.session.timeline.bar_phase_offset
-    for _ in range((int(value) - current) % TIMELINE_BAR_PHASE_BEATS):
-        controls.timeline_phase.nudge(forward=True)
+    controls.timeline_phase.shift((int(value) - current) % TIMELINE_BAR_PHASE_BEATS)
 
 
 def _clip_edge_entry(edge: ClipEdge) -> NumericEntry:
@@ -1333,12 +1351,30 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_BAR_PHASE_ENTRY,
         help_title="Bar Phase",
         help_entries=(
-            ("Left/Right", "move grid and clips -1 / +1 beat"),
+            ("Left/Right", "move the bars -1 / +1 beat"),
         ),
         help_description=(
-            "Shifts the bar grid, and any clips with it, by one beat, to fix a downbeat detected in the wrong place. Re-snap clips to song markers afterwards.",
+            "Shifts the bar grid by one beat, to fix a downbeat detected in the wrong place. Clip edges on a beat or a bar move with it, on the layers bar phase moves chooses; any other edge stays exactly where it is. While move clips with markers is on, an edge on a song marker stays with its marker: use Snap song markers afterwards to take both to the new bars.",
         ),
         repeatable=True,
+        blocked_by_section_lock=True,
+    ),
+    RowKind.TIMELINE_BAR_PHASE_MOVES: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="bar phase moves",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_timeline_bar_phase_moves,
+        apply_horizontal=_apply_timeline_bar_phase_moves,
+        choice=options_choice(
+            TIMELINE_BAR_PHASE_MOVES_OPTIONS,
+            lambda s, _d: s.timeline.bar_phase_moves,
+            timeline_bar_phase_moves_display,
+        ),
+        help_title="Bar Phase Moves",
+        help_entries=(("Left/Right", "nothing / visualizers / all layers"),),
+        help_description=(
+            "Which layers' clips move when you change the bar phase. visualizers leaves text and cards alone, since words usually follow the singing; all layers moves their clips too. Visualizers that follow their stems always keep up with the bars, whatever you choose.",
+        ),
         blocked_by_section_lock=True,
     ),
     RowKind.TIMELINE_BAR_GRID: RowSpec(
