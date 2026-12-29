@@ -30,8 +30,8 @@ HIGHLIGHT_ROLLOFF_APPLY_MODES: tuple[HighlightRolloffApplyMode, ...] = (
 HIGHLIGHT_ROLLOFF_APPLY_MODE_HELP_ENTRIES: tuple[
     tuple[HighlightRolloffApplyMode, str], ...
 ] = (
-    ("per_layer", "on each layer, before the layers are combined."),
-    ("composite", "once, after the layers are combined (default)."),
+    ("per_layer", "on each visualizer, before the visualizers are combined."),
+    ("composite", "once, after the visualizers are combined (default)."),
 )
 
 DEFAULT_HIGHLIGHT_ROLLOFF_APPLY_MODE: HighlightRolloffApplyMode = "composite"
@@ -73,8 +73,8 @@ CHROMA_BOOST_APPLY_MODES: tuple[ChromaBoostApplyMode, ...] = (
 CHROMA_BOOST_APPLY_MODE_HELP_ENTRIES: tuple[
     tuple[ChromaBoostApplyMode, str], ...
 ] = (
-    ("per_layer", "on each layer, before the layers are combined."),
-    ("composite", "once, after the layers are combined (default)."),
+    ("per_layer", "on each visualizer, before the visualizers are combined."),
+    ("composite", "once, after the visualizers are combined (default)."),
 )
 
 DEFAULT_CHROMA_BOOST_APPLY_MODE: ChromaBoostApplyMode = "composite"

@@ -19,6 +19,7 @@ from cleave.config_schema.render import (
     HIGHLIGHT_ROLLOFF_CURVE_HELP_ENTRIES,
     HIGHLIGHT_ROLLOFF_CURVES,
 )
+from tests.support.text_cards import CARD_1, CARD_2, add_cards, card
 from unittest.mock import MagicMock
 from cleave.viz.inline_edit import InlineEditController
 from cleave.viz.help_column import help_column_text
@@ -42,7 +43,6 @@ from cleave.viz.help_content import (
 from cleave.viz.shell_focus import CycleStop, ShellFocusState, ShellRegion
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import ROW_SPECS, RowSpec, row_choice_kind
-from tests.support.overlay_cards import CARD_1, CARD_2, add_cards, card
 from tests.support.shell import closed_placement_grid, no_placement
 from tests.support.viz import make_controls
 
@@ -121,7 +121,7 @@ def test_layer_section_lists_every_layer_key() -> None:
     section = layer_section()
     entries = dict(section.entries)
     assert entries.get("L") == "lock/unlock layer"
-    assert entries.get("S") == "solo layer"
+    assert entries.get("S") == "solo visualizer"
     assert entries.get("E") == "enable/disable layer"
     assert entries.get("Delete") == "delete layer"
 
@@ -163,15 +163,15 @@ def test_layer_section_jump_and_add_layer() -> None:
     entries = dict(section.entries)
     assert entries["M"] == "change layer order"
     assert entries["L"] == "lock/unlock layer"
-    assert entries["S"] == "solo layer"
+    assert entries["S"] == "solo visualizer"
     assert entries["Delete"] == "delete layer"
-    assert entries["1-4"] == "jump to layer"
+    assert entries["1-4"] == "jump to visualizer"
     assert entries["Ctrl + L"] == "add layer"
     assert "Left/Right" not in entries
     single = dict(layer_section(layer_count=1).entries)
-    assert single["1"] == "jump to layer"
+    assert single["1"] == "jump to visualizer"
     wide = dict(layer_section(layer_count=8).entries)
-    assert wide["1-8"] == "jump to layer"
+    assert wide["1-8"] == "jump to visualizer"
     assert wide["E"] == "enable/disable layer"
 
 
@@ -233,7 +233,7 @@ def test_help_follows_navigator_layer() -> None:
     )
     keyboard = dict(_keyboard_section(sections).entries)
     assert keyboard["L"] == "lock/unlock layer"
-    assert keyboard["1-6"] == "jump to layer"
+    assert keyboard["1-6"] == "jump to visualizer"
     assert keyboard["Ctrl + L"] == "add layer"
     assert keyboard["Delete"] == "delete layer"
     assert "Left/Right" not in keyboard
@@ -325,7 +325,7 @@ def test_inspector_command_rows_use_layer_management_help() -> None:
     )
     delete_description = _description_section(delete)
     assert delete_description is not None
-    assert delete_description.title == "Delete Layer"
+    assert delete_description.title == "Delete Visualizer"
     assert "Opacity" not in _help_text(delete)
 
 
@@ -341,7 +341,7 @@ def test_timeline_strip_help_keeps_lane_keys_when_layer_selected() -> None:
         layer_count=4,
     )
     entries = dict(_keyboard_section(sections).entries)
-    assert entries["1-4"] == "jump to layer"
+    assert entries["1-4"] == "jump to visualizer"
     assert "Ctrl + L" not in entries
 
 
@@ -420,12 +420,12 @@ def test_mixer_card_help_has_a_topic_per_control() -> None:
     assert description is not None
     topics = dict(description.topics)
     assert list(topics) == [
-        "Layer", "Blend mode", "Opacity", "S, M, FX", "Audio", "Light",
+        "Visualizer", "Blend mode", "Opacity", "S, M, FX", "Audio", "Light",
     ]
     assert _says(topics["Audio"], "audio gain row")
     assert _says(topics["Light"], "washout guards")
     text = help_column_text((description,)).splitlines()
-    assert text.index("Layer") < text.index("Light") < text.index("Blend modes")
+    assert text.index("Visualizer") < text.index("Light") < text.index("Blend modes")
 
 
 def test_milkdrop_preset_page_help_names_preset_switching() -> None:
@@ -584,7 +584,7 @@ def test_effects_header_and_mixer_help() -> None:
     assert header.title == "Effects"
     assert _says(header.lines, "layout > mixer")
     assert opacity is not None
-    assert _says(dict(opacity.topics)["Opacity"], "how strongly the layer shows")
+    assert _says(dict(opacity.topics)["Opacity"], "how strongly the visualizer shows")
     assert layout is not None
     assert _says(layout.lines, "stack", "split")
     assert note is not None
@@ -615,17 +615,17 @@ def test_timeline_help_has_no_switch_or_solo_key() -> None:
     assert not keys & {"E", "S"}
 
 
-def test_overlay_title_text_help() -> None:
+def test_text_title_text_help() -> None:
     section = _keyboard_section(sections_for(RowKind.TEXT_CLIP_TITLE))
     assert dict(section.entries)["Enter"] == "edit the title"
 
 
-def test_overlay_title_colour_help() -> None:
+def test_text_title_colour_help() -> None:
     section = _keyboard_section(sections_for(RowKind.TEXT_LAYER_TITLE_COLOUR))
     assert dict(section.entries)["Enter"] == "edit hex value"
 
 
-def test_overlay_remaining_colour_rows_help() -> None:
+def test_text_remaining_colour_rows_help() -> None:
     for kind in (
         RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,
         RowKind.TEXT_LAYER_BODY_COLOUR,
@@ -648,7 +648,7 @@ def test_card_placement_and_padding_help() -> None:
         assert entries["PgUp/PgDn"] == "large step"
 
 
-def test_overlay_body_text_help() -> None:
+def test_text_body_text_help() -> None:
     section = _keyboard_section(sections_for(RowKind.TEXT_CLIP_TEXT))
     assert dict(section.entries)["Enter"] == "edit the words"
 
@@ -862,15 +862,15 @@ def test_timeline_strip_help_paused() -> None:
     )
     entries = dict(section.entries)
     assert entries["A"] == "arm / disarm row for recording"
-    assert entries["1-4"] == "jump to layer"
+    assert entries["1-4"] == "jump to visualizer"
     mouse = dict(section.mouse_entries)
-    assert mouse["Click power"] == "turn the layer or text on / off"
+    assert mouse["Click power"] == "turn the layer on / off"
     assert mouse["Right-click row"] == "row options; on a clip, clip options too"
     assert entries["Shift + F10 / Menu"] == "row options for the focused row"
     assert "Shift + Enter" not in entries
     assert "Ctrl + Enter" not in entries
     assert entries["Space"] == "play"
-    assert entries["Ctrl + Space / R"] == "record the armed layers"
+    assert entries["Ctrl + Space / R"] == "record the armed visualizers"
     assert entries["B"] == "cycle clip blend"
     assert entries["C / Shift + C"] == "cycle clip cut in / cut out"
     assert entries["Left/Right"] == "previous / next clip"
@@ -887,7 +887,7 @@ def test_timeline_strip_help_single_layer() -> None:
             paused=True, recording=False, layer_count=1
         ).entries
     )
-    assert entries["1"] == "jump to layer"
+    assert entries["1"] == "jump to visualizer"
     assert "1-4" not in entries
 
 
@@ -895,7 +895,7 @@ def test_timeline_strip_help_playing() -> None:
     entries = dict(
         timeline_strip_section(paused=False, recording=False, layer_count=4).entries
     )
-    assert entries["1-4"] == "jump to layer"
+    assert entries["1-4"] == "jump to visualizer"
     assert "Shift + Enter" not in entries
     assert entries["Space"] == "pause"
 
@@ -907,8 +907,8 @@ def test_timeline_strip_help_recording_while_playing() -> None:
     entries = dict(section.entries)
     mouse = dict(section.mouse_entries)
     assert "Ctrl + Enter" not in entries
-    assert entries["1-4"] == "show / hide an armed layer"
-    assert mouse["Click number"] == "show / hide an armed layer"
+    assert entries["1-4"] == "show / hide an armed visualizer"
+    assert mouse["Click number"] == "show / hide an armed visualizer"
     assert entries["Ctrl + 1-4"] == "start a new clip, with no change on screen"
     assert "Shift + Enter" not in entries
     assert entries["Left"] == "back 10s, redo from there"
@@ -928,7 +928,7 @@ def test_every_panel_lists_the_take_keys_first(stop: CycleStop) -> None:
     take, *rest = help_sections_for_stop(stop, focus, timeline_recording=True)
     assert take.title == "Recording"
     entries = dict(take.entries)
-    assert entries["1-4"] == "show / hide an armed layer"
+    assert entries["1-4"] == "show / hide an armed visualizer"
     assert entries["R / Esc"] == "stop recording"
     assert rest
     for section in rest:
@@ -1200,7 +1200,7 @@ def test_mixer_card_help_follows_the_layout_mode() -> None:
     stack_topics = dict(_description_section(stack).topics)
     split_topics = dict(_description_section(split).topics)
     assert "Blend mode" in stack_topics and "Opacity" in stack_topics
-    assert list(split_topics) == ["Layer", "S, M, FX", "Audio", "Light"]
+    assert list(split_topics) == ["Visualizer", "S, M, FX", "Audio", "Light"]
     assert _description_section(split).entries == ()
     split_keys = dict(_keyboard_section(split).entries)
     assert set(split_keys) == {"S", "M", "A"}

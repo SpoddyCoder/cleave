@@ -128,7 +128,7 @@ class LayerLifecycleController:
         if self._on_focus_after_add is not None:
             self._on_focus_after_add()
         if self._on_notification is not None:
-            self._on_notification(f"Added layer {len(self.session.layer_z_order)}")
+            self._on_notification(f"Added visualizer {len(self.session.layer_z_order)}")
 
     def prompt_delete(self, slot: str) -> None:
         """Ask, then delete the layer. A locked one, or the last, says why not."""
@@ -141,15 +141,15 @@ class LayerLifecycleController:
             return
         if not self.can_remove():
             if self._on_notification is not None:
-                self._on_notification("Must have at least 1 layer")
+                self._on_notification("Must have at least 1 visualizer")
             return
         number = self.session.layer_z_order.index(slot) + 1
         stem = stem_control_label(self.session.layers[slot].stem)
         self._modal.prompt_confirm(
-            f"Delete layer {number} ({stem})?",
-            "Delete layer",
+            f"Delete visualizer {number} ({stem})?",
+            "Delete visualizer",
             lambda: self.confirm_delete(slot),
-            body="The layer and its preset list are removed.",
+            body="The visualizer and its preset list are removed.",
             destructive=True,
         )
 

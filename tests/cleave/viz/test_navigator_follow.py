@@ -19,7 +19,7 @@ from cleave.viz.navigator_follow import FOLLOW_KEY_PAUSE_SEC
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import row_available
 from cleave.viz.shell_focus import ShellRegion
-from tests.support.overlay_cards import CARD_1, CARD_2, add_cards
+from tests.support.text_cards import CARD_1, CARD_2, add_cards
 from tests.support.viz import keydown, make_controls
 
 _LAYERS = ("layer_1", "layer_2")

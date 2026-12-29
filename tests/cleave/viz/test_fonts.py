@@ -1,29 +1,29 @@
-"""Tests for overlay card system font discovery."""
+"""Tests for text layer system font discovery."""
 
 from __future__ import annotations
 
 from unittest.mock import patch
 
 from cleave.viz.fonts import (
-    step_overlay_font,
-    overlay_font_display,
+    step_text_font,
+    text_font_display,
 )
 
 
 @patch(
-    "cleave.viz.fonts.overlay_system_fonts",
+    "cleave.viz.fonts.text_system_fonts",
     return_value=("alpha", "bravo", "charlie"),
 )
-def test_overlay_font_display_in_list(_mock_fonts) -> None:
-    assert overlay_font_display("bravo") == "bravo (2/3)"
+def test_text_font_display_in_list(_mock_fonts) -> None:
+    assert text_font_display("bravo") == "bravo (2/3)"
 
 
 @patch(
-    "cleave.viz.fonts.overlay_system_fonts",
+    "cleave.viz.fonts.text_system_fonts",
     return_value=("alpha", "bravo", "charlie"),
 )
-def test_overlay_font_display_unknown_omits_counter(_mock_fonts) -> None:
-    assert overlay_font_display("missing") == "missing"
+def test_text_font_display_unknown_omits_counter(_mock_fonts) -> None:
+    assert text_font_display("missing") == "missing"
 
 
 @patch("cleave.viz.fonts.pygame.font.SysFont")
@@ -31,7 +31,7 @@ def test_overlay_font_display_unknown_omits_counter(_mock_fonts) -> None:
     "cleave.viz.fonts.pygame.font.get_fonts",
     return_value=["good", "bad", "also-good"],
 )
-def test_overlay_system_fonts_filters_non_latin(get_fonts, sys_font) -> None:
+def test_text_system_fonts_filters_non_latin(get_fonts, sys_font) -> None:
     from cleave.viz import fonts as fonts_mod
 
     fonts_mod._font_names_cache = None
@@ -58,36 +58,36 @@ def test_overlay_system_fonts_filters_non_latin(get_fonts, sys_font) -> None:
         return font
 
     sys_font.side_effect = sys_font_factory
-    assert fonts_mod.overlay_system_fonts() == ("also-good", "good")
+    assert fonts_mod.text_system_fonts() == ("also-good", "good")
     fonts_mod._font_names_cache = None
 
 
 @patch(
-    "cleave.viz.fonts.overlay_system_fonts",
+    "cleave.viz.fonts.text_system_fonts",
     return_value=("alpha", "bravo", "charlie"),
 )
-def test_step_overlay_font_forward(_mock_fonts) -> None:
-    assert step_overlay_font("bravo", delta=1) == "charlie"
-    assert step_overlay_font("charlie", delta=1) == "charlie"
+def test_step_text_font_forward(_mock_fonts) -> None:
+    assert step_text_font("bravo", delta=1) == "charlie"
+    assert step_text_font("charlie", delta=1) == "charlie"
 
 
 @patch(
-    "cleave.viz.fonts.overlay_system_fonts",
+    "cleave.viz.fonts.text_system_fonts",
     return_value=("alpha", "bravo", "charlie"),
 )
-def test_step_overlay_font_backward(_mock_fonts) -> None:
-    assert step_overlay_font("bravo", delta=-1) == "alpha"
-    assert step_overlay_font("alpha", delta=-1) == "alpha"
+def test_step_text_font_backward(_mock_fonts) -> None:
+    assert step_text_font("bravo", delta=-1) == "alpha"
+    assert step_text_font("alpha", delta=-1) == "alpha"
 
 
 @patch(
-    "cleave.viz.fonts.overlay_system_fonts",
+    "cleave.viz.fonts.text_system_fonts",
     return_value=("alpha", "bravo", "charlie"),
 )
-def test_step_overlay_font_unknown_starts_at_first(_mock_fonts) -> None:
-    assert step_overlay_font("missing", delta=1) == "bravo"
+def test_step_text_font_unknown_starts_at_first(_mock_fonts) -> None:
+    assert step_text_font("missing", delta=1) == "bravo"
 
 
-@patch("cleave.viz.fonts.overlay_system_fonts", return_value=())
-def test_step_overlay_font_empty_list_keeps_current(_mock_fonts) -> None:
-    assert step_overlay_font("monospace", delta=1) == "monospace"
+@patch("cleave.viz.fonts.text_system_fonts", return_value=())
+def test_step_text_font_empty_list_keeps_current(_mock_fonts) -> None:
+    assert step_text_font("monospace", delta=1) == "monospace"

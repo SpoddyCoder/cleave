@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 
-from cleave.config_schema.render.overlays import (
+from cleave.config_schema.text_layers import (
     NEW_TEXT_CLIP_SEC,
     NEW_TEXT_CLIP_TEXT,
     NEW_TEXT_CLIP_TITLE,
@@ -36,14 +36,14 @@ from cleave.timeline import MIN_CLIP_SEC, ClipGrip
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.clip_presets import clips_lock_reason, text_clips_lock_reason
 from cleave.viz.edit_history import EditSnapshot
-from cleave.viz.overlay_items import (
+from cleave.viz.session import TuningSession
+from cleave.viz.strip_rows import text_row_keys
+from cleave.viz.text_items import (
     clip_words,
     find_text_layer,
     swap_text_layer,
     text_layer_id_of,
 )
-from cleave.viz.session import TuningSession
-from cleave.viz.strip_rows import text_row_keys
 from cleave.viz.timeline_clip_edits import (
     ClipEditor,
     ask_delete_clips,
@@ -113,15 +113,15 @@ class TextClipEditor:
         return self._grid.snap(t_sec)
 
     def clips(self, key: str) -> TextClips:
-        text_layer = find_text_layer(self.session.overlays, text_layer_id_of(key) or "")
+        text_layer = find_text_layer(self.session.text, text_layer_id_of(key) or "")
         return () if text_layer is None else text_layer.clips
 
     def write(self, key: str, clips: Iterable[TextClip]) -> None:
         """Put *clips* on the row, inside an edit the caller records."""
-        overlays = self.session.overlays
-        text_layer = find_text_layer(overlays, text_layer_id_of(key) or "")
+        texts = self.session.text
+        text_layer = find_text_layer(texts, text_layer_id_of(key) or "")
         if text_layer is not None:
-            swap_text_layer(overlays, replace(text_layer, clips=tuple(clips)))
+            swap_text_layer(texts, replace(text_layer, clips=tuple(clips)))
 
     def selected(self, key: str) -> TextClip | None:
         """The selected clip when it is the only one and sits on *key*."""
@@ -175,7 +175,7 @@ class TextClipEditor:
 
     def _add(self, key: str, start: float) -> bool:
         clips = self.clips(key)
-        layer = find_text_layer(self.session.overlays, text_layer_id_of(key) or "")
+        layer = find_text_layer(self.session.text, text_layer_id_of(key) or "")
         titled = layer is not None and layer.type == "card"
         clip = TextClip(
             start,
@@ -219,7 +219,7 @@ class TextClipEditor:
 
     def _short_words(self, key: str, clip: TextClip) -> str:
         """The clip's words on one line, cut to a length that names it."""
-        layer = find_text_layer(self.session.overlays, text_layer_id_of(key) or "")
+        layer = find_text_layer(self.session.text, text_layer_id_of(key) or "")
         words = clip_words(
             clip, titled=layer is not None and layer.type == "card"
         )
@@ -430,4 +430,4 @@ def _keep_selection(session: TuningSession, selection: ClipSelection) -> None:
     anchor = selection.anchor
     layer_id = None if anchor is None else text_layer_id_of(anchor[0])
     if anchor is not None and layer_id is not None:
-        session.overlays.selected_text_clip = (layer_id, anchor[1])
+        session.text.selected_text_clip = (layer_id, anchor[1])

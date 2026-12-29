@@ -47,7 +47,7 @@ To go from one text layer to another, use the rows in the navigator, which say h
 | Drag a text layer's row up or down, or press M, move it with Up/Down, and press M again | Change which one is in front. The top row is in front of the ones under it. It stops at the line above the visuals. Esc puts it back. |
 | Right-click the row, then **Rename** | Give it a name of its own. The name shows only in the editor. |
 | Right-click the row, then **Duplicate** | Make a copy with the same look, place, and clips, right after it in the list. |
-| Choose **Delete text layer** at the bottom of its page, or right-click the row, then **Delete**, or press Delete on the row | Remove it and all its clips, once you confirm. The numbered ones after it move down by one, so deleting **Text 2** makes **Text 3** the new **Text 2**. Names you typed stay as they are. Ctrl+Z brings it back. |
+| Choose **Delete text** or **Delete card** at the bottom of its page, or right-click the row, then **Delete**, or press Delete on the row | Remove it and all its clips, once you confirm. The numbered ones after it move down by one, so deleting **Text 2** makes **Text 3** the new **Text 2**. Names you typed stay as they are. Ctrl+Z brings it back. |
 
 ## Cards
 
@@ -64,7 +64,7 @@ A clip that does not fit is left out: a song under 65 seconds has no Credits cli
 
 ## Placing text
 
-With a text layer's page open, drag the text on the preview. This moves every clip in the layer. It works like a [placed layer](layers.md#drag-it-on-the-preview), with these differences:
+With a text layer's page open, drag the text on the preview. This moves every clip in the layer. It works like a [placed visualizer](layers.md#drag-it-on-the-preview), with these differences:
 
 | Do this | To |
 | --- | --- |
@@ -72,7 +72,7 @@ With a text layer's page open, drag the text on the preview. This moves every cl
 | Drag a corner | Scale it all: text, padding, and border. The lines break in the same places. |
 | Drag the left or right side | Turn **wrap text** on and set the width. Longer lines wrap to fit. |
 
-Text snaps to the same lines as placed layers, and to the edges of placed layers and other text, so you can line one up with another. Alt, Esc, and the arrow keys work the same way too.
+Text snaps to the same lines as placed visualizers, and to the edges of placed visualizers and other text, so you can line one up with another. Alt, Esc, and the arrow keys work the same way too.
 
 The same settings are on the page. Under **Placement**:
 
@@ -90,7 +90,7 @@ Under **Text wrapping**:
 
 The first time you turn **wrap text** on, wide text wraps at 40% of the frame, and narrower text keeps its width. After that Cleave remembers the width, so you can turn wrapping off and on again without setting it each time.
 
-The grid button at the right of the **Placement** heading opens the same [placement grid](layers.md#placement-grid) as a placed layer has, without Full frame. Clicking a square moves the text there.
+The grid button at the right of the **Placement** heading opens the same [placement grid](layers.md#placement-grid) as a placed visualizer has, without Full frame. Clicking a square moves the text there.
 
 When its words or scale change, text grows away from the edges it is near. A card in the bottom right corner grows up and to the left, so it stays in its corner, and one in the middle grows evenly.
 

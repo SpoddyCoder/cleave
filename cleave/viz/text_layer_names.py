@@ -11,13 +11,13 @@ import re
 from collections.abc import Collection, Sequence
 from dataclasses import replace
 
-from cleave.config import RenderTextLayerConfig
-from cleave.config_schema.render.overlays import (
-    DEFAULT_RENDER_CARD_NAME,
-    DEFAULT_RENDER_TEXT_LAYER_NAME,
+from cleave.config import TextLayerConfig
+from cleave.config_schema.text_layers import (
+    DEFAULT_CARD_NAME,
+    DEFAULT_TEXT_LAYER_NAME,
 )
 
-_STEMS = (DEFAULT_RENDER_TEXT_LAYER_NAME, DEFAULT_RENDER_CARD_NAME)
+_STEMS = (DEFAULT_TEXT_LAYER_NAME, DEFAULT_CARD_NAME)
 _NUMBERED = re.compile(rf"({'|'.join(map(re.escape, _STEMS))}) (\d+)")
 
 
@@ -28,8 +28,8 @@ def _numbered(name: str) -> tuple[str, int] | None:
 
 
 def close_name_gap(
-    layers: Sequence[RenderTextLayerConfig], removed: RenderTextLayerConfig
-) -> list[RenderTextLayerConfig]:
+    layers: Sequence[TextLayerConfig], removed: TextLayerConfig
+) -> list[TextLayerConfig]:
     """*layers* with the numbers after that of *removed* moved down by one."""
     gap = _numbered(removed.name)
     numbers = [_numbered(layer.name) for layer in layers]

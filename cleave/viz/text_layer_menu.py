@@ -10,7 +10,7 @@ from cleave.viz.context_menu import (
 )
 from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.layer_row_menu import move_items
-from cleave.viz.overlay_items import text_layer_id_of
+from cleave.viz.text_items import text_layer_id_of, text_type_name
 from cleave.viz.text_layer_controls import TextLayersControls
 
 
@@ -37,10 +37,11 @@ def text_layer_items(
     delete_hint = hint("delete it")
     layer = layers.layer(layer_id)
     enabled = layer.look().enabled
+    noun = text_type_name(layer.look())
     switch = (
         ContextMenuItem(
             id=f"{id_prefix}.enabled",
-            label="Show text layer",
+            label=f"Show {noun}",
             run=lambda: layer.set_enabled(not enabled),
             enabled=switch_hint is None,
             checked=enabled,
@@ -58,7 +59,7 @@ def text_layer_items(
         ),
         ContextMenuItem(
             id=f"{id_prefix}.duplicate",
-            label="Duplicate text layer" if on_off else "Duplicate",
+            label=f"Duplicate {noun}" if on_off else "Duplicate",
             run=lambda: layers.duplicate(layer_id),
         ),
         *move_items(
@@ -68,7 +69,7 @@ def text_layer_items(
         *above_delete,
         ContextMenuItem(
             id=f"{id_prefix}.delete",
-            label="Delete text layer\u2026" if on_off else "Delete\u2026",
+            label=f"Delete {noun}\u2026" if on_off else "Delete\u2026",
             run=lambda: layers.prompt_delete(layer_id),
             enabled=delete_hint is None,
             shortcut=None if on_off else "Delete",

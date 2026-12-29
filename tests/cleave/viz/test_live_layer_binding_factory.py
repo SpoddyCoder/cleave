@@ -126,7 +126,7 @@ def test_notification_sink_is_settable_and_read_at_call_time() -> None:
         assert seen == []
         ctx.notification_sink = seen.append
         bindings.on_preset_switching_change("layer_1")
-    assert seen == ["Layer 1: No presets in switching list"]
+    assert seen == ["Visualizer 1: No presets in switching list"]
 
 
 def test_empty_list_notify_skips_in_curation_mode() -> None:
@@ -171,13 +171,13 @@ def test_browse_while_switching_on_pauses_and_toasts_once() -> None:
         layer.pm.set_hard_cut_enabled.assert_called_with(False)
         mock_apply.assert_not_called()
         assert seen == [
-            "Layer 1: Previewing presets - preset switching is paused. Use the button to resume it."
+            "Visualizer 1: Previewing presets - preset switching is paused. Use the button to resume it."
         ]
         playlist.next()
         factory.on_preset_change("layer_1", playlist)
     assert layer.switching_paused is True
     assert seen == [
-        "Layer 1: Previewing presets - preset switching is paused. Use the button to resume it."
+        "Visualizer 1: Previewing presets - preset switching is paused. Use the button to resume it."
     ]
 
 
@@ -243,7 +243,7 @@ def test_on_switching_resume_reapplies_switching() -> None:
     assert mock_apply.call_args.kwargs["resume"] is True
     assert mock_apply.call_args.kwargs["mode"] == "on"
     assert mock_apply.call_args.kwargs["trigger"] == "projectm"
-    assert seen == ["Layer 1: Preset switching resumed from previous position."]
+    assert seen == ["Visualizer 1: Preset switching resumed from previous position."]
 
 
 def test_on_preset_change_clears_auto_when_directory_has_no_presets() -> None:

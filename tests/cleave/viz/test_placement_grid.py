@@ -22,13 +22,13 @@ from cleave.viz.placement_grid import FILL
 from cleave.viz.shell_host import ShellHost
 from cleave.viz.shell_placement_grid import cell_rects, grid_origin, grid_size
 from cleave.viz.timeline_strip_layout import grid_button_width
-from tests.support.overlay_cards import CARD_1, add_cards, card
 from tests.support.shell import (
     draw_shell,
     headless_shell_host,
     mouse_down,
     mouse_motion,
 )
+from tests.support.text_cards import CARD_1, add_cards, card
 from tests.support.viz import make_controls
 
 START = Placement(0.4, 0.3, 0.25, 0.25)

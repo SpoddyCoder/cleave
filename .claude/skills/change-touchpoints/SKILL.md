@@ -18,6 +18,6 @@ Open these files; do not search for a parallel serializer or a `RowKind` branch 
 
 **Effect:** `effects/registry.py` + handler module + `handlers.py`. No branch in `effects/runtime.py`. Consume `LayerEffectState`; do not import viz.
 
-**Post-FX / overlay `enabled`:** skip the block on the frame path (`frame_finish.py` / `post_fx.py`), not only dim the panel. Each Post-FX effect and text layer gates on its own `enabled`.
+**Post-FX / text layer `enabled`:** skip the block on the frame path (`frame_finish.py` / `post_fx.py`), not only dim the panel. Each Post-FX effect and text layer gates on its own `enabled`.
 
 **Docs:** a user-visible change also updates [README.md](../../../README.md) and the page of [docs/user-guide/](../../../docs/user-guide/) that covers it in the same edit (rule in `AGENTS.md`, style in `.claude/rules/documentation-style.md`).

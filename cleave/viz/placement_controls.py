@@ -11,13 +11,13 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Protocol
 
-from cleave.config import RenderOverlayCardConfig, RenderTextLayerConfig
+from cleave.config import TextCardConfig, TextLayerConfig
 from cleave.placement import (
     ANY_SIZE,
     CARD_HANDLES,
+    FULL_FRAME,
     HANDLES,
     CardPlacement,
-    FULL_FRAME,
     Handle,
     Placement,
     PlacementSpot,
@@ -46,7 +46,8 @@ from cleave.viz.edit_history import (
 )
 from cleave.viz.layer_placement import placement_at
 from cleave.viz.navigator import layer_slot_of, text_key_of
-from cleave.viz.overlay_items import (
+from cleave.viz.session import TuningSession
+from cleave.viz.text_items import (
     current_text_clip,
     find_text_layer,
     swap_text_layer,
@@ -55,8 +56,8 @@ from cleave.viz.overlay_items import (
     text_layer_id_of,
     text_layer_key,
     text_layer_or_blank,
+    text_type_name,
 )
-from cleave.viz.session import TuningSession
 from cleave.viz.text_layer_controls import text_layer_placement_key
 
 # One arrow key press moves the box by this share of the frame.
@@ -155,7 +156,7 @@ class LayerPlacementTarget:
 
     @property
     def noun(self) -> str:
-        return "layer"
+        return "visualizer"
 
     @property
     def row_key(self) -> str:
@@ -230,12 +231,12 @@ class TextLayerPlacementTarget:
     duration_sec: float
     scope_locked: Callable[[EditScope], bool]
 
-    def _text_layer(self) -> RenderTextLayerConfig:
-        return text_layer_or_blank(self.session.overlays, self.layer_id)
+    def _text_layer(self) -> TextLayerConfig:
+        return text_layer_or_blank(self.session.text, self.layer_id)
 
     @property
     def noun(self) -> str:
-        return "text layer"
+        return text_type_name(self._text_layer())
 
     @property
     def row_key(self) -> str:
@@ -247,10 +248,10 @@ class TextLayerPlacementTarget:
 
     def set_state(self, state: CardPlacement) -> None:
         swap_text_layer(
-            self.session.overlays, replace(self._text_layer(), placement=state)
+            self.session.text, replace(self._text_layer(), placement=state)
         )
 
-    def _config(self) -> RenderOverlayCardConfig:
+    def _config(self) -> TextCardConfig:
         """How the clip draws now, to measure it."""
         return text_layer_card_config(self._text_layer(), self.clip, self.duration_sec)
 
@@ -370,18 +371,18 @@ class PlacementControls:
             return None
         return LayerPlacementTarget(self._session, slot, self._scope_locked)
 
-    def _selected_text_layer(self) -> RenderTextLayerConfig | None:
+    def _selected_text_layer(self) -> TextLayerConfig | None:
         """The text layer whose page is open, while it is drawn."""
         layer_id = text_layer_id_of(text_key_of(self._selected_id()))
         if layer_id is None:
             return None
-        text_layer = find_text_layer(self._session.overlays, layer_id)
+        text_layer = find_text_layer(self._session.text, layer_id)
         if text_layer is None or not text_layer_drawn(self._session, text_layer):
             return None
         return text_layer
 
-    def _text_target(self, text_layer: RenderTextLayerConfig) -> PlacementTarget | None:
-        clip = current_text_clip(self._session.overlays, text_layer, self._now())
+    def _text_target(self, text_layer: TextLayerConfig) -> PlacementTarget | None:
+        clip = current_text_clip(self._session.text, text_layer, self._now())
         if clip is None:
             return None
         return TextLayerPlacementTarget(
@@ -580,16 +581,16 @@ class PlacementControls:
         Text counts while it is off screen too, so two layers can match.
         """
         now = self._now()
-        overlays = self._session.overlays
+        texts = self._session.text
         items = tuple(
             config_box_at_rest(
                 self._session,
                 text_layer_card_config(text_layer, clip, self._duration_sec),
             )
-            for text_layer in overlays.text_layers
+            for text_layer in texts.text_layers
             if text_layer_drawn(self._session, text_layer)
             and text_layer_placement_key(text_layer.id) != target.key
-            and (clip := current_text_clip(overlays, text_layer, now)) is not None
+            and (clip := current_text_clip(texts, text_layer, now)) is not None
         )
         boxes = (
             placement_at(self._session, slot, now)

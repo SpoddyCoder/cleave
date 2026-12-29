@@ -510,7 +510,7 @@ CURATION_LAYER_SECTION = SectionDef(
     ),
 )
 
-def _overlay_item_section(item: str, header: RowKind, *rows: RowKind) -> SectionNode:
+def _text_item_section(item: str, header: RowKind, *rows: RowKind) -> SectionNode:
     """A headed group on a text layer's page."""
     return SectionNode(
         subsection=SectionDef(
@@ -522,17 +522,17 @@ def _overlay_item_section(item: str, header: RowKind, *rows: RowKind) -> Section
     )
 
 
-def _overlay_place_sections(item: str) -> tuple[SectionNode, ...]:
+def _text_place_sections(item: str) -> tuple[SectionNode, ...]:
     """Where a text layer sits."""
     return (
-        _overlay_item_section(
+        _text_item_section(
             item,
             RowKind.TEXT_LAYER_PLACEMENT_HEADER,
             RowKind.TEXT_LAYER_X,
             RowKind.TEXT_LAYER_Y,
             RowKind.TEXT_LAYER_SCALE,
         ),
-        _overlay_item_section(
+        _text_item_section(
             item,
             RowKind.TEXT_LAYER_WRAP_HEADER,
             RowKind.TEXT_LAYER_WRAP,
@@ -541,11 +541,11 @@ def _overlay_place_sections(item: str) -> tuple[SectionNode, ...]:
     )
 
 
-def _overlay_animation_section(item: str) -> SectionNode:
+def _text_animation_section(item: str) -> SectionNode:
     slides = ConditionalRowsDef(
-        name=f"overlay_{item}_animation_slide_direction",
+        name=f"text_{item}_animation_slide_direction",
         predicate=(
-            lambda state, _desc: state.overlays.text_layer(item).runtime.animation.type
+            lambda state, _desc: state.text.text_layer(item).runtime.animation.type
             != "fade"
         ),
         children=(
@@ -567,17 +567,17 @@ def _overlay_animation_section(item: str) -> SectionNode:
     )
 
 
-def _overlay_panel_sections(item: str) -> tuple[SectionNode, ...]:
+def _text_panel_sections(item: str) -> tuple[SectionNode, ...]:
     """The panel behind a text layer's words."""
     return (
-        _overlay_item_section(
+        _text_item_section(
             item,
             RowKind.TEXT_LAYER_BACKGROUND_HEADER,
             RowKind.TEXT_LAYER_BACKGROUND_COLOUR,
             RowKind.TEXT_LAYER_OPACITY,
             RowKind.TEXT_LAYER_BACKGROUND_PADDING,
         ),
-        _overlay_item_section(
+        _text_item_section(
             item,
             RowKind.TEXT_LAYER_BORDER_HEADER,
             RowKind.TEXT_LAYER_BORDER_WIDTH,
@@ -586,14 +586,14 @@ def _overlay_panel_sections(item: str) -> tuple[SectionNode, ...]:
     )
 
 
-def _overlay_title_section(item: str) -> SectionNode:
+def _text_title_section(item: str) -> SectionNode:
     """The title's style, while the layer is a card."""
     return SectionNode(
         conditional=ConditionalRowsDef(
-            name=f"overlay_{item}_title",
-            predicate=lambda state, _desc: state.overlays.text_layer(item).runtime.type == "card",
+            name=f"text_{item}_title",
+            predicate=lambda state, _desc: state.text.text_layer(item).runtime.type == "card",
             children=(
-                _overlay_item_section(
+                _text_item_section(
                     item,
                     RowKind.TEXT_LAYER_TITLE_HEADER,
                     RowKind.TEXT_LAYER_TITLE_COLOUR,
@@ -609,15 +609,15 @@ def _overlay_title_section(item: str) -> SectionNode:
 
 @lru_cache(maxsize=64)
 def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
-    """The page of the text layer with the overlay item key *item*.
+    """The page of the text layer with the row key *item*.
 
     The layer's switch, then one clip's own settings, then a heading over the
     groups every clip shares. The clip rows show while there is a clip, and its
     title while the layer is a card.
     """
     title = ConditionalRowsDef(
-        name=f"overlay_{item}_clip_title",
-        predicate=lambda state, _desc: state.overlays.text_layer(item).runtime.type == "card",
+        name=f"text_{item}_clip_title",
+        predicate=lambda state, _desc: state.text.text_layer(item).runtime.type == "card",
         children=(SectionNode(leaf_kind=RowKind.TEXT_CLIP_TITLE),),
     )
     clip_rows = (
@@ -631,7 +631,7 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
                 RowKind.TEXT_CLIP_END,
             )
         ),
-        SectionNode(commands=("overlay.add_text_clip", "overlay.delete_text_clip")),
+        SectionNode(commands=("text_layer.add_clip", "text_layer.delete_clip")),
     )
     clip = SectionDef(
         header_kind=RowKind.TEXT_CLIP_HEADER,
@@ -639,7 +639,7 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
         text_layer=item,
         children=clip_rows
         if has_clips
-        else (SectionNode(commands=("overlay.add_text_clip",)),),
+        else (SectionNode(commands=("text_layer.add_clip",)),),
     )
     return SectionDef(
         header_kind=RowKind.TEXT_LAYER_HEADER,
@@ -655,11 +655,11 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
                 text_layer=item,
             ),
             SectionNode(subsection=clip),
-            _overlay_item_section(item, RowKind.TEXT_LAYER_SHARED_HEADER),
-            *_overlay_place_sections(item),
-            _overlay_animation_section(item),
-            _overlay_title_section(item),
-            _overlay_item_section(
+            _text_item_section(item, RowKind.TEXT_LAYER_SHARED_HEADER),
+            *_text_place_sections(item),
+            _text_animation_section(item),
+            _text_title_section(item),
+            _text_item_section(
                 item,
                 RowKind.TEXT_LAYER_TEXT_HEADER,
                 RowKind.TEXT_LAYER_BODY_COLOUR,
@@ -668,9 +668,9 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
                 RowKind.TEXT_LAYER_BODY_FONT_SIZE,
                 RowKind.TEXT_LAYER_ALIGN,
             ),
-            *_overlay_panel_sections(item),
+            *_text_panel_sections(item),
             SectionNode(divider=True),
-            SectionNode(commands=("overlay.delete_text_layer",)),
+            SectionNode(commands=("text_layer.delete",)),
         ),
         commands_in_place=True,
     )
@@ -1590,7 +1590,7 @@ TIMELINE_PAGE_SECTION = SectionDef(
     ),
 )
 
-OVERLAY_SECTION_KINDS = (
+TEXT_LAYER_SECTION_KINDS = (
     kinds_in_section(text_layer_section("", has_clips=True))
     | {
         RowKind.TEXT_LAYER_DELETE,

@@ -35,7 +35,7 @@ HELP = (
     "favourites.",
     f"To take out only what Import Cleave favourites added, include "
     f"{CLEAVE_LABEL}, exclude the rest, and set {SHARED_LABEL} to Clear.",
-    "Import Cleave favourites offers the ones you clear again. Layers keep the "
+    "Import Cleave favourites offers the ones you clear again. Visualizers keep the "
     "preset they are playing, and one browsing a deleted tag moves to All "
     "favourites.",
     "Your blacklist and screening results are not touched. Restore preset "

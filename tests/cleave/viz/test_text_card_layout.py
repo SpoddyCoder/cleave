@@ -8,9 +8,9 @@ import pygame
 import pytest
 
 from cleave.placement import CardPlacement
-from cleave.viz.overlay_card_layout import card_layout, card_rest_box, card_size
-from cleave.viz.overlay_cards import build_overlay_layers
-from tests.support.overlay_cards import card_cfg, text_block
+from cleave.viz.text_card_layout import card_layout, card_rest_box, card_size
+from cleave.viz.text_cards import build_card_layers
+from tests.support.text_cards import card_cfg, text_block
 
 BASE = CardPlacement("bottom-left", 0.05, 0.95)
 LONG = "Artist Name  -  Album Title  -  2026\n  second line, indented"
@@ -31,7 +31,7 @@ def test_a_card_covers_the_same_share_at_every_resolution(wrap_width) -> None:
     for width, height in ((640, 360), (1280, 720), (3840, 2160)):
         assert card_layout(cfg, width, height).body.lines == lines
         assert card_size(cfg, width, height) == pytest.approx(share)
-        layers = build_overlay_layers(cfg, width, height)
+        layers = build_card_layers(cfg, width, height)
         # The drawn panel is that size too, bar what whole-pixel fonts add.
         assert layers.panel_w / width == pytest.approx(share[0], rel=0.03)
         assert layers.panel_h / height == pytest.approx(share[1], rel=0.03)
@@ -65,7 +65,7 @@ def test_a_wrapped_card_is_as_wide_as_asked_even_with_short_text() -> None:
 
 def test_a_card_narrower_than_a_letter_still_lays_out() -> None:
     cfg = _cfg(replace(BASE, scale=4.0, wrap=True, wrap_width=0.05), body="WW\n\nW")
-    layers = build_overlay_layers(cfg, 1920, 1080)
+    layers = build_card_layers(cfg, 1920, 1080)
     assert layers.body is not None
     assert layers.body.rect.right <= layers.panel_w
 
@@ -91,7 +91,7 @@ def test_the_text_sits_inside_the_panel_at_every_scale() -> None:
     for scale in (0.25, 0.77, 1.0, 1.41, 3.3):
         for wrap_width in (None, 0.3):
             cfg = _cfg(replace(BASE, scale=scale, wrap=wrap_width is not None, wrap_width=wrap_width))
-            layers = build_overlay_layers(cfg, 1920, 1080)
+            layers = build_card_layers(cfg, 1920, 1080)
             panel = pygame.Rect(0, 0, layers.panel_w, layers.panel_h)
             assert layers.body is not None
             assert panel.contains(layers.title.rect)

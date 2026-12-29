@@ -112,29 +112,29 @@ _GENERATE_TITLE = "Generate timeline"
 _ARRANGEMENT_SECTION = "Arrangement"
 _SWITCHING_SECTION = "Switching"
 _PRESETS_SECTION = "Presets"
-_LAYER_DENSITY_SECTION = "Layer density"
+_LAYER_DENSITY_SECTION = "Visualizer density"
 _CLIP_TIMING_SECTION = "Clip timing"
 
 _GENERATE_HELP = (
-    "Builds a new timeline from these settings, replacing the current clips. Each layer it arranges then has its own clips, so it no longer follows its stem. Arrangement decides which layers play when, Layer density how many play, how much of the frame they cover, and how bright, Presets which presets the layers play, Switching what happens at each clip edge, and Timing lines the clip edges up with the grid and song markers. Each layer whose presets change on each clip gets a preset for every new clip, dealt from its preset list.",
-    "Each section is arranged to suit its song marker's type and intensity: how many layers play, which one leads, how bright each is, and how often presets change. Back-to-back markers of one type make one longer section, such as a build that rises across all of them. Settings are kept for the rest of the session.",
-    "In split mode every change of layers is a wipe. Two or more layers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
-    "opacity, preset switching, preset folder, and preset list change the same settings on each layer's own pages, so the plan shows as planned. keep current leaves them as they are. Ctrl+Z undoes the changes with the rest of Generate. A locked layer keeps its clips, so unlock every layer it arranges first.",
-    "Placed layers are left out: the arrangement treats every layer as a full picture, so a placed layer keeps its clips, presets, and settings, and one that follows its stem goes on following it.",
+    "Builds a new timeline from these settings, replacing the current clips. Each visualizer it arranges then has its own clips, so it no longer follows its stem. Arrangement decides which visualizers play when, Visualizer density how many play, how much of the frame they cover, and how bright, Presets which presets the visualizers play, Switching what happens at each clip edge, and Timing lines the clip edges up with the grid and song markers. Each visualizer whose presets change on each clip gets a preset for every new clip, dealt from its preset list.",
+    "Each section is arranged to suit its song marker's type and intensity: how many visualizers play, which one leads, how bright each is, and how often presets change. Back-to-back markers of one type make one longer section, such as a build that rises across all of them. Settings are kept for the rest of the session.",
+    "In split mode every change of visualizers is a wipe. Two or more visualizers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
+    "opacity, preset switching, preset folder, and preset list change the same settings on each visualizer's own pages, so the plan shows as planned. keep current leaves them as they are. Ctrl+Z undoes the changes with the rest of Generate. A locked visualizer keeps its clips, so unlock every visualizer it arranges first.",
+    "Placed visualizers are left out: the arrangement treats every visualizer as a full picture, so a placed visualizer keeps its clips, presets, and settings, and one that follows its stem goes on following it.",
 )
-_ALL_PLACED = "Every layer is a placed layer, so Generate has no layer to arrange"
+_ALL_PLACED = "Every visualizer is placed, so Generate has none to arrange"
 _DENSITY_HELP = (
-    "How many layers tend to play at once: sparse favours solos, dense keeps more of the stack in.",
+    "How many visualizers tend to play at once: sparse favours solos, dense keeps more of the stack in.",
 )
 _FRAME_FILL_HELP = (
-    "How much of the frame the layers' new presets cover together. Several presets that each fill the frame wash out when they stack, so Generate picks a fuller one for the layer that leads and mostly black ones for the layers around it.",
-    "It chooses among the presets in each layer's folder, so a folder where every preset fills the frame still gives full ones. Presets Cleave did not come with count as medium. Shown only in stack mode, when some layer takes shuffled presets from a folder.",
+    "How much of the frame the visualizers' new presets cover together. Several presets that each fill the frame wash out when they stack, so Generate picks a fuller one for the visualizer that leads and mostly black ones for the visualizers around it.",
+    "It chooses among the presets in each visualizer's folder, so a folder where every preset fills the frame still gives full ones. Presets Cleave did not come with count as medium. Shown only in stack mode, when some visualizer takes shuffled presets from a folder.",
 )
 _FRAME_FILL_OPTION_HELP = {
-    "airy": "the most black. The leading layer fills part of the frame at most, even in a chorus or drop.",
-    "balanced": "the leading layer fills part of the frame, and may fill all of it in a chorus or drop.",
-    "full": "the leading layer may fill the frame anywhere, and intense sections may add a second layer that fills part of it.",
-    "anything": "any preset on any layer, however full.",
+    "airy": "the most black. The leading visualizer fills part of the frame at most, even in a chorus or drop.",
+    "balanced": "the leading visualizer fills part of the frame, and may fill all of it in a chorus or drop.",
+    "full": "the leading visualizer may fill the frame anywhere, and intense sections may add a second visualizer that fills part of it.",
+    "anything": "any preset on any visualizer, however full.",
 }
 _CUE_SNAP_HELP = ("Moves the edges of every generated clip onto the beat or bar grid.",)
 _CUE_SNAP_OPTION_HELP = {
@@ -143,8 +143,8 @@ _CUE_SNAP_OPTION_HELP = {
     "bars": "move each clip edge to the nearest bar.",
 }
 _TIMELINE_CUTS_HELP = (
-    "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Cuts, and Generate turns on the types it uses there. For soft cuts it also turns on shift for crossfade, so a layer is half in as its stem comes in. The fades play in stack only: in split the regions wipe on the cut instead.",
-    "Every cut type but none also sets how layers change preset by themselves. all soft and by song marker turn projectM's hard cuts off on layers set to projectM, and gives a soft cut length of 0s the Clip Cuts soft fade in, so projectM and timer switches and touching clips blend. mostly soft does the same, but turns projectM's hard cuts on, so projectM still cuts hard on strong beats. all hard turns projectM's hard cuts on and sets soft cut length to 0s on projectM and timer layers.",
+    "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Cuts, and Generate turns on the types it uses there. For soft cuts it also turns on shift for crossfade, so a visualizer is half in as its stem comes in. The fades play in stack only: in split the regions wipe on the cut instead.",
+    "Every cut type but none also sets how visualizers change preset by themselves. all soft and by song marker turn projectM's hard cuts off on visualizers set to projectM, and gives a soft cut length of 0s the Clip Cuts soft fade in, so projectM and timer switches and touching clips blend. mostly soft does the same, but turns projectM's hard cuts on, so projectM still cuts hard on strong beats. all hard turns projectM's hard cuts on and sets soft cut length to 0s on projectM and timer visualizers.",
 )
 _TIMELINE_CUTS_OPTION_HELP = {
     "none": "keep the cut each clip edge was made with.",
@@ -154,39 +154,39 @@ _TIMELINE_CUTS_OPTION_HELP = {
     "all hard": "every clip edge is a hard cut.",
 }
 _PRESET_LIST_HELP = (
-    "The layer's Preset List, on each layer whose presets switch after Generate. On a timeline clip layer it is dealt onto the new clips in order; on a timer or projectM layer the layer plays through it. Shown only when there is such a layer.",
-    "The two use current list choices are offered only when a layer has presets in its list.",
+    "The visualizer's Preset List, on each visualizer whose presets switch after Generate. On a timeline clip visualizer it is dealt onto the new clips in order; one on a timer or projectM plays through it. Shown only when there is such a visualizer.",
+    "The two use current list choices are offered only when a visualizer has presets in its list.",
 )
 _PRESET_LIST_OPTION_HELP = {
     "directory random": "a new list from the folder, shuffled.",
     "directory sequential": "a new list from the folder, in order.",
-    "keep": "the layer's own presets, starting again from the top when there are more clips than presets; an empty list gets a new shuffled one.",
-    "top up": "the layer's own presets, then new ones from the folder for the clips left over (or, on a timer or projectM layer, as many more as the song needs); an empty list gets a new shuffled one.",
+    "keep": "the visualizer's own presets, starting again from the top when there are more clips than presets; an empty list gets a new shuffled one.",
+    "top up": "the visualizer's own presets, then new ones from the folder for the clips left over (or, on a timer or projectM visualizer, as many more as the song needs); an empty list gets a new shuffled one.",
 }
 SHIPPED_FAVOURITES_HINT = (
     "For better presets, import Cleave's: Presets > Import Cleave favourites"
 )
 _DIRECTORY_HELP = (
-    "The folder each layer's new presets come from, whenever preset list gives a layer new presets: a new list, a top up, or an empty list. Every layer gets its own folder, picked at random, and keeps it as its preset directory afterwards. A small folder is as likely as a big one, so a layer may repeat a few presets.",
-    "Presets you tagged utility, such as equalizers and scopes, are left out. Under current directory, a layer whose folder or tag holds nothing else still gets them.",
-    "A layer that keeps its list as it is keeps its folder too. Shown only when some layer switches presets.",
+    "The folder each visualizer's new presets come from, whenever preset list gives a visualizer new presets: a new list, a top up, or an empty list. Every visualizer gets its own folder, picked at random, and keeps it as its preset directory afterwards. A small folder is as likely as a big one, so a visualizer may repeat a few presets.",
+    "Presets you tagged utility, such as equalizers and scopes, are left out. Under current directory, a visualizer whose folder or tag holds nothing else still gets them.",
+    "A visualizer that keeps its list as it is keeps its folder too. Shown only when some visualizer switches presets.",
     f"It starts on my favourites once you have {ENOUGH_FAVOURITES} favourites Cleave can use (in your presets folder, not blacklisted, and not tagged utility), and on anywhere in the library until then. Your own choice is kept until you close Cleave.",
 )
 _DIRECTORY_OPTION_HELP = {
     "library": "any folder in the whole library that holds presets, however deep.",
     "favourites": f"All favourites, or one of your favourite tags that holds at least {ENOUGH_FAVOURITES} presets Cleave can use. Offered once you have a favourite it can use.",
-    "current": "the folder each layer uses now, or any folder below it that holds presets, each as likely as the others. A layer whose folder holds only subfolders always gets one of them. A layer browsing a favourites collection keeps it.",
+    "current": "the folder each visualizer uses now, or any folder below it that holds presets, each as likely as the others. A visualizer whose folder holds only subfolders always gets one of them. A visualizer browsing a favourites collection keeps it.",
 }
 _MODE_HELP = (
-    "How the arrangement brings layers in and out. In both modes it follows the song: a layer comes in as its stem does and stays off while the stem is silent, overlaps build where the song is fullest, and the busiest layer leads. That needs the song's audio analysis; without it, layers take turns.",
+    "How the arrangement brings visualizers in and out. In both modes it follows the song: a visualizer comes in as its stem does and stays off while the stem is silent, overlaps build where the song is fullest, and the busiest visualizer leads. That needs the song's audio analysis; without it, visualizers take turns.",
 )
 _MODE_OPTION_HELP = {
     "stack": (
-        "clips bring whole layers in and out, at the opacity each section calls "
+        "clips bring whole visualizers in and out, at the opacity each section calls "
         "for; sets the Layout to stack."
     ),
     "split": (
-        "layers wipe in and out of their regions, at every song marker and as "
+        "visualizers wipe in and out of their regions, at every song marker and as "
         "often as each section's intensity asks; sets the Layout to split."
     ),
 }
@@ -202,7 +202,7 @@ _MASK_PATTERN_OPTION_HELP = {
     "plasma": "flowing blobs that dissolve from one layout to the next.",
 }
 _MASK_CHANGES_HELP = (
-    "How often layers come and go between song markers. The section's intensity sets the pace, calm sections slower and intense ones faster; this sets how long the frame holds still between wipes. Markers always change, and so do the music's big moments, such as a stem coming in. Each change waits for the last wipe to finish, so a long Layout transition spaces them out.",
+    "How often visualizers come and go between song markers. The section's intensity sets the pace, calm sections slower and intense ones faster; this sets how long the frame holds still between wipes. Markers always change, and so do the music's big moments, such as a stem coming in. Each change waits for the last wipe to finish, so a long Layout transition spaces them out.",
 )
 _MASK_CHANGES_OPTION_HELP = {
     "fewer": "long holds, so each wipe stands out: eight bars or more when very calm, a bar or two when very intense.",
@@ -210,20 +210,20 @@ _MASK_CHANGES_OPTION_HELP = {
     "more": "short holds: a bar or two when very calm, and almost none when intense.",
 }
 _OPACITY_HELP = (
-    "The layer's opacity on Layout > Mixer, which multiplies the opacity of its clips.",
+    "The visualizer's opacity on Layout > Mixer, which multiplies the opacity of its clips.",
 )
 _OPACITY_OPTION_HELP = {
     True: "the brightness Generate plans shows as planned.",
-    False: "layers below 100% look dimmer than planned.",
+    False: "visualizers below 100% look dimmer than planned.",
 }
 _PRESET_SWITCHING_HELP = (
-    "The layer's Milkdrop Preset > preset switching. With timeline clip, Generate plans a new preset at song markers and every few bars.",
+    "The visualizer's Milkdrop Preset > preset switching. With timeline clip, Generate plans a new preset at song markers and every few bars.",
 )
 _PRESET_SWITCHING_OPTION_HELP: dict[TimelinePresetSwitching, str] = {
-    "timeline": "every layer plays the planned preset changes.",
-    "projectm": "projectM switches every layer's presets with its own timing, so no preset changes are planned.",
-    "timer": "every layer switches on its own timer, a whole number of bars long, so the layers seldom switch together. Denser timelines get shorter timers.",
-    "keep": "each layer keeps its switching and its timer; only layers already set to timeline clip get planned preset changes.",
+    "timeline": "every visualizer plays the planned preset changes.",
+    "projectm": "projectM switches every visualizer's presets with its own timing, so no preset changes are planned.",
+    "timer": "every visualizer switches on its own timer, a whole number of bars long, so the visualizers seldom switch together. Denser timelines get shorter timers.",
+    "keep": "each visualizer keeps its switching and its timer; only visualizers already set to timeline clip get planned preset changes.",
 }
 
 
@@ -373,7 +373,7 @@ class TimelinePresetController:
                     ),
                     _choice_field(
                         "mask_changes",
-                        "layer changes",
+                        "visualizer changes",
                         TIMELINE_PRESET_MASK_CHANGES_OPTIONS,
                         tl.timeline_preset_mask_changes,
                         timeline_preset_mask_changes_display,
@@ -538,7 +538,7 @@ class TimelinePresetController:
         if directory_options[values["preset_directory"]] != "current" and (
             self._folder_unused(values, repopulate_options[values["preset_list"]])
         ):
-            lines.append("No layer takes new presets from the preset folder")
+            lines.append("No visualizer takes new presets from the preset folder")
         elif offer_shipped and self._preset_list_used(values):
             lines.append(SHIPPED_FAVOURITES_HINT)
         return "\n".join(lines) or None
@@ -852,7 +852,7 @@ class TimelinePresetController:
             message = f"{message} without audio analysis"
         off = sum(1 for slot in slots if not self.session.layers[slot].enabled)
         if off:
-            message = f"{message}; {off} {'layer' if off == 1 else 'layers'} still off"
+            message = f"{message}; {off} {'visualizer' if off == 1 else 'visualizers'} still off"
         return message
 
     def _use_split_layout(self) -> None:

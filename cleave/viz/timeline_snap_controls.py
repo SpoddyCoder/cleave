@@ -39,7 +39,7 @@ SONG_MARKER_SNAP_PROXIMITY_OPTIONS: tuple[float, ...] = (
 SONG_MARKER_SNAP_SCOPE_EACH_LAYER = "each_layer"
 SONG_MARKER_SNAP_SCOPE_CLOSEST_WINS = "closest_wins"
 _ALL_CLOSEST_LABEL = "Closest Wins"
-_EACH_LAYER_LABEL = "All Layers"
+_EACH_LAYER_LABEL = "All Visualizers"
 _TARGET_BEATS = "beats"
 _TARGET_BARS = "bars"
 _TARGET_SONG_MARKERS = "song markers"
@@ -57,13 +57,13 @@ _TARGET_OPTION_HELP = {
 _PROXIMITY_HELP = (
     "How far from a song marker a clip edge can be and still be pulled onto it; edges further away stay put.",
 )
-_SCOPE_HELP = ("Which layers' clips move onto the song markers.",)
+_SCOPE_HELP = ("Which visualizers' clips move onto the song markers.",)
 _SCOPE_OPTION_HELP = {
     SONG_MARKER_SNAP_SCOPE_CLOSEST_WINS: (
-        "one clip edge per marker: the closest on any layer."
+        "one clip edge per marker: the closest on any visualizer."
     ),
     SONG_MARKER_SNAP_SCOPE_EACH_LAYER: (
-        "on each layer, the closest clip edge moves onto each marker."
+        "on each visualizer, the closest clip edge moves onto each marker."
     ),
 }
 
@@ -72,7 +72,7 @@ def _scope_option_help(scope: str, layer_z_order: Sequence[str]) -> str:
     text = _SCOPE_OPTION_HELP.get(scope)
     if text is not None:
         return text
-    return f"only layer {layer_z_order.index(scope) + 1}'s closest clip edge moves."
+    return f"only visualizer {layer_z_order.index(scope) + 1}'s closest clip edge moves."
 
 
 def song_marker_snap_proximity_label(proximity: float) -> str:
@@ -95,7 +95,7 @@ def song_marker_snap_scope_label(
     if scope == SONG_MARKER_SNAP_SCOPE_CLOSEST_WINS:
         return _ALL_CLOSEST_LABEL
     if scope in layer_z_order:
-        return f"Layer {layer_z_order.index(scope) + 1}"
+        return f"Visualizer {layer_z_order.index(scope) + 1}"
     return _EACH_LAYER_LABEL
 
 
@@ -241,7 +241,7 @@ class TimelineSnapController:
                     ),
                     FormField(
                         "scope",
-                        "layers",
+                        "visualizers",
                         tuple(
                             song_marker_snap_scope_label(option, layer_z_order)
                             for option in scopes

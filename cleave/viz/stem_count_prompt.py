@@ -18,7 +18,7 @@ STEM_COUNT_BODY = (
 )
 RESEPARATE_BODY = (
     "Splits the song again and re-extracts its signals. Going from 6 stems "
-    "to 4 moves guitar and piano layers to other and clears their effects."
+    "to 4 moves guitar and piano visualizers to other and clears their effects."
 )
 
 

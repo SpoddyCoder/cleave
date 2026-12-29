@@ -39,7 +39,7 @@ Click a row to select it, or double-click a folder to open it. Moving to a prese
 
 - **Current** is what the layer has now. That preset is also marked **current** in the list. While preset switching is running it reads *preset list, switching*.
 - **Trying** is the preset you are looking at, marked *not kept yet*. It stays there while you look through other folders.
-- The button on the left keeps the preset you are trying, and says what that does: **Use on Layer 3**, **Replace list preset 4** when you are replacing a preset list entry, **Use on this clip** when you opened the browser from a timeline clip, or **Preview on Layer 3** when the layer is switching through its preset list (see [Previewing presets while switching is on](#previewing-presets-while-switching-is-on)).
+- The button on the left keeps the preset you are trying, and says what that does: **Use on Visualizer 3**, **Replace list preset 4** when you are replacing a preset list entry, **Use on this clip** when you opened the browser from a timeline clip, or **Preview on Visualizer 3** when the layer is switching through its preset list (see [Previewing presets while switching is on](#previewing-presets-while-switching-is-on)).
 - **Cancel** puts back the preset and folder you started with, and sets preset switching going again if it was running. It reads **Close** while there is nothing to put back.
 
 To see a preset without the other layers over it, click **Solo** at the right of the layer's line in the bar, or press S; do it again to go back to the mix. The layer keeps its own opacity and effects, and the full mix keeps playing. The browser always opens showing the mix, and closing it ends the solo, however you close it. Your own [solo](the-editor.md#on-solo-and-lock-icons) settings are left as they were. In preset curation mode there is no solo button, since only one layer shows anyway.
@@ -50,7 +50,7 @@ Enter or a double-click on a preset keeps it too, and the layer then browses tha
 
 Opened from a count on **Presets > Library**, or from **Presets > Manage preset tags**, the browser is titled **Browse library** and belongs to no layer. Each preset you move to plays on its own over the full mix, at full opacity and without effects, split, or Post-FX, so you judge the preset and not your settings. Nothing in the project changes while you look, and closing the browser brings your mix back.
 
-When you find one you like, click **Use on layer...**, press Enter, or double-click the preset, and pick a layer from the list, which shows the preset each layer has now. Locked layers are left out. The browser closes and the inspector opens on the layer's **preset** row. On a layer that is switching through its preset list, the preset is added to the end of the list instead, and the inspector opens on its entry there; it plays as a [preview](#previewing-presets-while-switching-is-on) until you resume switching. **Cancel** goes back to the browser.
+When you find one you like, click **Use on visualizer...**, press Enter, or double-click the preset, and pick a layer from the list, which shows the preset each layer has now. Locked layers are left out. The browser closes and the inspector opens on the layer's **preset** row. On a layer that is switching through its preset list, the preset is added to the end of the list instead, and the inspector opens on its entry there; it plays as a [preview](#previewing-presets-while-switching-is-on) until you resume switching. **Cancel** goes back to the browser.
 
 ### Searching and keys
 
@@ -159,16 +159,16 @@ Cleave keeps a copy of every preset in the list inside the project, so the proje
 
 When you want a fresh starting point, or just to see what turns up, **Randomize presets** gives layers a random preset folder, random presets, or both, in one go. Open it with the **Randomize presets** button on the Layers page; every layer starts ticked.
 
-The dialog has two groups: **Layers**, for which layers to change, then **Options**, for what each one gets.
+The dialog has two groups: **Visualizers**, for which ones to change, then **Options**, for what each one gets.
 
 ![The Randomize presets dialog](images/randomize-presets.png)
 
 | Setting | What it does |
 | --- | --- |
-| **Layers** | A tickbox for each layer. Tick the ones to randomize. A locked layer shows **locked** and is left as it is. |
+| **Visualizers** | A tickbox for each one. Tick the ones to randomize. A locked layer shows **locked** and is left as it is. |
 | **randomize** | **directory and presets**, **directory only** (each layer keeps its presets, and its folder changes for browsing and for Populate list), or **presets only** (each layer keeps its folder). |
-| **directory from** | **anywhere in the library**, **inside each layer's current directory** (a folder below the one it uses now), or **my favourites** (All favourites or one of your tags, offered once you have a favourite). |
-| **same directory for every layer** | Gives every ticked layer the same folder, for a matching look. |
+| **directory from** | **anywhere in the library**, **inside each visualizer's current directory** (a folder below the one it uses now), or **my favourites** (All favourites or one of your tags, offered once you have a favourite). |
+| **same directory for every visualizer** | Gives every ticked layer the same folder, for a matching look. |
 
 What a layer gets depends on its [preset switching](#preset-switching). A layer set to never gets a new preset. One set to timer or projectM gets a new list, as long as Populate list would make it. One set to timeline clip gets a new preset on every clip, and its clips stay where they are. A layer set to never keeps its folder under directory only, since its preset is what sets the folder. Under the settings, the dialog lists each ticked layer with what it will get, and updates as you change them.
 

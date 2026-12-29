@@ -7,9 +7,9 @@ from cleave.text_layers import TextClip
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.navigator import layer_node_id, layer_page_node_id
 from cleave.viz.row_kinds import RowDescriptor, RowKind
-from cleave.viz.row_sections import OVERLAY_SECTION_KINDS
+from cleave.viz.row_sections import TEXT_LAYER_SECTION_KINDS
 from cleave.viz.tuning_view_state import TrackBlock
-from tests.support.overlay_cards import text_layer
+from tests.support.text_cards import text_layer
 from tests.support.viz import (
     make_controls,
     make_track_block,
@@ -265,30 +265,30 @@ def test_mixer_page_sets_the_output_card_off_with_a_double_rule() -> None:
     assert singles and not any(row.double_rule for row in singles)
 
 
-def test_overlay_section_kinds_from_tree() -> None:
-    assert RowKind.TEXT_LAYER_HEADER in OVERLAY_SECTION_KINDS
-    assert RowKind.TEXT_LAYER_TITLE_FONT in OVERLAY_SECTION_KINDS
-    assert RowKind.TEXT_CLIP_TITLE in OVERLAY_SECTION_KINDS
-    assert RowKind.TEXT_LAYER_TITLE_COLOUR in OVERLAY_SECTION_KINDS
+def test_text_section_kinds_from_tree() -> None:
+    assert RowKind.TEXT_LAYER_HEADER in TEXT_LAYER_SECTION_KINDS
+    assert RowKind.TEXT_LAYER_TITLE_FONT in TEXT_LAYER_SECTION_KINDS
+    assert RowKind.TEXT_CLIP_TITLE in TEXT_LAYER_SECTION_KINDS
+    assert RowKind.TEXT_LAYER_TITLE_COLOUR in TEXT_LAYER_SECTION_KINDS
     assert RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR in (
-        OVERLAY_SECTION_KINDS
+        TEXT_LAYER_SECTION_KINDS
     )
-    assert RowKind.TEXT_LAYER_BODY_FONT in OVERLAY_SECTION_KINDS
-    assert RowKind.TEXT_CLIP_TEXT in OVERLAY_SECTION_KINDS
-    assert RowKind.TEXT_LAYER_BODY_COLOUR in OVERLAY_SECTION_KINDS
+    assert RowKind.TEXT_LAYER_BODY_FONT in TEXT_LAYER_SECTION_KINDS
+    assert RowKind.TEXT_CLIP_TEXT in TEXT_LAYER_SECTION_KINDS
+    assert RowKind.TEXT_LAYER_BODY_COLOUR in TEXT_LAYER_SECTION_KINDS
     assert RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR in (
-        OVERLAY_SECTION_KINDS
+        TEXT_LAYER_SECTION_KINDS
     )
-    assert RowKind.TEXT_LAYER_BACKGROUND_COLOUR in OVERLAY_SECTION_KINDS
-    assert RowKind.TEXT_LAYER_WRAP_WIDTH in OVERLAY_SECTION_KINDS
-    assert RowKind.TEXT_LAYER_BACKGROUND_PADDING in OVERLAY_SECTION_KINDS
-    assert RowKind.TEXT_LAYER_BORDER_COLOUR in OVERLAY_SECTION_KINDS
+    assert RowKind.TEXT_LAYER_BACKGROUND_COLOUR in TEXT_LAYER_SECTION_KINDS
+    assert RowKind.TEXT_LAYER_WRAP_WIDTH in TEXT_LAYER_SECTION_KINDS
+    assert RowKind.TEXT_LAYER_BACKGROUND_PADDING in TEXT_LAYER_SECTION_KINDS
+    assert RowKind.TEXT_LAYER_BORDER_COLOUR in TEXT_LAYER_SECTION_KINDS
 
 
 def _text_page(title: bool) -> list[RowKind]:
     controls = make_controls(("layer_1",))
     clip = TextClip(1.0, 2.0, "Words", "Name")
-    controls.session.overlays.text_layers = [text_layer(clip, title=title)]
+    controls.session.text.text_layers = [text_layer(clip, title=title)]
     rows = build_inspector_rows(
         controls.build_view_state(paused=True), "layers.text_layer:text_1"
     )

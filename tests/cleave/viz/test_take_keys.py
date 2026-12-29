@@ -129,7 +129,7 @@ def test_r_with_nothing_armed_says_to_arm(region: ShellRegion) -> None:
     editor = Editor(region, armed=(), recording=False)
     editor.press(pygame.K_r)
     assert not editor.timeline.recording
-    assert editor.said() == "Arm at least one layer to record"
+    assert editor.said() == "Arm at least one visualizer to record"
 
 
 def test_starting_shows_a_hidden_strip_and_leaves_it_open() -> None:
@@ -153,8 +153,8 @@ def test_a_refused_start_leaves_the_strip_hidden() -> None:
     ("state", "message"),
     [
         (None, "Arm 2 {stem} to record it"),
-        ("locked", "Unlock layer 2 to record it"),
-        ("off", "Turn layer 2 on to record it"),
+        ("locked", "Unlock visualizer 2 to record it"),
+        ("off", "Turn visualizer 2 on to record it"),
     ],
 )
 def test_a_number_on_a_row_not_armed_says_why(

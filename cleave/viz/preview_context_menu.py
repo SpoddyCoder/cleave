@@ -160,7 +160,7 @@ def _solo_submenu(
     )
     return ContextSubmenu(
         id="preview.solo",
-        label="Solo layer",
+        label="Solo visualizer",
         items=tuple(children),
         enabled=hint is None,
         hint=hint,

@@ -27,9 +27,9 @@ from cleave.viz.clip_context_menu import (
     clipboard_entries,
     text_clip_menu_entries,
 )
-from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.row_fill_controls import RowFillController, whole_song_label
 from cleave.viz.strip_rows import is_text_key
+from cleave.viz.text_items import text_layer_id_of
 from cleave.viz.text_layer_controls import TextLayersControls
 from cleave.viz.text_layer_menu import text_layer_items
 from cleave.viz.timeline_text_edits import TextClipEditor
@@ -200,7 +200,7 @@ def timeline_row_menu_entries(
     solo_waits = take_hint(session, SOLO_LAYER)
     solo = ContextMenuItem(
         id="timeline.row.solo",
-        label="Solo layer",
+        label="Solo visualizer",
         run=lambda: actions.toggle_row_solo(row),
         enabled=solo_waits is None,
         checked=actions.row_solo(row),

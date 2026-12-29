@@ -6,7 +6,7 @@ A **layer** is one Milkdrop visual driven by one stem. New projects start with o
 
 The Layers list also holds your [text and credits cards](text-and-credits.md), above a line; the rest of this page is about the visual layers below it.
 
-Layers stack from the top of the list down, so the first layer sits in front. Milkdrop renders on black, and the default blend mode, colour, lets the bright parts of each layer show through over the ones below while keeping their colours vivid where layers overlap. Every layer's blend mode and opacity are set together on Layout > [Mixer](layout-and-mixer.md#mixer). To place layers side by side instead, set the [Layout](layout-and-mixer.md) to split, or to put one in a box anywhere on the frame, make it a [placed layer](#placement).
+Layers stack from the top of the list down, so the first layer sits in front. Milkdrop renders on black, and the default blend mode, colour, lets the bright parts of each layer show through over the ones below while keeping their colours vivid where layers overlap. Every layer's blend mode and opacity are set together on Layout > [Mixer](layout-and-mixer.md#mixer). To place layers side by side instead, set the [Layout](layout-and-mixer.md) to split, or to put one in a box anywhere on the frame, make it a [placed visualizer](#placement).
 
 Each layer has these pages in the navigator:
 
@@ -16,12 +16,12 @@ Each layer has these pages in the navigator:
 | Milkdrop Preset | The preset the layer renders, then whether and how the layer changes presets automatically. See [Choosing presets](presets.md). |
 | Preset List | The presets the layer cycles through. It shows once [preset switching](presets.md#preset-switching) is on. |
 | Effects | The audio-reactive effects Cleave adds on top of the preset, and the layer's own colour. See [Effects](#effects). |
-| Placement | Whether the layer fills the frame or is a placed layer, in a box on it. See [Placement](#placement). |
+| Placement | Whether the layer fills the frame or is a placed visualizer, in a box on it. See [Placement](#placement). |
 
 ## Managing layers
 
 - **Add** a layer with the **+** on the Layers row, **Add layer** on the Layers page, or Ctrl+L, then choose **Visualizer**, **Text**, or **Card** from the menu. **Add layer** in the right-click menu of the Layers row, or of any layer, has the same choices. A visualizer is added at once: it goes at the end of the list, behind the others, and starts on the full mix. Text and cards [ask for their words first](text-and-credits.md#text-layers). With eight visualizers, or while you [record a take](timeline.md#recording-a-take), you can still add text and cards.
-- **Delete** a layer with **Delete layer** on its page, from its context menu, or with the Delete key on its row. Cleave asks first. A locked layer has to be unlocked before you can delete it, and a project keeps at least one layer.
+- **Delete** a layer with **Delete visualizer**, **Delete text**, or **Delete card** on its page, from its context menu, or with the Delete key on its row. Cleave asks first. A locked layer has to be unlocked before you can delete it, and a project keeps at least one visualizer.
 - **Shake up the presets** with **Randomize presets** on the Layers page; see [Randomizing presets](presets.md#randomizing-presets).
 - **Reorder** by dragging the dotted handle in front of a layer's name, or by pressing M and moving it with Up/Down. **Move up** and **Move down** in its right-click menu do the same.
 - **Jump** to a layer with its number key, 1 to 8.
@@ -49,7 +49,7 @@ The Mixer's [audio controls](layout-and-mixer.md#audio-controls) set gain and mi
 
 ## Effects
 
-The page opens with a **mixer** row, under **General**, that shows the layer's blend mode and opacity, such as `add, 60%`. Press Enter or double-click it to open Layout > [Mixer](layout-and-mixer.md#mixer) on this layer. When the [Layout](layout-and-mixer.md) is split, the row reads `full strength (split)` instead, unless it is a [placed layer](#placement). Under **Colour** are the layer's own colour settings, and under **Cleave effects** its Cleave Effects.
+The page opens with a **mixer** row, under **General**, that shows the layer's blend mode and opacity, such as `add, 60%`. Press Enter or double-click it to open Layout > [Mixer](layout-and-mixer.md#mixer) on this layer. When the [Layout](layout-and-mixer.md) is split, the row reads `full strength (split)` instead, unless it is a [placed visualizer](#placement). Under **Colour** are the layer's own colour settings, and under **Cleave effects** its Cleave Effects.
 
 ### Layer colour
 
@@ -81,7 +81,7 @@ Most effects are labelled with the feature of the audio that drives them: `pulse
 
 ## Placement
 
-Every layer starts out filling the frame. A **placed layer** sits in a box instead, such as an equalizer in a corner over a broader visual. To make one, open the layer's **Placement** page and turn **placed layer** on. The box starts in the middle of the frame at half its size, and these settings appear, **edge softness** under **General** and the rest under **Placement**:
+Every layer starts out filling the frame. A **placed visualizer** sits in a box instead, such as an equalizer in a corner over a broader visual. To make one, open the layer's **Placement** page and turn **placed visualizer** on. The box starts in the middle of the frame at half its size, and these settings appear, **edge softness** under **General** and the rest under **Placement**:
 
 | Setting | What it does |
 | --- | --- |
@@ -89,11 +89,11 @@ Every layer starts out filling the frame. A **placed layer** sits in a box inste
 | width, height | How much of the frame the box covers each way, from 5% to 100%. |
 | edge softness | How far in from its edges the layer fades out, so it blends into what is behind it. 0% is a hard edge; 100% fades all the way from the middle. |
 
-A placed layer has a small picture-in-picture icon left of its on/off icon in the navigator and under the inspector title, and after its name on its [Mixer](layout-and-mixer.md#mixer) card, so you can tell it from the layers that fill the frame or share a split. Hover it to see how the layer is drawn, or click it to open its Placement page.
+A placed visualizer has a small picture-in-picture icon left of its on/off icon in the navigator and under the inspector title, and after its name on its [Mixer](layout-and-mixer.md#mixer) card, so you can tell it from the layers that fill the frame or share a split. Hover it to see how the layer is drawn, or click it to open its Placement page.
 
 ### Drag it on the preview
 
-While any page of a placed layer is open, the preview shows an outline around its box, with a handle at each corner and side.
+While any page of a placed visualizer is open, the preview shows an outline around its box, with a handle at each corner and side.
 
 ![A placed equalizer with its handles on the preview](images/placement-handles.png)
 
@@ -106,7 +106,7 @@ While any page of a placed layer is open, the preview shows an outline around it
 | Press Esc while dragging | Put it back where it was. |
 | Arrow keys, with the preview focused | Nudge the box. Hold Shift to go further. |
 
-The box snaps to the frame's edges and centre lines, to a margin just inside the edges, and to the edges of other placed layers and any [text](text-and-credits.md#text-layers) that is on. A yellow line shows what it has caught on. One drag is one step for [Undo](the-editor.md#undo).
+The box snaps to the frame's edges and centre lines, to a margin just inside the edges, and to the edges of other placed visualizers and any [text](text-and-credits.md#text-layers) that is on. A yellow line shows what it has caught on. One drag is one step for [Undo](the-editor.md#undo).
 
 Only the layer you have selected shows its outline, so pick another layer in the navigator to work on that one. A locked layer shows a plain outline with no handles. The outline and handles never appear in a render, a grabbed still, or Play full screen.
 
@@ -116,17 +116,17 @@ To put the box in a common spot, click the grid button (nine squares) at the rig
 
 The grid stays open so you can try several spots: click outside it, click the button again, or press Esc to close it. Hold the mouse button and slide across the squares to move the box as you go, as one step for [Undo](the-editor.md#undo). The arrow keys and Enter work too, and Space, Ctrl+Z, and Ctrl+S still play, undo, and save while it is open. Squares are greyed out where the box already fills the frame and has no room to move. You can also open the grid with **Position on frame** in the right-click menu of the layer's Placement row in the navigator.
 
-### How placed layers behave
+### How placed visualizers behave
 
-Turning **placed layer** off fills the frame again and remembers the box for next time.
+Turning **placed visualizer** off fills the frame again and remembers the box for next time.
 
-In a stack [Layout](layout-and-mixer.md), a placed layer keeps its position in the Layers list, so move it to the top if it should sit in front of everything. Its picture is still see-through where it is black: set its blend mode to **solid** on the [Mixer](layout-and-mixer.md#mixer) to cover what is behind it, which keeps an equalizer readable over a bright background. Its beat flash stays inside the box.
+In a stack [Layout](layout-and-mixer.md), a placed visualizer keeps its position in the Layers list, so move it to the top if it should sit in front of everything. Its picture is still see-through where it is black: set its blend mode to **solid** on the [Mixer](layout-and-mixer.md#mixer) to cover what is behind it, which keeps an equalizer readable over a bright background. Its beat flash stays inside the box.
 
 The preset renders at the size of its box, so a small layer costs little to draw. Many presets draw lines and dots at a fixed pixel size, though, and can look brighter and fuller in a small box than they do full frame, more so in a small preview. Set **View > Preview quality** to **Output** to see what the render will look like. A preset starts its picture again when its box changes size: while you drag, the picture stretches to fit, and it blinks briefly when you let go.
 
-Under a split Layout, a placed layer leaves the split. The other layers divide the whole frame between them, and placed layers always sit over them, the first in the Layers list in front. Each keeps its own blend mode, opacity, and clip fades, as in stack. Turn **placed layer** on or off while the song plays and the regions wipe to close up or make room. If every layer showing is a placed layer, the background is black.
+Under a split Layout, a placed visualizer leaves the split. The other layers divide the whole frame between them, and placed visualizers always sit over them, the first in the Layers list in front. Each keeps its own blend mode, opacity, and clip fades, as in stack. Turn **placed visualizer** on or off while the song plays and the regions wipe to close up or make room. If every layer showing is a placed visualizer, the background is black.
 
-[Generate timeline](song-markers-and-generate.md#generate-a-whole-timeline) leaves placed layers out, and the [visual limiter](layout-and-mixer.md#washout-guards) never dims them, so a bright background cannot fade your equalizer. Post-FX covers the whole frame, placed layers included, so Mirror reflects them too. The preset browser and preset curation mode always show a preset full frame.
+[Generate timeline](song-markers-and-generate.md#generate-a-whole-timeline) leaves placed visualizers out, and the [visual limiter](layout-and-mixer.md#washout-guards) never dims them, so a bright background cannot fade your equalizer. Post-FX covers the whole frame, placed visualizers included, so Mirror reflects them too. The preset browser and preset curation mode always show a preset full frame.
 
 ## Is a layer on screen?
 

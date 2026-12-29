@@ -99,16 +99,16 @@ _OPACITY_ENTRY = NumericEntry(
 
 
 # Help shared by a card's stack and split help.
-_CARD_INTRO = "One card per layer, in the order the frame is built. Hover a control to see what it is."
-_LAYER_TOPIC = ("Layer", (
-    "Drag the handle by the layer number to move the layer up or down the stack. The name dims while the layer is not on screen; hover it to see why. Its preset and stem are on its own page under Layers.",
+_CARD_INTRO = "One card per visualizer, in the order the frame is built. Hover a control to see what it is."
+_LAYER_TOPIC = ("Visualizer", (
+    "Drag the handle by the visualizer number to move the visualizer up or down the stack. The name dims while the visualizer is not on screen; hover it to see why. Its preset and stem are on its own page under Layers.",
 ))
 _BUTTONS_TOPIC = ("S, M, FX", (
-    "S plays this layer on its own and M turns it off, the same switch as its power button. FX opens the layer's Effects page.",
+    "S plays this visualizer on its own and M turns it off, the same switch as its power button. FX opens the visualizer's Effects page.",
 ))
 _AUDIO_TOPIC = ("Audio", (
     "The level of what the preset hears at the playhead: the stem, plus any mix blend, times its gain. Past full scale the meter pins and its right end lights yellow; projectM does not clip, but waveforms can run off the frame.",
-    "Press A, or click the audio button at the end of the headings, to show the audio controls: a line under each card with gain and mix blend side by side, so you can tune what each preset hears while you watch. Gain is how loud the stem reaches the preset, not what you hear; the layer's audio gain row and mix blend row explain both in full.",
+    "Press A, or click the audio button at the end of the headings, to show the audio controls: a line under each card with gain and mix blend side by side, so you can tune what each preset hears while you watch. Gain is how loud the stem reaches the preset, not what you hear; the visualizer's audio gain row and mix blend row explain both in full.",
 ))
 
 
@@ -120,12 +120,12 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Mixer",
         help_description=(
-            "Every layer's blend mode and opacity on one page, in the order the frame is built, then the Output card's meters.",
+            "Every visualizer's blend mode and opacity on one page, in the order the frame is built, then the Output card's meters.",
             "A yellow tick on a fader indicates the timeline clip is driving opacity.",
         ),
         split_help=SplitHelp(
             description=(
-                "Every layer on one page, in the order the frame is built, with its audio and light meters, then the Output card's meters.",
+                "Every visualizer on one page, in the order the frame is built, with its audio and light meters, then the Output card's meters.",
             ),
         ),
         parent_group="layout",
@@ -163,15 +163,15 @@ SPECS: dict[RowKind, RowSpec] = {
         help_topics=(
             _LAYER_TOPIC,
             ("Blend mode", (
-                "How the layer combines with the layers beneath it. An asterisk indicates the timeline clip is driving the blend mode. The modes are listed below.",
+                "How the visualizer combines with the visualizers beneath it. An asterisk indicates the timeline clip is driving the blend mode. The modes are listed below.",
             )),
             ("Opacity", (
-                "How strongly the layer shows. A yellow tick on the fader indicates the timeline clip is driving opacity.",
+                "How strongly the visualizer shows. A yellow tick on the fader indicates the timeline clip is driving opacity.",
             )),
             _BUTTONS_TOPIC,
             _AUDIO_TOPIC,
             ("Light", (
-                "How much brightness the layer adds to the frame, with a tick for the recent peak. A red line holds the highest it has read until you right-click the meter to reset it or every light meter. Hover the card to see what the visual limiter takes off. The Output card and Layout > Washout Guards cover the rest.",
+                "How much brightness the visualizer adds to the frame, with a tick for the recent peak. A red line holds the highest it has read until you right-click the meter to reset it or every light meter. Hover the card to see what the visual limiter takes off. The Output card and Layout > Washout Guards cover the rest.",
             )),
         ),
         help_mode_entries=BLEND_MODE_HELP_ENTRIES,
@@ -184,7 +184,7 @@ SPECS: dict[RowKind, RowSpec] = {
                 _BUTTONS_TOPIC,
                 _AUDIO_TOPIC,
                 ("Light", (
-                    "How bright the layer's own picture is, however much of the frame its region takes, with a tick for the recent peak. A red line holds the highest it has read until you right-click the meter to reset it or every light meter. The Output card shows how much of the frame each layer holds.",
+                    "How bright the visualizer's own picture is, however much of the frame its region takes, with a tick for the recent peak. A red line holds the highest it has read until you right-click the meter to reset it or every light meter. The Output card shows how much of the frame each visualizer holds.",
                 )),
             ),
             numeric=False,
@@ -204,16 +204,16 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Output",
         help_entries=(("Enter", "open Washout Guards"),),
         help_description=(
-            "What the finished frame looks like after the Washout Guards, before Post-FX and the overlay cards. The guards' settings are on Layout > Washout Guards.",
+            "What the finished frame looks like after the Washout Guards, before Post-FX and the text layers. The guards' settings are on Layout > Washout Guards.",
             "Light: how bright the frame is, with a tick that holds the recent peak and a red line that holds the highest until you right-click it to reset it; hover it for the percentage. The lamp before Output lights when more of the frame than the limiter threshold is bright and colourless.",
-            "Limiter: the figure and the bar under it show how far the limiter is pulling the layers down. Drive shows how much of the frame is washed out (bright and grey) before the limiter dims it, against the limiter threshold in yellow; when it stays over the line, lower the layers' opacity rather than leaning on the limiter.",
-            "WG opens the Washout Guards; M mutes them all (lit while they are off), to compare the layers raw against guarded. FX opens Post-FX, the effects on the finished frame.",
+            "Limiter: the figure and the bar under it show how far the limiter is pulling the visualizers down. Drive shows how much of the frame is washed out (bright and grey) before the limiter dims it, against the limiter threshold in yellow; when it stays over the line, lower the visualizers' opacity rather than leaning on the limiter.",
+            "WG opens the Washout Guards; M mutes them all (lit while they are off), to compare the visualizers raw against guarded. FX opens Post-FX, the effects on the finished frame.",
         ),
         split_help=SplitHelp(
             description=(
-                "What the finished frame looks like, before Post-FX and the overlay cards.",
+                "What the finished frame looks like, before Post-FX and the text layers.",
                 "Light: how bright the frame is, with a tick that holds the recent peak and a red line that holds the highest until you right-click it to reset it; hover it for the percentage. The lamp before Output lights when more than a sliver of the frame is near white.",
-                "Regions: how much of the frame each layer holds, in its strip colour.",
+                "Regions: how much of the frame each visualizer holds, in its strip colour.",
                 "FX opens Post-FX, the effects on the finished frame.",
             ),
         ),

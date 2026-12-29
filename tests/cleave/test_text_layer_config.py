@@ -8,19 +8,19 @@ from typing import Any
 import pytest
 import yaml
 
-from cleave.config import RenderTextLayerConfig, load_config
+from cleave.config import TextLayerConfig, load_config
 from cleave.config_schema.descriptors import ParseCtx
 from cleave.config_schema.layers import parse_layers_section
-from cleave.config_schema.render.overlays import (
-    DEFAULT_RENDER_OVERLAY_PLACEMENT,
+from cleave.config_schema.text_layers import (
+    DEFAULT_TEXT_PLACEMENT,
     new_card_layer,
 )
 from cleave.text_layers import TextClip
-from cleave.viz.session import OverlaysRuntime, overlays_runtime_from_cfg
+from cleave.viz.session import TextLayersRuntime, text_layers_runtime_from_cfg
 from tests.support.config import write_minimal_config
 
 
-def _layers(*layers: Any) -> tuple[RenderTextLayerConfig, ...]:
+def _layers(*layers: Any) -> tuple[TextLayerConfig, ...]:
     """*layers* as read from a project with one visualizer behind them."""
     visualizer = {"id": "layer_1", "type": "visualizer", "preset": "a.milk"}
     _visualizers, texts = parse_layers_section(
@@ -35,7 +35,7 @@ def _text(**keys: Any) -> dict[str, Any]:
 
 def test_a_project_can_have_none() -> None:
     assert _layers() == ()
-    assert OverlaysRuntime().text_layers == []
+    assert TextLayersRuntime().text_layers == []
 
 
 def test_a_layer_needs_only_an_id_and_a_type() -> None:
@@ -43,7 +43,7 @@ def test_a_layer_needs_only_an_id_and_a_type() -> None:
     assert layer.enabled and not layer.locked
     assert layer.clips == ()
     assert layer.text.align == "centre"
-    assert layer.placement == DEFAULT_RENDER_OVERLAY_PLACEMENT
+    assert layer.placement == DEFAULT_TEXT_PLACEMENT
 
 
 def test_tracks_keep_their_order_and_clips_are_sorted() -> None:
@@ -114,5 +114,5 @@ def test_each_text_layer_opens_with_its_own_lock(tmp_path: Path) -> None:
     data = yaml.safe_load(config.read_text(encoding="utf-8"))
     data["layers"][:0] = [_text(locked=True), _text(id="text_2")]
     config.write_text(yaml.safe_dump(data), encoding="utf-8")
-    layers = overlays_runtime_from_cfg(load_config(config)).text_layers
+    layers = text_layers_runtime_from_cfg(load_config(config)).text_layers
     assert [layer.locked for layer in layers] == [True, False]

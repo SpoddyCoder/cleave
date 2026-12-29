@@ -22,7 +22,6 @@ from cleave.song_markers import (
     SongIntensity,
     SongSection,
 )
-from cleave.viz.overlay_items import clip_words
 from cleave.viz.preset_schedule import RowPresets, row_labels
 from cleave.viz.material_icons import (
     FOLLOW_STEM_GLYPH,
@@ -34,6 +33,7 @@ from cleave.viz.row_present_renderers import (
     render_header_toggle,
     render_power_icon,
 )
+from cleave.viz.text_items import clip_words
 from cleave.viz.theme import palette, timeline_ui_metrics
 from cleave.viz.text_fit import fit_text_to_width
 from cleave.timeline import LEVEL_EPS

@@ -11,7 +11,7 @@ alwaysApply: false
 
 # Architecture
 
-Prefer a cohesive abstraction over bolting onto an existing class when a change spans packages. Overlay draw/rows: [live-tuning-ui](live-tuning-ui.md).
+Prefer a cohesive abstraction over bolting onto an existing class when a change spans packages. Editor draw/rows: [live-tuning-ui](live-tuning-ui.md).
 
 - **One list of layers.** The project file's `layers` is a list, front to back, text before visualizers, each with an `id` and a `type` (`visualizer`, `text`, `card`). A visualizer with `follow_stem` off has its own `baseline` and `cues`. `config_schema/layers.py` reads and writes it. The session keeps visualizers and text apart.
 - **Persist once.** New persisted fields go through `persisted_session_payload` in `cleave/config_schema/persist.py`.

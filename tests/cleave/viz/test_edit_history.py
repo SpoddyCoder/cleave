@@ -14,14 +14,14 @@ from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.edit_history import (
     TIMELINE_SCOPE,
     EditHistory,
-    placement_scope,
     clips_scope,
+    placement_scope,
     preset_list_scope,
     text_layer_scope,
 )
 from cleave.viz.session import SongMarkerRuntime
-from tests.support.overlay_cards import card, card_layers, text_layer
 from tests.support.preset_list import entries
+from tests.support.text_cards import card, card_layers, text_layer
 
 
 CARD = CardPlacement("bottom-left", 0.05, 0.95)
@@ -66,7 +66,7 @@ def _session() -> SimpleNamespace:
                 browse_snapshot=lambda: None,
             )
         },
-        overlays=SimpleNamespace(
+        text=SimpleNamespace(
             text_layers=[replace(layer, placement=CARD) for layer in card_layers()],
             selected_text_clip=None,
         ),
@@ -464,11 +464,11 @@ def test_a_new_order_carries_the_scope_of_the_text_that_moved(
 ) -> None:
     session = _session()
     layers = {name: text_layer(layer_id=name) for name in before}
-    session.overlays.text_layers = [layers[name] for name in before]
+    session.text.text_layers = [layers[name] for name in before]
     history = EditHistory(session)
     scope = TIMELINE_SCOPE if begun is None else text_layer_scope(begun)
     with history.recording("Reorder", scope=scope):
-        session.overlays.text_layers = [layers[name] for name in after]
+        session.text.text_layers = [layers[name] for name in after]
     assert history.undo_scopes - {TIMELINE_SCOPE} == {
         text_layer_scope(name) for name in moved
     }

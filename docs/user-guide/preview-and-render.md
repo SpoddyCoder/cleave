@@ -9,7 +9,7 @@ The preview shows the live output at your video's aspect ratio. Right-click it f
 ![Right-click menu on the preview](images/preview-menu.png)
 
 - **Play** or pause.
-- **Solo layer** to isolate one layer.
+- **Solo visualizer** to isolate one layer.
 - **Layout** to switch between stack and split.
 - **Preview quality** (see below).
 - **Grab still** saves the current frame as an image in the project's `captures` folder.
@@ -23,7 +23,7 @@ The preview shows the live output at your video's aspect ratio. Right-click it f
 | Shift+Left / Shift+Right | Skip 2 seconds. |
 | Ctrl+Left / Ctrl+Right | Skip 30 seconds. |
 
-While the preview is focused and shows a [placed layer](layers.md#placement)'s box, Shift+Left and Shift+Right move the box instead.
+While the preview is focused and shows a [placed visualizer](layers.md#placement)'s box, Shift+Left and Shift+Right move the box instead.
 
 You can also click the transport bar's rewind and forward buttons (click for 10 seconds, Shift+click for 2, Ctrl+click for 30, hold to seek quickly, double-click for the start or end), drag the time in the transport bar, or click the timeline strip's ruler.
 
@@ -88,7 +88,7 @@ When the show is ready, render it to a video file:
 
 The 10-bit formats are not listed while Cleave draws at 8 bits, because they would gain nothing (see [Rendering precision](#rendering-precision)). Press H on a format for what each one is for.
 
-Cleave keeps brightness past white as it stacks layers and adds bloom. An SDR render rolls that off to fit the screen; an HDR render lets it through as highlights up to the peak you set. When you pick an HDR format, two more settings appear: **peak brightness**, how bright the brightest highlights get (1000 nits suits most HDR TVs and monitors), and **SDR white**, how bright normal white and the overlay cards look (203 nits is the usual level). Choose HDR10 when the video is going to HDR screens or YouTube HDR, where its brightness metadata helps the screen show it as graded. Choose HLG when you cannot tell who will watch it, or where: an SDR screen shows it as ordinary video instead of a dim, grey picture. The editor always previews in SDR, so an HDR render's highlights are brighter than the preview shows; watch the render on an HDR screen to judge them.
+Cleave keeps brightness past white as it stacks layers and adds bloom. An SDR render rolls that off to fit the screen; an HDR render lets it through as highlights up to the peak you set. When you pick an HDR format, two more settings appear: **peak brightness**, how bright the brightest highlights get (1000 nits suits most HDR TVs and monitors), and **SDR white**, how bright normal white and text layers look (203 nits is the usual level). Choose HDR10 when the video is going to HDR screens or YouTube HDR, where its brightness metadata helps the screen show it as graded. Choose HLG when you cannot tell who will watch it, or where: an SDR screen shows it as ordinary video instead of a dim, grey picture. The editor always previews in SDR, so an HDR render's highlights are brighter than the preview shows; watch the render on an HDR screen to judge them.
 
 A **Render project** dialog tracks progress and tells you when the render is done. The finished video lands in the project's `renders` folder.
 

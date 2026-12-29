@@ -2,7 +2,7 @@
 
 The plan for phase 4 of the [layers and clips proposal](layer-visibility-proposal.md). Text layers and cards join the visualizers in the Layers list, each with its own lock, and the Overlay section goes.
 
-Status: agreed, 2026-12-29. Steps 1 to 4 are done; the first check in the editor is next, before step 5. [Phase 3](layer-visibility-phase-3.md) has its second check in the editor first.
+Status: agreed, 2026-12-29. Steps 1 to 5 and the first check in the editor are done; step 6 is next. [Phase 3](layer-visibility-phase-3.md) has its second check in the editor first.
 
 **Done when** the Overlay section is gone, and a project saves and opens with every type of layer.
 
@@ -188,7 +188,7 @@ What the next steps can use:
 - `take_waits.ADD_VISUALIZER` replaces `ADD_LAYERS`. The messages for deleting and reordering during a take still say "layers".
 - Left for step 5: the undo label is still Add text layer for both types, and adding a visualizer still says "Added layer 3".
 
-### First check in the editor
+### First check in the editor (done)
 
 1. Make a new project. Find the credits card, change its words, and move it.
 2. Add one of each type from +, and again with Ctrl+L.
@@ -201,7 +201,7 @@ What the next steps can use:
 
 ## Second half: words
 
-### 5. Names
+### 5. Names (done)
 
 - **On screen.** "Layer" where something is true of every type, and "visualizer" where it is not. Go through menus, buttons, messages, help, tooltips, and errors. For example, "Must have at least 1 layer" becomes "Must have at least 1 visualizer", and the message for arming with nothing armed becomes "Arm at least one visualizer to record".
 - **Type names.** "Text" and "card" in anything about one layer, such as Delete card. "Text layer" covers both.
@@ -212,6 +212,21 @@ What the next steps can use:
   - `session.layers`, `layer_z_order` in the session, and the slot names stay. They are read in hundreds of places, and the user never sees them.
 
 Tests: no text on screen mentions the Overlay, checked over every label, help entry, and message that can be listed.
+
+Settled on the way:
+
+- A visualizer's own pages still say "this layer" and "the layer" where that plainly means the one that is open. Text about several of them, and headings, buttons, and messages, say "visualizer".
+- Messages give a visualizer's number as "visualizer 2", as in "Unlock Card 1 and visualizer 2".
+- A layer in a box is a "placed visualizer".
+- The choice **per_layer** in the Washout Guards and the clip blend mode **layer** keep their names, which are values in the project file.
+
+What the next step can use:
+
+- `text_type_name(layer)` in `text_items.py` gives "text" or "card", for labels, messages, and undo.
+- `controls.text_layers` holds the text layer controls. `session.text` and the view state's `text` hold the layers.
+- Classes and constants for text now start with `Text`, `TEXT_`, or `Card`, such as `TextLayerConfig` and `TextCardConfig`. The command ids are `text_layer.delete`, `text_layer.add_clip`, and `text_layer.delete_clip`.
+- `tests/cleave/test_wording.py` reads every string in the code for the word "overlay".
+- The guide has the new labels, and `AGENTS.md`, the rules, and [todos.md](../todos.md) have the new file names. The rest of the guide's wording is still to do: it says "layer" for a visualizer in most places, and `layers.md` still opens with "A layer is one Milkdrop visual".
 
 ### 6. Documents
 

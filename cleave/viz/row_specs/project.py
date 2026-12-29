@@ -245,7 +245,7 @@ RENDER_HDR_PEAK_NITS_HELP = (
 )
 
 RENDER_SDR_WHITE_NITS_HELP = (
-    "How bright normal white, and the overlay cards, look in an HDR render, in nits. 203 is the usual level; raise it if the HDR video looks dimmer than the SDR one.",
+    "How bright normal white, and text layers, look in an HDR render, in nits. 203 is the usual level; raise it if the HDR video looks dimmer than the SDR one.",
 )
 
 
@@ -257,7 +257,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Settings",
         help_description=(
-            "Settings saved with this project: the output resolution, the render's frame rate, quality, and format, and the audio gain each layer starts with.",
+            "Settings saved with this project: the output resolution, the render's frame rate, quality, and format, and the audio gain each visualizer starts with.",
         ),
         is_pinned=True,
         parent_group="project",
@@ -433,8 +433,8 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Default Audio Gain",
         help_description=(
-            "The audio gain a layer starts with, by what drives it: the full mix, or a separated stem. A layer can set its own on its own page, under its driving stem.",
-            "Changing a default here also changes every layer still on the old default. Moving a layer between the full mix and a stem moves it to the other default, unless you set its gain yourself.",
+            "The audio gain a visualizer starts with, by what drives it: the full mix, or a separated stem. A visualizer can set its own on its own page, under its driving stem.",
+            "Changing a default here also changes every visualizer still on the old default. Moving a visualizer between the full mix and a stem moves it to the other default, unless you set its gain yourself.",
         ),
         is_pinned=True,
         parent_group="project_settings",
@@ -452,7 +452,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("PgUp/PgDn", "large step (0.5)"),
         ),
         help_description=(
-            "The default audio gain for layers driven by the full mix. 1.0 leaves the audio as it is.",
+            "The default audio gain for visualizers driven by the full mix. 1.0 leaves the audio as it is.",
             "Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the preset's waveforms and shapes can grow past what it was designed for, so judge it by eye. The sound you hear is never changed.",
         ),
         is_pinned=True,
@@ -472,7 +472,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("PgUp/PgDn", "large step (0.5)"),
         ),
         help_description=(
-            "The default audio gain for layers driven by a separated stem, such as drums or vocals. A stem is quieter than the full mix, so this starts at 1.5.",
+            "The default audio gain for visualizers driven by a separated stem, such as drums or vocals. A stem is quieter than the full mix, so this starts at 1.5.",
             "Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the preset's waveforms and shapes can grow past what it was designed for, so judge it by eye. The sound you hear is never changed.",
         ),
         is_pinned=True,

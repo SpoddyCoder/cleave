@@ -34,7 +34,7 @@ def is_preset_curation_mode(editor_mode: str) -> bool:
 
 def render_sections_active(session: TuningSession) -> bool:
     """False while one preset is judged plainly: in preset curation, and on a
-    layer the preset browser borrows. Overlay, post-FX, and timeline must not
+    layer the preset browser borrows. Text, post-FX, and timeline must not
     affect output then."""
     return (
         not is_preset_curation_mode(session.settings.editor_mode)
@@ -94,7 +94,7 @@ def _merge_session_state(
     target.layer_z_order = list(fresh.layer_z_order)
     target.layers = dict(fresh.layers)
     target.solo_slot = fresh.solo_slot
-    target.overlays = fresh.overlays
+    target.text = fresh.text
     target.hold_text = fresh.hold_text
     target.post_fx = fresh.post_fx
     target.post_fx_solo = fresh.post_fx_solo

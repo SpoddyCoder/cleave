@@ -77,14 +77,14 @@ Click the marker and press Delete, or right-click it and choose **Delete marker*
 
 The fastest way to get started is to let Cleave build an arrangement. Choose **Generate timeline** on the Timeline page. You will get much better results if you [mark the song's sections](#song-markers) first.
 
-The dialog groups its settings under five headings: [Arrangement](#arrangement), [Switching](#switching-and-cuts), [Presets](#presets-and-opacity), [Layer density](#layer-density), and [Clip timing](#clip-timing). Press H in the dialog for a full description of each option.
+The dialog groups its settings under five headings: [Arrangement](#arrangement), [Switching](#switching-and-cuts), [Presets](#presets-and-opacity), [Visualizer density](#visualizer-density), and [Clip timing](#clip-timing). Press H in the dialog for a full description of each option.
 
 ### Arrangement
 
 **Arrangement** decides which layers play when, starting with **mode**:
 
 - **stack** brings whole layers in and out on top of one another.
-- **split** wipes them in and out of their own regions of the frame, and adds two more settings, **pattern** and **layer changes** (see [Split mode](#split-mode)).
+- **split** wipes them in and out of their own regions of the frame, and adds two more settings, **pattern** and **visualizer changes** (see [Split mode](#split-mode)).
 
 It starts on the project's current [Layout](layout-and-mixer.md), and Generate sets the layout to match your choice.
 
@@ -119,9 +119,9 @@ Opacity, preset switching, preset folder, and preset list change that setting on
 | **preset folder** | Milkdrop Preset > preset directory | Where each layer's new presets come from: a new list, a top up, or an empty list. **anywhere in the library** picks any folder that holds presets, however deep in a pack. **my favourites** picks All favourites, or one of your tags that holds at least 30 presets Generate can use (offered once you have a favourite it can use). It is the default once you have 30 favourites in your presets folder that are not blacklisted or tagged `utility`; until then the default is anywhere in the library, and the line under the settings points to [Cleave's favourites](preset-library.md#importing-cleaves-favourites) if you have not imported them. Your own choice is kept until you close Cleave. **current directory** picks each layer's folder or any folder below it that holds presets, so a layer pointed at a pack whose presets sit in subfolders still gets presets; a layer browsing your favourites keeps them. Presets tagged `utility` are left out of all three, except that under current directory a layer whose folder or tag holds nothing else still gets them. Each layer gets its own folder, picked at random, and keeps it afterwards. A small folder is as likely as a big one, so a layer may repeat a few presets. A layer that keeps its list as it is keeps its folder too, and the line under the settings says when no layer takes new presets. Shown only when some layer switches presets. |
 | **opacity** | Layout > Mixer > opacity | set to 100%, or keep current. A layer's opacity multiplies its clips', so the planned brightness shows only at 100%. |
 
-### Layer density
+### Visualizer density
 
-**Layer density** sets how many layers play at once (**density**) and, in stack mode, how much of the frame they cover (**frame fill**) and whether they show at full **opacity**.
+**Visualizer density** sets how many layers play at once (**density**) and, in stack mode, how much of the frame they cover (**frame fill**) and whether they show at full **opacity**.
 
 Some presets light up the whole frame and others leave most of it black. Stack two or three full ones and the picture washes out, so Generate picks a fuller preset for the layer that leads and mostly black ones for the layers around it. **frame fill** sets how far it goes:
 
@@ -140,9 +140,9 @@ Frame fill chooses among the presets in each layer's folder, so a folder of noth
 
 ### What Generate changes
 
-The line under the dialog's settings says how many clips Generate replaces. [Placed layers](layers.md#placement) are left out altogether, and the line names them: they keep their clips and settings, and one that [follows its stem](timeline.md#layers-that-follow-their-stems) goes on following it.
+The line under the dialog's settings says how many clips Generate replaces. [Placed visualizers](layers.md#placement) are left out altogether, and the line names them: they keep their clips and settings, and one that [follows its stem](timeline.md#layers-that-follow-their-stems) goes on following it.
 
-The layers Generate arranges get their own clips and stop [following their stems](timeline.md#layers-that-follow-their-stems). It arranges layers that are off too, and leaves them off; the message says how many, such as "1 layer still off".
+The layers Generate arranges get their own clips and stop [following their stems](timeline.md#layers-that-follow-their-stems). It arranges layers that are off too, and leaves them off; the message says how many, such as "1 visualizer still off".
 
 Generate replaces the current timeline and, on layers whose presets change on each clip, the whole preset list, including presets you picked by hand and spares. With a new preset list, it replaces the lists of layers set to timer or projectM too. The dialog says which layers' lists it replaces, and Ctrl+Z undoes it all.
 
@@ -183,7 +183,7 @@ A plain marker follows the music's loudness. Layers that stay on through a marke
 Two more settings show under **Arrangement** in this mode:
 
 - **pattern:** keep the Regions page's pattern, or choose strips, bars, radial, checker, or plasma.
-- **layer changes:** how often layers come and go between markers. It sets how long the frame holds still between wipes. With a one-bar transition, fewer changes about every three to six bars in most sections, normal about every two, and more about every one or two. Markers, and the song's big moments, always change if the last wipe has finished.
+- **visualizer changes:** how often layers come and go between markers. It sets how long the frame holds still between wipes. With a one-bar transition, fewer changes about every three to six bars in most sections, normal about every two, and more about every one or two. Markers, and the song's big moments, always change if the last wipe has finished.
 
 **density** moves the number of layers up or down by about one, as in stack mode.
 

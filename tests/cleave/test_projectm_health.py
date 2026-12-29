@@ -40,7 +40,7 @@ def test_drain_toasts_each_failure_and_holds_back_a_repeat() -> None:
             failure_notify_tracker=tracker,
         )
 
-    expected = "Layer 1: Failed to load a.milk: Could not compile per-frame code: syntax error"
+    expected = "Visualizer 1: Failed to load a.milk: Could not compile per-frame code: syntax error"
     drain()
     notify.assert_called_once_with(expected)
 
@@ -52,7 +52,7 @@ def test_drain_toasts_each_failure_and_holds_back_a_repeat() -> None:
     other = PresetLoadFailure(filename="/tmp/b.milk", message="[MilkdropPreset] bad")
     layer.pm.drain_preset_failures = MagicMock(return_value=[other])
     drain()
-    notify.assert_called_once_with("Layer 1: Failed to load b.milk: bad")
+    notify.assert_called_once_with("Visualizer 1: Failed to load b.milk: bad")
 
     notify.reset_mock()
     layer.pm.drain_preset_failures = MagicMock(
@@ -83,7 +83,7 @@ def test_drain_notifies_exhausted_rotation() -> None:
         layer_z_order=("layer_1",),
         on_notification=notify,
     )
-    notify.assert_called_once_with("Layer 1: No presets in switching list")
+    notify.assert_called_once_with("Visualizer 1: No presets in switching list")
 
 
 def test_a_borrowed_layer_is_not_named_in_its_failure() -> None:

@@ -53,7 +53,6 @@ from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_layout import ShellLayout
 from cleave.viz.progress_bar import accent_at
 from cleave.viz.theme import palette, tuning_ui_metrics
-from tests.support.overlay_cards import CARD_1
 from tests.support.shell import (
     Rect,
     draw_shell,
@@ -62,6 +61,7 @@ from tests.support.shell import (
     mouse_motion,
     rect_center,
 )
+from tests.support.text_cards import CARD_1
 
 
 class _Overlay:

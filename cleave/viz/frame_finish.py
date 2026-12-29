@@ -4,17 +4,17 @@ After layer compositing, both paths run the same sequence: the output
 display transform (always), optional user highlight rolloff, chroma boost,
 the visual limiter's washout sample, post-FX mirror, post-FX bloom, post-FX
 colour, post-FX fade, the output dither (16-bit buffers only; 8-bit steps
-live, 10-bit steps for a 10-bit render), overlay composite (the text
+live, 10-bit steps for a 10-bit render), text composite (the text
 layers), then present to the display
 framebuffer.
 
 An HDR render (``OutputEncoding.hdr``) scales the display transform to its
-peak, and ends fade -> overlay -> HDR encode -> 10-bit dither, so the
+peak, and ends fade -> text -> HDR encode -> 10-bit dither, so the
 dither works on code values and the cards sit at SDR white.
 
-Text layers are drawn from ``session.overlays``. Config is YAML
+Text layers are drawn from ``session.text``. Config is YAML
 bootstrap via ``session_from_cfg``. Offline render uses the frozen bootstrap
-session; live play may mutate ``session.overlays`` at runtime.
+session; live play may mutate ``session.text`` at runtime.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Protocol
 
 import pygame
 
-from cleave.config import RenderOverlayCardConfig
+from cleave.config import TextCardConfig
 from cleave.output_encoding import SDR_OUTPUT, OutputEncoding
 
 if TYPE_CHECKING:
@@ -44,79 +44,79 @@ from cleave.viz.post_fx import (
     live_frame_fade_alpha,
 )
 from cleave.viz.editor_mode_controls import render_sections_active
-from cleave.viz.overlay_cards import (
-    OverlayLayerSet,
-    build_overlay_layers,
-    composite_overlay_with_alpha,
-    live_overlay_alpha,
+from cleave.viz.session import TextLayersRuntime, TuningSession
+from cleave.viz.text_cards import (
+    CardLayerSet,
+    build_card_layers,
+    composite_card_with_alpha,
+    live_text_alpha,
     panel_surface_key,
     text_clip_card_config,
 )
-from cleave.viz.overlay_items import held_text_clip
-from cleave.viz.session import OverlaysRuntime, TuningSession
+from cleave.viz.text_items import held_text_clip
 from cleave.viz.visual_limiter import LimiterFrameState, observe_frame_washout
 
 
 @dataclass
-class OverlayPanelCache:
+class CardPanelCache:
     panel: pygame.Surface | None = None
-    layers: OverlayLayerSet | None = None
+    layers: CardLayerSet | None = None
     key: tuple | None = None
 
 
 @dataclass
-class OverlaysPanelCache:
-    text_layers: dict[str, OverlayPanelCache] = field(default_factory=dict)
+class CardPanelCaches:
+    text_layers: dict[str, CardPanelCache] = field(default_factory=dict)
 
-    def text_layer(self, layer_id: str) -> OverlayPanelCache:
-        return self.text_layers.setdefault(layer_id, OverlayPanelCache())
+    def text_layer(self, layer_id: str) -> CardPanelCache:
+        return self.text_layers.setdefault(layer_id, CardPanelCache())
 
 
-def ensure_overlay_layers(
-    cache: OverlayPanelCache, cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int
-) -> OverlayLayerSet:
+def ensure_card_layers(
+    cache: CardPanelCache, cfg: TextCardConfig, frame_w: int, frame_h: int
+) -> CardLayerSet:
     key = panel_surface_key(cfg, frame_w, frame_h)
     if cache.layers is not None and cache.key == key:
         return cache.layers
-    layers = build_overlay_layers(cfg, frame_w, frame_h)
+    layers = build_card_layers(cfg, frame_w, frame_h)
     cache.layers = layers
     cache.panel = layers.settled_panel
     cache.key = key
     return layers
 
 
-def ensure_overlay_panel(
-    cache: OverlayPanelCache, cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int
+def ensure_card_panel(
+    cache: CardPanelCache, cfg: TextCardConfig, frame_w: int, frame_h: int
 ) -> pygame.Surface:
-    return ensure_overlay_layers(cache, cfg, frame_w, frame_h).settled_panel
+    return ensure_card_layers(cache, cfg, frame_w, frame_h).settled_panel
 
 
 @dataclass(frozen=True)
 class _TimedCard:
-    """One thing the overlay may draw this frame. Its config holds its times."""
+    """One text or card that may draw this frame. Its config holds its times."""
 
-    cfg: RenderOverlayCardConfig
+    cfg: TextCardConfig
     held: bool
-    cache: OverlayPanelCache | None
+    cache: CardPanelCache | None
 
 
-def _overlay_cards(
-    overlays: OverlaysRuntime,
+def _text_cards(
+    texts: TextLayersRuntime,
     t_sec: float,
     *,
     hold_text: bool,
     held_layer: str | None,
-    panel_cache: OverlaysPanelCache | None,
+    panel_cache: CardPanelCaches | None,
     song_duration: float | None,
 ) -> list[_TimedCard]:
     """The clip each text layer shows at *t_sec*, back to front. A held layer
     shows its current clip."""
     cards: list[_TimedCard] = []
-    for layer in reversed(overlays.text_layers):
+    for layer in reversed(texts.text_layers):
         if not layer.enabled:
             continue
         held = hold_text or held_layer == layer.id
-        clip = held_text_clip(overlays, layer, t_sec, held=held)
+        clip = held_text_clip(texts, layer, t_sec, held=held)
         if clip is None:
             continue
         cards.append(
@@ -129,29 +129,29 @@ def _overlay_cards(
     return cards
 
 
-def _composite_overlay(
+def _composite_text(
     core: VisualizerCore,  # noqa: F821 — TYPE_CHECKING import
     t_sec: float,
     session: TuningSession,
     *,
     hold_text: bool,
     held_layer: str | None,
-    panel_cache: OverlaysPanelCache | None,
+    panel_cache: CardPanelCaches | None,
     song_duration: float | None,
 ) -> None:
     if not render_sections_active(session):
         return
     resolution = session.project.resolution
     output_size = (resolution.width, resolution.height)
-    for card in _overlay_cards(
-        session.overlays,
+    for card in _text_cards(
+        session.text,
         t_sec,
         hold_text=hold_text,
         held_layer=held_layer,
         panel_cache=panel_cache,
         song_duration=song_duration,
     ):
-        alpha = live_overlay_alpha(
+        alpha = live_text_alpha(
             t_sec,
             card.cfg,
             enabled=True,
@@ -161,8 +161,8 @@ def _composite_overlay(
             continue
         layers = None
         if card.cache is not None:
-            layers = ensure_overlay_layers(card.cache, card.cfg, *output_size)
-        composite_overlay_with_alpha(
+            layers = ensure_card_layers(card.cache, card.cfg, *output_size)
+        composite_card_with_alpha(
             core.compositor,
             card.cfg,
             alpha,
@@ -188,16 +188,16 @@ def finish_content_frame(
     post_fx_solo: bool = False,
     hold_text: bool = False,
     held_layer: str | None = None,
-    panel_cache: OverlaysPanelCache | None = None,
+    panel_cache: CardPanelCaches | None = None,
     output_probe: ContentProbe | None = None,
     output: OutputEncoding = SDR_OUTPUT,
 ) -> None:
-    """Apply post-FX mirror, bloom, colour and fade, overlay cards, and present
+    """Apply post-FX mirror, bloom, colour and fade, text layers, and present
     content.
 
     *hold_text* holds each text layer on screen at rest, and *held_layer* one
     of them. *output_probe* (the live Mixer's light meters) reads the frame
-    after the Washout Guards and before Post-FX and the overlay cards. *output* is
+    after the Washout Guards and before Post-FX and the text layers. *output* is
     the encoding the frame is written in: SDR at 8 bits live and for SDR
     (H.264) renders; 10 bits, and PQ or HLG for HDR, for the other render
     formats.
@@ -303,9 +303,9 @@ def finish_content_frame(
     core.compositor.apply_frame_fade(frame_fade_alpha)
     if not output.hdr:
         # Last pass on the picture before it is quantised for the window,
-        # the render, or a still; the overlay cards draw crisp on top.
+        # the render, or a still; the text layers draw crisp on top.
         _apply_output_dither(core, output)
-    _composite_overlay(
+    _composite_text(
         core,
         t_sec,
         session,

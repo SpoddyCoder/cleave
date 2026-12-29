@@ -346,7 +346,7 @@ class PresetScreeningController:
                 help=(
                     "The presets this screening looks at."
                     if scope is not None
-                    else "Which presets to screen: your whole library, the layers' "
+                    else "Which presets to screen: your whole library, the visualizers' "
                     "folders and preset lists, one preset pack, or your "
                     "favourites. The field under it picks which one.",
                 ),

@@ -105,7 +105,7 @@ if TYPE_CHECKING:
 BLEND_HEADING = "blend mode"
 OPACITY_HEADING = "opacity"
 AUDIO_HEADING = "audio"
-SOLO_TOOLTIP = "Solo: show only this layer"
+SOLO_TOOLTIP = "Solo: show only this visualizer"
 MUTE_TOOLTIP = "Mute: turn this layer off"
 UNMUTE_TOOLTIP = "Unmute: turn this layer on"
 EFFECTS_TOOLTIP = "Effects: open this layer's Cleave Effects"
@@ -115,7 +115,7 @@ AUDIO_OVER_TOOLTIP = "over full scale"
 _OVER_LAMP_LINES = 0.5
 # The gain fader snaps to this step.
 GAIN_HANDLE_STEP = 0.05
-MIX_FULL_MIX_TOOLTIP = "Mix blend: a full mix layer already hears the whole mix"
+MIX_FULL_MIX_TOOLTIP = "Mix blend: a full mix visualizer already hears the whole mix"
 LIGHT_METER_TOOLTIP = "How much brightness this layer adds to the frame"
 SPLIT_LIGHT_METER_TOOLTIP = "How bright this layer's picture is in its region"
 # In capitals, so it reads as a heading over the frame's meters rather than
@@ -125,14 +125,14 @@ OUTPUT_LIGHT_TOOLTIP = (
     "How bright the finished frame is, after the Washout Guards"
 )
 GAIN_REDUCTION_TOOLTIP = (
-    "Limiter: how much opacity the Washout Guards' limiter is taking off the layers"
+    "Limiter: how much opacity the Washout Guards' limiter is taking off the visualizers"
 )
 DRIVE_TOOLTIP = "Drive: how washed out the frame is before the limiter, against its threshold"
 WASHOUT_GUARDS_TOOLTIP = "Washout Guards: open the guards that keep the stack from washing out"
 POST_FX_TOOLTIP = "Post-FX: open the effects on the finished frame (Mirror, Bloom, Colour, Fade)"
 # The Output card's FX opens Post-FX on its first effect.
 POST_FX_FIRST_PAGE = "post_fx.mirror"
-MUTE_GUARDS_TOOLTIP = "Mute: switch the Washout Guards off to see the layers stacked raw"
+MUTE_GUARDS_TOOLTIP = "Mute: switch the Washout Guards off to see the visualizers stacked raw"
 UNMUTE_GUARDS_TOOLTIP = "Unmute: switch the Washout Guards back on"
 GUARDS_LOCKED_TOOLTIP = "Locked: unlock Layout to change"
 LIMITER_OFF = "limiter off"

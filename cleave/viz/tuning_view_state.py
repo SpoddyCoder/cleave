@@ -151,6 +151,15 @@ from cleave.preset_library import (
 )
 from cleave.viz.preset_schedule import ClipPresetRow, clip_preset_row, timer_first_times
 from cleave.viz.row_fill_controls import row_clips_text
+from cleave.viz.text_items import (
+    TextLayerLook,
+    blank_text_layer,
+    current_text_clip,
+    text_layer_card_config,
+    text_layer_id_of,
+    text_layer_key,
+    text_layer_look,
+)
 from cleave.viz.timeline_clip_edits import row_clips, selected_clip, selected_clips
 from cleave.viz.preset_browser import BrowserCrumb, mark_missing_crumbs
 from cleave.preset_playlist import (
@@ -174,17 +183,8 @@ from cleave.viz.on_screen import (
 from cleave.viz.playback import PlaybackState, current_sec
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_lanes import any_row_follows
-from cleave.config import RenderOverlayCardConfig, RenderTextLayerConfig
+from cleave.config import TextCardConfig, TextLayerConfig
 from cleave.text_layers import TextClip
-from cleave.viz.overlay_items import (
-    TextLayerLook,
-    blank_text_layer,
-    current_text_clip,
-    text_layer_card_config,
-    text_layer_id_of,
-    text_layer_key,
-    text_layer_look,
-)
 from cleave.viz.session import (
     BloomRuntime,
     ChromaBoostRuntime,
@@ -301,20 +301,20 @@ class TrackBlock:
 class TextLayerBlock:
     """A text layer, its look as the page's rows read it, and its current clip."""
 
-    layer: RenderTextLayerConfig
+    layer: TextLayerConfig
     runtime: TextLayerLook
     clip: TextClip | None
     song_duration: float
     on_screen: OnScreen = ON_SCREEN
 
     @property
-    def config(self) -> RenderOverlayCardConfig:
+    def config(self) -> TextCardConfig:
         return text_layer_card_config(self.layer, self.clip, self.song_duration)
 
 
 @dataclass
-class OverlaysBlock:
-    # Front to back, by overlay item key.
+class TextLayersBlock:
+    # Front to back, by row key.
     text_layers: dict[str, TextLayerBlock] = field(default_factory=dict)
     # Hold text on screen is on.
     hold: bool = False
@@ -336,8 +336,8 @@ class OverlaysBlock:
     @classmethod
     def from_session(
         cls, session: TuningSession, song_duration: float, position_sec: float
-    ) -> OverlaysBlock:
-        ro = session.overlays
+    ) -> TextLayersBlock:
+        ro = session.text
         return cls(
             text_layers={
                 text_layer_key(layer.id): TextLayerBlock(
@@ -904,7 +904,7 @@ class TuningViewState:
     config_dirty: bool = False
     solo_slot: str | None = None
     solo_active: bool = False
-    overlays: OverlaysBlock = field(default_factory=OverlaysBlock)
+    text: TextLayersBlock = field(default_factory=TextLayersBlock)
     post_fx: PostFxBlock = field(
         default_factory=PostFxBlock
     )
@@ -1028,7 +1028,7 @@ def view_state_structure_signature(
             "switching_paused": layer.switching_paused,
             "switching_list_index": layer.switching_list_index,
         }
-    ro = session.overlays
+    ro = session.text
     layout = session.layout
     tl = session.timeline
     payload = {
@@ -1041,7 +1041,7 @@ def view_state_structure_signature(
             "render_hdr": render_format_is_hdr(session.project.render.format),
         },
         "layers": layers,
-        "overlays": {
+        "text": {
             "text_layers": [
                 {
                     "id": layer.id,
@@ -1502,7 +1502,7 @@ class TuningViewStateBuilder:
             config_dirty=self._config_save.config_dirty,
             solo_slot=session.solo_slot,
             solo_active=session.solo_slot is not None,
-            overlays=OverlaysBlock.from_session(
+            text=TextLayersBlock.from_session(
                 session, self.duration_sec, position_sec
             ),
             post_fx=PostFxBlock.from_session(session),

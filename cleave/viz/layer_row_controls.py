@@ -13,10 +13,10 @@ from collections.abc import Callable
 from cleave.config_schema.layers import MAX_LAYER_COUNT
 from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.layer_lifecycle_controls import LayerLifecycleController
-from cleave.viz.overlay_items import text_layer_id_of, text_layer_key
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import LayerType, row_place
 from cleave.viz.take_waits import ADD_VISUALIZER, take_hint
+from cleave.viz.text_items import text_layer_id_of, text_layer_key
 from cleave.viz.text_layer_controls import TextLayersControls
 
 

@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from cleave.config import (
     CleaveConfig,
-    RenderTextLayerConfig,
+    TextLayerConfig,
     TimelineConfig,
     TimelineFadeGroupConfig,
 )
@@ -165,9 +165,9 @@ from cleave.timeline_presets.timeline_cuts import (
 
 
 @dataclass
-class OverlaysRuntime:
+class TextLayersRuntime:
     # Front to back. An edit swaps the layer for a changed copy.
-    text_layers: list[RenderTextLayerConfig] = field(default_factory=list)
+    text_layers: list[TextLayerConfig] = field(default_factory=list)
     # Track id and start of the clip last added or edited. Not saved.
     selected_text_clip: tuple[str, float] | None = None
 
@@ -645,8 +645,8 @@ class TuningSession:
     layers: dict[str, LayerRuntime] = field(default_factory=dict)
     solo_slot: str | None = None
     audition: LayerAudition | None = None
-    overlays: OverlaysRuntime = field(
-        default_factory=OverlaysRuntime
+    text: TextLayersRuntime = field(
+        default_factory=TextLayersRuntime
     )
     hold_text: bool = False
     post_fx: PostFxRuntime = field(
@@ -710,8 +710,8 @@ class TuningSession:
         return self.signals is not None and bool(self.signals.downbeat_times)
 
 
-def overlays_runtime_from_cfg(cfg: CleaveConfig) -> OverlaysRuntime:
-    return OverlaysRuntime(text_layers=list(cfg.text_layers))
+def text_layers_runtime_from_cfg(cfg: CleaveConfig) -> TextLayersRuntime:
+    return TextLayersRuntime(text_layers=list(cfg.text_layers))
 
 
 def post_fx_runtime_from_cfg(
@@ -902,7 +902,7 @@ def session_from_cfg(
     return TuningSession(
         stem_sources=_active_stem_sources,
         layer_z_order=list(cfg.layer_z_order),
-        overlays=overlays_runtime_from_cfg(cfg),
+        text=text_layers_runtime_from_cfg(cfg),
         post_fx=post_fx_runtime_from_cfg(cfg),
         layout=layout_runtime_from_cfg(cfg),
         timeline=timeline_runtime_from_cfg(cfg),

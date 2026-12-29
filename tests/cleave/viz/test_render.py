@@ -27,6 +27,9 @@ from cleave.viz.session import (
     TuningSession,
     session_from_cfg,
 )
+from tests.support.text_cards import (
+    card_layer,
+)
 from tests.support.viz import own_lanes
 from tests.support.config import (
     TEST_LAYER_STEMS,
@@ -47,13 +50,9 @@ from cleave.project import (
     write_manifest,
 )
 from cleave.separate import project_stems_complete
-from tests.support.overlay_cards import (
-    card_layer,
-)
 
 
 render_mod = importlib.import_module("cleave.viz.render")
-from cleave.viz.overlay_cards import text_clip_card_config
 from cleave.viz.render import (  # noqa: E402
     RenderSegment,
     _default_output_path,
@@ -61,6 +60,7 @@ from cleave.viz.render import (  # noqa: E402
     _resolve_segment,
     validate_render_project,
 )
+from cleave.viz.text_cards import text_clip_card_config
 
 
 @pytest.fixture(autouse=True)
@@ -933,7 +933,7 @@ def test_render_10bit_format_reads_16bit_content_and_dithers_at_10bit(
 @patch.object(render_mod, "build_runtime_base")
 @patch.object(render_mod, "scan_all_layers", return_value={})
 @patch.object(render_mod, "VisualizerApp")
-def test_render_hdr10_encodes_after_overlay_and_reports_max_fall(
+def test_render_hdr10_encodes_after_text_and_reports_max_fall(
     mock_app_cls: MagicMock,
     _mock_scan: MagicMock,
     mock_build: MagicMock,
@@ -1058,11 +1058,11 @@ def test_render_prores_output_must_be_mov(
 
 
 @patch(
-    "cleave.viz.frame_finish.live_overlay_alpha",
+    "cleave.viz.frame_finish.live_text_alpha",
     side_effect=lambda *a, enabled=True, preview=False, **k: (1.0 if enabled else 0.0),
 )
-@patch("cleave.viz.frame_finish.build_overlay_layers")
-@patch("cleave.viz.frame_finish.composite_overlay_with_alpha")
+@patch("cleave.viz.frame_finish.build_card_layers")
+@patch("cleave.viz.frame_finish.composite_card_with_alpha")
 @patch.object(render_mod, "pygame")
 @patch.object(render_mod, "ffmpeg_executable", return_value="/usr/bin/ffmpeg")
 @patch.object(render_mod, "subprocess")
@@ -1071,7 +1071,7 @@ def test_render_prores_output_must_be_mov(
 @patch.object(render_mod, "scan_all_layers", return_value={})
 @patch.object(render_mod, "VisualizerApp")
 @patch.object(render_mod, "load_config")
-def test_render_calls_overlay_compositing_when_enabled(
+def test_render_calls_text_compositing_when_enabled(
     mock_load_config: MagicMock,
     mock_app_cls: MagicMock,
     _mock_scan: MagicMock,
@@ -1082,7 +1082,7 @@ def test_render_calls_overlay_compositing_when_enabled(
     _mock_pygame: MagicMock,
     mock_composite: MagicMock,
     mock_build_layers: MagicMock,
-    _mock_overlay_alpha: MagicMock,
+    _mock_text_alpha: MagicMock,
     tmp_path: Path,
 ) -> None:
     project = _setup_render_project(tmp_path)
@@ -1143,8 +1143,8 @@ def test_render_calls_overlay_compositing_when_enabled(
         assert "t_sec" in call.kwargs
 
 
-@patch("cleave.viz.frame_finish.build_overlay_layers")
-@patch("cleave.viz.frame_finish.composite_overlay_with_alpha")
+@patch("cleave.viz.frame_finish.build_card_layers")
+@patch("cleave.viz.frame_finish.composite_card_with_alpha")
 @patch.object(render_mod, "pygame")
 @patch.object(render_mod, "ffmpeg_executable", return_value="/usr/bin/ffmpeg")
 @patch.object(render_mod, "subprocess")
@@ -1153,7 +1153,7 @@ def test_render_calls_overlay_compositing_when_enabled(
 @patch.object(render_mod, "scan_all_layers", return_value={})
 @patch.object(render_mod, "VisualizerApp")
 @patch.object(render_mod, "load_config")
-def test_render_skips_overlay_when_disabled(
+def test_render_skips_text_when_disabled(
     mock_load_config: MagicMock,
     mock_app_cls: MagicMock,
     _mock_scan: MagicMock,
@@ -1203,10 +1203,10 @@ def test_render_skips_overlay_when_disabled(
 
 
 @patch(
-    "cleave.viz.frame_finish.live_overlay_alpha",
+    "cleave.viz.frame_finish.live_text_alpha",
     side_effect=lambda *a, enabled=True, preview=False, **k: (1.0 if enabled else 0.0),
 )
-@patch("cleave.viz.frame_finish.composite_overlay_with_alpha")
+@patch("cleave.viz.frame_finish.composite_card_with_alpha")
 @patch.object(render_mod, "pygame")
 @patch.object(render_mod, "ffmpeg_executable", return_value="/usr/bin/ffmpeg")
 @patch.object(render_mod, "subprocess")
@@ -1215,7 +1215,7 @@ def test_render_skips_overlay_when_disabled(
 @patch.object(render_mod, "scan_all_layers", return_value={})
 @patch.object(render_mod, "VisualizerApp")
 @patch.object(render_mod, "load_config")
-def test_render_draws_no_overlay_when_render_absent(
+def test_render_draws_no_text_when_render_absent(
     mock_load_config: MagicMock,
     mock_app_cls: MagicMock,
     _mock_scan: MagicMock,
@@ -1225,7 +1225,7 @@ def test_render_draws_no_overlay_when_render_absent(
     _mock_ffmpeg: MagicMock,
     _mock_pygame: MagicMock,
     mock_composite: MagicMock,
-    _mock_overlay_alpha: MagicMock,
+    _mock_text_alpha: MagicMock,
     tmp_path: Path,
 ) -> None:
     project = _setup_render_project(tmp_path)
@@ -1369,10 +1369,10 @@ def test_render_present_content_every_frame(
 
 
 @patch(
-    "cleave.viz.frame_finish.live_overlay_alpha",
+    "cleave.viz.frame_finish.live_text_alpha",
     side_effect=lambda *a, enabled=True, preview=False, **k: (1.0 if enabled else 0.0),
 )
-@patch("cleave.viz.frame_finish.build_overlay_layers")
+@patch("cleave.viz.frame_finish.build_card_layers")
 @patch.object(render_mod, "pygame")
 @patch.object(render_mod, "ffmpeg_executable", return_value="/usr/bin/ffmpeg")
 @patch.object(render_mod, "subprocess")
@@ -1381,7 +1381,7 @@ def test_render_present_content_every_frame(
 @patch.object(render_mod, "scan_all_layers", return_value={})
 @patch.object(render_mod, "VisualizerApp")
 @patch.object(render_mod, "load_config")
-def test_render_overlay_frame_order_uses_content_dims(
+def test_render_text_frame_order_uses_content_dims(
     mock_load_config: MagicMock,
     mock_app_cls: MagicMock,
     _mock_scan: MagicMock,
@@ -1391,7 +1391,7 @@ def test_render_overlay_frame_order_uses_content_dims(
     _mock_ffmpeg: MagicMock,
     _mock_pygame: MagicMock,
     mock_build_layers: MagicMock,
-    _mock_overlay_alpha: MagicMock,
+    _mock_text_alpha: MagicMock,
     tmp_path: Path,
 ) -> None:
     project = _setup_render_project(tmp_path)
@@ -1453,9 +1453,9 @@ def test_render_overlay_frame_order_uses_content_dims(
     _attach_session_from_cfg(runtime, mock_load_config.return_value)
 
     with patch(
-        "cleave.viz.frame_finish.composite_overlay_with_alpha",
+        "cleave.viz.frame_finish.composite_card_with_alpha",
         side_effect=lambda *args, **kwargs: call_order.append(
-            "composite_overlay"
+            "composite_card"
         ),
     ) as mock_composite:
         render_mod.render(project)
@@ -1469,7 +1469,7 @@ def test_render_overlay_frame_order_uses_content_dims(
 
     expected_per_frame = [
         "apply_frame_fade",
-        "composite_overlay",
+        "composite_card",
         "present_content",
         "read_rgba_frame",
     ]

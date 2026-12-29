@@ -240,5 +240,5 @@ def test_make_tuning_controls_binds_notification_sink() -> None:
     bindings.on_preset_switching_change("layer_1")
     assert (
         controls._notification_host.active().message
-        == "Layer 1: No presets in switching list"
+        == "Visualizer 1: No presets in switching list"
     )

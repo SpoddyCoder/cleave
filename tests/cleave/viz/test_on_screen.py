@@ -10,7 +10,7 @@ import pytest
 
 from cleave.timeline import empty_lane, whole_song_lane
 from cleave.viz import shell_strip
-from cleave.viz.frame_finish import _overlay_cards
+from cleave.viz.frame_finish import _text_cards
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.layer_visibility import build_timeline_view_state
 from cleave.viz.navigator import layer_node_id, timeline_row_node_id
@@ -24,7 +24,6 @@ from cleave.viz.shell_strip import StripPointerRouter, strip_stem_clip_tooltip
 from cleave.viz.theme import palette
 from cleave.viz.timeline_overlay import TimelineOverlay
 from cleave.viz.timeline_panel_cache import timeline_static_signature
-from tests.support.overlay_cards import lock_text
 from tests.support.following_strip import (
     DURATION,
     FIRST,
@@ -35,6 +34,7 @@ from tests.support.following_strip import (
     FollowingStrip,
 )
 from tests.support.stem_signals import BAR_SEC, bar_signals
+from tests.support.text_cards import lock_text
 from tests.support.timeline_strip import A, LOW, TOP, ComposedStrip
 
 GAP = 2 * BAR_SEC + 1.0
@@ -227,7 +227,7 @@ def test_a_text_layers_line_agrees_with_its_card() -> None:
     session = strip.session
     # Solo leaves text alone.
     session.solo_slot = OTHER
-    layer = session.overlays.text_layers[0]
+    layer = session.text.text_layers[0]
     line = RowDescriptor(RowKind.TEXT_LAYER_ON_SCREEN, text_layer=TOP)
 
     def check(t_sec: float, text: str) -> None:
@@ -235,8 +235,8 @@ def test_a_text_layers_line_agrees_with_its_card() -> None:
         rows = build_inspector_rows(view, f"layers.{TOP}")
         assert line in [row.descriptor for row in rows]
         assert format_row_value(view, line) == text
-        cards = _overlay_cards(
-            SimpleNamespace(text_layers=[session.overlays.text_layers[0]]),
+        cards = _text_cards(
+            SimpleNamespace(text_layers=[session.text.text_layers[0]]),
             t_sec,
             hold_text=False,
             held_layer=None,
@@ -250,9 +250,9 @@ def test_a_text_layers_line_agrees_with_its_card() -> None:
     check(20.0, "yes")
     check(30.0, "no: next clip at 1:00")
     check(75.0, "no: no more clips")
-    session.overlays.text_layers[0] = _with(layer, enabled=False)
+    session.text.text_layers[0] = _with(layer, enabled=False)
     check(15.0, "no: layer is off")
-    session.overlays.text_layers[0] = _with(layer, clips=())
+    session.text.text_layers[0] = _with(layer, clips=())
     check(15.0, "no: row has no clips")
 
 
@@ -301,7 +301,7 @@ def test_an_empty_row_says_nothing_while_a_take_records_over_it() -> None:
 
 def test_an_empty_text_row_says_how_to_add_a_clip() -> None:
     strip = ComposedStrip()
-    layers = strip.session.overlays.text_layers
+    layers = strip.session.text.text_layers
     layers[1] = _with(layers[1], clips=())
     assert _state(strip).empty_rows[LOW] == "No clips. Double-click to add one"
     assert TOP not in _state(strip).empty_rows

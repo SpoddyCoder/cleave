@@ -31,7 +31,7 @@ from tests.cleave.viz.test_take_keys import CTRL, ONE, TWO, Editor
 from tests.cleave.viz.test_take_rewind import CLIPS, Take
 from tests.support.timeline_strip import ComposedStrip
 
-KEYS_HINT = "Press a layer's number to take it out or bring it in"
+KEYS_HINT = "Press a visualizer's number to take it out or bring it in"
 END = 120.0
 
 
@@ -70,7 +70,7 @@ def test_starting_counts_several_layers_and_says_solo_ended() -> None:
     strip.session.solo_slot = "layer_3"
     strip.key(pygame.K_r)
     assert strip.session.solo_slot is None
-    assert _said(strip) == f"Solo ended. Recording 2 layers. {KEYS_HINT}"
+    assert _said(strip) == f"Solo ended. Recording 2 visualizers. {KEYS_HINT}"
 
 
 @pytest.mark.parametrize("disarm", (False, True))
@@ -305,7 +305,7 @@ def _state(take: Take) -> tuple[object, ...]:
             slot: (layer.enabled, layer.locked, list(layer.preset_list))
             for slot, layer in session.layers.items()
         },
-        list(session.overlays.text_layers),
+        list(session.text.text_layers),
         [marker.time for marker in session.song_markers.markers],
         timeline.bar_phase_offset,
         timeline.recording,
@@ -331,7 +331,7 @@ def _assert_waits(act: Callable[[Take], object], reason: str) -> None:
         ("edit.paste", "edit clips"),
         ("edit.duplicate", "edit clips"),
         ("edit.select_all", "select clips"),
-        ("layers.delete", "delete layers"),
+        ("layers.delete", "delete visualizers"),
         ("timeline.generate", "generate a timeline"),
         ("timeline.fill_all_rows", "fill or clear rows"),
         ("timeline.snap_clips", "edit clips"),
@@ -405,18 +405,18 @@ def test_a_click_on_a_clip_in_a_take_says_nothing() -> None:
 @pytest.mark.parametrize(
     "act,reason",
     (
-        (lambda t: t.strip.toggle_row_solo(_row(t, ONE)), wait_text("solo a layer")),
-        (lambda t: t.controls.layer_mutations.enter_solo(TWO), wait_text("solo a layer")),
+        (lambda t: t.strip.toggle_row_solo(_row(t, ONE)), wait_text("solo a visualizer")),
+        (lambda t: t.controls.layer_mutations.enter_solo(TWO), wait_text("solo a visualizer")),
         (lambda t: t.controls.toggle_timeline_locked(), wait_text("lock the timeline")),
-        (lambda t: t.controls.toggle_layer_locked(ONE), wait_text("lock layer 1")),
+        (lambda t: t.controls.toggle_layer_locked(ONE), wait_text("lock visualizer 1")),
         (lambda t: t.strip.toggle_row_enabled(_row(t, ONE)), SWITCH_DURING_TAKE_REASON),
         (
             lambda t: t.controls.layer_lifecycle.enter_move_mode(ONE),
-            wait_text("reorder layers"),
+            wait_text("reorder visualizers"),
         ),
         (
             lambda t: t.controls.layer_lifecycle.move_slot_to(ONE, 1),
-            wait_text("reorder layers"),
+            wait_text("reorder visualizers"),
         ),
         (lambda t: t.controls.song_markers.drop(), wait_text("drop markers")),
         (
@@ -486,7 +486,7 @@ def test_a_shortcut_waits_from_any_panel(
 def test_text_layers_can_still_be_switched() -> None:
     take = Take(ONE, at=25.0)
     take.said()
-    was = take.session.overlays.text_layers[0].enabled
-    take.controls.overlays.text_layers.layer("text_1").set_enabled(not was)
-    assert take.session.overlays.text_layers[0].enabled is not was
+    was = take.session.text.text_layers[0].enabled
+    take.controls.text_layers.layer("text_1").set_enabled(not was)
+    assert take.session.text.text_layers[0].enabled is not was
     assert take.said() is None

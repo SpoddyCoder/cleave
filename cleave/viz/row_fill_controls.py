@@ -40,12 +40,12 @@ RowFill = Literal["stems", "whole song", "nothing"]
 ROW_FILLS: tuple[RowFill, ...] = ("stems", "whole song", "nothing")
 
 _FILL_ALL_HELP = (
-    "Gives every layer's row the same kind of clips, in one step. Text layers are left alone, and a layer that is off stays off.",
+    "Gives every visualizer's row the same kind of clips, in one step. Text layers are left alone, and a visualizer that is off stays off.",
 )
-_FILL_HELP = ("What every layer's row is filled with.",)
+_FILL_HELP = ("What every visualizer's row is filled with.",)
 _FILL_OPTION_HELP = (
-    "every layer follows its stem: Cleave places clips where the stem plays, and keeps them up to date.",
-    "one clip on every row, so each layer plays throughout.",
+    "every visualizer follows its stem: Cleave places clips where the stem plays, and keeps them up to date.",
+    "one clip on every row, so each visualizer plays throughout.",
     "every row is left empty, to add clips by hand or record them.",
 )
 
@@ -311,7 +311,7 @@ class RowFillController:
     def _filled_message(
         self, slots: tuple[str, ...], fill: RowFill, *, all_rows: bool
     ) -> str:
-        subject = "Every layer" if all_rows else row_name(self.session, slots[0])
+        subject = "Every visualizer" if all_rows else row_name(self.session, slots[0])
         message = {
             "stems": f"{subject} now follows its stem",
             "whole song": f"{subject} now has one clip for the whole song",
@@ -322,7 +322,7 @@ class RowFillController:
             return message
         if not all_rows:
             return f"{message}, but is still off"
-        return f"{message}; {off} {'layer' if off == 1 else 'layers'} still off"
+        return f"{message}; {off} {'visualizer' if off == 1 else 'visualizers'} still off"
 
     def _refused(self, slots: Sequence[str]) -> bool:
         reason = self.refusal(slots)

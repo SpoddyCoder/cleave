@@ -103,7 +103,7 @@ def navigator_node_menu_entries(
                 (*_toggle_items(controls, node), _hold_text_item(controls)),
                 _page_action_items(controls, node),
                 text_layer_items(
-                    controls.overlays.text_layers,
+                    controls.text_layers,
                     node.row_key,
                     "navigator.text",
                     above_delete=(_add_submenu(controls),),
@@ -182,7 +182,7 @@ def _page_action_items(
         for command_id in page_command_ids(view, node.id)
         # A text layer's own items end with Delete, and its clip has a menu
         # on the strip.
-        if command_id not in ("overlay.delete_text_layer", "overlay.delete_text_clip")
+        if command_id not in ("text_layer.delete", "text_layer.delete_clip")
     )
     return tuple(items)
 
@@ -379,11 +379,11 @@ def _layer_items(
         _add_submenu(controls),
         ContextMenuItem(
             id="navigator.layer.delete",
-            label="Delete layer…",
+            label="Delete visualizer…",
             run=lambda: lifecycle.prompt_delete(slot),
             enabled=can_remove and delete_hint is None,
             shortcut="Delete",
             hint=delete_hint
-            or (None if can_remove else "Must have at least 1 layer"),
+            or (None if can_remove else "Must have at least 1 visualizer"),
         ),
     )

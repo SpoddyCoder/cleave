@@ -21,7 +21,6 @@ from cleave.viz.layer_problems import (
     layer_issues,
     layer_issues_tooltip,
 )
-from cleave.viz.overlay_items import find_text_layer, text_layer_id_of
 from cleave.viz.row_kinds import RowDescriptor
 from cleave.viz.strip_rows import (
     LayerRow,
@@ -30,6 +29,7 @@ from cleave.viz.strip_rows import (
     row_name,
     strip_row_keys,
 )
+from cleave.viz.text_items import find_text_layer, text_layer_id_of
 from cleave.viz.theme import palette
 
 if TYPE_CHECKING:
@@ -420,7 +420,7 @@ def _closed_layer_marks(session: TuningSession) -> tuple[NavToggle, ...]:
         if len(affected) > 1:
             noun = "Problems" if problems else "Notices"
             detail = (
-                f"{noun} on {len(affected)} layers\n"
+                f"{noun} on {len(affected)} visualizers\n"
                 f"Click to go to the first, on {row_name(session, slot)}"
             )
         elif issues[slot].count > 1:
@@ -733,7 +733,7 @@ def clip_count_text(count: int) -> str:
 
 def _text_node(session: TuningSession, row: LayerRow) -> NavNode:
     """The row of the text layer or card *row*."""
-    layer = find_text_layer(session.overlays, text_layer_id_of(row.key) or "")
+    layer = find_text_layer(session.text, text_layer_id_of(row.key) or "")
     assert layer is not None
     return NavNode(
         id=row_node_id(row.key),
@@ -852,7 +852,7 @@ def placed_mark_tooltip(*, split: bool) -> str:
         where = "sits in its own box over the split, not part of it"
     else:
         where = "sits in its own box on the frame"
-    return f"Placed layer: {where}. Click to open Placement"
+    return f"Placed visualizer: {where}. Click to open Placement"
 
 
 def preset_preview_tooltip(owner: str) -> str:

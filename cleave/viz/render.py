@@ -51,7 +51,7 @@ from cleave.viz.app import (
     build_runtime_base,
     init_gl_resources_render,
 )
-from cleave.viz.frame_finish import OverlaysPanelCache, finish_content_frame
+from cleave.viz.frame_finish import CardPanelCaches, finish_content_frame
 from cleave.viz.layer_pipeline import LayerFramePipeline
 
 _PREPARE_HINT = "run `cleave separate` or `cleave play` first"
@@ -349,7 +349,7 @@ def render(
             ),
         ]
 
-        panel_cache = OverlaysPanelCache()
+        panel_cache = CardPanelCaches()
         draw_check = GpuDrawCheck()
 
         encode_message = (

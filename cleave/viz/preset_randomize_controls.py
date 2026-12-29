@@ -54,12 +54,12 @@ _WHATS: tuple[tuple[RandomizeWhat, str, str], ...] = (
         "directory",
         "directory only (keep presets)",
         "a new preset directory to browse and populate from; the presets stay. "
-        "A layer that never switches keeps its folder, since its preset sets it.",
+        "A visualizer that never switches keeps its folder, since its preset sets it.",
     ),
     (
         "presets",
         "presets only (keep each directory)",
-        "new presets from the directory each layer already uses.",
+        "new presets from the directory each visualizer already uses.",
     ),
 )
 
@@ -67,8 +67,8 @@ _SOURCES: tuple[tuple[DirectorySource, str, str], ...] = (
     ("library", "anywhere in the library", "any folder that holds presets, from the whole library."),
     (
         "inside",
-        "inside each layer's current directory",
-        "a folder below the one the layer uses now. A layer with none below keeps its folder.",
+        "inside each visualizer's current directory",
+        "a folder below the one the visualizer uses now. A visualizer with none below keeps its folder.",
     ),
     (
         "favourites",
@@ -78,8 +78,8 @@ _SOURCES: tuple[tuple[DirectorySource, str, str], ...] = (
 )
 
 _SAME_HELP = (
-    "Gives every chosen layer the same directory, for a matching look. "
-    "The layers still get different presets while the directory has enough.",
+    "Gives every chosen visualizer the same directory, for a matching look. "
+    "The visualizers still get different presets while the directory has enough.",
 )
 
 
@@ -200,9 +200,9 @@ class PresetRandomizeController:
                         _layer_field_id(each),
                         label,
                         (refusal,),
-                        section="Layers",
+                        section="Visualizers",
                         locked=True,
-                        help=("Unlock the layer to randomize it.",),
+                        help=("Unlock the visualizer to randomize it.",),
                     )
                 )
                 continue
@@ -213,9 +213,9 @@ class PresetRandomizeController:
                     label,
                     ("off", "on"),
                     1 if ticked else 0,
-                    section="Layers",
+                    section="Visualizers",
                     checkbox=True,
-                    help=("Tick each layer to randomize.",),
+                    help=("Tick each visualizer to randomize.",),
                 )
             )
 
@@ -227,7 +227,7 @@ class PresetRandomizeController:
                 tuple(w[1] for w in _WHATS),
                 whats.index(self._last_what),
                 section="Options",
-                help=("What each chosen layer gets.",),
+                help=("What each chosen visualizer gets.",),
                 option_help=tuple(w[2] for w in _WHATS),
                 vertical=True,
             )
@@ -252,7 +252,7 @@ class PresetRandomizeController:
         fields.append(
             FormField(
                 "same",
-                "same directory for every layer",
+                "same directory for every visualizer",
                 ("off", "on"),
                 1 if self._last_same else 0,
                 visible=lambda values: changes_directory(values)
@@ -290,9 +290,9 @@ class PresetRandomizeController:
                 info=lambda values: self._info(choices(values), slots),
                 table=lambda values: self._table(choices(values)),
                 help=(
-                    "Gives the chosen layers a random preset directory, random presets, or both. "
-                    "A layer that never switches gets a new preset; a switching layer gets a new "
-                    "list, and on timeline clip every clip gets a new preset. No two layers "
+                    "Gives the chosen visualizers a random preset directory, random presets, or both. "
+                    "A visualizer that never switches gets a new preset; a switching visualizer gets a new "
+                    "list, and on timeline clip every clip gets a new preset. No two visualizers "
                     "get the same preset while the directory has others. Ctrl+Z undoes it all.",
                 ),
             )
@@ -302,16 +302,16 @@ class PresetRandomizeController:
         changing = [s for s in choices.slots if self._changes(s, choices.what)]
         lines: list[str] = []
         if not choices.slots:
-            lines.append("Tick at least one layer")
+            lines.append("Tick at least one visualizer")
         elif not changing:
-            lines.append("Nothing to change on the ticked layers")
+            lines.append("Nothing to change on the ticked visualizers")
         else:
-            noun = "1 layer" if len(changing) == 1 else f"{len(changing)} layers"
+            noun = "1 visualizer" if len(changing) == 1 else f"{len(changing)} visualizers"
             lines.append(f"Changes {noun}")
         skipped = [s for s in slots if self.refusal(s) is not None]
         if skipped:
             numbers = ", ".join(str(self.session.layer_z_order.index(s) + 1) for s in skipped)
-            noun = "Layer" if len(skipped) == 1 else "Layers"
+            noun = "Visualizer" if len(skipped) == 1 else "Visualizers"
             verb = "is" if len(skipped) == 1 else "are"
             lines.append(f"{noun} {numbers} {verb} locked and left as they are")
         return "\n".join(lines)
@@ -491,7 +491,7 @@ class PresetRandomizeController:
             )
             return
         folders = {self._source_name(p.source) for p in plans if p.source is not None}
-        message = f"Randomized presets on {len(changed)} layers"
+        message = f"Randomized presets on {len(changed)} visualizers"
         if len(folders) == 1:
             message += f" from {folders.pop()}"
         self._notify(note or message)

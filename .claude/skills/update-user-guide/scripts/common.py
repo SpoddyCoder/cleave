@@ -164,4 +164,4 @@ def best_of(name, go, times):
 
 def preview_cards(rt, loop):
     """Hold the credits cards on screen, as View > Hold text on screen does."""
-    rt.controls.overlays.text_layers.set_hold(True)
+    rt.controls.text_layers.set_hold(True)

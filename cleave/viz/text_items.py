@@ -9,12 +9,12 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from cleave.config import (
-    RenderOverlayCardConfig,
-    RenderTextLayerAnimationConfig,
-    RenderTextLayerConfig,
+    TextCardConfig,
+    TextLayerAnimationConfig,
+    TextLayerConfig,
 )
-from cleave.config_schema.render.overlays import (
-    DEFAULT_RENDER_TEXT_LAYER_NAME,
+from cleave.config_schema.text_layers import (
+    DEFAULT_TEXT_LAYER_NAME,
     TextAlign,
     TextLayerType,
     new_text_layer,
@@ -22,8 +22,8 @@ from cleave.config_schema.render.overlays import (
 from cleave.placement import CardPlacement
 from cleave.text_layers import TextClip, nearest_text_clip, text_clip_at
 from cleave.viz.editor_mode_controls import render_sections_active
-from cleave.viz.overlay_cards import text_clip_card_config
-from cleave.viz.session import OverlaysRuntime, TuningSession
+from cleave.viz.session import TextLayersRuntime, TuningSession
+from cleave.viz.text_cards import text_clip_card_config
 
 _TEXT_LAYER_PREFIX = "text_layer:"
 
@@ -40,24 +40,29 @@ def text_layer_id_of(key: str | None) -> str | None:
 
 
 def find_text_layer(
-    overlays: OverlaysRuntime, layer_id: str
-) -> RenderTextLayerConfig | None:
-    return next((t for t in overlays.text_layers if t.id == layer_id), None)
+    texts: TextLayersRuntime, layer_id: str
+) -> TextLayerConfig | None:
+    return next((t for t in texts.text_layers if t.id == layer_id), None)
 
 
-def text_layer_label(layer: RenderTextLayerConfig) -> str:
+def text_layer_label(layer: TextLayerConfig) -> str:
     """The layer's name for a label or breadcrumb: on one line, and without the
     marks that ImGui (``##``) and breadcrumbs (``>``) give a meaning."""
     name = " ".join(layer.name.replace("##", "# #").replace(">", "-").split())
-    return name or DEFAULT_RENDER_TEXT_LAYER_NAME
+    return name or DEFAULT_TEXT_LAYER_NAME
+
+
+def text_type_name(layer: TextLayerConfig) -> str:
+    """What to call one text layer: ``text`` or ``card``."""
+    return "card" if layer.type == "card" else "text"
 
 
 def current_text_clip(
-    overlays: OverlaysRuntime, layer: RenderTextLayerConfig, t_sec: float
+    texts: TextLayersRuntime, layer: TextLayerConfig, t_sec: float
 ) -> TextClip | None:
     """The clip the layer's page and box are about: the selected one, else the
     one at the playhead, else the nearest. None on a layer with no clips."""
-    selected = overlays.selected_text_clip
+    selected = texts.selected_text_clip
     if selected is not None and selected[0] == layer.id:
         for clip in layer.clips:
             if clip.start == selected[1]:
@@ -75,7 +80,7 @@ class TextLayerLook:
     type: TextLayerType
     enabled: bool
     placement: CardPlacement
-    animation: RenderTextLayerAnimationConfig
+    animation: TextLayerAnimationConfig
     title_font: str
     title_font_size: int
     title_colour: tuple[int, int, int]
@@ -93,7 +98,7 @@ class TextLayerLook:
     border_width: int
 
 
-def text_layer_look(layer: RenderTextLayerConfig) -> TextLayerLook:
+def text_layer_look(layer: TextLayerConfig) -> TextLayerLook:
     title, text, background = layer.title, layer.text, layer.background
     return TextLayerLook(
         type=layer.type,
@@ -118,7 +123,7 @@ def text_layer_look(layer: RenderTextLayerConfig) -> TextLayerLook:
     )
 
 
-def with_look(layer: RenderTextLayerConfig, look: TextLayerLook) -> RenderTextLayerConfig:
+def with_look(layer: TextLayerConfig, look: TextLayerLook) -> TextLayerConfig:
     """*layer* with *look*. Its words, times, and name stay."""
     return replace(
         layer,
@@ -157,31 +162,31 @@ def with_look(layer: RenderTextLayerConfig, look: TextLayerLook) -> RenderTextLa
 
 
 def swap_text_layer(
-    overlays: OverlaysRuntime, layer: RenderTextLayerConfig
+    texts: TextLayersRuntime, layer: TextLayerConfig
 ) -> None:
     """Put *layer* in place of the one with its id. Nothing when that is gone."""
-    for index, current in enumerate(overlays.text_layers):
+    for index, current in enumerate(texts.text_layers):
         if current.id == layer.id:
-            overlays.text_layers[index] = layer
+            texts.text_layers[index] = layer
 
 
-def blank_text_layer(layer_id: str) -> RenderTextLayerConfig:
-    return new_text_layer(layer_id, DEFAULT_RENDER_TEXT_LAYER_NAME, ())
+def blank_text_layer(layer_id: str) -> TextLayerConfig:
+    return new_text_layer(layer_id, DEFAULT_TEXT_LAYER_NAME, ())
 
 
 def text_layer_or_blank(
-    overlays: OverlaysRuntime, layer_id: str
-) -> RenderTextLayerConfig:
+    texts: TextLayersRuntime, layer_id: str
+) -> TextLayerConfig:
     """The layer, or an empty default one for a row that outlives its layer
     by a frame, as when Undo takes it away under a held key."""
-    return find_text_layer(overlays, layer_id) or blank_text_layer(
+    return find_text_layer(texts, layer_id) or blank_text_layer(
         layer_id
     )
 
 
 def text_layer_card_config(
-    layer: RenderTextLayerConfig, clip: TextClip | None, song_duration: float | None
-) -> RenderOverlayCardConfig:
+    layer: TextLayerConfig, clip: TextClip | None, song_duration: float | None
+) -> TextCardConfig:
     """What to measure the layer by: *clip*, or no words on an empty layer."""
     return text_clip_card_config(layer, clip or TextClip(0.0, 0.0, ""), song_duration)
 
@@ -193,18 +198,18 @@ def clip_words(clip: TextClip, *, titled: bool) -> str:
 
 
 def held_text_clip(
-    overlays: OverlaysRuntime,
-    layer: RenderTextLayerConfig,
+    texts: TextLayersRuntime,
+    layer: TextLayerConfig,
     t_sec: float,
     *,
     held: bool,
 ) -> TextClip | None:
     """The clip *layer* shows at *t_sec*, or its current one while *held*."""
     if held:
-        return current_text_clip(overlays, layer, t_sec)
+        return current_text_clip(texts, layer, t_sec)
     return text_clip_at(layer.clips, t_sec)
 
 
-def text_layer_drawn(session: TuningSession, layer: RenderTextLayerConfig) -> bool:
+def text_layer_drawn(session: TuningSession, layer: TextLayerConfig) -> bool:
     """False for a layer that is off, and for every one in preset curation."""
     return render_sections_active(session) and layer.enabled

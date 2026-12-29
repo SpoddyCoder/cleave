@@ -43,7 +43,7 @@ Select several clips to edit them together, on one layer or across layers. Every
 
 The clip keys act on every selected clip: `,` and `.` nudge each one's opacity, B, C, and Shift+C set them all to the next blend, cut in, or cut out after the clip you clicked last, Delete deletes them all once you confirm, and Ctrl+K splits each one the playhead crosses. Each is one step for Ctrl+Z. Dragging an end still trims only that clip.
 
-The inspector shows the selection on the page of any layer it includes, titled such as Timeline > 6 clips on 3 layers (or Timeline > 2  Bass > 4 clips on one layer), with the span from the first clip's start to the last one's end under it. It lists cut in, cut out, and, while the layout is stack or it is a [placed layer](layers.md#placement), opacity and blend; a setting that differs between the clips reads **mixed**, and changing it sets it on them all. A clip's preset, its start and end, and what happens at its start belong to one clip, so they show only when it is selected on its own. Right-click a selected clip for the items that act on them all: Split at playhead, Cut in, Cut out, and Delete clips.
+The inspector shows the selection on the page of any layer it includes, titled such as Timeline > 6 clips on 3 layers (or Timeline > 2  Bass > 4 clips on one layer), with the span from the first clip's start to the last one's end under it. It lists cut in, cut out, and, while the layout is stack or it is a [placed visualizer](layers.md#placement), opacity and blend; a setting that differs between the clips reads **mixed**, and changing it sets it on them all. A clip's preset, its start and end, and what happens at its start belong to one clip, so they show only when it is selected on its own. Right-click a selected clip for the items that act on them all: Split at playhead, Cut in, Cut out, and Delete clips.
 
 ### Copying and pasting clips
 
@@ -130,7 +130,7 @@ Each clip begins and ends with a **cut**:
 
 Fade lengths for hard and soft cuts are set on **Timeline > Clip Cuts**, where **Hard cuts** and **Soft cuts** each have an **enabled** switch; with it off, those clips cut in and out with no fade. In a new project it is on for hard cuts and off for soft. **Generate timeline** and **Set cut type on clips** turn on the types they give clips, and the line under each dialog's settings says when they will.
 
-These fades are for the stack layout, and for [placed layers](layers.md#placement) in either. In split any other layer comes in or goes out with a wipe that starts on the cut, whatever the cut type, and takes the **transition** on [Layout > Regions](layout-and-mixer.md#regions), so the fade settings are dimmed when there are no placed layers.
+These fades are for the stack layout, and for [placed visualizers](layers.md#placement) in either. In split any other layer comes in or goes out with a wipe that starts on the cut, whatever the cut type, and takes the **transition** on [Layout > Regions](layout-and-mixer.md#regions), so the fade settings are dimmed when there are no placed visualizers.
 
 Each type has these settings:
 

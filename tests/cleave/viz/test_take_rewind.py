@@ -262,7 +262,7 @@ def test_a_take_that_stops_before_its_start_changes_nothing() -> None:
 
 def test_a_text_layer_moved_mid_take_joins_its_undo_step() -> None:
     take = Take(ONE, at=25.0)
-    text = take.controls.overlays.text_layers.layer("text_1")
+    text = take.controls.text_layers.layer("text_1")
     before = text.look().placement
     take.press(ONE, 30.0)
     text.set_x(0.3)

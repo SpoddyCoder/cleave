@@ -1119,7 +1119,7 @@ class GlCompositor:
         """Read the content FBO as 16-bit RGBA, top row first, for ffmpeg.
 
         Little-endian ``rgba64le`` rawvideo, for the 10-bit render formats.
-        The overlay cards are already composited into the content FBO.
+        The text layers are already composited into the content FBO.
         GL clamps the 16-bit float buffer to 0..1 as it normalises.
         """
         self._ensure_init()

@@ -76,7 +76,7 @@ def delete_tag_body(count: int) -> str:
         return "No presets have this tag."
     noun = "It stays a favourite" if count == 1 else "They stay favourites"
     return (
-        f"{preset_count_phrase(count)} lose this tag. {noun}. A layer playing "
+        f"{preset_count_phrase(count)} lose this tag. {noun}. A visualizer playing "
         "the tag moves to All favourites. Restoring a curation backup brings "
         "the tag back."
     )

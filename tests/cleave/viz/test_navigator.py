@@ -45,7 +45,7 @@ from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.viz.theme import palette
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.strip_rows import layer_rows, strip_row_keys
-from tests.support.overlay_cards import CARD_1, CARD_2, add_cards, card, lock_text
+from tests.support.text_cards import CARD_1, CARD_2, add_cards, card, lock_text
 from tests.support.viz import (
     keydown,
     make_controls,
@@ -118,7 +118,7 @@ def test_a_rule_parts_text_from_the_visualizers() -> None:
         return [node.id for node in nodes if node.rule_above]
 
     assert ruled() == [layer_node_id(session.layer_z_order[0])]
-    session.overlays.text_layers.clear()
+    session.text.text_layers.clear()
     assert ruled() == []
 
 
@@ -135,7 +135,7 @@ def test_the_navigator_and_the_strip_list_the_same_layers() -> None:
     assert [tab.page_id for tab in page_tabs(session, "layers")] == [
         row_node_id(key) for key in listed()
     ]
-    session.overlays.text_layers.reverse()
+    session.text.text_layers.reverse()
     session.layer_z_order.reverse()
     assert listed() == [CARD_2, CARD_1, "layer_1", "layer_2"]
     assert listed() == list(strip_row_keys(session))
@@ -846,7 +846,7 @@ def test_page_tabs_name_each_roots_pages() -> None:
 
 def test_layers_tabs_name_every_layer_text_first() -> None:
     session = _two_layers()
-    text = session.overlays.text_layers
+    text = session.text.text_layers
     text[0] = replace(text[0], name="A very long name indeed, too long")
 
     assert page_tabs(session, "layers") == (

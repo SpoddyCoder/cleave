@@ -50,27 +50,27 @@ SONG_MARKER_TYPE_HELP: dict[SongMarkerType, str] = {
     "standard": (
         "a plain section change. How busy it is follows how loud the music is there."
     ),
-    "intro": "one layer, joined by a second as it goes.",
-    "verse": "two or three layers, changing slowly.",
+    "intro": "one visualizer, joined by a second as it goes.",
+    "verse": "two or three visualizers, changing slowly.",
     "build": (
-        "rises from one layer to the full stack, brightening as it goes. Several build markers in a row make one longer build. Follow it with a drop or a chorus."
+        "rises from one visualizer to the full stack, brightening as it goes. Several build markers in a row make one longer build. Follow it with a drop or a chorus."
     ),
-    "chorus": "three layers, with an accent on one in stack mode.",
+    "chorus": "three visualizers, with an accent on one in stack mode.",
     "drop": (
-        "the biggest moment: three or four layers, changing fast, with an accent on one in stack mode."
+        "the biggest moment: three or four visualizers, changing fast, with an accent on one in stack mode."
     ),
-    "breakdown": "the music strips back, to one or two layers.",
-    "bridge": "two or three layers, led by a different layer than before.",
-    "outro": "winds down from two layers to one, across all its outro markers.",
+    "breakdown": "the music strips back, to one or two visualizers.",
+    "bridge": "two or three visualizers, led by a different visualizer than before.",
+    "outro": "winds down from two visualizers to one, across all its outro markers.",
 }
 
 
 SONG_INTENSITY_HELP: dict[SongIntensity, str] = {
-    "very calm": "one layer, softly.",
-    "calm": "one or two layers, below full.",
-    "normal": "as the type says: one layer leads at full and the rest sit back.",
-    "intense": "more layers, brighter, with two of them at full.",
-    "very intense": "three or four layers at or near full; the only time most of the stack is at full.",
+    "very calm": "one visualizer, softly.",
+    "calm": "one or two visualizers, below full.",
+    "normal": "as the type says: one visualizer leads at full and the rest sit back.",
+    "intense": "more visualizers, brighter, with two of them at full.",
+    "very intense": "three or four visualizers at or near full; the only time most of the stack is at full.",
 }
 
 

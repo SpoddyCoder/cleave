@@ -1,7 +1,7 @@
 """The ``layers`` list: YAML parse and serialize, and the visualizer's defaults.
 
 The list is front to back, text layers first. Their own part is in
-``render/overlays.py``."""
+``config_schema/text_layers.py``."""
 
 from __future__ import annotations
 
@@ -25,14 +25,14 @@ from cleave.config_schema.editor import (
     clamp_audio_gain,
     clamp_mix_blend_pct,
 )
-from cleave.config_schema.render.overlays import (
-    TEXT_LAYER_TYPES,
-    parse_text_layer,
-    persist_text_layers,
-)
 from cleave.config_schema.render.post_fx import (
     clamp_colour_hue_deg,
     clamp_colour_saturation_pct,
+)
+from cleave.config_schema.text_layers import (
+    TEXT_LAYER_TYPES,
+    parse_text_layer,
+    persist_text_layers,
 )
 from cleave.config_schema.validators import (
     parse_blend_mode,
@@ -76,7 +76,7 @@ PRESET_SWITCHING_TRIGGER_HELP_ENTRIES: tuple[
 ] = (
     (
         "off",
-        "the layer keeps its own preset.",
+        "the visualizer keeps its own preset.",
     ),
     (
         "timer",
@@ -88,7 +88,7 @@ PRESET_SWITCHING_TRIGGER_HELP_ENTRIES: tuple[
     ),
     (
         "timeline",
-        "every timeline clip holds its own preset. On a layer that follows its stem, the stem's clips play the list in order, and the last preset holds once the list runs out. Otherwise, from timer, the row is cut into clips where the presets change.",
+        "every timeline clip holds its own preset. On a visualizer that follows its stem, the stem's clips play the list in order, and the last preset holds once the list runs out. Otherwise, from timer, the row is cut into clips where the presets change.",
     ),
 )
 DEFAULT_PRESET_SWITCHING: PresetSwitchingMode = "off"
@@ -151,7 +151,7 @@ def next_layer_slot(existing_slots: list[str]) -> str:
         candidate = f"layer_{i}"
         if candidate not in used:
             return candidate
-    raise ValueError(f"Maximum {MAX_LAYER_COUNT} layers already present")
+    raise ValueError(f"Maximum {MAX_LAYER_COUNT} visualizers already present")
 
 
 DEFAULT_BLEND_MODE: dict[StemSource, BlendMode] = {

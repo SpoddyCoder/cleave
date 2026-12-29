@@ -241,7 +241,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Layout",
         help_description=(
-            "How the layers share the frame. stack lays them on top of one another, each with its own blend mode and opacity. split divides the frame into regions, one per visible layer, so they sit side by side.",
+            "How the visualizers share the frame. stack lays them on top of one another, each with its own blend mode and opacity. split divides the frame into regions, one per visible visualizer, so they sit side by side.",
         ),
     ),
     RowKind.LAYOUT_REGIONS_HEADER: RowSpec(
@@ -251,7 +251,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Regions",
         help_description=(
-            "The regions split divides the frame into: their pattern, how often it repeats, how soft their edges are, and how quickly they reshape when a layer comes or goes.",
+            "The regions split divides the frame into: their pattern, how often it repeats, how soft their edges are, and how quickly they reshape when a visualizer comes or goes.",
         ),
         parent_group="layout",
     ),
@@ -262,7 +262,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Shape",
         help_description=(
-            "The shape of the regions, which layer gets which, and how soft their edges are.",
+            "The shape of the regions, which visualizer gets which, and how soft their edges are.",
         ),
         parent_group="layout",
     ),
@@ -273,7 +273,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Transition",
         help_description=(
-            "How long the regions take to wipe when a layer comes in or goes out.",
+            "How long the regions take to wipe when a visualizer comes in or goes out.",
         ),
         parent_group="layout",
     ),
@@ -287,11 +287,11 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Layout Mode",
         help_entries=(("Left/Right", "stack / split"),),
         help_mode_entries=(
-            ("stack", "layers lie on top of one another, each with its own blend mode and opacity."),
-            ("split", "each visible layer fills its own region of the frame, set on the Regions page."),
+            ("stack", "visualizers lie on top of one another, each with its own blend mode and opacity."),
+            ("split", "each visible visualizer fills its own region of the frame, set on the Regions page."),
         ),
         help_description=(
-            "How the layers share the frame.",
+            "How the visualizers share the frame.",
         ),
         blocked_by_section_lock=True,
     ),
@@ -332,7 +332,7 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_DENSITY_ENTRY,
         help_title="Density",
         help_description=(
-            "How many times the pattern repeats across the frame. At 1.0x each layer gets a single region. Plasma starts at 5.0x; a density you have set stays when the pattern changes.",
+            "How many times the pattern repeats across the frame. At 1.0x each visualizer gets a single region. Plasma starts at 5.0x; a density you have set stays when the pattern changes.",
         ),
         repeatable=True,
         parent_group="layout",
@@ -365,7 +365,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Invert",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Reverses the order in which layers are assigned to regions.",
+            "Reverses the order in which visualizers are assigned to regions.",
         ),
         repeatable=True,
         parent_group="layout",
@@ -403,8 +403,8 @@ SPECS: dict[RowKind, RowSpec] = {
             ("PgUp/PgDn", "+/- 1s, in time"),
         ),
         help_description=(
-            "How long the regions take to wipe when a layer comes in or goes out: 1/4, 1/2, 1, 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or up to 5.0s in time. 0 is instant.",
-            "Placed layers, and every layer in stack, use the fades on Timeline > Clip Cuts instead.",
+            "How long the regions take to wipe when a visualizer comes in or goes out: 1/4, 1/2, 1, 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or up to 5.0s in time. 0 is instant.",
+            "Placed visualizers, and every visualizer in stack, use the fades on Timeline > Clip Cuts instead.",
         ),
         repeatable=True,
         parent_group="layout",

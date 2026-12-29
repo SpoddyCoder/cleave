@@ -32,6 +32,7 @@ from cleave.config_schema.render import parse_render_section
 from cleave.paths import resource_dir
 from cleave.project import AudioGainSettings, write_manifest
 from cleave.preset_list_entry import PresetListEntry
+from cleave.viz.text_items import text_layer_look, with_look
 from tests.support.config import (
     saved_layer,
     TEST_LAYER_STEMS,
@@ -43,7 +44,6 @@ from tests.support.config import (
     slot_for_stem,
     write_minimal_config,
 )
-from tests.support.overlay_cards import card, card_layer, lock_text, text_layer
 from cleave.placement import CardPlacement
 from cleave.config_snapshot import (
     persisted_session_payload,
@@ -54,15 +54,15 @@ from cleave.stems import FOUR_STEM_NAMES
 from cleave.preset_playlist import playlist_at_dir
 from cleave.text_layers import TextClip
 from cleave.timeline import SlotCue, TimelineLane
-from cleave.viz.overlay_items import text_layer_look, with_look
 from cleave.viz.session import (
     LayerRuntime,
-    OverlaysRuntime,
     ProjectRuntime,
+    TextLayersRuntime,
     TuningSession,
-    overlays_runtime_from_cfg,
     session_from_cfg,
+    text_layers_runtime_from_cfg,
 )
+from tests.support.text_cards import card, card_layer, lock_text, text_layer
 
 
 def _minimal_snapshot_session(
@@ -731,7 +731,7 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
                 fade_out=replace(post_fx_runtime.fade.fade_out, start=3.0),
             ),
         ),
-        overlays=OverlaysRuntime(text_layers=[first, card_layer("text_2")]),
+        text=TextLayersRuntime(text_layers=[first, card_layer("text_2")]),
         layers={
             slot: LayerRuntime(
                 playlist=playlist_at_dir(preset_root / slot, index=0),
@@ -760,7 +760,7 @@ def _saved_clips(data: dict) -> dict[str, dict]:
     }
 
 
-def test_write_session_snapshot_persists_overlay(tmp_path: Path) -> None:
+def test_write_session_snapshot_persists_text_layers(tmp_path: Path) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
@@ -791,7 +791,7 @@ def test_write_session_snapshot_persists_overlay(tmp_path: Path) -> None:
     assert first["background"]["border"]["width"] == 4
 
     _visualizers, round_trip = _parse_layers(data, cfg.paths.preset_root)
-    assert list(round_trip) == session.overlays.text_layers
+    assert list(round_trip) == session.text.text_layers
 
 
 def test_write_session_snapshot_persists_post_fx(tmp_path: Path) -> None:
@@ -997,7 +997,7 @@ def test_write_session_snapshot_overwrites_stale_layout(tmp_path: Path) -> None:
 
 def test_write_session_snapshot_persists_full_render_payload(tmp_path: Path) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
-    lock_text(session, ids=(session.overlays.text_layers[0].id,))
+    lock_text(session, ids=(session.text.text_layers[0].id,))
     session.post_fx.locked = True
     session.layout.highlight_rolloff.ceiling_pct = 40
     write_session_snapshot(out_path, cfg=cfg, session=session)
@@ -1054,7 +1054,7 @@ def test_write_session_snapshot_hold_text_does_not_affect_enabled(
     assert "hold_text" not in yaml.safe_dump(data)
 
 
-def test_write_session_snapshot_overlay_without_cfg_render(tmp_path: Path) -> None:
+def test_write_session_snapshot_text_without_cfg_render(tmp_path: Path) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
     cfg = CleaveConfig(
         paths=cfg.paths,
@@ -1509,22 +1509,22 @@ def test_text_layers_survive_a_save(tmp_path: Path) -> None:
         ),
         text_layer(layer_id="text_2", enabled=False, align="right"),
     ]
-    session.overlays.text_layers = list(layers)
+    session.text.text_layers = list(layers)
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
     _visualizers, saved = _parse_layers(data, cfg.paths.preset_root)
     assert saved == tuple(layers)
-    reopened = overlays_runtime_from_cfg(replace(cfg, text_layers=saved))
+    reopened = text_layers_runtime_from_cfg(replace(cfg, text_layers=saved))
     assert reopened.text_layers == layers
 
 
 def test_deleted_text_layers_do_not_come_back_from_the_file(tmp_path: Path) -> None:
     cfg, session, _ = _snapshot_fixture(tmp_path)
-    session.overlays.text_layers = [text_layer(TextClip(1.0, 2.0, "Gone"))]
+    session.text.text_layers = [text_layer(TextClip(1.0, 2.0, "Gone"))]
     write_session_snapshot(cfg.config_path, cfg=cfg, session=session)
     before = persisted_session_signature(cfg, session)
-    session.overlays.text_layers.clear()
+    session.text.text_layers.clear()
     assert persisted_session_signature(cfg, session) != before
     write_session_snapshot(cfg.config_path, cfg=cfg, session=session)
     data = yaml.safe_load(cfg.config_path.read_text(encoding="utf-8"))

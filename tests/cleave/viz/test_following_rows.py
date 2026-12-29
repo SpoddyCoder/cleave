@@ -183,7 +183,7 @@ def test_a_locked_layer_refuses_its_switch(strip: _FollowingStrip) -> None:
     strip.said()
     _press_header(strip, "power", "layer_2")
     assert layer.enabled
-    assert strip.said() == "Unlock layer 2 to turn it on or off"
+    assert strip.said() == "Unlock visualizer 2 to turn it on or off"
 
 
 def test_what_a_press_would_do_agrees_with_the_press(strip: _FollowingStrip) -> None:

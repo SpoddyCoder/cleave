@@ -29,13 +29,13 @@ BLEND_MODES: tuple[BlendMode, ...] = (
 SHADER_BLEND_MODES: frozenset[BlendMode] = frozenset({"colour"})
 
 BLEND_MODE_HELP_ENTRIES: tuple[tuple[BlendMode, str], ...] = (
-    ("colour", "keeps each layer's colours; overlaps brighten."),
+    ("colour", "keeps each visualizer's colours; overlaps brighten."),
     ("screen", "plain overlay; black is see-through and overlaps brighten."),
     ("add", "hotter overlaps that burn out to white; good for drums."),
-    ("lighten", "the brighter layer wins; overlaps do not brighten."),
-    ("multiply", "darkens the layers below; black blacks them out."),
-    ("difference", "inverts colours where bright layers overlap."),
-    ("solid", "covers the layers below, black included."),
+    ("lighten", "the brighter visualizer wins; overlaps do not brighten."),
+    ("multiply", "darkens the visualizers below; black blacks them out."),
+    ("difference", "inverts colours where bright visualizers overlap."),
+    ("solid", "covers the visualizers below, black included."),
 )
 
 

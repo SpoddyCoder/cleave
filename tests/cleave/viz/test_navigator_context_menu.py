@@ -7,7 +7,7 @@ from cleave.viz.navigator_context_menu import (
     navigator_node_menu,
     navigator_node_menu_entries,
 )
-from tests.support.overlay_cards import CARD_1, add_cards
+from tests.support.text_cards import CARD_1, add_cards
 from tests.support.viz import (
     make_controls,
     make_controls_with_manager,
@@ -92,7 +92,7 @@ def test_locked_layer_cannot_move() -> None:
     controls.toggle_layer_locked("layer_1")
     move = _entries(controls, "layer:layer_1")["navigator.layer.move_down"]
     assert move.enabled is False
-    assert move.hint == "Unlock layer 1 to move it"
+    assert move.hint == "Unlock visualizer 1 to move it"
 
 
 def test_a_gone_row_has_no_menu() -> None:
@@ -172,7 +172,7 @@ def test_a_cards_row_holds_text_on_screen_and_locks_the_card() -> None:
     assert _entries(controls, page)["navigator.text.hold"].checked
     assert items["navigator.toggle.lock"].label == "Locked"
     items["navigator.toggle.lock"].run()
-    layers = controls.session.overlays.text_layers
+    layers = controls.session.text.text_layers
     assert [layer.locked for layer in layers] == [True, False]
 
 
@@ -182,4 +182,4 @@ def test_a_locked_layers_menu_greys_out_delete_and_says_why() -> None:
     controls.session.layers["layer_2"].locked = True
     delete = _entries(controls, "layer:layer_2")["navigator.layer.delete"]
     assert not delete.enabled
-    assert delete.hint == "Unlock layer 2 to delete it"
+    assert delete.hint == "Unlock visualizer 2 to delete it"

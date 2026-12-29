@@ -20,7 +20,7 @@ from cleave.viz.navigator import (
     build_navigator,
 )
 from cleave.viz.row_hotkeys import node_header_descriptor
-from tests.support.overlay_cards import text_layer
+from tests.support.text_cards import text_layer
 from tests.support.viz import make_controls
 
 _CHILDREN = [(root, page) for root in NAV_ROOTS for page in root.children]
@@ -32,7 +32,7 @@ _SMALL_WORDS = {"/", "and", "of", "the"}
 def _session(mode: str = "stack"):
     session = make_controls(("layer_1", "layer_2")).session
     session.layout.mode = mode
-    session.overlays.text_layers = [text_layer()]
+    session.text.text_layers = [text_layer()]
     return session
 
 

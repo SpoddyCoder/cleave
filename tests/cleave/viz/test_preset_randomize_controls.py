@@ -84,18 +84,18 @@ def test_dialog_lists_a_tickbox_per_layer_and_locks_a_locked_layer(tmp_path: Pat
     session.layers["layer_3"].locked = True
     controller.prompt()
     rows = modal.view_state().form_rows
-    assert _fields(modal)[3:] == ["randomize", "directory from", "same directory for every layer"]
+    assert _fields(modal)[3:] == ["randomize", "directory from", "same directory for every visualizer"]
     assert rows[3].heading == "Options"
     assert [row.indented for row in rows[3:]] == [True, True, True]
     layers = rows[:3]
     assert [row.checkbox for row in layers] == [True, True, False]
     assert [row.value for row in layers[:2]] == [1, 1]
     assert layers[2].locked and layers[2].options == ("locked",)
-    assert layers[0].heading == "Layers"
+    assert layers[0].heading == "Visualizers"
     info = modal.view_state().form_info
     assert info is not None
-    assert "Changes 2 layers" in info
-    assert "Layer 3 is locked" in info
+    assert "Changes 2 visualizers" in info
+    assert "Visualizer 3 is locked" in info
 
 
 def test_opening_on_one_layer_ticks_only_that_layer(tmp_path: Path) -> None:
@@ -125,7 +125,7 @@ def test_randomize_gives_new_folders_and_lists_without_shared_presets(
             assert Path(entry.source).parent == layer.playlist.current_dir
             dealt.append(entry.source)
     assert len(dealt) == len(set(dealt))
-    assert notes[-1].startswith("Randomized presets on 3 layers")
+    assert notes[-1].startswith("Randomized presets on 3 visualizers")
 
     assert history.undo() == "Randomize presets"
     for slot in SLOTS:
@@ -164,12 +164,12 @@ def test_directory_only_leaves_never_layers_alone(tmp_path: Path) -> None:
     table = modal.view_state().form_table
     assert table is not None
     assert table.row("1 Drums") == ("never", "keeps its preset")
-    assert "Changes 1 layer" in (modal.view_state().form_info or "")
+    assert "Changes 1 visualizer" in (modal.view_state().form_info or "")
     modal.handle_keydown(keydown(pygame.K_RETURN))
     assert session.layers["layer_1"].playlist.current_dir == start
     assert session.layers["layer_2"].playlist.current_dir != start
     assert session.layers["layer_2"].preset_list == []
-    assert notes[-1].startswith("Layer 2: Randomized presets from ")
+    assert notes[-1].startswith("Visualizer 2: Randomized presets from ")
     assert history.can_undo
 
 
@@ -179,7 +179,7 @@ def test_unticking_every_layer_changes_nothing(tmp_path: Path) -> None:
     )
     controller.prompt("layer_1")
     modal.set_form_value(0, 0)  # layer 1
-    assert modal.view_state().form_info == "Tick at least one layer"
+    assert modal.view_state().form_info == "Tick at least one visualizer"
     modal.handle_keydown(keydown(pygame.K_RETURN))
     assert all(not session.layers[slot].preset_list for slot in SLOTS)
     assert notes[-1] == "Nothing to randomize"

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pygame
 import pytest
 
-from cleave.config_schema.render.overlays import (
+from cleave.config_schema.text_layers import (
     NEW_TEXT_CLIP_SEC,
     NEW_TEXT_CLIP_TEXT,
     NEW_TEXT_CLIP_TITLE,
@@ -19,14 +19,14 @@ from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
 from cleave.viz.edit_history import TIMELINE_SCOPE, text_layer_scope
 from cleave.viz.navigator import row_node_id, timeline_row_node_id
-from cleave.viz.overlay_items import clip_words, text_layer_key
 from cleave.viz.placement_snap import marker_snap_start
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_strip import StripPointerRouter
 from cleave.viz.strip_rows import strip_row_key, strip_row_keys, strip_row_layer
+from cleave.viz.text_items import clip_words, text_layer_key
 from cleave.viz.timeline_pointer import MARKER_SNAP_PX
 from tests.support.confirm import confirm
-from tests.support.overlay_cards import lock_text, text_layer
+from tests.support.text_cards import lock_text, text_layer
 from tests.support.timeline_strip import A, B, C, D, LANE, LOW, TOP, ComposedStrip
 from tests.support.viz import keydown
 
@@ -91,12 +91,12 @@ def test_power_turns_the_text_off_unless_it_is_locked(strip: ComposedStrip) -> N
     x = strip.overlay.layout.header_button_x("power") + 2
     strip.session.timeline.locked = True
     strip.pointer.press(x, strip.row_y(1))
-    assert [t.enabled for t in strip.session.overlays.text_layers] == [True, False]
+    assert [t.enabled for t in strip.session.text.text_layers] == [True, False]
     lock_text(strip.session, ids=("text_2",))
     assert not strip.strip.strip_target_pressable("power", 1)
     assert strip.strip.strip_target_pressable("power", 0)
     strip.strip.toggle_row_enabled(1)
-    assert not strip.session.overlays.text_layers[1].enabled
+    assert not strip.session.text.text_layers[1].enabled
     assert _said(strip) == f"Unlock {_name(strip, LOW)} to turn it on or off"
 
 
@@ -117,7 +117,7 @@ def test_focusing_a_row_shows_its_page(strip: ComposedStrip) -> None:
 
 def test_the_strip_stays_on_its_row_as_texts_come_and_go(strip: ComposedStrip) -> None:
     timeline = strip.session.timeline
-    layers = strip.controls.overlays.text_layers
+    layers = strip.controls.text_layers
 
     def focused() -> str | None:
         return strip_row_key(strip.session, timeline.focus_row)
@@ -135,7 +135,7 @@ def test_the_strip_stays_on_its_row_as_texts_come_and_go(strip: ComposedStrip) -
 
 def test_undoing_an_added_text_leaves_the_strip_on_a_row_that_exists() -> None:
     strip = ComposedStrip(texts=False)
-    strip.controls.overlays.text_layers.add()
+    strip.controls.text_layers.add()
     strip.controls.modal_host.dismiss()
     strip.controls.set_timeline_focus_row(0)
     strip.controls.set_shell_region(ShellRegion.TIMELINE)
@@ -149,10 +149,10 @@ def test_undoing_an_added_text_leaves_the_strip_on_a_row_that_exists() -> None:
 def test_a_click_selects_a_clip_and_makes_it_the_one_on_show(strip: ComposedStrip) -> None:
     strip.click(TOP, 65.0)
     assert strip.selection == {(TOP, 60.0)}
-    assert strip.session.overlays.selected_text_clip == ("text_1", 60.0)
+    assert strip.session.text.selected_text_clip == ("text_1", 60.0)
     strip.click(TOP, 55.0)
     assert strip.selection == set()
-    assert strip.session.overlays.selected_text_clip is None
+    assert strip.session.text.selected_text_clip is None
 
 
 def test_a_selection_never_holds_both_kinds(strip: ComposedStrip) -> None:
@@ -163,7 +163,7 @@ def test_a_selection_never_holds_both_kinds(strip: ComposedStrip) -> None:
     assert strip.selection == {(TOP, 10.0), (LOW, 40.0)}
     strip.click("layer_1", 15.0, shift=True)
     assert strip.selection == {("layer_1", 10.0)}
-    assert strip.session.overlays.selected_text_clip is None
+    assert strip.session.text.selected_text_clip is None
 
 
 def test_shift_click_extends_over_the_text_rows_between(strip: ComposedStrip) -> None:
@@ -195,7 +195,7 @@ def test_arrows_step_between_the_clips(strip: ComposedStrip) -> None:
 
 
 def test_a_clip_can_be_picked_while_another_plays(strip: ComposedStrip) -> None:
-    layers = strip.controls.overlays.text_layers
+    layers = strip.controls.text_layers
     strip.seek(12.0)
     layers.tick()
     strip.click(TOP, 65.0)
@@ -206,7 +206,7 @@ def test_a_clip_can_be_picked_while_another_plays(strip: ComposedStrip) -> None:
     strip.seek(20.5)
     layers.tick()
     assert strip.selection == set()
-    assert strip.session.overlays.selected_text_clip is None
+    assert strip.session.text.selected_text_clip is None
 
 
 # --- gestures
@@ -306,7 +306,7 @@ def test_split_copies_the_words_to_both_halves(strip: ComposedStrip) -> None:
 
 
 def test_split_and_delete_act_on_every_selected_clip(strip: ComposedStrip) -> None:
-    strip.session.overlays.text_layers[1] = text_layer(
+    strip.session.text.text_layers[1] = text_layer(
         TextClip(12.0, 18.0, "low"), layer_id="text_2"
     )
     strip.click(TOP, 15.0)
@@ -376,7 +376,7 @@ def _said(strip: ComposedStrip) -> str:
 def _name(strip: ComposedStrip, key: str) -> str:
     return next(
         layer.name
-        for layer in strip.session.overlays.text_layers
+        for layer in strip.session.text.text_layers
         if text_layer_key(layer.id) == key
     )
 
@@ -490,7 +490,7 @@ def test_undo_of_a_text_clip_waits_for_the_timeline_and_its_own_text(
     lock_text(strip.session, False, ids=("text_1",))
     strip.controls.undo()
     assert strip.clips() == (A, B, C)
-    assert strip.session.overlays.text_layers[1].locked
+    assert strip.session.text.text_layers[1].locked
 
 
 def test_a_take_holds_text_rows(strip: ComposedStrip) -> None:
@@ -554,7 +554,7 @@ def test_clips_paste_only_onto_their_own_kind_of_row(
 
 
 def _show_titles(strip: ComposedStrip) -> None:
-    layers = strip.session.overlays.text_layers
+    layers = strip.session.text.text_layers
     titled = replace(layers[0].clips[0], title="Name")
     layers[0] = replace(
         layers[0],
@@ -642,11 +642,11 @@ def _menu(strip: ComposedStrip, key: str, t_sec: float) -> dict[str, ContextMenu
 def test_the_menu_lists_what_a_text_clip_can_do(strip: ComposedStrip) -> None:
     items = _menu(strip, TOP, 15.0)
     assert {"Edit text…", "Here", "Delete clip…", "Copy", "Paste here"} <= items.keys()
-    assert not {"Cut in", "Cut out", "Arm for recording", "Solo layer"} & items.keys()
+    assert not {"Cut in", "Cut out", "Arm for recording", "Solo visualizer"} & items.keys()
     items["Here"].run()
     assert _spans(strip.clips())[:2] == [(10, 15), (15, 20)]
-    items["Show text layer"].run()
-    assert not strip.session.overlays.text_layers[0].enabled
+    items["Show text"].run()
+    assert not strip.session.text.text_layers[0].enabled
     items["Edit text…"].run()
     assert strip.controls.modal_host.active
 
@@ -669,11 +669,11 @@ def test_the_menu_in_a_cards_gap_asks_for_the_title_and_words(strip: ComposedStr
 def test_a_locked_text_disables_its_menu_and_says_so(strip: ComposedStrip) -> None:
     lock_text(strip.session)
     items = _menu(strip, TOP, 15.0)
-    for label in ("Edit text…", "Delete clip…", "Show text layer", "Rename…"):
+    for label in ("Edit text…", "Delete clip…", "Show text", "Rename…"):
         assert not items[label].enabled
         assert items[label].hint.startswith(f"Unlock {_name(strip, TOP)} to ")
     assert items["Copy"].enabled
-    assert items["Duplicate text layer"].enabled
+    assert items["Duplicate text"].enabled
 
 
 # --- the inspector and the strip
@@ -681,13 +681,13 @@ def test_a_locked_text_disables_its_menu_and_says_so(strip: ComposedStrip) -> No
 
 def test_trimming_in_the_inspector_keeps_the_clip_selected(strip: ComposedStrip) -> None:
     strip.click(TOP, 65.0)
-    strip.controls.overlays.text_layers.layer("text_1").trim_to("start", 55.0)
+    strip.controls.text_layers.layer("text_1").trim_to("start", 55.0)
     assert strip.selection == {(TOP, 55.0)}
 
 
 def test_deleting_a_text_lets_go_of_its_clips(strip: ComposedStrip) -> None:
     strip.click(TOP, 65.0)
-    strip.controls.overlays.text_layers.delete("text_1")
+    strip.controls.text_layers.delete("text_1")
     assert strip.selection == set()
 
 
@@ -768,7 +768,7 @@ def test_hover_gives_the_words_and_the_name_in_full(strip: ComposedStrip, monkey
         strip.overlay.layout.header_button_x("power") + 2, strip.row_y(0)
     )
     router.show_button_tooltip()
-    assert shown == ["Hello\nthere", "Lyrics", "Turn this text layer off"]
+    assert shown == ["Hello\nthere", "Lyrics", "Turn this text off"]
 
 
 def test_a_gap_says_how_to_add_a_clip(strip: ComposedStrip, monkeypatch) -> None:

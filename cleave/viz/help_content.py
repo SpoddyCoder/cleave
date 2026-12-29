@@ -132,7 +132,7 @@ NAVIGATION_SECTION = HelpSection(
         *_MOVE_ENTRIES,
         *_PLAYBACK_ENTRIES,
         ("Ctrl + Enter", "add song marker"),
-        ("R", "record the armed layers"),
+        ("R", "record the armed visualizers"),
         ("Ctrl + Z / Ctrl + Y", "undo / redo"),
         ("Ctrl + N", "new project"),
         ("Ctrl + O", "open project"),
@@ -213,8 +213,8 @@ PRESET_BROWSER_SECTIONS: tuple[HelpContent, ...] = (
     description_section(
         "Browse Presets",
         lines=(
-            "Folders, then presets, for the layer named in the title. The layer plays the preset you move to, but nothing changes until you keep it. The bar under the list shows what the layer has now and what you are trying; its buttons keep the new preset or cancel.",
-            "Opened from the preset library there is no layer: each preset plays on its own to the full mix, and Use on layer… asks where to put the one you like.",
+            "Folders, then presets, for the visualizer named in the title. It plays the preset you move to, but nothing changes until you keep it. The bar under the list shows what the visualizer has now and what you are trying; its buttons keep the new preset or cancel.",
+            "Opened from the preset library there is no visualizer: each preset plays on its own to the full mix, and Use on visualizer… asks where to put the one you like.",
             "The filter searches every preset in this folder and the folders under it. Highlight it and press Enter, or click it, and the list follows as you type; Enter keeps the results and Esc puts back the filter you had.",
         ),
     ),
@@ -226,7 +226,7 @@ PRESET_BROWSER_SECTIONS: tuple[HelpContent, ...] = (
             ("Right", "open folder"),
             ("Left/Backspace, Alt+Up", "parent folder"),
             ("Enter", "open folder / use preset / edit the filter"),
-            ("S", "solo: show only this layer, or the mix again"),
+            ("S", "solo: show only this visualizer, or the mix again"),
             ("F2 / Delete", "rename / delete a tag folder"),
             ("Delete", "restore a blacklist reason folder (preset curation)"),
             ("Esc", "clear the filter, or go back and close"),
@@ -234,8 +234,8 @@ PRESET_BROWSER_SECTIONS: tuple[HelpContent, ...] = (
         (
             ("Click the filter", "edit it; Enter keeps the results, Esc cancels"),
             ("Double-click", "open folder / use preset"),
-            ("Use, Replace, or Preview button", "keep the preset you are trying; Use on layer… asks which layer"),
-            ("Solo button", "show only this layer, as the S key"),
+            ("Use, Replace, or Preview button", "keep the preset you are trying; Use on visualizer… asks which visualizer"),
+            ("Solo button", "show only this visualizer, as the S key"),
             ("Cancel / Close button", "close without keeping changes, as Esc"),
             ("Right-click preset", "favourite, blacklist, tags"),
             ("Right-click folder", "tag: rename, delete; blacklist reason: restore all"),
@@ -259,7 +259,7 @@ _NAVIGATOR_SECTION = HelpSection(
 
 
 _LAYER_SWITCH_ENTRIES: tuple[HelpEntry, ...] = (
-    ("S", "solo layer"),
+    ("S", "solo visualizer"),
     ("L", "lock/unlock layer"),
 )
 _LAYER_ARRANGE_ENTRIES: tuple[HelpEntry, ...] = (
@@ -269,7 +269,7 @@ _LAYER_ARRANGE_ENTRIES: tuple[HelpEntry, ...] = (
 )
 _LAYER_MOUSE_ENTRIES: tuple[HelpEntry, ...] = (("Drag handle", "change layer order"),)
 _LAYER_VISIBILITY_ENTRY = ("E", "enable/disable layer")
-_LAYER_JUMP_ACTION = "jump to layer"
+_LAYER_JUMP_ACTION = "jump to visualizer"
 
 _CURATION_LAYER_SECTION = HelpSection("Layer", ())
 
@@ -306,9 +306,9 @@ _INSPECTOR_COMMAND_KINDS = {
     "presets.import_favourites": RowKind.PRESETS_IMPORT_FAVOURITES,
     "presets.import_blacklists": RowKind.PRESETS_IMPORT_BLACKLISTS,
     "project.render": RowKind.PROJECT_RENDER_RUN,
-    "overlay.delete_text_layer": RowKind.TEXT_LAYER_DELETE,
-    "overlay.add_text_clip": RowKind.TEXT_CLIP_ADD,
-    "overlay.delete_text_clip": RowKind.TEXT_CLIP_DELETE,
+    "text_layer.delete": RowKind.TEXT_LAYER_DELETE,
+    "text_layer.add_clip": RowKind.TEXT_CLIP_ADD,
+    "text_layer.delete_clip": RowKind.TEXT_CLIP_DELETE,
     "presets.reset_screening": RowKind.PRESETS_RESET_SCREENING,
 }
 
@@ -452,7 +452,7 @@ def _take_entries(layer_count: int) -> tuple[HelpEntry, ...]:
     """The keys that act on a take from every panel."""
     layer_keys = _layer_key_range_label(layer_count)
     return (
-        (layer_keys, "show / hide an armed layer"),
+        (layer_keys, "show / hide an armed visualizer"),
         (f"Ctrl + {layer_keys}", "start a new clip, with no change on screen"),
         ("R / Esc", "stop recording"),
         ("Ctrl + Space / Space", "stop recording and pause"),
@@ -521,7 +521,7 @@ def timeline_strip_section(
         )
         mouse.extend(
             (
-                ("Click number", "show / hide an armed layer"),
+                ("Click number", "show / hide an armed visualizer"),
                 row_menu,
                 ("Click/Drag ruler", "back to redo, forward to fill"),
             )
@@ -544,7 +544,7 @@ def timeline_strip_section(
                 ("Ctrl + D", "duplicate selected clips"),
                 ("G", "snap on / off"),
                 arm,
-                ("Ctrl + Space / R", "record the armed layers"),
+                ("Ctrl + Space / R", "record the armed visualizers"),
                 (layer_keys, _LAYER_JUMP_ACTION),
             )
         )
@@ -556,10 +556,10 @@ def timeline_strip_section(
                 ("Drag selected clip", "move every selected clip"),
                 ("Drag song marker", "move it (on the ruler or in a gap)"),
                 ("Alt while dragging", "ignore snap"),
-                ("Dbl-click layer row", "add clip; on a clip, replace its preset"),
+                ("Dbl-click visualizer row", "add clip; on a clip, replace its preset"),
                 ("Dbl-click text row", "add clip; on a clip, edit its words"),
                 ("Click wave", "follow the stem / keep the clips"),
-                ("Click power", "turn the layer or text on / off"),
+                ("Click power", "turn the layer on / off"),
                 row_menu,
                 ("Click/Drag ruler", "seek / scrub"),
             )
@@ -704,7 +704,7 @@ def sections_for(
         )
     elif row_kind == RowKind.LAYER_MANAGEMENT_DELETE:
         primary = HelpSection(
-            behavior.help_title or "Delete Layer",
+            behavior.help_title or "Delete Visualizer",
             (("Enter/Delete", "delete layer"),),
         )
     elif behavior.affordance in _ENTER_AFFORDANCES:
@@ -887,7 +887,7 @@ def _box_on_preview(
         return None
     item = text_key_of(shell_focus.selected_id)
     if item is not None:
-        text = view_state.overlays.text_layer(item)
+        text = view_state.text.text_layer(item)
         return "text" if text.runtime.enabled and text.clip is not None else None
     track = view_state.tracks.get(layer_slot_of(shell_focus.selected_id) or "")
     return "layer" if track is not None and track.runtime.placed else None

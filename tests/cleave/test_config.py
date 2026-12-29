@@ -1025,7 +1025,7 @@ render:
     assert hr.softness_pct == 0
 
 
-def test_load_config_render_none_without_overlay_section(
+def test_load_config_render_none_without_render_section(
     minimal_project: Path,
 ) -> None:
     cfg = load_config(project_root=minimal_project)
@@ -1047,7 +1047,7 @@ def test_load_config_missing_preset_file(tmp_path: Path) -> None:
         {slot: layer.preset for slot, layer in cfg.layers.items()},
         cfg.layer_z_order,
     ) == (
-        f"Layer {cfg.layer_z_order.index('layer_1') + 1}: missing preset anchor"
+        f"Visualizer {cfg.layer_z_order.index('layer_1') + 1}: missing preset anchor"
     )
 
 
@@ -1064,11 +1064,11 @@ def test_missing_preset_anchor_notification_plural(tmp_path: Path) -> None:
         ("layer_2", layers["layer_2"].preset),
     ]
     assert missing_preset_anchor_notification(paths, ["layer_2", "layer_1"]) == (
-        "Layers 1, 2: missing preset anchors"
+        "Visualizers 1, 2: missing preset anchors"
     )
     assert missing_preset_anchor_notification(
         paths, ["layer_3", "layer_2", "layer_4", "layer_1"]
-    ) == ("Layers 2, 4: missing preset anchors")
+    ) == ("Visualizers 2, 4: missing preset anchors")
 
 
 def test_parse_timeline_defaults_enabled_true() -> None:
@@ -1475,7 +1475,7 @@ def test_next_layer_slot_skips_used_slots() -> None:
 
 def test_next_layer_slot_raises_at_capacity() -> None:
     slots = [f"layer_{i}" for i in range(1, MAX_LAYER_COUNT + 1)]
-    with pytest.raises(ValueError, match=f"Maximum {MAX_LAYER_COUNT} layers"):
+    with pytest.raises(ValueError, match=f"Maximum {MAX_LAYER_COUNT} visualizers"):
         next_layer_slot(slots)
 
 
@@ -1542,7 +1542,7 @@ _UI_ONLY_LITERAL_DEFAULTS = frozenset(
         ("TrackBlock", "muted"),
         ("TimelineBlock", "has_bars"),
         ("TimelineBlock", "any_row_follows"),
-        ("OverlaysBlock", "hold"),
+        ("TextLayersBlock", "hold"),
         ("PostFxBlock", "solo"),
         ("SettingsBlock", "editor_mode"),
         ("SettingsBlock", "frame_timer"),

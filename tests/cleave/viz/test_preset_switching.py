@@ -489,7 +489,7 @@ def test_layer_notification_uses_panel_number() -> None:
             "layer_1",
             EMPTY_PRESET_LIST_NOTIFICATION,
         )
-        == "Layer 2: No presets in switching list"
+        == "Visualizer 2: No presets in switching list"
     )
 
 

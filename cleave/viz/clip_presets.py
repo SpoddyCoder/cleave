@@ -34,10 +34,10 @@ from cleave.timeline import (
     switching_clips,
 )
 from cleave.viz.edit_history import EditSnapshot
-from cleave.viz.overlay_items import text_layer_key, text_layer_label
 from cleave.viz.row_lanes import row_lane
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import row_locked, row_name
+from cleave.viz.text_items import text_layer_key, text_layer_label
 
 # Shown for a clip that continues the preset of the clip before it.
 CONTINUES_GLYPH = "\u21b3"
@@ -277,8 +277,8 @@ def layers_label(session: TuningSession, slots: Sequence[str]) -> str:
         if slot in slots
     ]
     if len(numbers) == 1:
-        return f"layer {numbers[0]}"
-    return f"layers {', '.join(numbers[:-1])} and {numbers[-1]}"
+        return f"visualizer {numbers[0]}"
+    return f"visualizers {', '.join(numbers[:-1])} and {numbers[-1]}"
 
 
 def rows_label(session: TuningSession, keys: Iterable[str]) -> str:
@@ -287,7 +287,7 @@ def rows_label(session: TuningSession, keys: Iterable[str]) -> str:
     keys = set(keys)
     names = [
         text_layer_label(layer)
-        for layer in session.overlays.text_layers
+        for layer in session.text.text_layers
         if text_layer_key(layer.id) in keys
     ]
     slots = [slot for slot in session.layer_z_order if slot in keys]

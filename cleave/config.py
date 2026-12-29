@@ -17,6 +17,11 @@ import yaml
 _YAML_DUMP_WIDTH = 2**31 - 1
 
 from cleave.blend_modes import BlendMode
+from cleave.config_schema.text_layers import (
+    TextAlign,
+    TextAnimationEasing,
+    TextLayerType,
+)
 from cleave.paths import default_preset_root, default_texture_paths, resource_dir
 from cleave.layer_colour import LayerColour
 from cleave.placement import CardPlacement, Placement
@@ -126,54 +131,49 @@ from cleave.config_schema.project_resolution import (
 from cleave.song_length import SongLengthUnit
 from cleave.stem_presence import StemSnap
 from cleave.config_schema.render import (
-    default_chroma_boost_runtime_values,
-    default_highlight_rolloff_runtime_values,
     CHROMA_BOOST_APPLY_MODES,
     CHROMA_BOOST_VARIANTS,
     DEFAULT_HIGHLIGHT_ROLLOFF_APPLY_MODE,
     DEFAULT_HIGHLIGHT_ROLLOFF_CURVE,
-    DEFAULT_RENDER_OVERLAY_ANIMATION_TYPE,
-    DEFAULT_RENDER_OVERLAY_BACKGROUND_COLOUR,
-    DEFAULT_RENDER_OVERLAY_BACKGROUND_OPACITY,
-    DEFAULT_RENDER_OVERLAY_BACKGROUND_PADDING,
-    DEFAULT_RENDER_OVERLAY_BODY_FONT_SIZE,
-    DEFAULT_RENDER_OVERLAY_BORDER_COLOUR,
-    DEFAULT_RENDER_OVERLAY_BORDER_WIDTH,
-    DEFAULT_RENDER_OVERLAY_FONT,
-    DEFAULT_RENDER_OVERLAY_SLIDE_DIRECTION,
-    DEFAULT_RENDER_OVERLAY_TEXT_COLOUR,
-    DEFAULT_RENDER_OVERLAY_TITLE_FONT_SIZE,
-    DEFAULT_RENDER_OVERLAY_TITLE_MARGIN_BOTTOM,
     DEFAULT_RENDER_LAYOUT_LOCKED,
-    DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,
     DEFAULT_RENDER_LAYOUT_TRANSITION,
     DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
+    DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,
     DEFAULT_RENDER_POST_FX_LOCKED,
+    DEFAULT_TEXT_ANIMATION_TYPE,
+    DEFAULT_TEXT_BACKGROUND_COLOUR,
+    DEFAULT_TEXT_BACKGROUND_OPACITY,
+    DEFAULT_TEXT_BACKGROUND_PADDING,
+    DEFAULT_TEXT_BODY_FONT_SIZE,
+    DEFAULT_TEXT_BORDER_COLOUR,
+    DEFAULT_TEXT_BORDER_WIDTH,
+    DEFAULT_TEXT_COLOUR,
+    DEFAULT_TEXT_FONT,
+    DEFAULT_TEXT_SLIDE_DIRECTION,
+    DEFAULT_TEXT_TITLE_FONT_SIZE,
+    DEFAULT_TEXT_TITLE_MARGIN_BOTTOM,
     DEFAULT_VISUAL_LIMITER_ENABLED,
     DEFAULT_VISUAL_LIMITER_RATIO,
     DEFAULT_VISUAL_LIMITER_RELEASE,
     DEFAULT_VISUAL_LIMITER_THRESHOLD,
     HIGHLIGHT_ROLLOFF_APPLY_MODES,
     HIGHLIGHT_ROLLOFF_CURVES,
-    RENDER_OVERLAY_ANIMATION_TYPES,
-    RENDER_OVERLAY_SLIDE_DIRECTIONS,
+    TEXT_ANIMATION_TYPES,
+    TEXT_SLIDE_DIRECTIONS,
     BloomBlend,
     ChromaBoostApplyMode,
-    MirrorMode,
     ChromaBoostVariant,
     FadeCurve,
     HighlightRolloffApplyMode,
     HighlightRolloffCurve,
     LayoutMode,
+    MirrorMode,
     SplitPattern,
-    RenderOverlayAnimationType,
-    RenderOverlaySlideDirection,
+    TextAnimationType,
+    TextSlideDirection,
+    default_chroma_boost_runtime_values,
+    default_highlight_rolloff_runtime_values,
     parse_render_section,
-)
-from cleave.config_schema.render.overlays import (
-    RenderOverlayAnimationEasing,
-    TextAlign,
-    TextLayerType,
 )
 from cleave.text_layers import TextClips
 from cleave.config_schema.mixer import DEFAULT_MIXER_AUDIO_LINE, parse_mixer_audio_line
@@ -290,7 +290,7 @@ class EditorConfig:
 
 
 @dataclass(frozen=True)
-class RenderOverlayTextBlockConfig:
+class TextBlockConfig:
     """Words and their look. ``align`` lines up lines of different lengths."""
 
     content: str
@@ -303,53 +303,53 @@ class RenderOverlayTextBlockConfig:
 
 
 @dataclass(frozen=True)
-class RenderOverlayBorderConfig:
+class TextBorderConfig:
     colour: tuple[int, int, int]
     width: int
 
 
 @dataclass(frozen=True)
-class RenderOverlayBackgroundConfig:
+class TextBackgroundConfig:
     padding: int
     colour: tuple[int, int, int]
     opacity: float
-    border: RenderOverlayBorderConfig
+    border: TextBorderConfig
 
 
 @dataclass(frozen=True)
-class RenderOverlayAnimationConfig:
-    type: RenderOverlayAnimationType
-    slide_direction: RenderOverlaySlideDirection
+class TextAnimationConfig:
+    type: TextAnimationType
+    slide_direction: TextSlideDirection
     duration: float
-    easing: RenderOverlayAnimationEasing
+    easing: TextAnimationEasing
     appear_at: float
     display_time: float
 
 
 @dataclass(frozen=True)
-class RenderOverlayCardConfig:
+class TextCardConfig:
     """One clip of a text layer, as it is drawn."""
 
     enabled: bool
-    title: RenderOverlayTextBlockConfig | None
-    body: RenderOverlayTextBlockConfig
-    animation: RenderOverlayAnimationConfig
+    title: TextBlockConfig | None
+    body: TextBlockConfig
+    animation: TextAnimationConfig
     placement: CardPlacement
-    background: RenderOverlayBackgroundConfig
+    background: TextBackgroundConfig
 
 
 @dataclass(frozen=True)
-class RenderTextLayerAnimationConfig:
+class TextLayerAnimationConfig:
     """How each clip comes and goes. The clip has the times."""
 
-    type: RenderOverlayAnimationType
-    slide_direction: RenderOverlaySlideDirection
+    type: TextAnimationType
+    slide_direction: TextSlideDirection
     duration: float
-    easing: RenderOverlayAnimationEasing
+    easing: TextAnimationEasing
 
 
 @dataclass(frozen=True)
-class RenderTextLayerTitleConfig:
+class TextLayerTitleConfig:
     """The look of the clips' titles, which show on a card."""
 
     font: str
@@ -360,7 +360,7 @@ class RenderTextLayerTitleConfig:
 
 
 @dataclass(frozen=True)
-class RenderTextLayerStyleConfig:
+class TextLayerStyleConfig:
     """The look of a text layer's words."""
 
     font: str
@@ -371,7 +371,7 @@ class RenderTextLayerStyleConfig:
 
 
 @dataclass(frozen=True)
-class RenderTextLayerConfig:
+class TextLayerConfig:
     """Text clips that share one look and place. Swapped whole when edited."""
 
     id: str
@@ -379,11 +379,11 @@ class RenderTextLayerConfig:
     name: str
     enabled: bool
     locked: bool
-    title: RenderTextLayerTitleConfig
-    text: RenderTextLayerStyleConfig
-    animation: RenderTextLayerAnimationConfig
+    title: TextLayerTitleConfig
+    text: TextLayerStyleConfig
+    animation: TextLayerAnimationConfig
     placement: CardPlacement
-    background: RenderOverlayBackgroundConfig
+    background: TextBackgroundConfig
     clips: TextClips
 
 
@@ -572,7 +572,7 @@ class CleaveConfig:
     user_config_path: Path
     # Front to back, as is ``text_layers``, which draws over every visualizer.
     layer_z_order: list[str] = field(default_factory=lambda: list(DEFAULT_LAYER_Z_ORDER))
-    text_layers: tuple[RenderTextLayerConfig, ...] = ()
+    text_layers: tuple[TextLayerConfig, ...] = ()
     render: RenderConfig | None = None
     timeline: TimelineConfig | None = None
     mixer_audio_line: bool = DEFAULT_MIXER_AUDIO_LINE
@@ -746,9 +746,9 @@ def missing_preset_anchor_notification(
         layer_z_order.index(slot) + 1 for slot, _ in missing if slot in layer_z_order
     )
     if len(numbers) == 1:
-        return f"Layer {numbers[0]}: missing preset anchor"
+        return f"Visualizer {numbers[0]}: missing preset anchor"
     joined = ", ".join(str(n) for n in numbers)
-    return f"Layers {joined}: missing preset anchors"
+    return f"Visualizers {joined}: missing preset anchors"
 
 
 def _validate_presets(layers: dict[str, LayerConfig]) -> None:
@@ -780,7 +780,7 @@ def _validate_presets(layers: dict[str, LayerConfig]) -> None:
 
 def _parse_layers(
     data: dict[str, Any], preset_root: Path, cfg_dir: Path | None = None
-) -> tuple[dict[str, LayerConfig], tuple[RenderTextLayerConfig, ...]]:
+) -> tuple[dict[str, LayerConfig], tuple[TextLayerConfig, ...]]:
     ctx = ParseCtx(preset_root=preset_root, cfg_dir=cfg_dir)
     return parse_layers_section(data, ctx)
 

@@ -17,16 +17,16 @@ from cleave.effects.registry import effect_label
 from cleave.preset_library import BlacklistReason
 from cleave.viz.inline_edit import ColourTarget
 from cleave.viz.numeric_entry import NumericEntry
-from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_sections import (
-    OVERLAY_SECTION_KINDS,
     LAYOUT_SECTION_KINDS,
     POST_FX_SECTION_KINDS,
     TEXT_CLIP_EDIT_KINDS,
+    TEXT_LAYER_SECTION_KINDS,
     TIMELINE_SECTION_KINDS,
 )
 from cleave.viz.strip_rows import row_locked
+from cleave.viz.text_items import text_layer_id_of
 from cleave.viz.tuning_view_state import TuningViewState
 
 if TYPE_CHECKING:
@@ -311,7 +311,7 @@ def _in_lockable_group(parent_group: str | None) -> bool:
         return False
     return (
         parent_group == "track"
-        or parent_group.startswith("overlay")
+        or parent_group.startswith("text_layer")
         or parent_group.startswith("post_fx")
         or parent_group.startswith("layout")
     )
@@ -357,7 +357,7 @@ def _state_track_locked(state: object, slot: str) -> bool:
 
 
 def _state_text_layer_locked(state: object, key: str) -> bool:
-    text_layers = state.overlays.text_layers
+    text_layers = state.text.text_layers
     if isinstance(text_layers, dict):
         block = text_layers.get(key)
         return block is not None and bool(block.layer.locked)
@@ -369,8 +369,8 @@ def row_lock_section(kind: RowKind) -> str | None:
         return "mixer"
     if kind in TRACK_LOCK_KINDS:
         return "track"
-    if kind in OVERLAY_SECTION_KINDS:
-        return "overlay"
+    if kind in TEXT_LAYER_SECTION_KINDS:
+        return "text_layer"
     if kind in POST_FX_SECTION_KINDS:
         return "post_fx"
     if kind in LAYOUT_SECTION_KINDS:
@@ -406,7 +406,7 @@ def section_locked(state: object, desc: RowDescriptor) -> bool:
         if bool(state.layout.locked):
             return True
         return desc.slot is not None and _state_track_locked(state, desc.slot)
-    if section == "overlay":
+    if section == "text_layer":
         if desc.text_layer is None:
             return False
         if desc.kind in TEXT_CLIP_EDIT_KINDS and bool(state.timeline.locked):
@@ -434,7 +434,7 @@ def refused_by_lock(controls: TuningControls, desc: RowDescriptor) -> bool:
     if not section_lock_blocks_mutation(controls.session, desc):
         return False
     if desc.text_layer is not None:
-        layer = controls.overlays.text_layers.layer(
+        layer = controls.text_layers.layer(
             text_layer_id_of(desc.text_layer) or ""
         )
         if desc.kind in TEXT_CLIP_EDIT_KINDS:

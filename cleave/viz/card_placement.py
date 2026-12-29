@@ -4,15 +4,15 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from cleave.config import RenderOverlayCardConfig
+from cleave.config import TextCardConfig
 from cleave.placement import CardPlacement, Placement
-from cleave.viz.overlay_card_layout import card_rest_box, card_size
 from cleave.viz.session import TuningSession
+from cleave.viz.text_card_layout import card_rest_box, card_size
 
 
 def config_size(
     session: TuningSession,
-    cfg: RenderOverlayCardConfig,
+    cfg: TextCardConfig,
     placement: CardPlacement | None = None,
 ) -> tuple[float, float]:
     """The width and height of *cfg*'s card as shares of the frame, from its text.
@@ -26,7 +26,7 @@ def config_size(
 
 
 def config_box_at_rest(
-    session: TuningSession, cfg: RenderOverlayCardConfig
+    session: TuningSession, cfg: TextCardConfig
 ) -> Placement:
     """The card's box once its animation has settled, on or off screen now."""
     resolution = session.project.resolution

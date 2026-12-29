@@ -222,13 +222,13 @@ def _fill_all(strip: FollowingStrip, fill: str) -> None:
 @pytest.mark.parametrize(
     ("fill", "message", "info"),
     [
-        ("stems", "Every layer now follows its stem", "Replaces 2 of your own clips"),
+        ("stems", "Every visualizer now follows its stem", "Replaces 2 of your own clips"),
         (
             "whole song",
-            "Every layer now has one clip for the whole song",
+            "Every visualizer now has one clip for the whole song",
             "Replaces 2 of your own clips",
         ),
-        ("nothing", "Every layer now has no clips", "Removes 2 of your own clips"),
+        ("nothing", "Every visualizer now has no clips", "Removes 2 of your own clips"),
     ],
 )
 def test_fill_all_rows(fill: str, message: str, info: str) -> None:
@@ -260,7 +260,7 @@ def test_filling_leaves_layers_off_and_says_so(fill: str) -> None:
     _fill_all(strip, fill)
     on = {slot: layer.enabled for slot, layer in strip.session.layers.items()}
     assert on == {"layer_1": False, "layer_2": True, "layer_3": True}
-    assert ("; 1 layer still off" in strip.said()) is (fill != "nothing")
+    assert ("; 1 visualizer still off" in strip.said()) is (fill != "nothing")
     strip.layer.enabled = False
     strip.controls.row_fill.prompt_whole_song(SLOT)
     if fill == "stems":
@@ -304,7 +304,7 @@ def test_locks_and_a_take_refuse_every_command(why: str) -> None:
         reason = "Unlock the timeline to change clips"
     elif why == "layer":
         strip.layer.locked = True
-        reason = "Unlock layer 3 to change its clips"
+        reason = "Unlock visualizer 3 to change its clips"
     else:
         timeline.recording = True
         reason = "Stop recording to fill or clear rows"
@@ -334,7 +334,7 @@ def test_another_layers_lock_holds_only_fill_all_rows() -> None:
     strip.session.layers["layer_1"].locked = True
     assert strip.strip.strip_target_pressable("follow", ROW)
     strip.controls.prompt_fill_all_rows()
-    assert strip.said() == "Unlock layer 1 to change its clips"
+    assert strip.said() == "Unlock visualizer 1 to change its clips"
 
 
 # --- words
@@ -391,4 +391,4 @@ def test_the_header_button_says_what_a_click_does() -> None:
     assert tip() == "Follow the vocals stem"
     assert tip("full_mix") == "Follow the full mix"
     strip.layer.locked = True
-    assert tip() == "Unlock layer 3 to change its clips"
+    assert tip() == "Unlock visualizer 3 to change its clips"

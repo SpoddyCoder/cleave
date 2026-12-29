@@ -49,17 +49,17 @@ _SCOPE_LABELS = ("all clips", "except song markers", "song markers only")
 _DEFAULT_CUT_INDEX = 1
 
 _SET_CUT_HELP = (
-    "Sets the cut type on many clips in one go. Fade lengths for each type come from Timeline > Clip Cuts, and a hard or soft cut turns that type on there. The fades play in stack and on placed layers: in split the regions wipe on the cut instead.",
+    "Sets the cut type on many clips in one go. Fade lengths for each type come from Timeline > Clip Cuts, and a hard or soft cut turns that type on there. The fades play in stack and on placed visualizers: in split the regions wipe on the cut instead.",
 )
 _CUT_HELP = ("The cut type the clip edges get.",)
 _CUT_OPTION_HELP = (
     "the clip edges fade with the hard cut fades.",
     "the clip edges fade with the soft cut fades.",
-    "no cut type: the layer steps on or off with no fade.",
+    "no cut type: the visualizer steps on or off with no fade.",
 )
 _SCOPE_HELP = ("Which clip edges change.",)
 _SCOPE_OPTION_HELP = (
-    "every clip edge on every layer.",
+    "every clip edge on every visualizer.",
     "every clip edge except those on a song marker.",
     "only clip edges on a song marker.",
 )

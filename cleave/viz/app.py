@@ -79,7 +79,7 @@ from cleave.viz.timeline_strip_layout import (
 )
 from cleave.viz.playback import PlaybackState, init_playback
 from cleave.viz.projectm_frame_clock import ProjectMFrameClock
-from cleave.viz.frame_finish import ContentProbe, OverlaysPanelCache, finish_content_frame
+from cleave.viz.frame_finish import ContentProbe, CardPanelCaches, finish_content_frame
 from cleave.viz.overlay_profiler import OverlayProfiler
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.menu_bar import MenuBarState
@@ -149,8 +149,8 @@ class LiveVisualizerRuntime(VisualizerCore):
     playback: PlaybackState
     timeline_overlay: TimelineOverlay
     overlay_surface: pygame.Surface
-    overlays_panel_cache: OverlaysPanelCache = field(
-        default_factory=OverlaysPanelCache
+    card_panel_caches: CardPanelCaches = field(
+        default_factory=CardPanelCaches
     )
     overlay_profiler: OverlayProfiler = field(default_factory=OverlayProfiler.from_env)
     menu_bar: MenuBarState = field(default_factory=MenuBarState)
@@ -297,7 +297,7 @@ def init_gl_resources_heavy(
     """Layers, playback, and controls. *mix* is the loaded mix PCM and its rate."""
     def report_layers(done: float, total: int) -> None:
         if on_progress is not None:
-            on_progress("Building layers…", done / total if total else None)
+            on_progress("Building visualizers…", done / total if total else None)
 
     offer_preview_quality = _should_offer_preview_quality(seed.cfg)
     report_layers(0, len(seed.session.layer_z_order))
@@ -631,7 +631,7 @@ def draw_live_overlay(
                     paused=runtime.playback.paused
                 )
             ),
-            panel_cache=runtime.overlays_panel_cache,
+            panel_cache=runtime.card_panel_caches,
             output_probe=_mixer_light_probe(runtime),
         )
 

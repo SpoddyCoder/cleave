@@ -257,7 +257,7 @@ def test_a_take_ends_solo_and_says_so() -> None:
     assert session.solo_slot is None
     assert said == [
         "Solo ended. Recording 1 Drums. "
-        "Press a layer's number to take it out or bring it in"
+        "Press a visualizer's number to take it out or bring it in"
     ]
     assert effective_layer_enabled(session, "layer_1", 0.0) is True
 
@@ -355,7 +355,7 @@ def test_r_without_armed_layers_shows_notification() -> None:
     controls, session, _, _, _, notifications = make_timeline_controls()
 
     controls.handle_keydown(keydown(pygame.K_r))
-    assert notifications == ["Arm at least one layer to record"]
+    assert notifications == ["Arm at least one visualizer to record"]
     assert session.timeline.recording is False
 
 
@@ -1054,7 +1054,7 @@ def test_ctrl_space_without_armed_stems_notifies() -> None:
 
     controls.handle_keydown(keydown(pygame.K_SPACE, mod=pygame.KMOD_CTRL))
     assert session.timeline.recording is False
-    assert notifications == ["Arm at least one layer to record"]
+    assert notifications == ["Arm at least one visualizer to record"]
     assert visibility_calls == []
 
 
@@ -1611,7 +1611,7 @@ def test_a_layer_that_is_off_cannot_be_armed() -> None:
     assert controls.strip_target_pressable("arm", 0) is False
     controls.toggle_arm_row(0)
     assert session.timeline.armed_slots == set()
-    assert said == ["Turn layer 1 on to record it"]
+    assert said == ["Turn visualizer 1 on to record it"]
 
 
 def test_turning_an_armed_layer_off_disarms_it() -> None:

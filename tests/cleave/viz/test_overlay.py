@@ -8,22 +8,22 @@ import pygame
 
 from cleave.viz.focus_nav import MainFocus
 from cleave.viz.inspector import build_inspector_rows
-from cleave.viz.overlay_items import text_layer_key, text_layer_look
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_present_renderers import (
     render_power_icon,
     row_value_color_for,
 )
 from cleave.viz.row_spec import row_panel_label
+from cleave.viz.text_items import text_layer_key, text_layer_look
 from cleave.viz.theme import palette
 from cleave.viz.tuning_view_state import (
-    OverlaysBlock,
     TextLayerBlock,
+    TextLayersBlock,
     TimelineBlock,
     TimelineFadeGroupBlock,
     TuningViewState,
 )
-from tests.support.overlay_cards import CARD_2, CARD_1, card_layers
+from tests.support.text_cards import CARD_2, CARD_1, card_layers
 from tests.support.viz import (
     make_track_block,
     minimal_view_state,
@@ -90,8 +90,8 @@ def _inspector_kinds(state, node_id: str) -> list[RowKind]:
     return [row.descriptor.kind for row in rows if row.descriptor is not None]
 
 
-def test_overlay_inspector_includes_header_and_sub_rows_when_expanded() -> None:
-    state = minimal_view_state(overlays=OverlaysBlock(text_layers=_card_blocks()))
+def test_text_inspector_includes_header_and_sub_rows_when_expanded() -> None:
+    state = minimal_view_state(text=TextLayersBlock(text_layers=_card_blocks()))
     first = _inspector_kinds(state, f"layers.{CARD_1}")
     for kind in (
         RowKind.TEXT_LAYER_ANIMATION_HEADER,
@@ -111,9 +111,9 @@ def test_overlay_inspector_includes_header_and_sub_rows_when_expanded() -> None:
     assert RowKind.TEXT_CLIP_END in first
 
 
-def test_overlay_animation_rows_when_expanded() -> None:
+def test_text_animation_rows_when_expanded() -> None:
     state = minimal_view_state(
-        overlays=OverlaysBlock(
+        text=TextLayersBlock(
             text_layers=_card_blocks(animation_type="slide")
         ),
     )
@@ -122,9 +122,9 @@ def test_overlay_animation_rows_when_expanded() -> None:
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION in kinds
 
 
-def test_overlay_animation_hides_slide_direction_for_fade() -> None:
+def test_text_animation_hides_slide_direction_for_fade() -> None:
     state = minimal_view_state(
-        overlays=OverlaysBlock(
+        text=TextLayersBlock(
             text_layers=_card_blocks(animation_type="fade")
         ),
     )
@@ -133,8 +133,8 @@ def test_overlay_animation_hides_slide_direction_for_fade() -> None:
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION not in kinds
 
 
-def test_overlay_title_and_body_font_rows_when_expanded() -> None:
-    state = minimal_view_state(overlays=OverlaysBlock(text_layers=_card_blocks()))
+def test_text_title_and_body_font_rows_when_expanded() -> None:
+    state = minimal_view_state(text=TextLayersBlock(text_layers=_card_blocks()))
     kinds = _inspector_kinds(state, f"layers.{CARD_1}")
     for kind in (
         RowKind.TEXT_LAYER_TITLE_FONT_SIZE,
@@ -153,7 +153,7 @@ def test_overlay_title_and_body_font_rows_when_expanded() -> None:
 
 
 def test_a_text_layers_settings_are_on_its_own_page() -> None:
-    state = minimal_view_state(overlays=OverlaysBlock(text_layers=_card_blocks()))
+    state = minimal_view_state(text=TextLayersBlock(text_layers=_card_blocks()))
     first = _inspector_kinds(state, f"layers.{CARD_1}")
     second = _inspector_kinds(state, f"layers.{CARD_2}")
     assert RowKind.TEXT_LAYER_SCALE in first

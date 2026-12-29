@@ -407,7 +407,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Washout Guards",
         help_description=(
-            "Guards for when layers lie on top of one another and bright ones pile up toward white: highlight rolloff, chroma boost, and the visual limiter tame what piles up past white.",
+            "Guards for when visualizers lie on top of one another and bright ones pile up toward white: highlight rolloff, chroma boost, and the visual limiter tame what piles up past white.",
         ),
         help_entries=(("E", "enable/disable"),),
         toggle_enabled=_toggle_washout_guards_enabled,
@@ -434,7 +434,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Highlight Rolloff",
         help_description=(
-            "Brings bright highlights down so stacked layers do not clip to flat white.",
+            "Brings bright highlights down so stacked visualizers do not clip to flat white.",
         ),
         toggle_enabled=_toggle_stack_highlight_rolloff_enabled,
         parent_group="layout",
@@ -449,7 +449,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Highlight Rolloff",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Compresses highlights so stacked layers, screen and add layers especially, do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour rather than a darker grey; it gives up colour only where the screen cannot show it. A gentle rolloff always runs on the finished picture, and these settings add to it.",
+            "Compresses highlights so stacked visualizers, those set to screen or add especially, do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour rather than a darker grey; it gives up colour only where the screen cannot show it. A gentle rolloff always runs on the finished picture, and these settings add to it.",
             "Switches the highlight rolloff on or off.",
         ),
         parent_group="layout",
@@ -549,7 +549,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Chroma Boost",
         help_description=(
-            "Wins back the colour that stacking layers drains out.",
+            "Wins back the colour that stacking visualizers drains out.",
         ),
         toggle_enabled=_toggle_stack_chroma_boost_enabled,
         parent_group="layout",
@@ -564,7 +564,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Chroma Boost",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Increases colour intensity, to win back saturation that stacking layers drains out.",
+            "Increases colour intensity, to win back saturation that stacking visualizers drains out.",
             "Switches the chroma boost on or off.",
         ),
         parent_group="layout",
@@ -622,7 +622,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Visual Limiter",
         help_description=(
-            "Pulls the layers down when too much of the frame turns bright and grey.",
+            "Pulls the visualizers down when too much of the frame turns bright and grey.",
         ),
         toggle_enabled=_toggle_stack_limiter_enabled,
         parent_group="layout",
@@ -637,7 +637,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Visual Limiter",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Works like an audio compressor for washout: when too much of the frame turns bright and grey, as stacked layers drain each other's colour, it pulls the layers down. In a generated timeline, background layers give way first and the leading layer least.",
+            "Works like an audio compressor for washout: when too much of the frame turns bright and grey, as stacked visualizers drain each other's colour, it pulls the visualizers down. In a generated timeline, background visualizers give way first and the leading visualizer least.",
             "Switches the visual limiter on or off.",
         ),
         parent_group="layout",
@@ -654,7 +654,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("Left/Right", "decrease / increase"),
         ),
         help_description=(
-            "How much of the frame may wash out (turn bright and grey) before the limiter starts dimming layers. The Mixer's washout lamp lights when the frame passes it. Lower values guard harder; higher ones let more of the stack's glow through.",
+            "How much of the frame may wash out (turn bright and grey) before the limiter starts dimming visualizers. The Mixer's washout lamp lights when the frame passes it. Lower values guard harder; higher ones let more of the stack's glow through.",
         ),
         repeatable=True,
         parent_group="layout",
@@ -688,7 +688,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("Left/Right", "decrease / increase"),
         ),
         help_description=(
-            "How long, in seconds, the layers take to recover after the limiter lets go.",
+            "How long, in seconds, the visualizers take to recover after the limiter lets go.",
         ),
         repeatable=True,
         parent_group="layout",

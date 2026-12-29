@@ -32,10 +32,9 @@ from cleave.viz.navigator import (
     row_node_id,
 )
 from cleave.viz.navigator_context_menu import navigator_node_menu_entries
-from cleave.viz.overlay_items import text_layer_key, text_layer_label
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_sections import (
-    OVERLAY_SECTION_KINDS,
+    TEXT_LAYER_SECTION_KINDS,
     kinds_in_section,
     text_layer_section,
 )
@@ -54,8 +53,9 @@ from cleave.viz.shell_host import draw_shell_frame
 from cleave.viz.shell_inspector_title import title_crumb_targets
 from cleave.viz.shell_navigator import NavigatorPanel
 from cleave.viz.shell_widgets import RowDrag
+from cleave.viz.text_items import text_layer_key, text_layer_label
 from tests.support.confirm import confirm
-from tests.support.overlay_cards import card, lock_text, text_layer
+from tests.support.text_cards import card, card_layer, lock_text, text_layer
 from tests.support.viz import keydown, make_controls
 
 ONE = TextClip(1.0, 3.0, "one")
@@ -71,7 +71,7 @@ def controls() -> TuningControls:
 
 
 def _layers(controls: TuningControls):
-    return controls.session.overlays.text_layers
+    return controls.session.text.text_layers
 
 
 def _ids(controls: TuningControls) -> list[str]:
@@ -89,7 +89,7 @@ def _row(kind: RowKind, layer_id: str = "text_1") -> RowDescriptor:
 
 def _seek(controls: TuningControls, t_sec: float) -> None:
     controls.playback.player.seek(t_sec)
-    controls.overlays.text_layers.tick()
+    controls.text_layers.tick()
 
 
 def _type(controls: TuningControls, words: str) -> None:
@@ -163,7 +163,7 @@ def test_add_text_asks_for_the_words_and_adds_them_at_the_playhead(
 
 def test_text_added_near_the_end_keeps_its_length(controls) -> None:
     _seek(controls, 119.95)
-    controls.overlays.text_layers.add()
+    controls.text_layers.add()
     (clip,) = _layers(controls)[0].clips
     assert (clip.start, clip.end) == (115.0, 120.0)
 
@@ -186,7 +186,7 @@ def test_add_card_asks_for_a_title_and_words_together(controls) -> None:
 
 
 def test_a_card_needs_a_title_or_words(controls) -> None:
-    controls.overlays.text_layers.prompt_add(card=True)
+    controls.text_layers.prompt_add(card=True)
     host = controls.modal_host
     for field in host._text_state.fields:
         field.draft = " "
@@ -199,14 +199,14 @@ def test_a_card_needs_a_title_or_words(controls) -> None:
 
 @pytest.mark.parametrize("card_type", (False, True))
 def test_cancel_adds_nothing(controls, card_type: bool) -> None:
-    controls.overlays.text_layers.prompt_add(card=card_type)
+    controls.text_layers.prompt_add(card=card_type)
     controls.modal_host.activate_text_button(1)
     assert _layers(controls) == []
     assert controls.edit_history.undo_label is None
 
 
 def test_cards_and_texts_count_separately(controls) -> None:
-    layers = controls.overlays.text_layers
+    layers = controls.text_layers
     for card_type in (False, True, False, True):
         layers.add(card=card_type)
     names = [layer.name for layer in _layers(controls)]
@@ -225,7 +225,7 @@ def test_changing_to_card_gives_the_clip_a_title_to_see(controls) -> None:
     apply_field_horizontal(controls, show, True, False)
     assert [clip.title for clip in _layers(controls)[0].clips] == ["Title", ""]
     assert RowKind.TEXT_CLIP_TITLE in _kinds(controls)
-    layer = controls.overlays.text_layers.layer("text_1")
+    layer = controls.text_layers.layer("text_1")
     layer.set_clip_title(_layers(controls)[0].clips[0], "Name")
     # Off hides the titles and keeps them for next time.
     apply_field_horizontal(controls, show, False, False)
@@ -235,7 +235,7 @@ def test_changing_to_card_gives_the_clip_a_title_to_see(controls) -> None:
 
 
 def test_an_unstyled_layer_takes_the_look_of_its_new_type(controls) -> None:
-    layers = controls.overlays.text_layers
+    layers = controls.text_layers
     layers.add()
     plain = _layers(controls)[0]
     layers.set_card("text_1", True)
@@ -248,7 +248,7 @@ def test_an_unstyled_layer_takes_the_look_of_its_new_type(controls) -> None:
 
 
 def test_a_styled_layer_keeps_its_look_when_its_type_changes(controls) -> None:
-    layers = controls.overlays.text_layers
+    layers = controls.text_layers
     layers.add()
     layers.layer("text_1").set_border_width(9)
     before = _layers(controls)[0]
@@ -260,7 +260,7 @@ def test_a_styled_layer_keeps_its_look_when_its_type_changes(controls) -> None:
 
 
 def test_a_numbered_name_follows_the_type_and_a_typed_one_stays(controls) -> None:
-    layers = controls.overlays.text_layers
+    layers = controls.text_layers
 
     def names() -> list[str]:
         return [layer.name for layer in _layers(controls)]
@@ -282,21 +282,21 @@ def test_a_numbered_name_follows_the_type_and_a_typed_one_stays(controls) -> Non
 
 
 def test_a_texts_lock_holds_the_type(controls) -> None:
-    controls.overlays.text_layers.add()
+    controls.text_layers.add()
     lock_text(controls.session)
-    controls.overlays.text_layers.set_card("text_1", True)
+    controls.text_layers.set_card("text_1", True)
     assert _layers(controls)[0].type == "text"
 
 
 def test_blank_words_are_refused(controls) -> None:
-    controls.overlays.text_layers.prompt_add(card=False)
+    controls.text_layers.prompt_add(card=False)
     _type(controls, "  \n")
     assert controls.modal_host.view_state().error == "Type some words"
     assert _layers(controls) == []
 
 
 def test_new_text_goes_last_with_a_name_and_id_of_its_own(controls) -> None:
-    layers = controls.overlays.text_layers
+    layers = controls.text_layers
     for _ in range(3):
         layers.add()
         controls.modal_host.dismiss()
@@ -314,7 +314,7 @@ def test_deleting_text_closes_the_gap_in_the_numbers(controls) -> None:
     def named() -> list[tuple[str, str]]:
         return [(layer.id, layer.name) for layer in _layers(controls)]
 
-    layers = controls.overlays.text_layers
+    layers = controls.text_layers
     for _ in range(4):
         layers.add()
         controls.modal_host.dismiss()
@@ -341,10 +341,10 @@ def test_deleting_text_closes_the_gap_in_the_numbers(controls) -> None:
 
 def test_a_label_survives_a_save(controls) -> None:
     _seek(controls, 1 / 3)
-    controls.overlays.text_layers.add("Line one\nLine two")
-    controls.overlays.text_layers.layer("text_1").set_x(0.123)
-    controls.overlays.text_layers.layer("text_1").set_opacity(35)
-    controls.overlays.text_layers.layer("text_1").set_align("right")
+    controls.text_layers.add("Line one\nLine two")
+    controls.text_layers.layer("text_1").set_x(0.123)
+    controls.text_layers.layer("text_1").set_opacity(35)
+    controls.text_layers.layer("text_1").set_align("right")
     payload = persisted_session_payload(controls.cfg, controls.session)
     _visualizers, saved = parse_layers_section(
         payload, ParseCtx(preset_root=controls.cfg.paths.preset_root)
@@ -357,25 +357,25 @@ def test_a_label_survives_a_save(controls) -> None:
 
 def test_the_current_clip_is_selected_then_at_the_playhead_then_nearest(controls) -> None:
     _layers(controls).append(text_layer(ONE, TWO, FAR))
-    layer = controls.overlays.text_layers.layer("text_1")
+    layer = controls.text_layers.layer("text_1")
     for t_sec, expected in ((0.0, ONE), (3.0, TWO), (10.0, TWO), (18.0, FAR)):
         _seek(controls, t_sec)
         assert layer.clip() == expected
     _seek(controls, 10.0)
-    controls.session.overlays.selected_text_clip = ("text_1", ONE.start)
+    controls.session.text.selected_text_clip = ("text_1", ONE.start)
     assert layer.clip() == ONE
     # Still in a gap: kept. Onto another clip: let go.
     _seek(controls, 10.5)
     assert layer.clip() == ONE
     _seek(controls, 4.0)
     assert layer.clip() == TWO
-    assert controls.session.overlays.selected_text_clip is None
+    assert controls.session.text.selected_text_clip is None
 
 
 def test_an_edited_clip_stays_the_current_one(controls) -> None:
     _layers(controls).append(text_layer(ONE, FAR))
     _seek(controls, 19.0)
-    layer = controls.overlays.text_layers.layer("text_1")
+    layer = controls.text_layers.layer("text_1")
     layer.trim_to("start", 24.0)
     assert layer.clip() == TextClip(24.0, 25.0, "far")
     controls.undo()
@@ -422,7 +422,7 @@ def test_the_page_groups_run_in_order(controls) -> None:
     ]
     kinds = _kinds(controls)
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION not in kinds
-    controls.overlays.text_layers.layer("text_1").step_animation_type(delta=1)
+    controls.text_layers.layer("text_1").step_animation_type(delta=1)
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION in _kinds(controls)
     _layers(controls)[0] = replace(_layers(controls)[0], clips=())
     assert RowKind.TEXT_CLIP_TEXT not in _kinds(controls)
@@ -438,12 +438,12 @@ def test_every_value_row_shows_steps_and_styles_the_layer(controls) -> None:
             continue
         if kind is RowKind.TEXT_LAYER_HOLD:
             # Stepping the row above turned the only text off.
-            controls.overlays.text_layers.layer("text_1").set_enabled(True)
+            controls.text_layers.layer("text_1").set_enabled(True)
         before = format_row_value(_view(controls), desc)
         if spec.apply_horizontal is None:
             continue
         if kind is RowKind.TEXT_LAYER_WRAP_WIDTH:
-            controls.overlays.text_layers.layer("text_1").set_wrap(True)
+            controls.text_layers.layer("text_1").set_wrap(True)
             before = format_row_value(_view(controls), desc)
         for forward in (True, False):
             apply_field_horizontal(controls, desc, forward, False)
@@ -535,7 +535,7 @@ def test_add_clip_uses_the_playhead_or_the_next_gap(
     _layers(controls).append(text_layer(ONE, TWO, FAR))
     _open(controls)
     _seek(controls, playhead)
-    command_by_id("overlay.add_text_clip").run(controls)
+    command_by_id("text_layer.add_clip").run(controls)
     _type(controls, "new")
     clips = _layers(controls)[0].clips
     assert len(clips) == 4
@@ -552,7 +552,7 @@ def test_add_clip_works_on_an_empty_layer_and_says_when_there_is_no_room(
 ) -> None:
     _layers(controls).append(text_layer())
     _open(controls)
-    add = command_by_id("overlay.add_text_clip")
+    add = command_by_id("text_layer.add_clip")
     add.run(controls)
     _type(controls, "first")
     assert [clip.text for clip in _layers(controls)[0].clips] == ["first"]
@@ -569,7 +569,7 @@ def test_delete_clip_removes_the_one_shown(controls) -> None:
     _layers(controls).append(text_layer(ONE, TWO, FAR))
     _open(controls)
     _seek(controls, 4.0)
-    delete = command_by_id("overlay.delete_text_clip")
+    delete = command_by_id("text_layer.delete_clip")
     lock_text(controls.session)
     delete.run(controls)
     assert not controls.modal_host.active
@@ -667,7 +667,7 @@ def test_a_texts_menu_edits_it(controls) -> None:
     assert [item for item in items if not item.startswith("navigator.toggle")] == [
         "navigator.text.hold",
         "navigator.placement_grid",
-        "navigator.page.overlay.add_text_clip",
+        "navigator.page.text_layer.add_clip",
         "navigator.text.rename",
         "navigator.text.duplicate",
         "navigator.text.move_up",
@@ -694,11 +694,25 @@ def test_delete_moves_to_the_nearest_text_and_then_layers(controls) -> None:
     _confirm(controls)
     assert controls.shell_focus.selected_id == "layers.text_layer:b"
     # Deleting another one leaves the open page alone.
-    controls.overlays.text_layers.delete("a")
+    controls.text_layers.delete("a")
     assert controls.shell_focus.selected_id == "layers.text_layer:b"
-    controls.overlays.text_layers.delete("b")
+    controls.text_layers.delete("b")
     assert controls.shell_focus.selected_id == "layers"
     assert controls.shell_focus.region is ShellRegion.NAVIGATOR
+
+
+@pytest.mark.parametrize(
+    ("layer", "noun"), [(text_layer(ONE), "text"), (card_layer("text_1"), "card")]
+)
+def test_one_text_layer_is_called_by_its_type(controls, layer, noun) -> None:
+    _layers(controls).append(layer)
+    _open(controls, "text_1")
+    delete = command_by_id("text_layer.delete")
+    assert delete.label_in(command_context(controls)) == f"Delete {noun}…"
+    delete.run(controls)
+    assert f"Delete {noun}" in controls.modal_host.view_state().options
+    _confirm(controls)
+    assert controls.edit_history.undo_label == f"Delete {noun}"
 
 
 def test_a_texts_page_ends_with_a_delete_button(controls) -> None:
@@ -706,8 +720,8 @@ def test_a_texts_page_ends_with_a_delete_button(controls) -> None:
     _open(controls, "b")
     controls.navigator.activate()
     rows = build_inspector_rows(_view(controls), controls.shell_focus.selected_id)
-    assert rows[-1].command_ids == ("overlay.delete_text_layer",)
-    delete = command_by_id("overlay.delete_text_layer")
+    assert rows[-1].command_ids == ("text_layer.delete",)
+    delete = command_by_id("text_layer.delete")
     lock_text(controls.session)
     delete.run(controls)
     assert _ids(controls) == ["a", "b"]
@@ -777,7 +791,7 @@ def test_text_is_held_from_the_view_menu_the_row_and_v(controls) -> None:
 
 def test_nothing_on_ends_the_hold_and_refuses_another(controls) -> None:
     _layers(controls).extend([text_layer(ONE), text_layer(ONE, layer_id="b")])
-    layers = controls.overlays.text_layers
+    layers = controls.text_layers
     layers.set_hold(True)
     layers.layer("b").set_enabled(False)
     assert controls.session.hold_text
@@ -795,7 +809,7 @@ def test_nothing_on_ends_the_hold_and_refuses_another(controls) -> None:
 
 
 def test_undoing_an_added_text_ends_the_hold_and_leaves_its_page(controls) -> None:
-    layers = controls.overlays.text_layers
+    layers = controls.text_layers
     layers.add()
     (added,) = _layers(controls)
     controls.navigator.select(f"layers.{text_layer_key(added.id)}")
@@ -829,7 +843,7 @@ def test_the_move_keys_and_menus_stay_among_the_texts(controls) -> None:
 
 def test_a_drag_reorders_as_one_step_and_esc_puts_it_back(controls) -> None:
     _layers(controls).extend(text_layer(ONE, layer_id=name) for name in "abc")
-    layers = controls.overlays.text_layers
+    layers = controls.text_layers
     layers.enter_move_mode("a")
     layers.move_to("a", 1)
     layers.move_to("a", 2)
@@ -855,7 +869,7 @@ def test_the_open_text_has_a_box_measured_from_its_current_clip(controls) -> Non
     _layers(controls).append(text_layer(ONE, TWO))
     _open(controls)
     target = controls.placement.target()
-    assert target.noun == "text layer"
+    assert target.noun == "text"
     short = target.box()
     _seek(controls, 4.0)
     long = controls.placement.target().box()
@@ -878,7 +892,7 @@ def test_drag_nudge_and_grid_place_the_layer(controls) -> None:
     controls.placement.end_drag()
     after = controls.placement.target().box()
     assert after.y == pytest.approx(before.y - 0.2, abs=2e-4)
-    assert controls.edit_history.undo_label == "Move text layer"
+    assert controls.edit_history.undo_label == "Move text"
     controls.undo()
     assert _layers(controls)[0].placement == start
     assert controls.placement.begin_drag(Handle(1, 0))
@@ -903,7 +917,7 @@ def test_text_layers_line_up_with_each_other(controls) -> None:
         text_layer(FAR, layer_id="card_1", placement=placed, title=True)
     )
     _open(controls)
-    box = controls.overlays.text_layers.layer("card_1").box()
+    box = controls.text_layers.layer("card_1").box()
     card_left = box.x - box.width / 2
     text = controls.placement.target().box()
     to_line_up = card_left - (text.x - text.width / 2)
@@ -935,10 +949,10 @@ def test_the_open_text_is_held_until_playback_runs_through_it(controls) -> None:
 
 def test_style_is_not_undone_and_does_not_stop_undo(controls) -> None:
     _layers(controls).append(text_layer(ONE))
-    layer = controls.overlays.text_layers.layer("text_1")
+    layer = controls.text_layers.layer("text_1")
     layer.set_y(0.2)
     layer.set_body_font_size(77)
-    controls.overlays.text_layers.rename("text_1", "Chorus")
+    controls.text_layers.rename("text_1", "Chorus")
     assert controls.edit_history.undo_scopes == {text_layer_scope("text_1")}
     controls.undo()
     (after,) = _layers(controls)
@@ -948,7 +962,7 @@ def test_style_is_not_undone_and_does_not_stop_undo(controls) -> None:
 
 def test_a_deleted_layer_comes_back_with_its_style(controls) -> None:
     _layers(controls).append(text_layer(ONE))
-    layers = controls.overlays.text_layers
+    layers = controls.text_layers
     layers.layer("text_1").set_body_font_size(77)
     layers.delete("text_1")
     controls.undo()
@@ -962,9 +976,9 @@ def test_a_deleted_layer_comes_back_with_its_style(controls) -> None:
 
 
 def test_a_style_set_after_add_survives_undo_and_redo(controls) -> None:
-    controls.overlays.text_layers.add()
+    controls.text_layers.add()
     controls.modal_host.dismiss()
-    controls.overlays.text_layers.layer("text_1").set_border_width(9)
+    controls.text_layers.layer("text_1").set_border_width(9)
     controls.undo()
     controls.redo()
     assert _layers(controls)[0].background.border.width == 9
@@ -982,7 +996,7 @@ def test_a_row_that_outlives_its_layer_does_nothing(controls) -> None:
 
 def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
     _layers(controls).extend([text_layer(ONE), text_layer(ONE, layer_id="b")])
-    layers = controls.overlays.text_layers
+    layers = controls.text_layers
     layers.rename("text_1", "Words")
     header = _open(controls)
     layers.layer("text_1").set_y(0.3)
@@ -997,9 +1011,9 @@ def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
         controls.navigator.handle_hotkey(keydown(pressed))
 
     for edit in (
-        lambda: button("overlay.delete_text_layer"),
-        lambda: button("overlay.add_text_clip"),
-        lambda: button("overlay.delete_text_clip"),
+        lambda: button("text_layer.delete"),
+        lambda: button("text_layer.add_clip"),
+        lambda: button("text_layer.delete_clip"),
         lambda: key(pygame.K_DELETE),
         lambda: key(pygame.K_m),
         lambda: key(pygame.K_e),
@@ -1031,7 +1045,7 @@ def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
         said = controls.notification_active().message
         assert said.startswith("Unlock Words to "), said
     for kind in _kinds(controls):
-        assert kind in OVERLAY_SECTION_KINDS or kind is RowKind.PAGE_GENERAL_HEADER
+        assert kind in TEXT_LAYER_SECTION_KINDS or kind is RowKind.PAGE_GENERAL_HEADER
         if not kind.name.endswith("_HEADER"):
             blocked = section_lock_blocks_mutation(controls.session, _row(kind))
             # Stepping to another clip only looks at it, and the on screen now
@@ -1058,7 +1072,7 @@ def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
 def test_another_text_stays_editable_beside_a_locked_one(controls) -> None:
     _layers(controls).extend(text_layer(ONE, layer_id=name) for name in "abc")
     lock_text(controls.session, ids=("b",))
-    layers = controls.overlays.text_layers
+    layers = controls.text_layers
     # Past the locked one, down and back up.
     layers.move_to("a", 2)
     assert _ids(controls) == ["b", "c", "a"]
@@ -1078,7 +1092,7 @@ def test_another_text_stays_editable_beside_a_locked_one(controls) -> None:
 def test_a_copy_of_a_locked_text_is_unlocked(controls) -> None:
     _layers(controls).append(text_layer(ONE))
     lock_text(controls.session)
-    controls.overlays.text_layers.duplicate("text_1")
+    controls.text_layers.duplicate("text_1")
     assert [layer.locked for layer in _layers(controls)] == [True, False]
 
 
@@ -1086,15 +1100,15 @@ def test_the_timeline_lock_holds_a_texts_clips_and_not_its_look_or_place(control
     _layers(controls).append(text_layer(ONE))
     _open(controls)
     controls.session.timeline.locked = True
-    layers = controls.overlays.text_layers
+    layers = controls.text_layers
     for kind in (RowKind.TEXT_CLIP_TEXT, RowKind.TEXT_CLIP_START, RowKind.TEXT_CLIP_END):
         assert section_lock_blocks_mutation(controls.session, _row(kind))
         assert section_lock_blocks_mutation(_view(controls), _row(kind))
     for edit in (
         lambda: layers.prompt_clip_text("text_1"),
         lambda: layers.layer("text_1").trim_to("end", 1.5),
-        lambda: run_inspector_command(controls, "overlay.add_text_clip"),
-        lambda: run_inspector_command(controls, "overlay.delete_text_clip"),
+        lambda: run_inspector_command(controls, "text_layer.add_clip"),
+        lambda: run_inspector_command(controls, "text_layer.delete_clip"),
     ):
         controls.dismiss_notification()
         edit()
@@ -1121,7 +1135,7 @@ def test_the_timeline_lock_holds_a_texts_clips_and_not_its_look_or_place(control
 
 def test_the_lock_is_not_undone(controls) -> None:
     _layers(controls).extend(text_layer(ONE, layer_id=name) for name in "ab")
-    controls.overlays.text_layers.layer("a").set_y(0.3)
+    controls.text_layers.layer("a").set_y(0.3)
     lock = _row(RowKind.TEXT_LAYER_LOCKED, "b")
     assert apply_field_horizontal(controls, lock, True, False)
     assert format_row_value(_view(controls), lock) == "locked"

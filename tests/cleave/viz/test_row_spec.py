@@ -22,9 +22,9 @@ from cleave.config_schema.editor import (
 from cleave.song_markers import format_marker_time
 from cleave.placement import CardPlacement
 from cleave.text_layers import TextClip
-from cleave.viz.overlay_items import text_layer_look, with_look
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.material_icons import ADD_GLYPH
+from cleave.viz.text_items import text_layer_look, with_look
 from cleave.viz.theme import (
     set_ui_scale_percent,
     ui_scale_generation,
@@ -59,15 +59,15 @@ from cleave.viz.row_spec import (
 from cleave.viz.tuning_view_state import (
     FadeBlock,
     FadeSideBlock,
-    OverlaysBlock,
     PostFxBlock,
-    TimelineBlock,
     SettingsBlock,
     TextLayerBlock,
+    TextLayersBlock,
+    TimelineBlock,
     TimelineFadeGroupBlock,
 )
 from tests.support.config import TEST_LAYER_STEMS
-from tests.support.overlay_cards import (
+from tests.support.text_cards import (
     CARD_1,
     CARD_2,
     add_cards,
@@ -256,52 +256,52 @@ def test_repeat_row_kinds() -> None:
     assert REPEAT_ROW_KINDS == _EXPECTED_REPEAT_ROW_KINDS
 
 
-def test_overlay_title_text_is_locked_action() -> None:
+def test_text_title_text_is_locked_action() -> None:
     spec = row_spec(RowKind.TEXT_CLIP_TITLE)
     assert spec.affordance == RowAffordance.VALUE_TEXT
     assert spec.present_style == RowPresentStyle.LABELED_VALUE
     assert spec.apply_action is not None
     assert spec.blocked_by_section_lock is True
     assert spec.panel_label == "title"
-    assert spec.parent_group == "overlay"
+    assert spec.parent_group == "text_layer"
 
 
-def test_overlay_title_colour_is_locked_action() -> None:
+def test_text_title_colour_is_locked_action() -> None:
     spec = row_spec(RowKind.TEXT_LAYER_TITLE_COLOUR)
     assert spec.affordance == RowAffordance.VALUE_COLOUR
     assert spec.present_style == RowPresentStyle.LABELED_VALUE
     assert spec.apply_action is not None
     assert spec.blocked_by_section_lock is True
     assert spec.panel_label == "colour"
-    assert spec.parent_group == "overlay_title"
+    assert spec.parent_group == "text_layer_title"
 
 
-def test_overlay_remaining_colour_rows_are_locked_actions() -> None:
+def test_text_remaining_colour_rows_are_locked_actions() -> None:
     for kind, label, group in (
         (
             RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,
             "background",
-            "overlay_title",
+            "text_layer_title",
         ),
         (
             RowKind.TEXT_LAYER_BODY_COLOUR,
             "colour",
-            "overlay_body",
+            "text_layer_body",
         ),
         (
             RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR,
             "background",
-            "overlay_body",
+            "text_layer_body",
         ),
         (
             RowKind.TEXT_LAYER_BACKGROUND_COLOUR,
             "colour",
-            "overlay",
+            "text_layer",
         ),
         (
             RowKind.TEXT_LAYER_BORDER_COLOUR,
             "colour",
-            "overlay",
+            "text_layer",
         ),
     ):
         spec = row_spec(kind)
@@ -313,7 +313,7 @@ def test_overlay_remaining_colour_rows_are_locked_actions() -> None:
         assert spec.parent_group == group
 
 
-def test_overlay_scale_and_padding_are_value_steps() -> None:
+def test_text_scale_and_padding_are_value_steps() -> None:
     for kind, label in (
         (RowKind.TEXT_LAYER_SCALE, "scale"),
         (RowKind.TEXT_LAYER_BACKGROUND_PADDING, "padding"),
@@ -325,53 +325,53 @@ def test_overlay_scale_and_padding_are_value_steps() -> None:
         assert spec.format_value is not None
         assert spec.apply_horizontal is not None
         assert spec.panel_label == label
-        assert spec.parent_group == "overlay"
+        assert spec.parent_group == "text_layer"
 
 
-def test_overlay_body_text_is_locked_action() -> None:
+def test_text_body_text_is_locked_action() -> None:
     spec = row_spec(RowKind.TEXT_CLIP_TEXT)
     assert spec.affordance == RowAffordance.VALUE_TEXT
     assert spec.present_style == RowPresentStyle.LABELED_VALUE
     assert spec.apply_action is not None
     assert spec.blocked_by_section_lock is True
     assert spec.panel_label == "text"
-    assert spec.parent_group == "overlay"
+    assert spec.parent_group == "text_layer"
 
 
 def test_parent_group_on_row_specs() -> None:
     assert row_spec(RowKind.TRACK_STEM).parent_group == "track"
     assert row_spec(RowKind.TEXT_LAYER_SCALE).parent_group == (
-        "overlay"
+        "text_layer"
     )
     assert row_spec(RowKind.TEXT_LAYER_TITLE_FONT).parent_group == (
-        "overlay_title"
+        "text_layer_title"
     )
     assert row_spec(RowKind.TEXT_LAYER_TITLE_COLOUR).parent_group == (
-        "overlay_title"
+        "text_layer_title"
     )
     assert row_spec(RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR).parent_group == (
-        "overlay_title"
+        "text_layer_title"
     )
     assert row_spec(RowKind.TEXT_LAYER_BODY_FONT).parent_group == (
-        "overlay_body"
+        "text_layer_body"
     )
     assert row_spec(RowKind.TEXT_CLIP_TEXT).parent_group == (
-        "overlay"
+        "text_layer"
     )
     assert row_spec(RowKind.TEXT_LAYER_BODY_COLOUR).parent_group == (
-        "overlay_body"
+        "text_layer_body"
     )
     assert row_spec(RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR).parent_group == (
-        "overlay_body"
+        "text_layer_body"
     )
     assert row_spec(RowKind.TEXT_LAYER_BACKGROUND_COLOUR).parent_group == (
-        "overlay"
+        "text_layer"
     )
     assert row_spec(RowKind.TEXT_LAYER_BACKGROUND_PADDING).parent_group == (
-        "overlay"
+        "text_layer"
     )
     assert row_spec(RowKind.TEXT_LAYER_BORDER_COLOUR).parent_group == (
-        "overlay"
+        "text_layer"
     )
     assert row_spec(RowKind.POST_FX_FADE_HEADER).parent_group == "post_fx"
     assert row_spec(RowKind.POST_FX_FADE_IN_HEADER).parent_group == (
@@ -518,7 +518,7 @@ def _render_lock_state(
     *, text: bool = False, post_fx: bool = False, timeline: bool = False
 ) -> SimpleNamespace:
     return SimpleNamespace(
-        overlays=SimpleNamespace(
+        text=SimpleNamespace(
             text_layers=[replace(card_layer("card_1"), locked=text), card_layer("card_2")]
         ),
         post_fx=SimpleNamespace(locked=post_fx),
@@ -587,7 +587,7 @@ def test_section_locked_resolves_render_sections() -> None:
 
 def test_section_locked_reads_session_timeline_attribute() -> None:
     session_like = SimpleNamespace(
-        overlays=SimpleNamespace(text_layers=[]),
+        text=SimpleNamespace(text_layers=[]),
         post_fx=SimpleNamespace(locked=False),
         timeline=SimpleNamespace(locked=True),
     )
@@ -598,7 +598,7 @@ def test_section_locked_ignored_in_preset_curation() -> None:
     state = SimpleNamespace(
         settings=SimpleNamespace(editor_mode="preset_curation"),
         tracks={"layer_1": SimpleNamespace(locked=True)},
-        overlays=SimpleNamespace(
+        text=SimpleNamespace(
             text_layers=[replace(card_layer("card_1"), locked=True)]
         ),
         post_fx=SimpleNamespace(locked=True),
@@ -697,7 +697,7 @@ def test_format_row_value_track_and_render() -> None:
                 preset_duration=45.0,
             )
         },
-        overlays=OverlaysBlock(
+        text=TextLayersBlock(
             text_layers={CARD_1: TextLayerBlock(layer, look, layer.clips[0], 100.0)}
         ),
         post_fx=PostFxBlock(
@@ -838,7 +838,7 @@ def test_apply_field_horizontal_mixer_channel_steps_opacity() -> None:
     assert controls.session.layers["layer_1"].opacity_pct == 41
 
 
-def test_apply_field_horizontal_overlay_opacity() -> None:
+def test_apply_field_horizontal_text_opacity() -> None:
     controls = make_controls()
     add_cards(controls.session)
     desc = RowDescriptor(RowKind.TEXT_LAYER_OPACITY, text_layer=CARD_1)
@@ -848,7 +848,7 @@ def test_apply_field_horizontal_overlay_opacity() -> None:
     assert card(controls.session).opacity_pct == before + 1
 
 
-def test_apply_field_horizontal_overlay_background_padding() -> None:
+def test_apply_field_horizontal_text_background_padding() -> None:
     controls = make_controls()
     add_cards(controls.session)
     desc = RowDescriptor(
@@ -862,7 +862,7 @@ def test_apply_field_horizontal_overlay_background_padding() -> None:
     )
 
 
-def test_overlay_cards_share_kinds_and_isolate_runtime() -> None:
+def test_text_cards_share_kinds_and_isolate_runtime() -> None:
     from cleave.viz.inspector import build_inspector_rows
 
     controls = make_controls()

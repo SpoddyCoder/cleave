@@ -210,7 +210,7 @@ def _timeline_open_runtime(compositor: MagicMock) -> LiveVisualizerRuntime:
 
 
 @patch("cleave.viz.app.OverlayDrawer.draw_timeline")
-@patch("cleave.viz.frame_finish._composite_overlay")
+@patch("cleave.viz.frame_finish._composite_text")
 @patch("cleave.viz.frame_finish.live_frame_fade_alpha", return_value=1.0)
 @patch("cleave.viz.app.LayerFramePipeline.composite")
 @patch("cleave.viz.app.LayerFramePipeline.render_frame")
@@ -963,7 +963,7 @@ def test_init_gl_resources_cheap_uses_seed_content_size_and_window_display(
 
 
 @patch("cleave.viz.app.OverlayDrawer.draw_timeline")
-@patch("cleave.viz.frame_finish._composite_overlay")
+@patch("cleave.viz.frame_finish._composite_text")
 @patch("cleave.viz.frame_finish.live_frame_fade_alpha", return_value=1.0)
 @patch("cleave.viz.app.LayerFramePipeline.composite")
 @patch("cleave.viz.app.LayerFramePipeline.render_frame")
@@ -1073,7 +1073,7 @@ def test_keyup_routing_main_for_vertical_nav_when_submenu_focused() -> None:
 
 
 @patch("cleave.viz.app.OverlayDrawer.draw_timeline")
-@patch("cleave.viz.frame_finish._composite_overlay")
+@patch("cleave.viz.frame_finish._composite_text")
 @patch("cleave.viz.frame_finish.live_frame_fade_alpha", return_value=1.0)
 @patch("cleave.viz.app.LayerFramePipeline.composite")
 @patch("cleave.viz.app.LayerFramePipeline.render_frame")
@@ -1099,7 +1099,7 @@ def test_tick_frame_skips_timeline_when_panel_closed(
 
 
 @patch("cleave.viz.app.OverlayDrawer.draw_timeline")
-@patch("cleave.viz.frame_finish._composite_overlay")
+@patch("cleave.viz.frame_finish._composite_text")
 @patch("cleave.viz.frame_finish.live_frame_fade_alpha", return_value=1.0)
 @patch("cleave.viz.app.LayerFramePipeline.composite")
 @patch("cleave.viz.app.LayerFramePipeline.render_frame")
@@ -1128,7 +1128,7 @@ def test_tick_frame_draws_timeline_when_strip_focused(
 
 
 @patch("cleave.viz.app.OverlayDrawer.draw_timeline")
-@patch("cleave.viz.frame_finish._composite_overlay")
+@patch("cleave.viz.frame_finish._composite_text")
 @patch("cleave.viz.frame_finish.live_frame_fade_alpha", return_value=1.0)
 @patch("cleave.viz.app.LayerFramePipeline.composite")
 @patch("cleave.viz.app.LayerFramePipeline.render_frame")
@@ -1154,7 +1154,7 @@ def test_tick_frame_skips_timeline_when_strip_closed(
 
 
 @patch("cleave.viz.app.OverlayDrawer.draw_timeline")
-@patch("cleave.viz.frame_finish._composite_overlay")
+@patch("cleave.viz.frame_finish._composite_text")
 @patch("cleave.viz.frame_finish.live_frame_fade_alpha", return_value=1.0)
 @patch("cleave.viz.app.LayerFramePipeline.composite")
 @patch("cleave.viz.app.LayerFramePipeline.render_frame")
@@ -1180,7 +1180,7 @@ def test_tick_frame_skips_tuning_when_only_a_modal_is_active(
     mock_draw_timeline.assert_not_called()
 
 
-@patch("cleave.viz.frame_finish._composite_overlay")
+@patch("cleave.viz.frame_finish._composite_text")
 @patch("cleave.viz.frame_finish.live_frame_fade_alpha", return_value=1.0)
 @patch("cleave.viz.app.LayerFramePipeline.composite")
 @patch("cleave.viz.app.LayerFramePipeline.render_frame")
@@ -1231,7 +1231,7 @@ def test_tick_frame_insets_panels_by_full_menu_bar_height(
 
 
 @patch("cleave.viz.app.OverlayDrawer.draw_timeline")
-@patch("cleave.viz.frame_finish._composite_overlay")
+@patch("cleave.viz.frame_finish._composite_text")
 @patch("cleave.viz.frame_finish.live_frame_fade_alpha", return_value=1.0)
 @patch("cleave.viz.app.LayerFramePipeline.composite")
 @patch("cleave.viz.app.LayerFramePipeline.render_frame")
@@ -1258,7 +1258,7 @@ def test_tick_frame_draws_timeline_when_overlay_visible_and_panel_open(
 
 
 @patch("cleave.viz.app.OverlayDrawer.draw_timeline")
-@patch("cleave.viz.frame_finish._composite_overlay")
+@patch("cleave.viz.frame_finish._composite_text")
 @patch("cleave.viz.frame_finish.live_frame_fade_alpha", return_value=1.0)
 @patch("cleave.viz.app.LayerFramePipeline.composite")
 @patch("cleave.viz.app.LayerFramePipeline.render_frame")

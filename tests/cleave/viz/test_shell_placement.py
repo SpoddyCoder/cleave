@@ -24,8 +24,8 @@ from cleave.viz.shell_placement import (
     handle_point,
     reachable_rect,
 )
-from tests.support.overlay_cards import CARD_1, add_cards
 from tests.support.shell import headless_shell_host, mouse_down, mouse_motion
+from tests.support.text_cards import CARD_1, add_cards
 from tests.support.viz import make_controls
 
 START = Placement(0.5, 0.5, 0.4, 0.4)
@@ -130,7 +130,7 @@ def test_a_drag_moves_the_box_and_focuses_the_preview(host: ShellHost) -> None:
     assert host.placement.pointer_shape(0, 0) is PointerShape.MOVE
     host.process_event(_up(_screen(host, 0.6, 0.7)))
     assert not controls.placement.dragging
-    assert controls.edit_history.undo_label == "Move layer"
+    assert controls.edit_history.undo_label == "Move visualizer"
 
 
 def test_alt_drags_free_of_the_lines(host: ShellHost) -> None:
@@ -170,7 +170,7 @@ def test_a_locked_box_is_not_dragged(host: ShellHost) -> None:
     _drag(host, (0.5, 0.5), (0.7, 0.5))
     assert _box(host) == START
     said = host.context.controls.notification_active().message
-    assert said == "Unlock layer 1 to move it"
+    assert said == "Unlock visualizer 1 to move it"
 
 
 def test_losing_the_window_puts_the_box_back(host: ShellHost) -> None:

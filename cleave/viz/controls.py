@@ -76,6 +76,7 @@ from cleave.viz.preset_screening_scope import dialog_scope_groups
 from cleave.viz.preset_screening_controls import PresetScreeningController
 from cleave.viz.new_presets_controls import NewPresetsController
 from cleave.viz.key_repeat import KeyRepeatController
+from cleave.viz.text_items import find_text_layer, text_layer_id_of, text_layer_key
 from cleave.viz.value_nudge import ValueNudgeHold
 from cleave.viz.context_menu import ContextMenuState
 from cleave.viz.inline_edit import InlineEditController
@@ -88,7 +89,6 @@ from cleave.viz.playback import PlaybackState, current_sec, seek, seek_to
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.viz.add_layer_menu import AddLayerMenu
 from cleave.viz.layer_row_controls import LayerRowControls
-from cleave.viz.overlay_controls import OverlaysControls
 from cleave.viz.overlay_profiler import OverlayProfiler
 from cleave.viz.layout_controls import LayoutControls
 from cleave.viz.mixer_controls import MixerControls
@@ -143,16 +143,16 @@ from cleave.viz.inspector_controls import InspectorControls
 from cleave.viz.navigator import (
     LAYER_PAGE_MILKDROP_PRESET,
     LAYER_PAGE_PRESET_LIST,
+    ancestor_ids,
     build_navigator,
-    issue_target,
     initial_expanded_ids,
     initial_selected_id,
+    issue_target,
     layer_node_id,
-    ancestor_ids,
     layer_page_node_id,
     layer_slot_of,
-    text_key_of,
     row_node_id,
+    text_key_of,
     timeline_row_node_id,
     timeline_row_slot_of,
 )
@@ -164,7 +164,6 @@ from cleave.viz.shell_focus import (
     ShellRegion,
     reconcile_nav_id,
 )
-from cleave.viz.overlay_items import find_text_layer, text_layer_id_of, text_layer_key
 from cleave.viz.row_fill_controls import RowFillController
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import section_lock_blocks_mutation
@@ -441,27 +440,22 @@ class TuningControls:
             get_screening_settings=self.screening_settings,
             get_frame_timer=lambda: self.settings.frame_timer,
         )
-        self.overlays = OverlaysControls(
+        self.text_layers = TextLayersControls(
             session,
             duration_sec,
             self.edit_history,
-            text_layers=TextLayersControls(
-                session,
-                duration_sec,
-                self.edit_history,
-                now=self.playhead_sec,
-                step_time=self.clip_editor.step_time,
-                modal=self._modal_host,
-                on_open=self._show_text_layer,
-                on_removed=self._leave_text_layer,
-                on_notification=self.show_notification,
-                clip_held=lambda: self.text_clip_editor.dragging,
-            ),
+            now=self.playhead_sec,
+            step_time=self.clip_editor.step_time,
+            modal=self._modal_host,
+            on_open=self._show_text_layer,
+            on_removed=self._leave_text_layer,
+            on_notification=self.show_notification,
+            clip_held=lambda: self.text_clip_editor.dragging,
         )
         self.layer_rows = LayerRowControls(
             session,
             self.layer_lifecycle,
-            self.overlays.text_layers,
+            self.text_layers,
             on_notification=self.show_notification,
         )
         self.add_layer_menu = AddLayerMenu(self.context_menu, self.layer_rows)
@@ -1062,7 +1056,7 @@ class TuningControls:
             self.value_nudge.release()
         self._key_repeat.tick(dt_sec)
         # An open menu hangs off a row, so the rows wait for it to close.
-        self.overlays.text_layers.tick()
+        self.text_layers.tick()
         self.navigator_follow.tick(dt_sec, held=self.context_menu.is_open)
         self._config_save.tick()
         self.page_history.observe(self.shell_focus.selected_id, dt_sec)
@@ -1291,7 +1285,7 @@ class TuningControls:
         return (
             None
             if layer_id is None
-            else self.overlays.text_layers.layer(layer_id).clip()
+            else self.text_layers.layer(layer_id).clip()
         )
 
     def step_text_clip(self, key: str, delta: int) -> None:
@@ -1307,7 +1301,7 @@ class TuningControls:
         if not self.text_clip_editor.add_clip_after(key, self.playhead_sec()):
             self.show_notification("No room for a clip after the playhead")
             return
-        self.overlays.text_layers.prompt_new_clip(layer_id)
+        self.text_layers.prompt_new_clip(layer_id)
 
     def delete_text_clip(self, key: str) -> None:
         """Ask, then remove the clip the text layer's page shows."""
@@ -1339,7 +1333,7 @@ class TuningControls:
         end_empty_hold(self.session)
         layer_id = text_layer_id_of(text_key_of(self.shell_focus.selected_id))
         if layer_id is not None and (
-            find_text_layer(self.session.overlays, layer_id) is None
+            find_text_layer(self.session.text, layer_id) is None
         ):
             self._leave_text_layer(layer_id, None)
 
@@ -1470,7 +1464,7 @@ class TuningControls:
         layer.locked = not layer.locked
 
     def toggle_text_layer_locked(self, key: str) -> None:
-        self.overlays.text_layers.toggle_locked(text_layer_id_of(key) or "")
+        self.text_layers.toggle_locked(text_layer_id_of(key) or "")
 
     def toggle_post_fx_locked(self) -> None:
         post_fx = self.session.post_fx
@@ -1512,7 +1506,7 @@ class TuningControls:
             return
         number = panel_layer_number(self.session.layer_z_order, slot)
         self._modal_host.prompt_confirm(
-            f"Switch layer {number} to timeline clip?",
+            f"Switch visualizer {number} to timeline clip?",
             "Switch",
             apply,
             body=change.summary(),

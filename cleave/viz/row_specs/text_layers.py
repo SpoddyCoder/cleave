@@ -6,16 +6,16 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from cleave.config_schema.descriptors import rgb_to_hex
-from cleave.config_schema.render.overlays import (
-    RENDER_OVERLAY_ANIMATION_DURATION_MIN,
-    RENDER_OVERLAY_ANIMATION_EASING_HELP_ENTRIES,
-    RENDER_OVERLAY_ANIMATION_EASINGS,
-    RENDER_OVERLAY_ANIMATION_TYPE_HELP_ENTRIES,
-    RENDER_OVERLAY_ANIMATION_TYPES,
-    RENDER_OVERLAY_SLIDE_DIRECTION_HELP_ENTRIES,
-    RENDER_OVERLAY_SLIDE_DIRECTIONS,
+from cleave.config_schema.text_layers import (
     TEXT_ALIGNS,
+    TEXT_ANIMATION_DURATION_MIN,
+    TEXT_ANIMATION_EASINGS,
+    TEXT_ANIMATION_EASING_HELP_ENTRIES,
+    TEXT_ANIMATION_TYPES,
+    TEXT_ANIMATION_TYPE_HELP_ENTRIES,
     TEXT_LAYER_TYPES,
+    TEXT_SLIDE_DIRECTIONS,
+    TEXT_SLIDE_DIRECTION_HELP_ENTRIES,
 )
 from cleave.placement import (
     CARD_SCALE_MAX,
@@ -27,11 +27,9 @@ from cleave.placement import (
 )
 from cleave.song_markers import format_marker_time
 from cleave.timeline import ClipEdge
-from cleave.viz.fonts import overlay_font_display, overlay_system_fonts
+from cleave.viz.fonts import text_font_display, text_system_fonts
 from cleave.viz.inline_edit import ColourTarget
 from cleave.viz.numeric_entry import Limits, NumericEntry, format_entry_number
-from cleave.viz.overlay_card_layout import card_rest_box
-from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import FieldMutator, FitStrategy, RowPresentStyle, RowSpec
 from cleave.viz.row_specs.common import (
@@ -45,6 +43,8 @@ from cleave.viz.row_specs.common import (
     options_choice,
 )
 from cleave.viz.strip_rows import row_locked
+from cleave.viz.text_card_layout import card_rest_box
+from cleave.viz.text_items import text_layer_id_of
 from cleave.viz.text_layer_controls import TextLayerControls
 from cleave.viz.tuning_view_state import TextLayerBlock, TuningViewState
 
@@ -54,13 +54,13 @@ if TYPE_CHECKING:
 
 def _block(state: TuningViewState, desc: RowDescriptor) -> TextLayerBlock:
     assert desc.text_layer is not None
-    return state.overlays.text_layer(desc.text_layer)
+    return state.text.text_layer(desc.text_layer)
 
 
 def _controls(controls: TuningControls, desc: RowDescriptor) -> TextLayerControls:
     layer_id = text_layer_id_of(desc.text_layer)
     assert layer_id is not None
-    return controls.overlays.text_layers.layer(layer_id)
+    return controls.text_layers.layer(layer_id)
 
 
 def _format_clip_title(state: TuningViewState, desc: RowDescriptor) -> str:
@@ -82,7 +82,7 @@ def _step_type(
 ) -> None:
     layer_id = text_layer_id_of(desc.text_layer)
     assert layer_id is not None
-    controls.overlays.text_layers.set_card(layer_id, forward)
+    controls.text_layers.set_card(layer_id, forward)
 
 
 def _layer_type(state: TuningViewState, desc: RowDescriptor) -> str:
@@ -97,7 +97,7 @@ def _format_title_font_size(
 def _format_title_font(
     state: TuningViewState, desc: RowDescriptor
 ) -> str:
-    return overlay_font_display(_block(state, desc).runtime.title_font)
+    return text_font_display(_block(state, desc).runtime.title_font)
 
 def _format_title_margin_bottom(
     state: TuningViewState, desc: RowDescriptor
@@ -130,7 +130,7 @@ def _format_body_font_size(
 def _format_body_font(
     state: TuningViewState, desc: RowDescriptor
 ) -> str:
-    return overlay_font_display(_block(state, desc).runtime.body_font)
+    return text_font_display(_block(state, desc).runtime.body_font)
 
 def _format_body_colour(
     state: TuningViewState, desc: RowDescriptor
@@ -517,7 +517,7 @@ _BORDER_WIDTH_ENTRY = _entry("border_width", minimum=0)
 _ANIMATION_DURATION_ENTRY = NumericEntry(
     read=lambda c, d: _controls(c, d).look().animation.duration,
     write=lambda c, d, v: _controls(c, d).set_animation_duration(v),
-    minimum=RENDER_OVERLAY_ANIMATION_DURATION_MIN,
+    minimum=TEXT_ANIMATION_DURATION_MIN,
     decimals=2,
     unit="s",
 )
@@ -557,7 +557,7 @@ def _clip_number(controls: TuningControls, desc: RowDescriptor) -> float:
 def _edit_clip_text(controls: TuningControls, desc: RowDescriptor) -> None:
     layer_id = text_layer_id_of(desc.text_layer)
     assert layer_id is not None
-    controls.overlays.text_layers.prompt_clip_text(layer_id)
+    controls.text_layers.prompt_clip_text(layer_id)
 
 
 def _format_edge(edge: ClipEdge, state: TuningViewState, desc: RowDescriptor) -> str:
@@ -597,14 +597,14 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.COMMAND,
         panel_label="Delete text layer…",
         present_style=RowPresentStyle.FULL_LINE,
-        apply_action=lambda c, d: c.overlays.text_layers.prompt_delete(
+        apply_action=lambda c, d: c.text_layers.prompt_delete(
             text_layer_id_of(d.text_layer) or ""
         ),
         fit_strategy=FitStrategy.NONE,
         help_title="Delete Text Layer",
         help_entries=(("Enter", "delete this text layer"),),
         help_description=("Removes this text layer and all its clips, once you confirm. Undo brings it back.",),
-        parent_group="overlay",
+        parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
     RowKind.TEXT_LAYER_HEADER: RowSpec(
@@ -615,13 +615,13 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Layer",
         help_entries=(("E", "enable/disable"), ("L", "lock/unlock")),
         help_description=(
-            "Words on the video, in one or more clips that share a look and a place. A card adds a title to each. Text always draws in front of the visualizers, and a text layer higher in the list draws in front of those below it.",
+            "Words on the picture, in one or more clips that share a look and a place. A card adds a title to each. Text always draws in front of the visualizers, and a text layer higher in the list draws in front of those below it.",
             "Add a clip for more words in the same look and place. Add a text layer for another look or place, or for words on screen at the same time as others.",
             "Drag the row to reorder it. Right-click it to rename, duplicate, or delete it.",
         ),
         toggle_enabled=_toggle_enabled,
-        toggle_hold_text=lambda c, _d: c.overlays.text_layers.toggle_hold(),
-        parent_group="overlay",
+        toggle_hold_text=lambda c, _d: c.text_layers.toggle_hold(),
+        parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_LOCKED: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -634,25 +634,25 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Protects this text layer from accidental edits: its settings, its clips on the timeline, its place in the order, and deleting it. The Timeline lock holds its clips too.",
         ),
-        parent_group="overlay",
+        parent_group="text_layer",
         blocked_by_section_lock=False,
     ),
     RowKind.TEXT_LAYER_HOLD: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="hold all text",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=lambda s, _d: on_off_text(s.overlays.hold),
+        format_value=lambda s, _d: on_off_text(s.text.hold),
         apply_horizontal=lambda c, _d, forward, _large: (
-            c.overlays.text_layers.set_hold(forward)
+            c.text_layers.set_hold(forward)
         ),
-        choice=bool_choice(lambda s, _d: s.overlays.hold),
-        available=lambda s, _d: s.overlays.can_hold,
+        choice=bool_choice(lambda s, _d: s.text.hold),
+        available=lambda s, _d: s.text.can_hold,
         help_title="Hold Text On Screen",
         help_description=(
             "Keeps every text layer that is on in view, wherever the playhead is, so you can style them without seeking. This is one switch for all of them, also under View > Hold text on screen.",
             "It changes only the preview. It is not saved or rendered, and locks do not stop it.",
         ),
-        parent_group="overlay",
+        parent_group="text_layer",
         blocked_by_section_lock=False,
     ),
     RowKind.TEXT_CLIP_HEADER: RowSpec(
@@ -665,7 +665,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "One clip of this text layer: its words and when they are on screen. Nothing here changes the other clips.",
             "This is the clip selected on the timeline strip, or else the one at the playhead or nearest it.",
         ),
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_CLIP_INDEX: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -688,7 +688,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Which of the layer's clips you are editing, and how many it holds. Step to another to show it on the preview and select it on the timeline strip.",
         ),
         repeatable=True,
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_CLIP_ADD: RowSpec(
         affordance=RowAffordance.COMMAND,
@@ -701,7 +701,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Adds more words to this text layer, in the same look and place. The clip starts at the playhead, or in the next gap when another clip is there, with its text open for typing.",
             "You can also double-click a gap in the layer's row on the timeline strip.",
         ),
-        parent_group="overlay",
+        parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
     RowKind.TEXT_CLIP_DELETE: RowSpec(
@@ -712,7 +712,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Delete Clip",
         help_entries=(("Enter", "delete this clip"),),
         help_description=("Removes the clip shown above, once you confirm. The other clips stay where they are.",),
-        parent_group="overlay",
+        parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
     RowKind.TEXT_LAYER_SHARED_HEADER: RowSpec(
@@ -724,7 +724,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Everything from here down applies to every clip in this text layer. For words with another look or place, add another text layer.",
         ),
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_CLIP_TEXT: RowSpec(
         affordance=RowAffordance.VALUE_TEXT,
@@ -735,7 +735,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Clip Text",
         help_entries=(("Enter", "edit the words"),),
         help_description=("The words, which can span several lines.",),
-        parent_group="overlay",
+        parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
     RowKind.TEXT_CLIP_START: RowSpec(
@@ -752,7 +752,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "When the words come on, including their animation. Steps follow Placement Snap.",
         ),
         repeatable=True,
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_CLIP_END: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -768,7 +768,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "When the words are gone, animation included. Steps follow Placement Snap.",
         ),
         repeatable=True,
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_TEXT_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -777,7 +777,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Text Style",
         help_description=("The typeface, size, colour, and alignment of the words.",),
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_ALIGN: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -795,7 +795,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "How lines of different lengths line up with each other: by their left ends, their middles, or their right ends.",
         ),
         repeatable=True,
-        parent_group="overlay_body",
+        parent_group="text_layer_body",
     ),
     RowKind.TEXT_LAYER_TYPE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -813,7 +813,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Changing to text hides the titles and keeps them for when you change back. A layer whose look you have not changed takes the usual look of its new type; one you have styled keeps yours.",
         ),
         repeatable=True,
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_CLIP_TITLE: RowSpec(
         affordance=RowAffordance.VALUE_TEXT,
@@ -824,7 +824,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Clip Title",
         help_entries=(("Enter", "edit the title"),),
         help_description=("The clip's title, above its words. Left empty, the clip shows only its words.",),
-        parent_group="overlay",
+        parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
     RowKind.TEXT_LAYER_ENABLED: RowSpec(
@@ -838,11 +838,11 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Shows or hides every clip of this text layer in playback and renders.",
         ),
-        parent_group="overlay",
+        parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
     RowKind.TEXT_LAYER_ON_SCREEN: on_screen_row_spec(
-        lambda s, d: _block(s, d).on_screen, parent_group="overlay"
+        lambda s, d: _block(s, d).on_screen, parent_group="text_layer"
     ),
     RowKind.TEXT_LAYER_ANIMATION_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -853,7 +853,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "How the text enters and leaves the screen.",
         ),
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_ANIMATION_TYPE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -861,15 +861,15 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_animation_type,
         apply_horizontal=_apply_animation_type,
-        choice=options_choice(RENDER_OVERLAY_ANIMATION_TYPES, lambda s, d: _block(s, d).runtime.animation.type, jump=_jump_animation_type),
+        choice=options_choice(TEXT_ANIMATION_TYPES, lambda s, d: _block(s, d).runtime.animation.type, jump=_jump_animation_type),
         help_title="Animation Type",
         help_entries=(("Left/Right", "choose type"),),
         help_description=(
             "The transition used to bring the text on and take it off.",
         ),
-        help_mode_entries=RENDER_OVERLAY_ANIMATION_TYPE_HELP_ENTRIES,
+        help_mode_entries=TEXT_ANIMATION_TYPE_HELP_ENTRIES,
         repeatable=True,
-        parent_group="overlay_animation",
+        parent_group="text_layer_animation",
     ),
     RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -877,15 +877,15 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_slide_direction,
         apply_horizontal=_apply_slide_direction,
-        choice=options_choice(RENDER_OVERLAY_SLIDE_DIRECTIONS, lambda s, d: _block(s, d).runtime.animation.slide_direction, jump=_jump_slide_direction),
+        choice=options_choice(TEXT_SLIDE_DIRECTIONS, lambda s, d: _block(s, d).runtime.animation.slide_direction, jump=_jump_slide_direction),
         help_title="Slide Direction",
         help_entries=(("Left/Right", "choose direction"),),
         help_description=(
             "The edge the text slides in from. It exits the same way.",
         ),
-        help_mode_entries=RENDER_OVERLAY_SLIDE_DIRECTION_HELP_ENTRIES,
+        help_mode_entries=TEXT_SLIDE_DIRECTION_HELP_ENTRIES,
         repeatable=True,
-        parent_group="overlay_animation",
+        parent_group="text_layer_animation",
     ),
     RowKind.TEXT_LAYER_ANIMATION_DURATION: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -899,7 +899,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "How long the text takes to come on, and again to go off, in seconds. In a cascade each part takes this long. Longer than half its time on screen is shortened to fit.",
         ),
         repeatable=True,
-        parent_group="overlay_animation",
+        parent_group="text_layer_animation",
     ),
     RowKind.TEXT_LAYER_ANIMATION_EASING: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -907,15 +907,15 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_easing,
         apply_horizontal=_apply_easing,
-        choice=options_choice(RENDER_OVERLAY_ANIMATION_EASINGS, lambda s, d: _block(s, d).runtime.animation.easing, jump=_jump_easing),
+        choice=options_choice(TEXT_ANIMATION_EASINGS, lambda s, d: _block(s, d).runtime.animation.easing, jump=_jump_easing),
         help_title="Animation Easing",
         help_entries=(("Left/Right", "choose easing"),),
         help_description=(
             "How the animation speeds up and slows down. In a cascade the title's background always overshoots a little.",
         ),
-        help_mode_entries=RENDER_OVERLAY_ANIMATION_EASING_HELP_ENTRIES,
+        help_mode_entries=TEXT_ANIMATION_EASING_HELP_ENTRIES,
         repeatable=True,
-        parent_group="overlay_animation",
+        parent_group="text_layer_animation",
     ),
     RowKind.TEXT_LAYER_PLACEMENT_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -930,7 +930,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "When its words or scale change, the text grows away from the edges it is near, so text in the bottom right grows up and to the left.",
             "The text stays on screen while this page is open. When the song plays through its own time, you see its animation instead.",
         ),
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_X: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -944,7 +944,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Where the middle of the text sits across the frame: 0% is the left edge, 100% the right. The text can hang off an edge, up to its middle.",
         ),
         repeatable=True,
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_Y: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -958,7 +958,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Where the middle of the text sits down the frame: 0% is the top edge, 100% the bottom. The text can hang off an edge, up to its middle.",
         ),
         repeatable=True,
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_SCALE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -972,7 +972,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "The size of the words, padding, and border together. At 100% the sizes on this page are pixels on a 1080p frame, and they grow with the render size.",
         ),
         repeatable=True,
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_WRAP_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -983,7 +983,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Whether the words break into more lines to fit a set width.",
         ),
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_WRAP: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -999,7 +999,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "On holds the text to a set width and breaks longer lines to fit. Off makes it as wide as its longest line, and keeps the width for when you turn it on again. Dragging the text's side on the preview turns it on.",
         ),
         repeatable=True,
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_WRAP_WIDTH: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1014,7 +1014,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "How much of the frame's width the text covers. Dimmed while wrap text is off.",
         ),
         repeatable=True,
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_TITLE_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -1026,7 +1026,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "A line above the words, in a style of its own. It shows while the text layer's type is card.",
             "Each clip has its own title text, set under Clip.",
         ),
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_TITLE_FONT_SIZE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1040,7 +1040,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Title text size.",
         ),
         repeatable=True,
-        parent_group="overlay_title",
+        parent_group="text_layer_title",
     ),
     RowKind.TEXT_LAYER_TITLE_FONT: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1048,14 +1048,14 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_title_font,
         apply_horizontal=_apply_title_font,
-        choice=options_choice(overlay_system_fonts, lambda s, d: _block(s, d).runtime.title_font, jump=_jump_title_font),
+        choice=options_choice(text_system_fonts, lambda s, d: _block(s, d).runtime.title_font, jump=_jump_title_font),
         fit_strategy=FitStrategy.NONE,
         help_title="Title Font",
         help_description=(
             "Title typeface.",
         ),
         repeatable=True,
-        parent_group="overlay_title",
+        parent_group="text_layer_title",
     ),
     RowKind.TEXT_LAYER_TITLE_MARGIN_BOTTOM: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1069,7 +1069,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Gap between the title and the words under it.",
         ),
         repeatable=True,
-        parent_group="overlay_title",
+        parent_group="text_layer_title",
     ),
     RowKind.TEXT_LAYER_TITLE_COLOUR: RowSpec(
         affordance=RowAffordance.VALUE_COLOUR,
@@ -1083,7 +1083,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Title text colour, as a hex value.",
         ),
-        parent_group="overlay_title",
+        parent_group="text_layer_title",
         blocked_by_section_lock=True,
     ),
     RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR: RowSpec(
@@ -1098,7 +1098,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Optional fill behind the title, as a hex value.",
         ),
-        parent_group="overlay_title",
+        parent_group="text_layer_title",
         blocked_by_section_lock=True,
     ),
     RowKind.TEXT_LAYER_BODY_FONT_SIZE: RowSpec(
@@ -1113,7 +1113,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "The size of the words.",
         ),
         repeatable=True,
-        parent_group="overlay_body",
+        parent_group="text_layer_body",
     ),
     RowKind.TEXT_LAYER_BODY_FONT: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1121,14 +1121,14 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_body_font,
         apply_horizontal=_apply_body_font,
-        choice=options_choice(overlay_system_fonts, lambda s, d: _block(s, d).runtime.body_font, jump=_jump_body_font),
+        choice=options_choice(text_system_fonts, lambda s, d: _block(s, d).runtime.body_font, jump=_jump_body_font),
         fit_strategy=FitStrategy.NONE,
         help_title="Font",
         help_description=(
             "The typeface of the words.",
         ),
         repeatable=True,
-        parent_group="overlay_body",
+        parent_group="text_layer_body",
     ),
     RowKind.TEXT_LAYER_BODY_COLOUR: RowSpec(
         affordance=RowAffordance.VALUE_COLOUR,
@@ -1142,7 +1142,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "The colour of the words, as a hex value.",
         ),
-        parent_group="overlay_body",
+        parent_group="text_layer_body",
         blocked_by_section_lock=True,
     ),
     RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR: RowSpec(
@@ -1157,7 +1157,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Optional fill close behind the words, as a hex value.",
         ),
-        parent_group="overlay_body",
+        parent_group="text_layer_body",
         blocked_by_section_lock=True,
     ),
     RowKind.TEXT_LAYER_BACKGROUND_HEADER: RowSpec(
@@ -1169,7 +1169,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "The panel behind the words: its colour, opacity, and padding.",
         ),
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_OPACITY: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1183,7 +1183,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Opacity of the panel behind the words. At 0% the words stand alone.",
         ),
         repeatable=True,
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_BACKGROUND_COLOUR: RowSpec(
         affordance=RowAffordance.VALUE_COLOUR,
@@ -1197,7 +1197,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "The colour of the panel behind the words, as a hex value.",
         ),
-        parent_group="overlay",
+        parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
     RowKind.TEXT_LAYER_BACKGROUND_PADDING: RowSpec(
@@ -1212,7 +1212,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Space between the border and the words.",
         ),
         repeatable=True,
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_BORDER_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -1224,7 +1224,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "The line around the background panel.",
             "While you set its width or colour, the text's outline and handles on the preview are hidden so you can see it. Point at the text to bring them back.",
         ),
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_BORDER_WIDTH: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1238,7 +1238,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Border thickness.",
         ),
         repeatable=True,
-        parent_group="overlay",
+        parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_BORDER_COLOUR: RowSpec(
         affordance=RowAffordance.VALUE_COLOUR,
@@ -1252,7 +1252,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Border colour, as a hex value.",
         ),
-        parent_group="overlay",
+        parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
 }

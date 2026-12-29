@@ -30,13 +30,13 @@ from cleave.viz.row_specs.timeline import selected_clip_span
 from cleave.viz.theme import palette
 from cleave.viz.session import TuningSession
 from cleave.viz.tuning_view_state import (
-    OverlaysBlock,
     SettingsBlock,
+    TextLayersBlock,
     TimelineBlock,
     TuningViewState,
 )
 from tests.support.config import TEST_LAYER_STEMS
-from tests.support.overlay_cards import CARD_2, CARD_1, add_cards, text_layer
+from tests.support.text_cards import CARD_2, CARD_1, add_cards, text_layer
 from tests.support.viz import make_track_block
 
 
@@ -46,7 +46,7 @@ def _view_state() -> TuningViewState:
     return TuningViewState(
         layer_z_order=(),
         tracks={},
-        overlays=OverlaysBlock.from_session(session, 100.0, 0.0),
+        text=TextLayersBlock.from_session(session, 100.0, 0.0),
         paused=False,
         position_sec=0.0,
         focus_cursor=MainFocus(RowDescriptor(RowKind.POST_FX_HEADER)),
@@ -193,7 +193,7 @@ def test_stem_rows_dim_with_a_reason_while_no_row_follows(follows: bool) -> None
     for desc in stem_rows:
         assert row_available(state, desc) is follows
         assert row_spec(desc.kind).tooltip(state, desc) == (
-            "" if follows else "No layer follows its stem"
+            "" if follows else "No visualizer follows its stem"
         )
 
 
@@ -598,12 +598,12 @@ def test_conditional_rows_follow_predicates() -> None:
     )
 
     card = _kinds(build_inspector_rows(state, f"layers.{CARD_1}"))
-    assert state.overlays.text_layer(CARD_1).runtime.animation.type == "cascade"
+    assert state.text.text_layer(CARD_1).runtime.animation.type == "cascade"
     assert RowKind.TEXT_LAYER_ANIMATION_TYPE in card
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION in card
     session = TuningSession(layer_z_order=[])
-    session.overlays.text_layers = [text_layer()]
-    state.overlays = OverlaysBlock.from_session(session, 100.0, 0.0)
+    session.text.text_layers = [text_layer()]
+    state.text = TextLayersBlock.from_session(session, 100.0, 0.0)
     fades = _kinds(build_inspector_rows(state, "layers.text_layer:text_1"))
     assert RowKind.TEXT_LAYER_ANIMATION_TYPE in fades
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION not in fades
@@ -703,7 +703,7 @@ def test_song_markers_page_is_marker_rows_then_snap() -> None:
 
 def test_locked_blocks_still_build() -> None:
     state = _view_state()
-    block = state.overlays.text_layers[CARD_1]
+    block = state.text.text_layers[CARD_1]
     block.layer = replace(block.layer, locked=True)
     state.post_fx.locked = True
     state.layout.locked = True

@@ -238,7 +238,7 @@ def test_gpu_times_cover_only_gpu_sections() -> None:
     assert profiler.report.gpu_sections == {"layers": 3.0, "composite": 1.5}
     rows = {label: gpu for label, _value, gpu in report_rows(profiler.report)}
     assert rows["Frame"] == "4.50 ms"
-    assert rows["Layer render"] == "3.00 ms"
+    assert rows["Visualizer render"] == "3.00 ms"
     assert rows["Events"] == ""
 
 

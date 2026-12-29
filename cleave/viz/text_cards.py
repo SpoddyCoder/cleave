@@ -1,4 +1,4 @@
-"""Render-only text overlay for offline video export."""
+"""Draws text layers and cards, live and for offline export."""
 
 from __future__ import annotations
 
@@ -8,12 +8,12 @@ from dataclasses import dataclass
 import pygame
 
 from cleave.config import (
-    RenderOverlayAnimationConfig,
-    RenderOverlayCardConfig,
-    RenderOverlayTextBlockConfig,
-    RenderTextLayerConfig,
+    TextAnimationConfig,
+    TextBlockConfig,
+    TextCardConfig,
+    TextLayerConfig,
 )
-from cleave.config_schema.render.overlays import TextAlign
+from cleave.config_schema.text_layers import TextAlign
 from cleave.easing import (
     ease_out_back,
     ease_out_cubic,
@@ -24,20 +24,20 @@ from cleave.easing import (
 from cleave.gl_compositor import GlCompositor
 from cleave.placement import card_box
 from cleave.text_layers import TextClip
-from cleave.viz.overlay_card_layout import LINE_GAP, TextLines, card_font, card_layout
+from cleave.viz.text_card_layout import LINE_GAP, TextLines, card_font, card_layout
 
 _ALPHA_EPSILON = 0.01
 
 # Each cascade part starts this fraction of the animation duration after the one before.
-OVERLAY_STAGGER_FRACTION = 0.2
-OVERLAY_BACK_OVERSHOOT = 1.525
+CARD_STAGGER_FRACTION = 0.2
+CARD_BACK_OVERSHOOT = 1.525
 
 
 def _ease_back(u: float) -> float:
-    return ease_out_back(u, overshoot=OVERLAY_BACK_OVERSHOOT)
+    return ease_out_back(u, overshoot=CARD_BACK_OVERSHOOT)
 
 
-OVERLAY_EASING_FNS: dict[str, Callable[[float], float]] = {
+CARD_EASING_FNS: dict[str, Callable[[float], float]] = {
     "linear": linear,
     "smooth": smoothstep,
     "cubic": ease_out_cubic,
@@ -45,23 +45,23 @@ OVERLAY_EASING_FNS: dict[str, Callable[[float], float]] = {
     "back": _ease_back,
 }
 
-OVERLAY_LAYER_ORDER = ("background", "title_bar", "title", "body")
+CARD_LAYER_ORDER = ("background", "title_bar", "title", "body")
 
 
 @dataclass(frozen=True)
-class OverlayLayerSurface:
+class CardLayerSurface:
     surface: pygame.Surface
     rect: pygame.Rect
 
 
 @dataclass(frozen=True)
-class OverlayLayerSet:
+class CardLayerSet:
     panel_w: int
     panel_h: int
-    background: OverlayLayerSurface
-    title_bar: OverlayLayerSurface | None
-    title: OverlayLayerSurface | None
-    body: OverlayLayerSurface | None
+    background: CardLayerSurface
+    title_bar: CardLayerSurface | None
+    title: CardLayerSurface | None
+    body: CardLayerSurface | None
     settled_panel: pygame.Surface
 
     def active_layer_names(self) -> tuple[str, ...]:
@@ -74,7 +74,7 @@ class OverlayLayerSet:
             names.append("body")
         return tuple(names)
 
-    def layer(self, name: str) -> OverlayLayerSurface | None:
+    def layer(self, name: str) -> CardLayerSurface | None:
         if name == "background":
             return self.background
         if name == "title_bar":
@@ -95,8 +95,8 @@ class LayerAnimState:
 
 
 @dataclass(frozen=True)
-class OverlayAnimationState:
-    """Per-frame animation evaluation for an overlay card."""
+class CardAnimationState:
+    """Per-frame animation evaluation for a card."""
 
     visible: bool
     settled: bool
@@ -107,7 +107,7 @@ class OverlayAnimationState:
 
 
 def _text_block_surface_key(
-    block: RenderOverlayTextBlockConfig | None,
+    block: TextBlockConfig | None,
 ) -> tuple | None:
     if block is None:
         return None
@@ -123,7 +123,7 @@ def _text_block_surface_key(
 
 
 def panel_surface_key(
-    cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int
+    cfg: TextCardConfig, frame_w: int, frame_h: int
 ) -> tuple:
     """Hashable key for cached panel surfaces (what they look like, not where)."""
     bg = cfg.background
@@ -143,15 +143,15 @@ def panel_surface_key(
 
 
 def text_clip_card_config(
-    layer: RenderTextLayerConfig, clip: TextClip, song_duration: float | None
-) -> RenderOverlayCardConfig:
+    layer: TextLayerConfig, clip: TextClip, song_duration: float | None
+) -> TextCardConfig:
     """*clip* in its layer's look, with its title when the layer shows titles.
 
     A clip that runs past the song ends with it, so it still animates out.
     """
     title = None
     if layer.type == "card" and clip.title:
-        title = RenderOverlayTextBlockConfig(
+        title = TextBlockConfig(
             content=clip.title,
             font=layer.title.font,
             font_size=layer.title.font_size,
@@ -161,10 +161,10 @@ def text_clip_card_config(
             align=layer.text.align,
         )
     end = clip.end if song_duration is None else min(clip.end, song_duration)
-    return RenderOverlayCardConfig(
+    return TextCardConfig(
         enabled=layer.enabled,
         title=title,
-        body=RenderOverlayTextBlockConfig(
+        body=TextBlockConfig(
             content=clip.text,
             font=layer.text.font,
             font_size=layer.text.font_size,
@@ -172,7 +172,7 @@ def text_clip_card_config(
             background_colour=layer.text.background_colour,
             align=layer.text.align,
         ),
-        animation=RenderOverlayAnimationConfig(
+        animation=TextAnimationConfig(
             type=layer.animation.type,
             slide_direction=layer.animation.slide_direction,
             duration=layer.animation.duration,
@@ -185,7 +185,7 @@ def text_clip_card_config(
     )
 
 
-def _overlay_window_alpha(
+def _text_window_alpha(
     t_sec: float,
     *,
     enabled: bool,
@@ -207,7 +207,7 @@ def _overlay_window_alpha(
 
 def _fit_duration(duration: float, display_time: float, *, parts: int = 1) -> float:
     """Shorten *duration* so entrance and exit (with cascade stagger) fit the window."""
-    span_factor = 1.0 + OVERLAY_STAGGER_FRACTION * max(0, parts - 1)
+    span_factor = 1.0 + CARD_STAGGER_FRACTION * max(0, parts - 1)
     room = display_time / 2.0
     if room <= 0.0:
         return duration
@@ -220,32 +220,32 @@ def _fade_alpha(
     fade = _fit_duration(duration, display_time)
     if fade <= 0.0:
         return 1.0
-    ease = OVERLAY_EASING_FNS[easing]
+    ease = CARD_EASING_FNS[easing]
     phase_t = min(local_t, display_time - local_t)
     if phase_t >= fade:
         return 1.0
     return max(0.0, min(1.0, ease(phase_t / fade)))
 
 
-def live_overlay_alpha(
+def live_text_alpha(
     t_sec: float,
-    cfg: RenderOverlayCardConfig,
+    cfg: TextCardConfig,
     *,
     enabled: bool,
     preview: bool,
 ) -> float:
-    """Visibility multiplier for a live overlay card at *t_sec*."""
+    """Visibility multiplier for a live card at *t_sec*."""
     if not enabled:
         return 0.0
     if preview:
         return 1.0
-    return overlay_visible_alpha(t_sec, cfg)
+    return text_visible_alpha(t_sec, cfg)
 
 
-def overlay_visible_alpha(t_sec: float, cfg: RenderOverlayCardConfig) -> float:
+def text_visible_alpha(t_sec: float, cfg: TextCardConfig) -> float:
     """Visibility multiplier for a clip at *t_sec*."""
     anim = cfg.animation
-    return _overlay_window_alpha(
+    return _text_window_alpha(
         t_sec,
         enabled=cfg.enabled,
         start=anim.appear_at,
@@ -257,7 +257,7 @@ def overlay_visible_alpha(t_sec: float, cfg: RenderOverlayCardConfig) -> float:
 
 
 def panel_position(
-    cfg: RenderOverlayCardConfig,
+    cfg: TextCardConfig,
     panel_w: int,
     panel_h: int,
     screen_w: int,
@@ -272,12 +272,12 @@ def panel_position(
 
 
 def _block_font(
-    block: RenderOverlayTextBlockConfig, scale: float, *, bold: bool
+    block: TextBlockConfig, scale: float, *, bold: bool
 ) -> pygame.font.Font:
     return card_font(block, max(1, round(block.font_size * scale)), bold=bold)
 
 
-def _background_pixel_alpha(cfg: RenderOverlayCardConfig) -> int:
+def _background_pixel_alpha(cfg: TextCardConfig) -> int:
     return int(round(255 * cfg.background.opacity))
 
 
@@ -342,7 +342,7 @@ def _wipe_source_rect(
 def _motion_span(duration: float, layer_count: int, *, staggered: bool) -> float:
     if not staggered or layer_count <= 1:
         return duration
-    return duration * (1.0 + OVERLAY_STAGGER_FRACTION * (layer_count - 1))
+    return duration * (1.0 + CARD_STAGGER_FRACTION * (layer_count - 1))
 
 
 def _layer_unit(
@@ -352,22 +352,22 @@ def _layer_unit(
     duration: float,
     ease: Callable[[float], float],
 ) -> float:
-    start = OVERLAY_STAGGER_FRACTION * duration * layer_index
+    start = CARD_STAGGER_FRACTION * duration * layer_index
     local = phase_t - start
     if local <= 0.0:
         return 0.0
     return ease(min(1.0, local / duration))
 
 
-def overlay_animation_state(
+def card_animation_state(
     local_t: float,
-    cfg: RenderOverlayCardConfig,
+    cfg: TextCardConfig,
     *,
     panel_w: int,
     panel_h: int,
-    layer_names: tuple[str, ...] = OVERLAY_LAYER_ORDER,
+    layer_names: tuple[str, ...] = CARD_LAYER_ORDER,
     slide_travel: float | None = None,
-) -> OverlayAnimationState:
+) -> CardAnimationState:
     """Evaluate per-layer offset/alpha/wipe for *local_t* within the display window.
 
     A slide starts and ends *slide_travel* pixels away. None is the card's own
@@ -378,7 +378,7 @@ def overlay_animation_state(
     direction = anim.slide_direction
     display_time = anim.display_time
 
-    invisible = OverlayAnimationState(
+    invisible = CardAnimationState(
         visible=False,
         settled=False,
         panel_alpha=0.0,
@@ -395,11 +395,11 @@ def overlay_animation_state(
         display_time,
         parts=len(layer_names) if staggered else 1,
     )
-    ease = OVERLAY_EASING_FNS[anim.easing]
+    ease = CARD_EASING_FNS[anim.easing]
     span = _motion_span(duration, len(layer_names), staggered=staggered)
 
     settled_layers = {name: LayerAnimState() for name in layer_names}
-    settled = OverlayAnimationState(
+    settled = CardAnimationState(
         visible=True,
         settled=True,
         panel_alpha=1.0,
@@ -410,7 +410,7 @@ def overlay_animation_state(
 
     if anim_type == "fade":
         alpha = _fade_alpha(local_t, display_time, anim.duration, anim.easing)
-        return OverlayAnimationState(
+        return CardAnimationState(
             visible=alpha > _ALPHA_EPSILON,
             settled=alpha >= 1.0 - _ALPHA_EPSILON,
             panel_alpha=alpha,
@@ -436,7 +436,7 @@ def overlay_animation_state(
             travel_w, travel_h = panel_w, panel_h
         ox, oy = _slide_delta(direction, travel_w, travel_h, u)
         panel_alpha = max(0.0, min(1.0, u)) if anim_type == "slide-fade" else 1.0
-        return OverlayAnimationState(
+        return CardAnimationState(
             visible=True,
             settled=False,
             panel_alpha=panel_alpha,
@@ -451,7 +451,7 @@ def overlay_animation_state(
         layers = {
             name: LayerAnimState(wipe_progress=progress) for name in layer_names
         }
-        return OverlayAnimationState(
+        return CardAnimationState(
             visible=progress > _ALPHA_EPSILON,
             settled=False,
             panel_alpha=1.0,
@@ -470,7 +470,7 @@ def overlay_animation_state(
         else:
             ox, oy = _slide_delta(direction, panel_w, panel_h, u)
             layers[name] = LayerAnimState(offset_x=ox, offset_y=oy, alpha=1.0)
-    return OverlayAnimationState(
+    return CardAnimationState(
         visible=True,
         settled=False,
         panel_alpha=1.0,
@@ -487,7 +487,7 @@ def _aligned(align: TextAlign, room: float) -> float:
 
 def _text_surface(
     lines: TextLines,
-    block: RenderOverlayTextBlockConfig,
+    block: TextBlockConfig,
     scale: float,
     *,
     bold: bool,
@@ -524,9 +524,9 @@ def _text_surface(
     return text, fill
 
 
-def build_overlay_layers(
-    cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int
-) -> OverlayLayerSet:
+def build_card_layers(
+    cfg: TextCardConfig, frame_w: int, frame_h: int
+) -> CardLayerSet:
     """Build cached layer surfaces and a settled full-panel composite, for an
     output frame of this size."""
     layout = card_layout(cfg, frame_w, frame_h)
@@ -565,7 +565,7 @@ def build_overlay_layers(
     spare = layout.content_width * scale - drawn_w
 
     def text_rect(
-        surf: pygame.Surface, block: RenderOverlayTextBlockConfig, top: float
+        surf: pygame.Surface, block: TextBlockConfig, top: float
     ) -> pygame.Rect:
         # Share out what the drawn text differs from its measure by, so the
         # space on its left and right stays even. A wrapped card's spare width
@@ -577,19 +577,19 @@ def build_overlay_layers(
         x += int(round(_aligned(block.align, drawn_w - surf.get_width())))
         return pygame.Rect((x, int(round(top))), surf.get_size())
 
-    title_layer: OverlayLayerSurface | None = None
-    title_bar_layer: OverlayLayerSurface | None = None
+    title_layer: CardLayerSurface | None = None
+    title_bar_layer: CardLayerSurface | None = None
     body_top = edge
     if cfg.title is not None and layout.title is not None and title_surf is not None:
         title_rect = text_rect(title_surf, cfg.title, edge)
-        title_layer = OverlayLayerSurface(title_surf, title_rect)
+        title_layer = CardLayerSurface(title_surf, title_rect)
         if title_fill is not None:
-            title_bar_layer = OverlayLayerSurface(title_fill, title_rect.copy())
+            title_bar_layer = CardLayerSurface(title_fill, title_rect.copy())
         body_top = edge + (layout.title.height + cfg.title.margin_bottom) * scale
     if body_fill is not None:
         body_fill.blit(body_surf, (0, 0))
         body_surf = body_fill
-    body_layer = OverlayLayerSurface(
+    body_layer = CardLayerSurface(
         body_surf, text_rect(body_surf, cfg.body, body_top)
     )
 
@@ -598,10 +598,10 @@ def build_overlay_layers(
         if layer is not None:
             settled.blit(layer.surface, layer.rect.topleft)
 
-    return OverlayLayerSet(
+    return CardLayerSet(
         panel_w=panel_w,
         panel_h=panel_h,
-        background=OverlayLayerSurface(
+        background=CardLayerSurface(
             background, pygame.Rect(0, 0, panel_w, panel_h)
         ),
         title_bar=title_bar_layer,
@@ -612,15 +612,15 @@ def build_overlay_layers(
 
 
 def build_panel_surface(
-    cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int
+    cfg: TextCardConfig, frame_w: int, frame_h: int
 ) -> pygame.Surface:
     """Static SRCALPHA panel with background, border, title, and body text."""
-    return build_overlay_layers(cfg, frame_w, frame_h).settled_panel
+    return build_card_layers(cfg, frame_w, frame_h).settled_panel
 
 
 def compose_animated_panel(
-    layers: OverlayLayerSet,
-    state: OverlayAnimationState,
+    layers: CardLayerSet,
+    state: CardAnimationState,
     *,
     direction: str,
 ) -> pygame.Surface:
@@ -685,19 +685,19 @@ def _clip_rect_to_bounds(
     return (left, top, clip_w, clip_h)
 
 
-def composite_overlay_with_alpha(
+def composite_card_with_alpha(
     compositor: GlCompositor,
-    cfg: RenderOverlayCardConfig,
+    cfg: TextCardConfig,
     alpha: float,
     width: int,
     height: int,
     *,
     panel: pygame.Surface | None = None,
-    layers: OverlayLayerSet | None = None,
+    layers: CardLayerSet | None = None,
     t_sec: float | None = None,
     preview: bool = False,
 ) -> None:
-    """Upload and draw the overlay card at *alpha* visibility.
+    """Upload and draw the card at *alpha* visibility.
 
     *width* x *height* is the output frame the card is laid out in. When the
     compositor content is smaller (a live preview below the project
@@ -718,7 +718,7 @@ def composite_overlay_with_alpha(
                 compositor, draw_surface, pos, draw_alpha, width, height
             )
             return
-        layers = build_overlay_layers(cfg, width, height)
+        layers = build_card_layers(cfg, width, height)
 
     panel_w = layers.panel_w
     panel_h = layers.panel_h
@@ -731,7 +731,7 @@ def composite_overlay_with_alpha(
         return
 
     local_t = t_sec - cfg.animation.appear_at
-    anim_state = overlay_animation_state(
+    anim_state = card_animation_state(
         local_t,
         cfg,
         panel_w=panel_w,
@@ -817,21 +817,21 @@ def _upload_and_draw(
     )
 
 
-def composite_overlay(
+def composite_card(
     compositor: GlCompositor,
-    cfg: RenderOverlayCardConfig,
+    cfg: TextCardConfig,
     t_sec: float,
     width: int,
     height: int,
     *,
     panel: pygame.Surface | None = None,
-    layers: OverlayLayerSet | None = None,
+    layers: CardLayerSet | None = None,
 ) -> None:
-    """Upload and draw the overlay card when visible at *t_sec*."""
-    composite_overlay_with_alpha(
+    """Upload and draw the card when visible at *t_sec*."""
+    composite_card_with_alpha(
         compositor,
         cfg,
-        overlay_visible_alpha(t_sec, cfg),
+        text_visible_alpha(t_sec, cfg),
         width,
         height,
         panel=panel,

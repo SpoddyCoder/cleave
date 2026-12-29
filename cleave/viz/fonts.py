@@ -1,4 +1,4 @@
-"""System font discovery for overlay cards."""
+"""System font discovery for text layers."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def _has_latin_glyphs(name: str) -> bool:
     return a != i
 
 
-def overlay_system_fonts() -> tuple[str, ...]:
+def text_system_fonts() -> tuple[str, ...]:
     """Sorted Latin-capable pygame/SDL font names on this machine."""
     global _font_names_cache
     if _font_names_cache is None:
@@ -39,9 +39,9 @@ def overlay_system_fonts() -> tuple[str, ...]:
     return _font_names_cache
 
 
-def overlay_font_display(name: str) -> str:
+def text_font_display(name: str) -> str:
     """Font name with ``(position/total)`` when *name* is in the Latin font list."""
-    fonts = overlay_system_fonts()
+    fonts = text_system_fonts()
     if not fonts:
         return name
     try:
@@ -51,9 +51,9 @@ def overlay_font_display(name: str) -> str:
     return f"{name} ({position}/{len(fonts)})"
 
 
-def step_overlay_font(current: str, *, delta: int) -> str:
+def step_text_font(current: str, *, delta: int) -> str:
     """The next or previous Latin font, stopping at either end of the list."""
-    fonts = overlay_system_fonts()
+    fonts = text_system_fonts()
     if not fonts:
         return current
     return step_choice(fonts, current, delta)

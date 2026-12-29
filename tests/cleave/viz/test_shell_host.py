@@ -82,7 +82,7 @@ from cleave.viz.shell_widgets import drag_handle_lead
 from cleave.viz.shell_windows import scroll_clip_span
 from cleave.viz.material_icons import FILE_GLYPH, FOLDER_GLYPH
 from cleave.viz.theme import palette
-from tests.support.overlay_cards import CARD_2, CARD_1, add_cards, card
+from tests.support.text_cards import CARD_2, CARD_1, add_cards, card
 from tests.support.viz import make_controls
 
 
@@ -199,7 +199,7 @@ def test_strip_arm_and_solo_tooltips() -> None:
     assert strip_solo_tooltip(solo=False, recording=False) == "Solo this layer"
     assert strip_solo_tooltip(solo=True, recording=False) == "End solo"
     assert strip_solo_tooltip(solo=False, recording=True) == (
-        "Stop recording to solo a layer"
+        "Stop recording to solo a visualizer"
     )
 
 

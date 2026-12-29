@@ -184,4 +184,4 @@ def test_a_locked_layer_refuses_rows_and_undo() -> None:
     assert section_lock_blocks_mutation(controls.session, desc)
     controls.undo()
     assert layer.placement.x == 0.4
-    assert "Unlock layer 1 to undo" in controls.notification_active().message
+    assert "Unlock visualizer 1 to undo" in controls.notification_active().message

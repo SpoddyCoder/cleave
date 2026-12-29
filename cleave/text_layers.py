@@ -2,7 +2,7 @@
 
 A layer's clips are a tuple in time order. They may touch but never overlap,
 and every edit keeps them inside the song. An edit that has no room leaves the
-clips as they were. The layer's look is in ``RenderTextLayerConfig``.
+clips as they were. The layer's look is in ``TextLayerConfig``.
 """
 
 from __future__ import annotations

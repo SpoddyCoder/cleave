@@ -29,7 +29,7 @@ _DEFAULT_WINDOW_FRAMES = 30
 SECTION_LABELS: dict[str, str] = {
     "events": "Events",
     "tick": "Controller ticks",
-    "layers": "Layer render",
+    "layers": "Visualizer render",
     "mixer_meters": "Mixer meters",
     "readback": "Readback wait",
     "composite": "Composite, post-FX",

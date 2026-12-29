@@ -20,11 +20,11 @@ from cleave.viz.inspector_controls import run_inspector_command
 from cleave.viz.menu_bar import MenuBarState
 from cleave.viz.navigator import row_node_id
 from cleave.viz.navigator_context_menu import navigator_node_menu_entries
-from cleave.viz.overlay_items import text_layer_key
 from cleave.viz.shell_host import ShellHost, draw_shell_frame
 from cleave.viz.shell_layout import ShellLayout
+from cleave.viz.text_items import text_layer_key
 from tests.cleave.viz.test_shell_mouse import _button, _host, _motion
-from tests.support.overlay_cards import text_layer
+from tests.support.text_cards import text_layer
 from tests.support.viz import keydown, make_controls_with_manager
 
 SLOTS = tuple(f"layer_{number}" for number in range(1, 9))
@@ -36,7 +36,7 @@ Frame = Callable[[], None]
 
 def _controls(count: int = 2, *, texts: int = 1) -> tuple[TuningControls, MagicMock]:
     controls, manager = make_controls_with_manager(SLOTS[:count], can_add=count < 8)
-    controls.session.overlays.text_layers.extend(
+    controls.session.text.text_layers.extend(
         replace(text_layer(), id=f"text_{number}", name=f"Text {number}")
         for number in range(1, texts + 1)
     )
@@ -148,7 +148,7 @@ def test_each_button_and_the_shortcut_open_the_same_menu(
             assert controls.modal_host.view_state().cta == title
             controls.modal_host.cancel()
             frame()
-    assert len(controls.session.overlays.text_layers) == 1
+    assert len(controls.session.text.text_layers) == 1
 
 
 @pytest.mark.parametrize(

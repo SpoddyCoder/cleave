@@ -39,6 +39,7 @@ from cleave.viz.playback import (
     tap_sec,
     toggle_pause,
 )
+from cleave.viz.text_items import text_layer_id_of
 from cleave.viz.timeline_clip_edits import (
     ClipEditor,
     clear_clip_selection,
@@ -60,7 +61,6 @@ from cleave.viz.clip_presets import (
     start_new_clips,
 )
 from cleave.viz.edit_history import EditHistory
-from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.row_fill_controls import RowFillController
 from cleave.viz.strip_rows import (
     is_text_key,
@@ -96,7 +96,7 @@ _SONG_END_EPS_SEC = 1e-3
 LOCKED_RECORD_TEXT = "Unlock the timeline to record"
 LOCKED_ARM_TEXT = "Unlock the timeline to arm"
 NOTHING_RECORDED_TEXT = "Nothing recorded"
-TAKE_KEYS_TEXT = "Press a layer's number to take it out or bring it in"
+TAKE_KEYS_TEXT = "Press a visualizer's number to take it out or bring it in"
 
 
 class TimelineControls:
@@ -974,7 +974,7 @@ class TimelineControls:
             self._notify(LOCKED_RECORD_TEXT)
             return
         if not tl.armed_slots:
-            self._notify("Arm at least one layer to record")
+            self._notify("Arm at least one visualizer to record")
             return
         for slot in self.session.layer_z_order:
             reason = self._arm_refusal(slot)
@@ -1026,7 +1026,7 @@ class TimelineControls:
         what = (
             row_name(self.session, armed[0])
             if len(armed) == 1
-            else f"{len(armed)} layers"
+            else f"{len(armed)} visualizers"
         )
         lead = "Solo ended. " if solo_ended else ""
         return f"{lead}Recording {what}. {TAKE_KEYS_TEXT}"

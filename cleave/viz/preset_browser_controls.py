@@ -268,8 +268,8 @@ class PresetBrowserControls:
                 layer_index=None,
                 current=None,
                 trying=None if trying is None else trying.stem,
-                use_label="Use on layer…",
-                use_tooltip="Choose a layer for this preset (Enter)",
+                use_label="Use on visualizer…",
+                use_tooltip="Choose a visualizer for this preset (Enter)",
             )
         if slot not in self._session.layers or slot not in self._session.layer_z_order:
             return None
@@ -277,7 +277,7 @@ class PresetBrowserControls:
         use_label, use_tooltip = self._use_button(slot, index + 1)
         trying = self._trying()
         return BrowserStatus(
-            layer=f"Layer {row_name(self._session, slot)}",
+            layer=f"Visualizer {row_name(self._session, slot)}",
             layer_index=index,
             current=self._current_name,
             trying=None if trying is None else trying.stem,
@@ -317,11 +317,11 @@ class PresetBrowserControls:
             )
         if self._session.layers[slot].plays_list:
             return (
-                f"Preview on Layer {number}",
+                f"Preview on Visualizer {number}",
                 "Close and keep previewing this preset (Enter). The preset list "
                 "is unchanged, and Resume switching goes back to it",
             )
-        return f"Use on Layer {number}", "Keep this preset on the layer and close (Enter)"
+        return f"Use on Visualizer {number}", "Keep this preset on the visualizer and close (Enter)"
 
     def _marker(self, slot: str | None) -> Callable[[Path], str]:
         def marker(path: Path) -> str:
@@ -387,7 +387,7 @@ class PresetBrowserControls:
         self._browser = PresetBrowser(
             preset_root=self._preset_root,
             catalog=playlist.catalog,
-            title=f"Layer {row_name(self._session, slot)} > {task}",
+            title=f"Visualizer {row_name(self._session, slot)} > {task}",
             folder=folder,
             collection=collection,
             select=select,

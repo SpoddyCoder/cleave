@@ -56,7 +56,7 @@ def all_layers_scope(session: TuningSession, library: PresetLibrary) -> Screenin
             for path in (*_folder_paths(session, library, slot), *_list_paths(session, slot))
         )
 
-    return ScreeningScope(ALL_LAYERS_ID, "All layers: folders and preset lists", paths)
+    return ScreeningScope(ALL_LAYERS_ID, "All visualizers: folders and preset lists", paths)
 
 
 def layer_scope(session: TuningSession, library: PresetLibrary, slot: str) -> ScreeningScope:
@@ -162,17 +162,17 @@ def dialog_scope_groups(
         groups.append(
             ScopeGroup(
                 "layers",
-                "Layers",
+                "Visualizers",
                 (
-                    ("All layers", all_layers_scope(session, library)),
+                    ("All visualizers", all_layers_scope(session, library)),
                     *(
                         (_layer_name(session, slot), layer_scope(session, library, slot))
                         for slot in slots
                     ),
                 ),
-                field_label="Layer",
-                help="The folder each layer is browsing and its preset list, "
-                "for every layer or one.",
+                field_label="Visualizer",
+                help="The folder each visualizer is browsing and its preset list, "
+                "for every visualizer or one.",
             )
         )
     packs = preset_packs(library, preset_root)
@@ -207,7 +207,7 @@ def dialog_scope_groups(
 
 def _layer_name(session: TuningSession, slot: str) -> str:
     number = session.layer_z_order.index(slot) + 1
-    return f"Layer {number} ({stem_control_label(session.layers[slot].stem)})"
+    return f"Visualizer {number} ({stem_control_label(session.layers[slot].stem)})"
 
 
 def _folder_name(session: TuningSession, slot: str) -> str:

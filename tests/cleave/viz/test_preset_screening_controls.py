@@ -194,7 +194,7 @@ def test_dialog_offers_scope_kinds_then_a_choice_within_one(tmp_path: Path) -> N
         ("Presets", "Scope"),
         ("Re-screen presets screened before", None),
     ]
-    assert rows[0].options == ("All presets", "Layers", "Pack", "Favourites")
+    assert rows[0].options == ("All presets", "Visualizers", "Pack", "Favourites")
     assert rows[0].kind is ChoiceKind.COMBO
     assert not rows[0].locked
     assert rows[2].heading == "Error screening"
@@ -212,8 +212,8 @@ def test_dialog_offers_scope_kinds_then_a_choice_within_one(tmp_path: Path) -> N
 
     harness.modal.set_form_value(0, 1)
     rows = harness.modal.view_state().form_rows
-    assert rows[1].label == "Layer"
-    assert rows[1].options == ("All layers", "Layer 1 (drums)", "Layer 2 (bass)")
+    assert rows[1].label == "Visualizer"
+    assert rows[1].options == ("All visualizers", "Visualizer 1 (drums)", "Visualizer 2 (bass)")
     assert rows[2].label == "Re-screen presets screened before"
     assert _to_screen(harness) == "2 presets"
     harness.modal.set_form_value(1, 1)
@@ -282,7 +282,7 @@ def test_a_given_scope_is_shown_locked(tmp_path: Path) -> None:
     harness.controller.prompt(layer_folder_scope(session, library, "layer_1"))
     row = harness.modal.view_state().form_rows[0]
     assert row.locked
-    assert row.options == ("Layer 1 (drums) folder: a",)
+    assert row.options == ("Visualizer 1 (drums) folder: a",)
     assert _to_screen(harness) == "1 preset"
 
 
@@ -291,7 +291,7 @@ def test_list_scope_checks_the_list_and_empty_says_so(tmp_path: Path) -> None:
     harness = _Harness(library, session)
 
     harness.controller.prompt(layer_list_scope(session, "layer_1"))
-    assert harness.modal.view_state().form_rows[0].options == ("Layer 1 (drums) preset list",)
+    assert harness.modal.view_state().form_rows[0].options == ("Visualizer 1 (drums) preset list",)
     assert _to_screen(harness) == "1 preset"
     harness.modal.dismiss()
 

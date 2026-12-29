@@ -485,7 +485,7 @@ def test_audition_pauses_switching_and_resume_clears_it() -> None:
         assert session.layers["layer_1"].playlist is stem.playlist
         pm.load_preset.assert_called_with(other.resolve(), smooth=False)
         assert seen == [
-            "Layer 1: Previewing presets - preset switching is paused. Use the button to resume it."
+            "Visualizer 1: Previewing presets - preset switching is paused. Use the button to resume it."
         ]
 
         loads = pm.load_preset.call_count
@@ -496,7 +496,7 @@ def test_audition_pauses_switching_and_resume_clears_it() -> None:
 
         controller.resume("layer_1")
         assert stem.switching_paused is False
-        assert seen[1:] == ["Layer 1: Preset switching resumed from previous position."]
+        assert seen[1:] == ["Visualizer 1: Preset switching resumed from previous position."]
 
 
 def test_populate_keeps_the_preview() -> None:

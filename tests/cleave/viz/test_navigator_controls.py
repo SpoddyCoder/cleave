@@ -8,7 +8,7 @@ from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.navigator import layer_node_id, layer_page_node_id
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.shell_focus import ShellRegion
-from tests.support.overlay_cards import CARD_1, add_cards
+from tests.support.text_cards import CARD_1, add_cards
 from tests.support.viz import (
     make_controls,
     make_controls_with_manager,

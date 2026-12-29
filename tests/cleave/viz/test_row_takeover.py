@@ -167,7 +167,7 @@ def test_a_locked_layer_refuses_the_edit(name: str) -> None:
     assert not strip.controls.edit_history.can_undo
     if name != "drag":
         # The pointer shows that a drag there cannot start.
-        assert strip.said() == "Unlock layer 3 to change its clips"
+        assert strip.said() == "Unlock visualizer 3 to change its clips"
 
 
 @pytest.mark.parametrize("follow", (True, False))
@@ -180,7 +180,7 @@ def test_a_locked_layer_refuses_arming_and_recording(follow: bool) -> None:
     row = SLOTS.index(SLOT)
     assert not strip.strip.strip_target_pressable("arm", row)
     strip.key(pygame.K_a)
-    assert strip.said() == "Unlock layer 3 to record it"
+    assert strip.said() == "Unlock visualizer 3 to record it"
     assert not strip.session.timeline.armed_slots
     # Armed first, locked after.
     strip.session.timeline.armed_slots.add(SLOT)
@@ -201,7 +201,7 @@ def test_a_locked_layer_in_a_selection_holds_all_of_it() -> None:
         strip.said()
         strip.seek(MIDDLE + 1.0)
         strip.key(key, mod)
-        assert strip.said() == "Unlock layer 3 to change its clips"
+        assert strip.said() == "Unlock visualizer 3 to change its clips"
     assert strip.state() == before
 
 
@@ -281,7 +281,7 @@ def test_the_message_comes_once_and_names_the_rows() -> None:
     strip = FollowingStrip()
     strip.session.timeline.clip_selection = ClipSelection.of(((s, 0.0) for s in SLOTS))
     strip.key(pygame.K_COMMA)
-    assert strip.said() == "Layers 1, 2 and 3 now have their own clips"
+    assert strip.said() == "Visualizers 1, 2 and 3 now have their own clips"
 
 
 # --- takes
@@ -326,7 +326,7 @@ def test_a_layer_cannot_be_locked_in_a_take() -> None:
     strip.key(pygame.K_r)
     strip.controls.toggle_layer_locked("layer_1")
     assert not layer.locked
-    assert strip.said() == "Stop recording to lock layer 1"
+    assert strip.said() == "Stop recording to lock visualizer 1"
 
 
 # --- presets
@@ -485,12 +485,12 @@ def test_commands_across_rows_leave_out_locked_layers(command: str) -> None:
         strip.session.layers[slot].locked = True
     command_by_id(command).run(strip.controls)
     assert not strip.controls.modal_host.active
-    assert strip.said() == "Unlock layers 1, 2 and 3 to change their clips"
+    assert strip.said() == "Unlock visualizers 1, 2 and 3 to change their clips"
 
     strip.session.layers[SLOT].locked = False
     command_by_id(command).run(strip.controls)
     info = strip.controls.modal_host.view_state().form_info
-    assert "Leaves out locked layers 1 and 2" in info
+    assert "Leaves out locked visualizers 1 and 2" in info
 
 
 @pytest.mark.parametrize("locked", (False, True))
@@ -539,7 +539,7 @@ def test_undo_waits_for_a_locked_layer() -> None:
     after = strip.state()
     strip.layer.locked = True
     strip.controls.undo()
-    assert strip.said() == "Unlock layer 3 to undo this step"
+    assert strip.said() == "Unlock visualizer 3 to undo this step"
     assert strip.state() == after
 
 

@@ -45,7 +45,7 @@ def panel_layer_number(layer_z_order: Sequence[str], slot: str) -> int:
 
 def layer_notification(layer_z_order: Sequence[str], slot: str, message: str) -> str:
     """Prefix a panel toast with the layer number the user sees."""
-    return f"Layer {panel_layer_number(layer_z_order, slot)}: {message}"
+    return f"Visualizer {panel_layer_number(layer_z_order, slot)}: {message}"
 
 
 def _apply_projectm_timing(

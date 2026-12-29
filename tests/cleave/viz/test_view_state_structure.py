@@ -14,7 +14,7 @@ from cleave.viz.row_present_renderers import row_value_color_for
 from cleave.viz.row_spec import row_available
 from cleave.viz.theme import palette
 from cleave.viz.tuning_view_state import view_state_structure_signature
-from tests.support.overlay_cards import (
+from tests.support.text_cards import (
     CARD_1,
     add_cards,
     card,
@@ -92,7 +92,7 @@ def test_structure_signature_invalidates_on_text_layers() -> None:
         [text_layer(animation_type="slide")],
         [text_layer(layer_id="text_2")],
     ):
-        session.overlays.text_layers = layers
+        session.text.text_layers = layers
         signature = view_state_structure_signature(session, controls._config_save)
         assert signature not in seen
         seen.append(signature)
@@ -223,9 +223,9 @@ def test_wrap_width_row_stays_and_dims_while_wrap_is_off() -> None:
     controls = make_controls(("layer_1",))
     add_cards(controls.session)
     desc = RowDescriptor(RowKind.TEXT_LAYER_WRAP_WIDTH, text_layer=CARD_1)
-    controls.overlays.text_layers.layer("card_1").set_enabled(True)
+    controls.text_layers.layer("card_1").set_enabled(True)
     for on, colour in ((False, palette().disabled), (True, palette().value)):
-        controls.overlays.text_layers.layer("card_1").set_wrap(on)
+        controls.text_layers.layer("card_1").set_wrap(on)
         state = controls.build_view_state(paused=False)
         assert desc.kind in _inspector_kinds(state, f"layers.{CARD_1}")
         assert row_available(state, desc) is on

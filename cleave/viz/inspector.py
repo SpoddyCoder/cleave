@@ -24,29 +24,29 @@ from cleave.viz.row_sections import (
     BEAT_BAR_GRID_SECTION,
     CURATION_LAYER_SECTION,
     LAYERS_SECTION,
-    PROJECT_SETTINGS_SECTION,
     LAYOUT_MIXER_SECTION,
     LAYOUT_PAGE_SECTION,
     LAYOUT_REGIONS_SECTION,
     LAYOUT_WASHOUT_GUARDS_SECTION,
     POST_FX_BLOOM_SECTION,
+    POST_FX_COLOUR_SECTION,
     POST_FX_FADE_SECTION,
     POST_FX_MIRROR_SECTION,
-    POST_FX_COLOUR_SECTION,
     POST_FX_PAGE_SECTION,
+    PRESETS_LIBRARY_SECTION,
+    PRESETS_SCREENING_SECTION,
+    PROJECT_SETTINGS_SECTION,
+    SETTINGS_DEV_TOOLS_SECTION,
     SETTINGS_GENERAL_SECTION,
     SETTINGS_LATENCY_SECTION,
     SETTINGS_UI_SECTION,
-    SETTINGS_DEV_TOOLS_SECTION,
-    PRESETS_SCREENING_SECTION,
-    PRESETS_LIBRARY_SECTION,
     SONG_MARKERS_SECTION,
     TIMELINE_CUTS_SECTION,
     TIMELINE_PAGE_SECTION,
     TIMELINE_ROW_SECTION,
     TRACK_EFFECTS_SECTION,
-    TRACK_PLACEMENT_SECTION,
     TRACK_MILKDROP_PRESET_SECTION,
+    TRACK_PLACEMENT_SECTION,
     TRACK_PRESET_LIST_SECTION,
     TRACK_SECTION,
     SectionDef,
@@ -135,7 +135,7 @@ def page_section(state: TuningViewState, node_id: str) -> SectionDef | None:
         return TIMELINE_ROW_SECTION
     item = text_key_of(node_id)
     if item is not None:
-        track = state.overlays.text_layers.get(item)
+        track = state.text.text_layers.get(item)
         if track is None:
             return None
         return text_layer_section(item, has_clips=track.clip is not None)

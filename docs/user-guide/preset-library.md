@@ -64,7 +64,7 @@ Presets added to an existing pack folder, or added while Cleave is open, are not
 
 The [Cleave Presets](https://github.com/SpoddyCoder/cleave-presets) pack holds 47 presets, from equalizers and scopes to borders and full scenes, in the **cleave-presets** folder of your preset library. They come in four folders.
 
-**Spectrum and Meters** has clear readouts. They suit a [placed layer](layers.md#placement) in a corner, or a layer over something else:
+**Spectrum and Meters** has clear readouts. They suit a [placed visualizer](layers.md#placement) in a corner, or a layer over something else:
 
 - **Analyzer Curve:** a smooth, filled curve like a studio analyzer, with a thin peak line above it.
 - **Analyzer Curve Thick:** Analyzer Curve with a line three times as thick, easier to read when small.
@@ -132,10 +132,10 @@ Cleave downloads the pack on first start. [Importing Cleave's favourites](#impor
 To put a moving border around the whole picture, whatever the [Layout](layout-and-mixer.md):
 
 1. Give a layer a preset from the **Borders** folder, and set [preset switching](presets.md#preset-switching) to **never**.
-2. On the layer's **Placement** page, turn **placed layer** on. Click the grid button and choose **Full frame**.
+2. On the layer's **Placement** page, turn **placed visualizer** on. Click the grid button and choose **Full frame**.
 3. Move the layer to the top of the Layers list, so nothing covers it. Any blend mode but **solid** keeps the picture showing through the middle.
 
-To frame another placed layer instead, drag the border's box until it snaps to that layer's edges. Keep **edge softness** at 0%, or the border fades out. To change a border's colours, use **hue** or **tint** in the layer's [Colour settings](layers.md#layer-colour). Border Scope is white, so only tint colours it.
+To frame another placed visualizer instead, drag the border's box until it snaps to that layer's edges. Keep **edge softness** at 0%, or the border fades out. To change a border's colours, use **hue** or **tint** in the layer's [Colour settings](layers.md#layer-colour). Border Scope is white, so only tint colours it.
 
 ## Curating your presets
 

@@ -5,7 +5,7 @@
 The **Layout** page decides how your layers share the frame. Its **mode** is one of two:
 
 - **stack**: layers lie on top of one another, front to back in the Layers list. Each layer's blend mode and opacity, set on the [Mixer](#mixer) page, decide how it combines with the ones below.
-- **split** (how a new project starts): the frame is divided into regions, one per visible layer that is not a [placed layer](layers.md#placement), using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline, or [layers that follow their stems](timeline.md#layers-that-follow-their-stems), bring layers in and out, the regions resize to make room. Each layer fills its own region at full strength, so blend mode and opacity no longer apply to it: they are left off its Mixer card, and the clip rows on the timeline leave them out. Your settings are kept for when you switch back to stack. This is why a project can look brighter in split than in stack, where you may have lowered opacity to keep the layers from washing out.
+- **split** (how a new project starts): the frame is divided into regions, one per visible layer that is not a [placed visualizer](layers.md#placement), using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline, or [layers that follow their stems](timeline.md#layers-that-follow-their-stems), bring layers in and out, the regions resize to make room. Each layer fills its own region at full strength, so blend mode and opacity no longer apply to it: they are left off its Mixer card, and the clip rows on the timeline leave them out. Your settings are kept for when you switch back to stack. This is why a project can look brighter in split than in stack, where you may have lowered opacity to keep the layers from washing out.
 
 Layout sits at the top of the navigator, with its current mode after its name, such as **Layout: SPLIT**. To switch mode, click the icon left of its lock (stacked sheets on blue while stack, side-by-side panels on magenta while split), click the same icon beside the lock at the top right of the Layout or Mixer page, use the Layout row's right-click menu, or choose **Layout** in the preview's right-click menu.
 
@@ -28,13 +28,13 @@ Under **Transition**, set how long the regions take to wipe when a layer comes i
 - **transition in:** what the length is counted in. beats (the default) and bars follow the song's tempo, so a wipe keeps time with the music; time counts in seconds. Switching keeps the length as close as it can.
 - **transition:** 1/4, 1/2, 1 (the default), 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or 0.0 to 5.0 seconds. 0 is instant.
 
-Placed layers, and every layer in stack, fade by their [cuts](clips.md#cuts-and-fades) instead. Wipes play only as the song plays: when you seek, move the playhead while paused, or turn a layer on or off while paused, the frame shows the new regions at once.
+Placed visualizers, and every layer in stack, fade by their [cuts](clips.md#cuts-and-fades) instead. Wipes play only as the song plays: when you seek, move the playhead while paused, or turn a layer on or off while paused, the frame shows the new regions at once.
 
 ## Mixer
 
 The **Mixer** page shows every layer on one card, in the same order as the navigator, so you can balance them against each other, then an [Output](#output) card for the finished frame, set off from them by a solid band. The **blend mode** and **opacity** columns are named on a narrow row above the cards, ruled off from them by a line, which stays in view as the cards scroll, with an **audio** button at its right end (see [Audio controls](#audio-controls)), and each layer card has two lines:
 
-- A drag handle and the layer's number and stem (with an icon if it is a [placed layer](layers.md#placement)), then its **blend mode** list, then its **opacity** fader, marked with a drop: a thin rail filled in the layer's colour (the same as its row on the timeline) with a handle, also in the layer's colour, at the current opacity. Hover or drag it to see the percentage. The handle is what tells the fader apart from the meters below it. The layer's name dims while the layer is not on screen; hover it to see [why](layers.md#is-a-layer-on-screen).
+- A drag handle and the layer's number and stem (with an icon if it is a [placed visualizer](layers.md#placement)), then its **blend mode** list, then its **opacity** fader, marked with a drop: a thin rail filled in the layer's colour (the same as its row on the timeline) with a handle, also in the layer's colour, at the current opacity. Hover or drag it to see the percentage. The handle is what tells the fader apart from the meters below it. The layer's name dims while the layer is not on screen; hover it to see [why](layers.md#is-a-layer-on-screen).
 - **S**, **M**, and **FX**, then two meters: the stem's **audio** level under the blend mode, marked with a speaker, and the **light** the layer adds under the fader, marked with a light bulb.
 
 ![The Mixer with its audio controls showing](images/mixer.png)
@@ -68,9 +68,9 @@ The Layout lock and the layer's own lock both stop the card being changed. Solo 
 - **lighten** keeps whichever layer is brighter, so overlaps never get brighter than either layer on its own.
 - **multiply** darkens the layers beneath it: white leaves them alone and black blacks them out. On the bottom layer it shows nothing, since there is nothing beneath it to darken. Lowering its opacity fades the darkening away.
 - **difference** inverts colours where bright layers overlap, for a psychedelic look.
-- **solid** covers the layers beneath it, black included. Use it for a [placed layer](layers.md#placement), or lower its opacity to let what is behind show through evenly.
+- **solid** covers the layers beneath it, black included. Use it for a [placed visualizer](layers.md#placement), or lower its opacity to let what is behind show through evenly.
 
-Highlight a card to see every mode described in the help column. Colour applies in stack and on placed layers; a layer in a split draws as screen.
+Highlight a card to see every mode described in the help column. Colour applies in stack and on placed visualizers; a layer in a split draws as screen.
 
 ### Opacity
 
@@ -96,9 +96,9 @@ Click the **audio** button at the right end of the headings row, or press A on a
 
 ### The Mixer in a split Layout
 
-While the Layout is split, each layer fills its own region at full strength, so the cards leave out the blend mode and opacity, and their headings go (your settings are kept for stack). A [placed layer](layers.md#placement) sits over the regions, so its card keeps both, and **Set all to** changes only placed layers. The audio and light meters move up to the first line in their place. Solo, mute, FX, and the meters still work. The light meter shows how bright the layer's own picture is, at full strength, however small its region, so a layer with a quarter of the frame can still read full. It measures the whole picture, not only the part its region shows, and reads empty while the layer has no region. The Output card's regions bar shows how much of the frame each layer holds.
+While the Layout is split, each layer fills its own region at full strength, so the cards leave out the blend mode and opacity, and their headings go (your settings are kept for stack). A [placed visualizer](layers.md#placement) sits over the regions, so its card keeps both, and **Set all to** changes only placed visualizers. The audio and light meters move up to the first line in their place. Solo, mute, FX, and the meters still work. The light meter shows how bright the layer's own picture is, at full strength, however small its region, so a layer with a quarter of the frame can still read full. It measures the whole picture, not only the part its region shows, and reads empty while the layer has no region. The Output card's regions bar shows how much of the frame each layer holds.
 
-Under split the headings row holds only **audio** unless there is a placed layer, and the cards of layers in the split stay two lines: the gain and mix faders sit on the second line, under the meters.
+Under split the headings row holds only **audio** unless there is a placed visualizer, and the cards of layers in the split stay two lines: the gain and mix faders sit on the second line, under the meters.
 
 ### Output
 

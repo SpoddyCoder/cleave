@@ -14,7 +14,7 @@ from cleave.config import (
     EditorConfig,
     LayerConfig,
     PathsConfig,
-    RenderTextLayerConfig,
+    TextLayerConfig,
 )
 from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
 from tests.support.config import TEST_LAYER_STEMS
@@ -38,7 +38,7 @@ from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.viz.session import (
     LayerRuntime,
-    OverlaysRuntime,
+    TextLayersRuntime,
     TimelineRuntime,
     TuningSession,
 )
@@ -248,7 +248,7 @@ def make_controls(
     duration_sec: float = 120.0,
     signals=None,
     preset_root: Path | None = None,
-    text_layers: Sequence[RenderTextLayerConfig] = (),
+    text_layers: Sequence[TextLayerConfig] = (),
 ) -> TuningControls:
     preset_root = preset_root if preset_root is not None else scratch_preset_root()
     cfg = make_test_cfg(slots, preset_root=preset_root, config_path=launch_config_path or DEFAULT_ACTIVE_CONFIG)
@@ -265,7 +265,7 @@ def make_controls(
             for slot in slots
         },
         timeline=TimelineRuntime(lanes={} if follow_stem else own_lanes(slots)),
-        overlays=OverlaysRuntime(text_layers=list(text_layers)),
+        text=TextLayersRuntime(text_layers=list(text_layers)),
     )
     return TuningControls(
         session,

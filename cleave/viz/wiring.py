@@ -337,7 +337,7 @@ def make_timeline_controls(
             tuning_controls.text_clip_editor if tuning_controls is not None else None
         ),
         text_layers=(
-            tuning_controls.overlays.text_layers
+            tuning_controls.text_layers
             if tuning_controls is not None
             else None
         ),

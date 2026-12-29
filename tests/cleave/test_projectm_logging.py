@@ -133,8 +133,8 @@ def test_drain_projectm_log_notifications_prefixes_layer_number() -> None:
     )
 
     assert notify.call_count == 2
-    notify.assert_any_call(f"Layer 2: {PROJECTM_LOG_NOTIFICATION_PREFIX}shader failed")
-    notify.assert_any_call(f"Layer 1: {PROJECTM_LOG_NOTIFICATION_PREFIX}shader failed")
+    notify.assert_any_call(f"Visualizer 2: {PROJECTM_LOG_NOTIFICATION_PREFIX}shader failed")
+    notify.assert_any_call(f"Visualizer 1: {PROJECTM_LOG_NOTIFICATION_PREFIX}shader failed")
 
 
 def test_drain_projectm_log_notifications_repeats_message_after_preset_change() -> None:
@@ -161,7 +161,7 @@ def test_drain_projectm_log_notifications_repeats_message_after_preset_change() 
     pm.note_preset_changed()
     warn_and_drain()
     assert notify.call_count == 2
-    notify.assert_called_with("Layer 1: Missing texture: worms")
+    notify.assert_called_with("Visualizer 1: Missing texture: worms")
 
 
 def _line(text: str) -> ProjectMLogLine:

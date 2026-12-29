@@ -1,4 +1,4 @@
-"""How big an overlay card is, and where its text breaks.
+"""How big a text or card is, and where its text breaks.
 
 A card is laid out in units: pixels on a frame whose shorter side is 1080.
 Text is measured at one large size and scaled, so a card has the same line
@@ -15,9 +15,9 @@ from functools import lru_cache
 import pygame
 
 from cleave.config import (
-    RenderOverlayBackgroundConfig,
-    RenderOverlayCardConfig,
-    RenderOverlayTextBlockConfig,
+    TextBackgroundConfig,
+    TextBlockConfig,
+    TextCardConfig,
 )
 from cleave.placement import Placement, card_box
 
@@ -31,7 +31,7 @@ _MEASURE_PX = 100
 _WRAP_SLACK = 1.005
 
 
-def card_font(block: RenderOverlayTextBlockConfig, px: int, *, bold: bool) -> pygame.font.Font:
+def card_font(block: TextBlockConfig, px: int, *, bold: bool) -> pygame.font.Font:
     if not pygame.font.get_init():
         pygame.font.init()
     return pygame.font.SysFont(block.font, px, bold=bold)
@@ -93,7 +93,7 @@ def _break_line(line: str, font: pygame.font.Font, room: float) -> list[str]:
 
 
 def _text_lines(
-    block: RenderOverlayTextBlockConfig, wrap_width: float | None, *, bold: bool
+    block: TextBlockConfig, wrap_width: float | None, *, bold: bool
 ) -> TextLines:
     font = card_font(block, _MEASURE_PX, bold=bold)
     units = block.font_size / _MEASURE_PX
@@ -110,9 +110,9 @@ def _text_lines(
 
 @lru_cache(maxsize=32)
 def _card_layout(
-    title: RenderOverlayTextBlockConfig | None,
-    body: RenderOverlayTextBlockConfig,
-    background: RenderOverlayBackgroundConfig,
+    title: TextBlockConfig | None,
+    body: TextBlockConfig,
+    background: TextBackgroundConfig,
     scale: float,
     wrap_width: float | None,
     frame_w: int,
@@ -143,7 +143,7 @@ def _card_layout(
     )
 
 
-def card_layout(cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int) -> CardLayout:
+def card_layout(cfg: TextCardConfig, frame_w: int, frame_h: int) -> CardLayout:
     """*cfg*'s card on a frame of this size. Cached: the preview asks every frame."""
     return _card_layout(
         cfg.title,
@@ -156,7 +156,7 @@ def card_layout(cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int) -> Car
     )
 
 
-def card_size(cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int) -> tuple[float, float]:
+def card_size(cfg: TextCardConfig, frame_w: int, frame_h: int) -> tuple[float, float]:
     """The card's width and height as shares of the frame."""
     layout = card_layout(cfg, frame_w, frame_h)
     return (
@@ -165,6 +165,6 @@ def card_size(cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int) -> tuple
     )
 
 
-def card_rest_box(cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int) -> Placement:
+def card_rest_box(cfg: TextCardConfig, frame_w: int, frame_h: int) -> Placement:
     """Where the card sits once its animation has settled."""
     return card_box(cfg.placement, *card_size(cfg, frame_w, frame_h))

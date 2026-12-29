@@ -13,7 +13,7 @@ from unittest.mock import MagicMock, patch
 
 import pygame
 import pytest
-from tests.support.overlay_cards import CARD_1, CARD_2, add_cards, card, lock_text
+from tests.support.text_cards import CARD_1, CARD_2, add_cards, card, lock_text
 from tests.support.viz import (
     choose_modal_option,
     keydown,
@@ -153,7 +153,7 @@ def test_delete_layer_at_min_shows_toast() -> None:
     assert controls.modal_host.view_state() is None
     assert (
         controls.build_view_state(paused=False).notification_message
-        == "Must have at least 1 layer"
+        == "Must have at least 1 visualizer"
     )
 
 
@@ -741,14 +741,14 @@ def test_row_icons_render() -> None:
         assert pygame.mask.from_surface(surf).count() > 0
 
 
-_OVERLAY_TEST_FONTS = ("alpha", "bravo", "charlie")
+_TEXT_TEST_FONTS = ("alpha", "bravo", "charlie")
 
 
 @patch(
-    "cleave.viz.fonts.overlay_system_fonts",
-    return_value=_OVERLAY_TEST_FONTS,
+    "cleave.viz.fonts.text_system_fonts",
+    return_value=_TEXT_TEST_FONTS,
 )
-def test_overlay_title_font_row(_mock_fonts) -> None:
+def test_text_title_font_row(_mock_fonts) -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session).title_font = "alpha"
@@ -762,10 +762,10 @@ def test_overlay_title_font_row(_mock_fonts) -> None:
 
 
 @patch(
-    "cleave.viz.fonts.overlay_system_fonts",
-    return_value=_OVERLAY_TEST_FONTS,
+    "cleave.viz.fonts.text_system_fonts",
+    return_value=_TEXT_TEST_FONTS,
 )
-def test_overlay_body_font_row(_mock_fonts) -> None:
+def test_text_body_font_row(_mock_fonts) -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session).body_font = "bravo"
@@ -778,7 +778,7 @@ def test_overlay_body_font_row(_mock_fonts) -> None:
     assert card(controls.session).body_font == "alpha"
 
 
-def test_overlay_title_font_size_row() -> None:
+def test_text_title_font_size_row() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session).title_font_size = 12
@@ -791,7 +791,7 @@ def test_overlay_title_font_size_row() -> None:
     assert card(controls.session).title_font_size == 13
 
 
-def test_overlay_title_margin_bottom_row() -> None:
+def test_text_title_margin_bottom_row() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session).title_margin_bottom = 10
@@ -804,7 +804,7 @@ def test_overlay_title_margin_bottom_row() -> None:
     assert card(controls.session).title_margin_bottom == 11
 
 
-def test_overlay_body_font_size_row() -> None:
+def test_text_body_font_size_row() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session).body_font_size = 18
@@ -817,7 +817,7 @@ def test_overlay_body_font_size_row() -> None:
     assert card(controls.session).body_font_size == 17
 
 
-def test_overlay_background_padding_placement() -> None:
+def test_text_background_padding_placement() -> None:
     controls = make_controls()
     add_cards(controls.session)
     view = controls.build_view_state(paused=False)
@@ -833,7 +833,7 @@ def test_overlay_background_padding_placement() -> None:
     )
 
 
-def test_overlay_background_padding_row() -> None:
+def test_text_background_padding_row() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session).background_padding = 20
@@ -848,7 +848,7 @@ def test_overlay_background_padding_row() -> None:
     assert card(controls.session).background_padding == 29
 
 
-def test_overlay_title_text_row_present_for_both_cards() -> None:
+def test_text_title_text_row_present_for_both_cards() -> None:
     controls = make_controls()
     add_cards(controls.session)
     view = controls.build_view_state(paused=False)
@@ -862,7 +862,7 @@ def test_overlay_title_text_row_present_for_both_cards() -> None:
     _assert_card_order(view, CARD_2, second.kind, second_font.kind)
 
 
-def test_overlay_title_text_formats_newlines_as_spaces() -> None:
+def test_text_title_text_formats_newlines_as_spaces() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session).title = "Line one\nLine two"
@@ -871,7 +871,7 @@ def test_overlay_title_text_formats_newlines_as_spaces() -> None:
     assert _row_text(view, row) == "title: Line one Line two"
 
 
-def test_overlay_title_text_enter_edits_in_place() -> None:
+def test_text_title_text_enter_edits_in_place() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session).title = "Opening title"
@@ -884,7 +884,7 @@ def test_overlay_title_text_enter_edits_in_place() -> None:
     assert edit.draft == "Opening title"
 
 
-def test_overlay_title_text_confirm_updates_session() -> None:
+def test_text_title_text_confirm_updates_session() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session).title = "Opening title"
@@ -903,7 +903,7 @@ def test_overlay_title_text_confirm_updates_session() -> None:
     )
 
 
-def test_overlay_title_text_cancel_keeps_session() -> None:
+def test_text_title_text_cancel_keeps_session() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session, "card_2").title = "Closing title"
@@ -919,7 +919,7 @@ def test_overlay_title_text_cancel_keeps_session() -> None:
     )
 
 
-def test_overlay_title_text_lock_blocks_enter() -> None:
+def test_text_title_text_lock_blocks_enter() -> None:
     controls = make_controls()
     add_cards(controls.session)
     view = controls.build_view_state(paused=False)
@@ -943,7 +943,7 @@ def _confirm_inline(controls: TuningControls) -> None:
     _press_focused(controls, keydown(pygame.K_RETURN))
 
 
-def test_overlay_title_colour_row_present_for_both_cards() -> None:
+def test_text_title_colour_row_present_for_both_cards() -> None:
     controls = make_controls()
     add_cards(controls.session)
     view = controls.build_view_state(paused=False)
@@ -963,7 +963,7 @@ def test_overlay_title_colour_row_present_for_both_cards() -> None:
     )
 
 
-def test_overlay_title_colour_formats_hex() -> None:
+def test_text_title_colour_formats_hex() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session).title_colour = (255, 0, 0)
@@ -972,7 +972,7 @@ def test_overlay_title_colour_formats_hex() -> None:
     assert _row_text(view, row) == "colour: #ff0000"
 
 
-def test_overlay_title_colour_enter_edits_hex_in_place() -> None:
+def test_text_title_colour_enter_edits_hex_in_place() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session).title_colour = (255, 255, 255)
@@ -985,7 +985,7 @@ def test_overlay_title_colour_enter_edits_hex_in_place() -> None:
     assert edit.draft == "#ffffff"
 
 
-def test_overlay_title_colour_confirm_updates_session() -> None:
+def test_text_title_colour_confirm_updates_session() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session).title_colour = (255, 255, 255)
@@ -999,7 +999,7 @@ def test_overlay_title_colour_confirm_updates_session() -> None:
     assert card(controls.session).title_colour == (255, 0, 0)
 
 
-def test_overlay_title_colour_confirm_invalid_stays_open() -> None:
+def test_text_title_colour_confirm_invalid_stays_open() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session).title_colour = (255, 255, 255)
@@ -1019,7 +1019,7 @@ def test_overlay_title_colour_confirm_invalid_stays_open() -> None:
     )
 
 
-def test_overlay_title_colour_cancel_keeps_session() -> None:
+def test_text_title_colour_cancel_keeps_session() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session, "card_2").title_colour = (255, 255, 255)
@@ -1037,7 +1037,7 @@ def test_overlay_title_colour_cancel_keeps_session() -> None:
     )
 
 
-def test_overlay_title_colour_lock_blocks_enter() -> None:
+def test_text_title_colour_lock_blocks_enter() -> None:
     controls = make_controls()
     add_cards(controls.session)
     view = controls.build_view_state(paused=False)
@@ -1048,7 +1048,7 @@ def test_overlay_title_colour_lock_blocks_enter() -> None:
     assert not controls.inline_edit.active
 
 
-def test_overlay_body_text_row_present_for_both_cards() -> None:
+def test_text_body_text_row_present_for_both_cards() -> None:
     controls = make_controls()
     add_cards(controls.session)
     view = controls.build_view_state(paused=False)
@@ -1062,7 +1062,7 @@ def test_overlay_body_text_row_present_for_both_cards() -> None:
     _assert_card_order(view, CARD_2, second.kind, second_font.kind)
 
 
-def test_overlay_body_text_formats_newlines_as_spaces() -> None:
+def test_text_body_text_formats_newlines_as_spaces() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session).text = "Line one\nLine two"
@@ -1071,7 +1071,7 @@ def test_overlay_body_text_formats_newlines_as_spaces() -> None:
     assert _row_text(view, row) == "text: Line one Line two"
 
 
-def test_overlay_body_text_enter_opens_multiline_modal() -> None:
+def test_text_body_text_enter_opens_multiline_modal() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session).text = "Opening body"
@@ -1088,7 +1088,7 @@ def test_overlay_body_text_enter_opens_multiline_modal() -> None:
     assert modal.editing is True
 
 
-def test_overlay_body_text_confirm_updates_session() -> None:
+def test_text_body_text_confirm_updates_session() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session).text = "Opening body"
@@ -1106,7 +1106,7 @@ def test_overlay_body_text_confirm_updates_session() -> None:
     )
 
 
-def test_overlay_body_text_cancel_keeps_session() -> None:
+def test_text_body_text_cancel_keeps_session() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session, "card_2").text = "Closing body"
@@ -1123,7 +1123,7 @@ def test_overlay_body_text_cancel_keeps_session() -> None:
     )
 
 
-def test_overlay_body_text_lock_blocks_enter() -> None:
+def test_text_body_text_lock_blocks_enter() -> None:
     controls = make_controls()
     add_cards(controls.session)
     view = controls.build_view_state(paused=False)
@@ -1134,7 +1134,7 @@ def test_overlay_body_text_lock_blocks_enter() -> None:
     assert controls.modal_host.view_state() is None
 
 
-def _focus_overlay_colour_row(
+def _focus_text_colour_row(
     controls: TuningControls, kind: RowKind, card: str
 ):
     view = controls.build_view_state(paused=False)
@@ -1143,7 +1143,7 @@ def _focus_overlay_colour_row(
     return view, row
 
 
-def _assert_overlay_colour_row_present_confirm_cancel(
+def _assert_text_colour_row_present_confirm_cancel(
     *,
     kind: RowKind,
     field: str,
@@ -1188,8 +1188,8 @@ def _assert_overlay_colour_row_present_confirm_cancel(
     assert getattr(card_2, field) == (255, 255, 255)
 
 
-def test_overlay_title_background_colour_row_present_and_confirm_cancel() -> None:
-    _assert_overlay_colour_row_present_confirm_cancel(
+def test_text_title_background_colour_row_present_and_confirm_cancel() -> None:
+    _assert_text_colour_row_present_confirm_cancel(
         kind=RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,
         field="title_background_colour",
         after_kind=RowKind.TEXT_LAYER_TITLE_COLOUR,
@@ -1199,8 +1199,8 @@ def test_overlay_title_background_colour_row_present_and_confirm_cancel() -> Non
     )
 
 
-def test_overlay_body_colour_row_present_and_confirm_cancel() -> None:
-    _assert_overlay_colour_row_present_confirm_cancel(
+def test_text_body_colour_row_present_and_confirm_cancel() -> None:
+    _assert_text_colour_row_present_confirm_cancel(
         kind=RowKind.TEXT_LAYER_BODY_COLOUR,
         field="body_colour",
         after_kind=RowKind.TEXT_CLIP_TEXT,
@@ -1210,8 +1210,8 @@ def test_overlay_body_colour_row_present_and_confirm_cancel() -> None:
     )
 
 
-def test_overlay_body_background_colour_row_present_and_confirm_cancel() -> None:
-    _assert_overlay_colour_row_present_confirm_cancel(
+def test_text_body_background_colour_row_present_and_confirm_cancel() -> None:
+    _assert_text_colour_row_present_confirm_cancel(
         kind=RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR,
         field="body_background_colour",
         after_kind=RowKind.TEXT_LAYER_BODY_COLOUR,
@@ -1221,8 +1221,8 @@ def test_overlay_body_background_colour_row_present_and_confirm_cancel() -> None
     )
 
 
-def test_overlay_background_colour_row_present_and_confirm_cancel() -> None:
-    _assert_overlay_colour_row_present_confirm_cancel(
+def test_text_background_colour_row_present_and_confirm_cancel() -> None:
+    _assert_text_colour_row_present_confirm_cancel(
         kind=RowKind.TEXT_LAYER_BACKGROUND_COLOUR,
         field="background_colour",
         after_kind=RowKind.TEXT_LAYER_BACKGROUND_HEADER,
@@ -1232,8 +1232,8 @@ def test_overlay_background_colour_row_present_and_confirm_cancel() -> None:
     )
 
 
-def test_overlay_border_colour_row_present_and_confirm_cancel() -> None:
-    _assert_overlay_colour_row_present_confirm_cancel(
+def test_text_border_colour_row_present_and_confirm_cancel() -> None:
+    _assert_text_colour_row_present_confirm_cancel(
         kind=RowKind.TEXT_LAYER_BORDER_COLOUR,
         field="border_colour",
         after_kind=RowKind.TEXT_LAYER_BORDER_WIDTH,
@@ -1243,7 +1243,7 @@ def test_overlay_border_colour_row_present_and_confirm_cancel() -> None:
     )
 
 
-def test_overlay_optional_colour_formats_none() -> None:
+def test_text_optional_colour_formats_none() -> None:
     controls = make_controls()
     add_cards(controls.session)
     card(controls.session).title_background_colour = None
@@ -1260,7 +1260,7 @@ def test_overlay_optional_colour_formats_none() -> None:
     assert edit.draft == ""
 
 
-def test_overlay_optional_colour_empty_confirm_clears() -> None:
+def test_text_optional_colour_empty_confirm_clears() -> None:
     controls = make_controls()
     add_cards(controls.session)
     first = card(controls.session)
@@ -1276,7 +1276,7 @@ def test_overlay_optional_colour_empty_confirm_clears() -> None:
             "body_background_colour",
         ),
     ):
-        view, _row = _focus_overlay_colour_row(controls, kind, CARD_1)
+        view, _row = _focus_text_colour_row(controls, kind, CARD_1)
         _press_focused(controls, keydown(pygame.K_RETURN))
         edit = controls.inline_edit.text_view()
         assert edit is not None
@@ -1287,7 +1287,7 @@ def test_overlay_optional_colour_empty_confirm_clears() -> None:
         assert getattr(first, field) is None
 
 
-def test_overlay_remaining_colour_rows_invalid_hex_stays_open() -> None:
+def test_text_remaining_colour_rows_invalid_hex_stays_open() -> None:
     controls = make_controls()
     add_cards(controls.session)
     first = card(controls.session)
@@ -1309,7 +1309,7 @@ def test_overlay_remaining_colour_rows_invalid_hex_stays_open() -> None:
         (RowKind.TEXT_LAYER_BACKGROUND_COLOUR, "background_colour"),
         (RowKind.TEXT_LAYER_BORDER_COLOUR, "border_colour"),
     ):
-        _focus_overlay_colour_row(controls, kind, CARD_1)
+        _focus_text_colour_row(controls, kind, CARD_1)
         _press_focused(controls, keydown(pygame.K_RETURN))
         _replace_inline_draft(controls, "bad")
         _confirm_inline(controls)
@@ -1321,7 +1321,7 @@ def test_overlay_remaining_colour_rows_invalid_hex_stays_open() -> None:
         assert not controls.inline_edit.active
 
 
-def test_overlay_remaining_colour_rows_lock_blocks_enter() -> None:
+def test_text_remaining_colour_rows_lock_blocks_enter() -> None:
     controls = make_controls()
     add_cards(controls.session)
     for kind in (
@@ -1331,7 +1331,7 @@ def test_overlay_remaining_colour_rows_lock_blocks_enter() -> None:
         RowKind.TEXT_LAYER_BACKGROUND_COLOUR,
         RowKind.TEXT_LAYER_BORDER_COLOUR,
     ):
-        _focus_overlay_colour_row(controls, kind, CARD_1)
+        _focus_text_colour_row(controls, kind, CARD_1)
         lock_text(controls.session)
         _press_focused(controls, keydown(pygame.K_RETURN))
         assert not controls.inline_edit.active
@@ -1482,10 +1482,10 @@ def _confirm_snap_song_markers(
     controls: TuningControls,
     *,
     proximity_label: str = "5.0s",
-    scope_label: str = "All Layers",
+    scope_label: str = "All Visualizers",
 ) -> None:
     _set_form_field(controls, "proximity", proximity_label)
-    _set_form_field(controls, "layers", scope_label)
+    _set_form_field(controls, "visualizers", scope_label)
     choose_modal_option(controls, "Snap clips")
 
 
@@ -1552,7 +1552,7 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
         None,
         "Presets",
         None,
-        "Layer density",
+        "Visualizer density",
         None,
         None,
         "Clip timing",
@@ -1616,7 +1616,7 @@ def test_generate_says_when_the_preset_folder_changes_nothing() -> None:
     _press_focused(controls, keydown(pygame.K_RETURN))
     _set_form_field(controls, "preset switching", "timeline clip")
     _set_form_field(controls, "preset folder", "anywhere in the library")
-    note = "No layer takes new presets from the preset folder"
+    note = "No visualizer takes new presets from the preset folder"
 
     def info() -> str:
         view = controls.modal_host.view_state()
@@ -1808,7 +1808,7 @@ def test_generate_leaves_placed_layers_alone(mode: str) -> None:
     switching = session.layers["layer_1"].preset_switching_trigger
     _focus_timeline_presets(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
-    assert "Leaves out placed layers 1 and 3" in controls.modal_host.view_state().form_info
+    assert "Leaves out placed visualizers 1 and 3" in controls.modal_host.view_state().form_info
     _set_form_field(controls, "preset switching", "timer")
     choose_modal_option(controls, "Generate")
     lanes = session.timeline.lanes
@@ -1828,7 +1828,7 @@ def test_generate_refuses_when_every_layer_is_placed() -> None:
     _focus_timeline_presets(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
     assert not controls.modal_host.active
-    assert "Every layer is a placed layer" in controls.notification_active().message
+    assert "Every visualizer is placed" in controls.notification_active().message
 
 
 def test_generate_all_soft_makes_projectm_switches_blend() -> None:
@@ -2012,7 +2012,7 @@ def test_generate_shows_split_options_only_in_split_mode() -> None:
         assert modal_view is not None
         return [row.label for row in modal_view.form_rows]
 
-    mask_fields = {"pattern", "layer changes"}
+    mask_fields = {"pattern", "visualizer changes"}
     assert not mask_fields & set(labels())
     assert "opacity" in labels()
     _set_form_field(controls, "mode", "split")
@@ -2020,7 +2020,7 @@ def test_generate_shows_split_options_only_in_split_mode() -> None:
     # Opacity and frame fill apply only to stacked layers.
     assert not {"opacity", "frame fill"} & set(labels())
     _set_form_field(controls, "pattern", "plasma")
-    _set_form_field(controls, "layer changes", "fewer")
+    _set_form_field(controls, "visualizer changes", "fewer")
     choose_modal_option(controls, "Generate")
     tl = controls.session.timeline
     assert tl.timeline_preset_mask_pattern == "plasma"
@@ -2202,8 +2202,8 @@ def _toast(controls: TuningControls) -> str | None:
     ("off", "says"),
     (
         ((), None),
-        (("layer_2",), "; 1 layer still off"),
-        (("layer_1", "layer_2"), "; 2 layers still off"),
+        (("layer_2",), "; 1 visualizer still off"),
+        (("layer_1", "layer_2"), "; 2 visualizers still off"),
     ),
 )
 def test_generate_gives_rows_that_follow_their_own_clips(off, says) -> None:
@@ -2856,15 +2856,15 @@ def test_snap_to_markers_opens_one_form_with_proximity_and_layers() -> None:
     assert modal_view.kind == ModalKind.FORM
     assert [row.label for row in modal_view.form_rows] == [
         "snap to",
-        "layers",
+        "visualizers",
         "proximity",
     ]
     target, layers, proximity = modal_view.form_rows
     assert target.options[target.value] == "song markers"
     assert proximity.options[proximity.value] == "5.0s"
-    assert layers.options[layers.value] == "All Layers"
+    assert layers.options[layers.value] == "All Visualizers"
     assert "Closest Wins" in layers.options
-    assert "Layer 1" in layers.options
+    assert "Visualizer 1" in layers.options
     assert modal_view.form_info == "Moves 1 of 1 clip edges"
 
 
@@ -2886,7 +2886,7 @@ def test_timeline_snap_song_markers_layer_mutates_only_that_lane() -> None:
         "layer_2": _lane(1.0, (4.2, False)),
     }
     _open_timeline_snap_song_markers(controls)
-    _confirm_snap_song_markers(controls, scope_label="Layer 1")
+    _confirm_snap_song_markers(controls, scope_label="Visualizer 1")
     assert not controls.modal_host.active
     assert controls.session.timeline.lanes["layer_1"].cues == [
         SlotCue(t=5.0, level=1.0),
@@ -2906,7 +2906,7 @@ def test_timeline_snap_song_markers_each_layer_vs_closest_wins() -> None:
         "layer_2": _lane(1.0, (4.8, False)),
     }
     _open_timeline_snap_song_markers(controls)
-    _confirm_snap_song_markers(controls, scope_label="All Layers")
+    _confirm_snap_song_markers(controls, scope_label="All Visualizers")
     assert controls.session.timeline.lanes["layer_1"].cues == [
         SlotCue(t=5.0, level=1.0),
     ]
@@ -3980,7 +3980,7 @@ def test_l_toggles_one_text_layers_lock() -> None:
     controls.navigator.select(f"layers.{CARD_2}")
     for locked in (True, False):
         controls.navigator.handle_hotkey(keydown(pygame.K_l))
-        layers = controls.session.overlays.text_layers
+        layers = controls.session.text.text_layers
         assert [layer.locked for layer in layers] == [False, locked]
 
 
@@ -5598,7 +5598,7 @@ def test_step_preset_duration_toasts_when_list_too_short() -> None:
     controls.show_notification = noted.append  # type: ignore[method-assign]
     controls.layer_mutations.step_preset_duration("layer_1", forward=False)
     assert layer.preset_duration == 29.0
-    assert noted == ["Layer 1: Preset list may need more presets"]
+    assert noted == ["Visualizer 1: Preset list may need more presets"]
 
 
 def test_cycle_preset_switching_trigger_between_list_triggers_is_quiet() -> None:

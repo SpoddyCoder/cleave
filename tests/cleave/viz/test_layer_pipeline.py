@@ -759,8 +759,8 @@ def test_render_frame_toasts_in_curation_and_a_failed_load_last() -> None:
             compositor=MagicMock(), on_panel_notification=toasts.append,
         )
     # Curation shows projectM's toasts too; the failure is the one left showing.
-    assert toasts[-1] == "Layer 1: Failed to load bad.milk: Could not compile"
-    assert any(toast.startswith("Layer 1: projectM: ") for toast in toasts)
+    assert toasts[-1] == "Visualizer 1: Failed to load bad.milk: Could not compile"
+    assert any(toast.startswith("Visualizer 1: projectM: ") for toast in toasts)
 
     session.settings.editor_mode = "visualizer"
     toasts.clear()
@@ -774,7 +774,7 @@ def test_render_frame_toasts_in_curation_and_a_failed_load_last() -> None:
             effect_runtime, None, 1.0, paused=False, pm_time_sec=1.0,
             compositor=MagicMock(), on_panel_notification=toasts.append,
         )
-    assert toasts[-1] == "Layer 1: Failed to load bad.milk: Could not compile"
+    assert toasts[-1] == "Visualizer 1: Failed to load bad.milk: Could not compile"
 
 
 def test_borrowed_layer_hears_the_full_mix_and_drops_its_look() -> None:

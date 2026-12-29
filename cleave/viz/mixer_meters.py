@@ -17,7 +17,7 @@ Every grid is read back together a few frames late
 frame with no new grids the light meters carry on towards their last ones.
 
 The Output card reads the content frame after the Washout Guards and before
-the fade and overlay cards (``measure_light``, called from
+the fade and text layers (``measure_light``, called from
 ``finish_content_frame``): its mean light, the share of it near white (the hot
 lamp under split), the share of it bright and colourless (the washout lamp
 under stack, where the Washout Guards keep highlights off white but layers

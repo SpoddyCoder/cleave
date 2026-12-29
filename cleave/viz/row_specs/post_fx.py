@@ -680,7 +680,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Bloom",
         help_description=(
             "A soft glow around the bright parts of the picture: waveforms, sparks and highlights spill light into the dark around them.",
-            "It runs on the finished picture, after the Washout Guards and before the fade and the overlay cards.",
+            "It runs on the finished picture, after the Washout Guards and before the fade and the text layers.",
         ),
         help_entries=(("E", "enable/disable"),),
         toggle_enabled=_toggle_post_fx_bloom_enabled,
@@ -788,7 +788,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Mirror",
         help_description=(
             "Reflects the picture into a symmetric pattern: one half mirrored onto the other, all four corners, or a kaleidoscope of wedges around the centre.",
-            "It runs on the finished picture, after the Washout Guards and before bloom, the fade and the overlay cards.",
+            "It runs on the finished picture, after the Washout Guards and before bloom, the fade and the text layers.",
         ),
         help_entries=(("E", "enable/disable"),),
         toggle_enabled=_toggle_post_fx_mirror_enabled,
@@ -923,7 +923,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Colour",
         help_description=(
             "Grades the colour of the finished picture: brightness, contrast, saturation, hue, and warmth, plus separate shadows, midtones, and highlights. Every setting starts neutral, so switching it on changes nothing until you move one.",
-            "It runs after bloom, so the glow is graded too, and before the fade and the overlay cards, so the cards keep their own colours.",
+            "It runs after bloom, so the glow is graded too, and before the fade and the text layers, so text keeps its own colours.",
         ),
         help_entries=(("E", "enable/disable"),),
         toggle_enabled=_toggle_post_fx_colour_enabled,

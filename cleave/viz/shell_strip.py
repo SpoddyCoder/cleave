@@ -7,13 +7,7 @@ from imgui_bundle import imgui
 
 from cleave.song_markers import DEFAULT_SONG_MARKER_TYPE, format_marker_time
 from cleave.stems import StemSource, stem_phrase
-from cleave.config import RenderTextLayerConfig
-from cleave.viz.overlay_items import (
-    find_text_layer,
-    text_layer_id_of,
-    text_layer_key,
-    text_layer_label,
-)
+from cleave.config import TextLayerConfig
 from cleave.viz.layer_mutations import SWITCH_DURING_TAKE_REASON
 from cleave.viz.pointer_cursor import PointerShape
 from cleave.viz.row_fill_controls import RowFillState
@@ -22,6 +16,13 @@ from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_widgets import rect_has_point
 from cleave.viz.strip_rows import strip_row_key, strip_row_layer
 from cleave.viz.take_waits import SOLO_LAYER, wait_text
+from cleave.viz.text_items import (
+    find_text_layer,
+    text_layer_id_of,
+    text_layer_key,
+    text_layer_label,
+    text_type_name,
+)
 from cleave.viz.timeline_clip_edits import clip_edits_allowed
 from cleave.viz.timeline_pointer import TimelinePointer
 from cleave.viz.tooltips import show_tooltip
@@ -33,7 +34,7 @@ def strip_record_tooltip(*, recording: bool, armed: bool, locked: bool) -> str:
         return "Stop recording"
     if locked:
         return "Locked: unlock the timeline to record"
-    return "Record the armed layers" if armed else "Arm a layer to record it"
+    return "Record the armed visualizers" if armed else "Arm a visualizer to record it"
 
 
 def strip_arm_tooltip(*, armed: bool, locked: bool, layer_locked: bool) -> str:
@@ -69,11 +70,11 @@ def strip_solo_tooltip(*, solo: bool, recording: bool) -> str:
     return "End solo" if solo else "Solo this layer"
 
 
-def strip_text_switch_tooltip(*, enabled: bool, locked: bool) -> str:
-    """Hover text for a text row's power button."""
+def strip_text_switch_tooltip(*, noun: str, enabled: bool, locked: bool) -> str:
+    """Hover text for a text row's power button. *noun* is its type."""
     if locked:
-        return "Locked: unlock this text layer to turn it on or off"
-    return "Turn this text layer off" if enabled else "Turn this text layer on"
+        return f"Locked: unlock this {noun} to turn it on or off"
+    return f"Turn this {noun} {'off' if enabled else 'on'}"
 
 
 def strip_layer_switch_tooltip(*, enabled: bool, locked: bool, recording: bool) -> str:
@@ -226,7 +227,9 @@ class StripPointerRouter:
             elif target == "power":
                 show_tooltip(
                     strip_text_switch_tooltip(
-                        enabled=text.enabled, locked=text.locked
+                        noun=text_type_name(text),
+                        enabled=text.enabled,
+                        locked=text.locked,
                     )
                 )
             return
@@ -263,11 +266,11 @@ class StripPointerRouter:
             return
         show_tooltip(text)
 
-    def _text_layer(self, row: int | None) -> RenderTextLayerConfig | None:
+    def _text_layer(self, row: int | None) -> TextLayerConfig | None:
         """The text on strip *row*, or None on a layer row."""
         session = self._ctx.controls.session
         layer_id = text_layer_id_of(None if row is None else strip_row_key(session, row))
-        return None if layer_id is None else find_text_layer(session.overlays, layer_id)
+        return None if layer_id is None else find_text_layer(session.text, layer_id)
 
     def _show_gap_tooltip(self, row: int) -> None:
         """Say how to add a clip in a text row's free time."""

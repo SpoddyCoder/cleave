@@ -40,10 +40,10 @@ from cleave.viz.timeline_clip_edits import (
 from cleave.viz.timeline_text_edits import TextClipEditor
 
 NOTHING_COPIED_HINT = "No clips copied"
-NO_ROOM_BELOW_HINT = "Not enough layers below this one to paste into"
-NO_TEXT_BELOW_HINT = "Not enough texts below this one to paste into"
+NO_ROOM_BELOW_HINT = "Not enough visualizers below this one to paste into"
+NO_TEXT_BELOW_HINT = "Not enough text layers below this one to paste into"
 TEXT_COPIED_HINT = "Text clips paste onto a text row"
-LAYER_COPIED_HINT = "Layer clips paste onto a layer row"
+LAYER_COPIED_HINT = "Visualizer clips paste onto a visualizer row"
 
 
 @dataclass(frozen=True)

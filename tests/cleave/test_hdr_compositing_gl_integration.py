@@ -377,7 +377,7 @@ def test_read_content_rgba16_is_top_row_first_and_clamped(gl_context_float) -> N
     assert (b, a) == (65535, 65535)
 
 
-def test_read_content_rgba16_includes_overlay_cards(gl_context_float) -> None:
+def test_read_content_rgba16_includes_text_layers(gl_context_float) -> None:
     comp, _pp = gl_context_float
     _fill_content_grey(comp, 0.0)
     card = pygame.Surface((8, 8), pygame.SRCALPHA)

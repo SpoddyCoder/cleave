@@ -10,12 +10,12 @@ import pytest
 
 from cleave.placement import CardPlacement
 from cleave.text_layers import TextClip
-from cleave.viz.frame_finish import OverlaysPanelCache, _composite_overlay
-from cleave.viz.overlay_card_layout import card_layout
-from cleave.viz.overlay_cards import build_overlay_layers, text_clip_card_config
+from cleave.viz.frame_finish import CardPanelCaches, _composite_text
 from cleave.viz.session import TuningSession
+from cleave.viz.text_card_layout import card_layout
+from cleave.viz.text_cards import build_card_layers, text_clip_card_config
 from tests.support.compositor_mock import recording_compositor
-from tests.support.overlay_cards import text_layer
+from tests.support.text_cards import text_layer
 
 SONG = 60.0
 ONE = TextClip(1.0, 3.0, "one")
@@ -24,7 +24,7 @@ TWO = TextClip(3.0, 5.0, "two two")
 
 def _session(*layers) -> TuningSession:
     session = TuningSession(layer_z_order=[])
-    session.overlays.text_layers = list(layers)
+    session.text.text_layers = list(layers)
     return session
 
 
@@ -32,7 +32,7 @@ def _draw(
     session: TuningSession,
     t_sec: float,
     *,
-    cache: OverlaysPanelCache | None = None,
+    cache: CardPanelCaches | None = None,
     preview: bool = False,
     held_layer: str | None = None,
     content: tuple[int, int] = (1920, 1080),
@@ -40,7 +40,7 @@ def _draw(
     core = MagicMock()
     core.compositor = recording_compositor()
     core.compositor.content_width, core.compositor.content_height = content
-    _composite_overlay(
+    _composite_text(
         core,
         t_sec,
         session,
@@ -53,7 +53,7 @@ def _draw(
 
 
 def _drawn_text(session: TuningSession, t_sec: float, **kwargs) -> list[str]:
-    with patch("cleave.viz.frame_finish.composite_overlay_with_alpha") as composite:
+    with patch("cleave.viz.frame_finish.composite_card_with_alpha") as composite:
         _draw(session, t_sec, **kwargs)
     return [call.args[1].body.content for call in composite.call_args_list]
 
@@ -91,7 +91,7 @@ def test_a_held_layer_shows_its_current_clip_at_rest() -> None:
     assert _drawn_text(session, 0.0) == []
     assert _drawn_text(session, 0.0, held_layer="text_1") == ["one"]
     assert _drawn_text(session, 0.0, preview=True) == ["two two", "one"]
-    session.overlays.selected_text_clip = ("text_1", TWO.start)
+    session.text.selected_text_clip = ("text_1", TWO.start)
     held = _draw(session, 0.0, held_layer="text_1").call_args
     assert held.kwargs["alpha"] == 1.0
     assert _drawn_text(session, 0.0, held_layer="text_1") == ["two two"]
@@ -128,9 +128,9 @@ def test_a_small_preview_puts_the_text_where_the_render_does() -> None:
 
 def test_a_line_is_drawn_once_and_a_new_line_draws_again() -> None:
     session = _session(text_layer(ONE, TWO))
-    cache = OverlaysPanelCache()
+    cache = CardPanelCaches()
     with patch(
-        "cleave.viz.frame_finish.build_overlay_layers", wraps=build_overlay_layers
+        "cleave.viz.frame_finish.build_card_layers", wraps=build_card_layers
     ) as build:
         for t_sec in (1.5, 2.0, 2.5):
             _draw(session, t_sec, cache=cache)
@@ -145,7 +145,7 @@ def test_the_panel_is_one_block_of_text_high() -> None:
     layout = card_layout(cfg, 1920, 1080)
     assert layout.title is None
     assert layout.height == pytest.approx(layout.body.height + 2 * (10 + 2))
-    layers = build_overlay_layers(cfg, 1920, 1080)
+    layers = build_card_layers(cfg, 1920, 1080)
     assert layers.active_layer_names() == ("background", "body")
 
 
@@ -153,7 +153,7 @@ def test_the_panel_is_one_block_of_text_high() -> None:
 def test_a_line_with_nothing_to_see_still_draws(text: str) -> None:
     clip = TextClip(0.0, 1.0, text)
     cfg = text_clip_card_config(text_layer(clip), clip, SONG)
-    assert build_overlay_layers(cfg, 1920, 1080).panel_h > 0
+    assert build_card_layers(cfg, 1920, 1080).panel_h > 0
 
 
 def _ink(surface: pygame.Surface, row_from: int, row_to: int) -> tuple[int, int]:
@@ -175,7 +175,7 @@ def test_lines_line_up_by_the_tracks_alignment(align: str, wrap_width) -> None:
     )
     # Only the words are left to measure.
     cfg = replace(cfg, background=replace(cfg.background, opacity=0.0))
-    panel = build_overlay_layers(cfg, 1920, 1080).settled_panel
+    panel = build_card_layers(cfg, 1920, 1080).settled_panel
     half = panel.get_height() // 2
     long_left, long_right = _ink(panel, 0, half)
     short_left, short_right = _ink(panel, half, panel.get_height())

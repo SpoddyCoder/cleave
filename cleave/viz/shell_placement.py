@@ -12,7 +12,6 @@ from imgui_bundle import imgui
 
 from cleave.gl_fit import present_dest_rect
 from cleave.placement import Handle, Placement
-from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.placement_controls import PlacementTarget
 from cleave.viz.pointer_cursor import PointerShape
 from cleave.viz.row_kinds import RowKind
@@ -20,6 +19,7 @@ from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_layout import SPLITTER_HIT_PX, Rect
 from cleave.viz.shell_widgets import packed_color, rect_has_point
+from cleave.viz.text_items import text_layer_id_of
 from cleave.viz.text_layer_controls import text_layer_placement_key
 from cleave.viz.theme import palette, ui_chrome_px
 

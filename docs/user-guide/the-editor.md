@@ -24,9 +24,9 @@ The whole editor works with the mouse:
 
 - **Click** a row to select it, and click a setting's options or arrows to change it.
 - **Drag** a number sideways for quick, coarse changes. A clip's start and end, and those of [text](text-and-credits.md#text-layers), move further the faster you drag, so slow down to land on an exact time. Holding their arrows, or Left/Right, also speeds up the longer you hold. Over any setting you can drag, its value lights up and the pointer turns into a left-right arrow. **Double-click** the setting (or select it and press Enter) to type a value instead. You can leave the unit off or type it (`75` or `75%`), and times also take minutes and seconds (`1:30`). A value outside the setting's range turns the field red and says what it accepts; fix it and press Enter, or press Esc to keep the old value.
-- **Drag** a [placed layer](layers.md#placement)'s box, or the [text](text-and-credits.md#placing-text) whose page is open, on the preview to move or resize it.
+- **Drag** a [placed visualizer](layers.md#placement)'s box, or the [text](text-and-credits.md#placing-text) whose page is open, on the preview to move or resize it.
 - **Right-click** a navigator row, a preset, the preview, or anything on the timeline strip for a context menu.
-  On a sub-row (a text layer, a Post-FX effect, a layer's page, or a Timeline or Layout page), the menu has the switches that act for that page, such as Solo and Locked for its layer, with the owner's name in brackets when it belongs to the row above, then the page's own buttons: the list's Paste, Populate list, and Clear list on Preset List, Snap clips and Snap song markers on Beat / Bar Grid, Set cut type on clips on Clip Cuts, Drop song marker at playhead and Snap clips to markers on Song Markers, and Position on frame, which opens the [placement grid](layers.md#placement-grid), on a text layer or a placed layer's Placement page. A text layer's menu also has Rename, Duplicate, Move up, Move down, Add layer, and Delete.
+  On a sub-row (a text layer, a Post-FX effect, a layer's page, or a Timeline or Layout page), the menu has the switches that act for that page, such as Solo and Locked for its layer, with the owner's name in brackets when it belongs to the row above, then the page's own buttons: the list's Paste, Populate list, and Clear list on Preset List, Snap clips and Snap song markers on Beat / Bar Grid, Set cut type on clips on Clip Cuts, Drop song marker at playhead and Snap clips to markers on Song Markers, and Position on frame, which opens the [placement grid](layers.md#placement-grid), on a text layer or a placed visualizer's Placement page. A text layer's menu also has Rename, Duplicate, Move up, Move down, Add layer, and Delete.
 - **Drag** the borders between panels to resize them, including the divider between the navigator and the inspector. A small rounded handle sits at the middle of each border you can drag, and lights up when the pointer is over it. **Double-click** a border to reset it, or use **View > Reset panel layout** to reset them all. Help resets to the same width as the navigator and inspector column. Above 100% UI scale, both reset to a wider width so the larger text fits. Each border stops before the layout becomes unusable: the navigator and inspector column is at least 390 pixels wide and help at least 240, the navigator and the inspector are each at least 100 pixels tall, the preview is at least 100 pixels wide, and the timeline can take up to half the window. Above 100% UI scale the column and panel minimums grow with the text.
 - **Scroll** long lists with the mouse wheel.
 
@@ -83,7 +83,7 @@ Layout, Layers, Timeline, Post-FX, and each visual layer have a row of tabs at t
 
 - **Layout**: **Mixer**, then **Guards** (Washout Guards) while the layout is stack, or **Regions** while it is split.
 - **Layers**: one tab for each layer in the project, in the order of the Layers list: [text layers](text-and-credits.md#text-layers) by name, then the others by number and stem (**1 Drums**, **2 Bass**, and so on). They run onto as many lines as they need, and scroll once they would crowd out the settings below. A long name is cut short. These show on the Layers page only, which has no **Main** tab.
-- **Layer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, **Effects**, and **Placement**.
+- **Visualizer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, **Effects**, and **Placement**.
 - **Timeline**: **Grid** (Beat / Bar Grid), **Cuts** (Clip Cuts), and **Markers** (Song Markers).
 - **Post-FX**: **Mirror**, **Bloom**, **Colour**, and **Fade**.
 
@@ -109,7 +109,7 @@ Many navigator rows carry icons on the right. The ones in boxes are controls: a 
 
 Icons with no box, left of the controls, tell you something about a layer. They show only when they apply:
 
-- **Placed** (a picture-in-picture icon) marks a [placed layer](layers.md#placement). Click it to open the layer's Placement page.
+- **Placed** (a picture-in-picture icon) marks a [placed visualizer](layers.md#placement). Click it to open the layer's Placement page.
 - **Held** (a yellow pause icon) shows while you [preview a preset](presets.md#previewing-presets-while-switching-is-on). Click it to resume preset switching.
 - **Problem** (a red exclamation mark) shows when the layer cannot do what it is set to do, and an amber one is a notice. Click it to go to the cause. See [When a layer has a problem](layers.md#when-a-layer-has-a-problem).
 

@@ -11,10 +11,10 @@ from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import section_lock_blocks_mutation
 from cleave.viz.session import TuningSession
 
-USE_ON_LAYER_TITLE = "Use on which layer?"
-USE_LABEL = "Use on this layer"
+USE_ON_LAYER_TITLE = "Use on which visualizer?"
+USE_LABEL = "Use on this visualizer"
 CANCEL_LABEL = "Cancel"
-ALL_LOCKED_TEXT = "Every layer is locked"
+ALL_LOCKED_TEXT = "Every visualizer is locked"
 
 
 def use_on_layer_spec(
@@ -43,7 +43,7 @@ def use_on_layer_spec(
     return ListSpec(
         title=USE_ON_LAYER_TITLE,
         rows=tuple(
-            ListRow(f"Layer {row_name(session, slot)}", detail(slot))
+            ListRow(f"Visualizer {row_name(session, slot)}", detail(slot))
             for slot in slots
         ),
         actions=(
@@ -54,10 +54,10 @@ def use_on_layer_spec(
         buttons=(ModalOption(CANCEL_LABEL, lambda: None),),
         focus_row=slots.index(focus) if focus in slots else 0,
         help=(
-            "Puts the preset you are trying on a layer and closes the preset "
-            "browser. Each layer shows the preset it has now. Locked layers are "
+            "Puts the preset you are trying on a visualizer and closes the preset "
+            "browser. Each visualizer shows the preset it has now. Locked visualizers are "
             "left out.",
-            "On a layer that is switching through its preset list, the preset "
+            "On a visualizer that is switching through its preset list, the preset "
             "goes at the end of the list and plays as a preview. The inspector "
             "then shows where it went. Cancel goes back to the browser.",
         ),

@@ -17,7 +17,7 @@ from cleave.viz.session import (
 )
 from cleave.viz.wiring import LayerManager
 from tests.support.config import saved_layer
-from tests.support.overlay_cards import CARD_1, add_cards, card
+from tests.support.text_cards import CARD_1, add_cards, card
 from tests.support.viz import make_playlist, make_test_cfg
 
 
@@ -189,8 +189,8 @@ def test_view_state_reflects_session_mutation_without_block_writes() -> None:
     view = controls.build_view_state(paused=False)
     block = view.tracks["layer_1"]
     assert block.runtime is runtime
-    assert view.overlays.text_layer(CARD_1).layer is (
-        controls.session.overlays.text_layers[0]
+    assert view.text.text_layer(CARD_1).layer is (
+        controls.session.text.text_layers[0]
     )
     assert {field.name for field in fields(TrackBlock)} == {
         "runtime",

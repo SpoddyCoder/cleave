@@ -16,17 +16,17 @@ from dataclasses import replace
 from typing import Any
 
 from cleave.choice import step_choice
-from cleave.config import RenderOverlayCardConfig, RenderTextLayerConfig
-from cleave.config_schema.render.overlays import (
-    DEFAULT_RENDER_CARD_NAME,
-    DEFAULT_RENDER_TEXT_LAYER_NAME,
+from cleave.config import TextCardConfig, TextLayerConfig
+from cleave.config_schema.text_layers import (
+    DEFAULT_CARD_NAME,
+    DEFAULT_TEXT_LAYER_NAME,
     NEW_TEXT_CLIP_SEC,
     NEW_TEXT_CLIP_TEXT,
     NEW_TEXT_CLIP_TITLE,
-    RENDER_OVERLAY_ANIMATION_DURATION_MIN,
-    RENDER_OVERLAY_ANIMATION_EASINGS,
-    RENDER_OVERLAY_ANIMATION_TYPES,
-    RENDER_OVERLAY_SLIDE_DIRECTIONS,
+    TEXT_ANIMATION_DURATION_MIN,
+    TEXT_ANIMATION_EASINGS,
+    TEXT_ANIMATION_TYPES,
+    TEXT_SLIDE_DIRECTIONS,
     TextAlign,
     new_card_layer,
     new_text_layer,
@@ -65,9 +65,11 @@ from cleave.viz.edit_history import (
     EditScope,
     text_layer_scope,
 )
-from cleave.viz.fonts import step_overlay_font
+from cleave.viz.fonts import step_text_font
 from cleave.viz.modal import ModalHost, TextAnswer, TextField
-from cleave.viz.overlay_items import (
+from cleave.viz.session import TuningSession
+from cleave.viz.strip_rows import keeping_focus_row
+from cleave.viz.text_items import (
     TextLayerLook,
     current_text_clip,
     find_text_layer,
@@ -77,10 +79,9 @@ from cleave.viz.overlay_items import (
     text_layer_label,
     text_layer_look,
     text_layer_or_blank,
+    text_type_name,
     with_look,
 )
-from cleave.viz.session import TuningSession
-from cleave.viz.strip_rows import keeping_focus_row
 from cleave.viz.text_layer_names import close_name_gap, retyped_name
 
 # How far an edge steps with no grid to step by.
@@ -102,7 +103,7 @@ def text_layer_placement_key(layer_id: str) -> tuple[str, str]:
 
 def can_hold_text(session: TuningSession) -> bool:
     """Whether any text layer is on, for Hold text on screen to hold."""
-    return any(layer.enabled for layer in session.overlays.text_layers)
+    return any(layer.enabled for layer in session.text.text_layers)
 
 
 def end_empty_hold(session: TuningSession) -> None:
@@ -111,7 +112,7 @@ def end_empty_hold(session: TuningSession) -> None:
         session.hold_text = False
 
 
-def _style(layer: RenderTextLayerConfig) -> TextLayerLook:
+def _style(layer: TextLayerConfig) -> TextLayerLook:
     """The layer's look alone: not where it is, whether it is on, or its type."""
     blank = new_text_layer("_", "_", ())
     return replace(
@@ -122,7 +123,7 @@ def _style(layer: RenderTextLayerConfig) -> TextLayerLook:
     )
 
 
-def _retyped(layer: RenderTextLayerConfig, card: bool) -> RenderTextLayerConfig:
+def _retyped(layer: TextLayerConfig, card: bool) -> TextLayerConfig:
     """*layer* as a card or plain text. It takes the new type's look while it
     still has all of the old one's, and else keeps its own."""
     looks = (new_text_layer("_", "_", ()), new_card_layer("_", "_", ()))
@@ -140,7 +141,7 @@ def _retyped(layer: RenderTextLayerConfig, card: bool) -> RenderTextLayerConfig:
     )
 
 
-def recording_overlay(
+def recording_text(
     history: EditHistory | None,
     label: str,
     scope: EditScope,
@@ -192,8 +193,8 @@ class TextLayerControls:
         which."""
         return self._refused(text_clips_lock_reason(self.session, (self.key,)))
 
-    def _layer(self) -> RenderTextLayerConfig:
-        return text_layer_or_blank(self.session.overlays, self.layer_id)
+    def _layer(self) -> TextLayerConfig:
+        return text_layer_or_blank(self.session.text, self.layer_id)
 
     def look(self) -> TextLayerLook:
         return text_layer_look(self._layer())
@@ -203,12 +204,12 @@ class TextLayerControls:
             return
         layer = self._layer()
         look = replace(text_layer_look(layer), **values)
-        swap_text_layer(self.session.overlays, with_look(layer, look))
+        swap_text_layer(self.session.text, with_look(layer, look))
 
     def _set_animation(self, **values: Any) -> None:
         self._set(animation=replace(self._layer().animation, **values))
 
-    def _config(self) -> RenderOverlayCardConfig:
+    def _config(self) -> TextCardConfig:
         """How the current clip draws, to measure it."""
         return text_layer_card_config(self._layer(), self.clip(), self._duration_sec)
 
@@ -231,7 +232,7 @@ class TextLayerControls:
             return
         merge_key = None if part is None else (*text_layer_placement_key(self.layer_id), part)
         scope = text_layer_scope(self.layer_id)
-        with recording_overlay(self._history, label, scope, merge_key):
+        with recording_text(self._history, label, scope, merge_key):
             self._set(placement=placement)
             box = card_box(placement, *self.size())
             self._set(placement=card_in_box(placement, box))
@@ -242,7 +243,7 @@ class TextLayerControls:
 
     def _move(self, box: Placement) -> None:
         placement = card_moved_to(self.look().placement, clamp_placement(box, ANY_SIZE))
-        self._place("Move text layer", "position", placement)
+        self._place(f"Move {text_type_name(self.look())}", "position", placement)
 
     def set_x(self, x: float) -> None:
         """Put the middle of the text here across the frame."""
@@ -254,7 +255,7 @@ class TextLayerControls:
 
     def set_scale(self, scale: float) -> None:
         placement = replace(self.look().placement, scale=clamp_card_scale(scale))
-        self._place("Resize text layer", "size", placement)
+        self._place(f"Resize {text_type_name(self.look())}", "size", placement)
 
     def set_wrap(self, on: bool) -> None:
         """Hold the text to its wrap width, or let it fit its longest line and
@@ -273,29 +274,29 @@ class TextLayerControls:
         if not placement.wrap:
             return
         placement = replace(placement, wrap_width=clamp_card_wrap_width(width))
-        self._place("Resize text layer", "size", placement)
+        self._place(f"Resize {text_type_name(self.look())}", "size", placement)
 
     def step_animation_type(self, *, delta: int) -> None:
         current = self.look().animation.type
         self._set_animation(
-            type=step_choice(RENDER_OVERLAY_ANIMATION_TYPES, current, delta)
+            type=step_choice(TEXT_ANIMATION_TYPES, current, delta)
         )
 
     def step_slide_direction(self, *, delta: int) -> None:
         current = self.look().animation.slide_direction
         self._set_animation(
-            slide_direction=step_choice(RENDER_OVERLAY_SLIDE_DIRECTIONS, current, delta)
+            slide_direction=step_choice(TEXT_SLIDE_DIRECTIONS, current, delta)
         )
 
     def set_animation_duration(self, duration: float) -> None:
         self._set_animation(
-            duration=round(max(RENDER_OVERLAY_ANIMATION_DURATION_MIN, duration), 2)
+            duration=round(max(TEXT_ANIMATION_DURATION_MIN, duration), 2)
         )
 
     def step_easing(self, *, delta: int) -> None:
         current = self.look().animation.easing
         self._set_animation(
-            easing=step_choice(RENDER_OVERLAY_ANIMATION_EASINGS, current, delta)
+            easing=step_choice(TEXT_ANIMATION_EASINGS, current, delta)
         )
 
     def set_body_colour(self, colour: tuple[int, int, int]) -> None:
@@ -310,7 +311,7 @@ class TextLayerControls:
         self._set(body_font_size=max(1, size))
 
     def step_body_font(self, *, delta: int) -> None:
-        self._set(body_font=step_overlay_font(self.look().body_font, delta=delta))
+        self._set(body_font=step_text_font(self.look().body_font, delta=delta))
 
     def set_background_colour(self, colour: tuple[int, int, int]) -> None:
         self._set(background_colour=colour)
@@ -333,7 +334,7 @@ class TextLayerControls:
         unless the timeline's lock holds it."""
         if (self.look().type == "card") == card or self.refused("change it"):
             return
-        swap_text_layer(self.session.overlays, _retyped(self._layer(), card))
+        swap_text_layer(self.session.text, _retyped(self._layer(), card))
         clip = self.clip()
         if self.session.timeline.locked:
             return
@@ -344,7 +345,7 @@ class TextLayerControls:
         self._set(title_font_size=max(1, size))
 
     def step_title_font(self, *, delta: int) -> None:
-        self._set(title_font=step_overlay_font(self.look().title_font, delta=delta))
+        self._set(title_font=step_text_font(self.look().title_font, delta=delta))
 
     def set_title_margin_bottom(self, margin: int) -> None:
         self._set(title_margin_bottom=max(0, margin))
@@ -362,7 +363,7 @@ class TextLayerControls:
 
     def clip(self) -> TextClip | None:
         """The clip the layer's page shows. None on a layer with no clips."""
-        return current_text_clip(self.session.overlays, self._layer(), self._now())
+        return current_text_clip(self.session.text, self._layer(), self._now())
 
     def clips(self) -> TextClips:
         return self._layer().clips
@@ -439,12 +440,12 @@ class TextLayerControls:
         starts at *selected_start*, and stays selected on the strip if it was."""
         if self.clips_refused():
             return
-        overlays = self.session.overlays
+        texts = self.session.text
         timeline = self.session.timeline
         merge_key = None if part is None else ("text_clip", self.layer_id, *part)
-        with recording_overlay(self._history, label, TIMELINE_SCOPE, merge_key):
-            swap_text_layer(overlays, replace(self._layer(), clips=clips))
-            overlays.selected_text_clip = (self.layer_id, selected_start)
+        with recording_text(self._history, label, TIMELINE_SCOPE, merge_key):
+            swap_text_layer(texts, replace(self._layer(), clips=clips))
+            texts.selected_text_clip = (self.layer_id, selected_start)
             if moved_from is not None:
                 timeline.clip_selection = timeline.clip_selection.remapped(
                     self.key, {moved_from: selected_start}
@@ -452,7 +453,7 @@ class TextLayerControls:
 
 
 def _name_stem(card: bool) -> str:
-    return DEFAULT_RENDER_CARD_NAME if card else DEFAULT_RENDER_TEXT_LAYER_NAME
+    return DEFAULT_CARD_NAME if card else DEFAULT_TEXT_LAYER_NAME
 
 
 def _words_error(text: str) -> str | None:
@@ -505,8 +506,8 @@ class TextLayersControls:
         self._move_mode_order: list[str] = []
 
     @property
-    def _layers(self) -> list[RenderTextLayerConfig]:
-        return self.session.overlays.text_layers
+    def _layers(self) -> list[TextLayerConfig]:
+        return self.session.text.text_layers
 
     def layer(self, layer_id: str) -> TextLayerControls:
         return TextLayerControls(
@@ -521,9 +522,9 @@ class TextLayersControls:
 
     def toggle_locked(self, layer_id: str) -> None:
         """Lock or unlock the layer. Not an undo step."""
-        layer = find_text_layer(self.session.overlays, layer_id)
+        layer = find_text_layer(self.session.text, layer_id)
         if layer is not None:
-            swap_text_layer(self.session.overlays, replace(layer, locked=not layer.locked))
+            swap_text_layer(self.session.text, replace(layer, locked=not layer.locked))
 
     def set_hold(self, on: bool) -> None:
         """Hold every text layer that is on at rest on the preview, whatever
@@ -549,18 +550,18 @@ class TextLayersControls:
         if now == before:
             return
         self._seen_at = now
-        overlays = self.session.overlays
-        if overlays.selected_text_clip is None or self._clip_held():
+        texts = self.session.text
+        if texts.selected_text_clip is None or self._clip_held():
             return
-        layer_id, start = overlays.selected_text_clip
-        layer = find_text_layer(overlays, layer_id)
+        layer_id, start = texts.selected_text_clip
+        layer = find_text_layer(texts, layer_id)
         clip = None if layer is None else text_clip_at(layer.clips, now)
         if layer is not None:
             if clip is None or clip.start == start:
                 return
             if before is not None and text_clip_at(layer.clips, before) == clip:
                 return
-        overlays.selected_text_clip = None
+        texts.selected_text_clip = None
         timeline = self.session.timeline
         if timeline.clip_selection.sole_start(text_layer_key(layer_id)) == start:
             timeline.clip_selection = EMPTY_SELECTION
@@ -612,11 +613,15 @@ class TextLayersControls:
         clips = add_text_clip((), clip, self._duration_sec)
         name = self._next_name(_name_stem(card))
         build = new_card_layer if card else new_text_layer
-        self._insert("Add text layer", len(self._layers), build(self._new_id(), name, clips))
+        self._insert(
+            f"Add {'card' if card else 'text'}",
+            len(self._layers),
+            build(self._new_id(), name, clips),
+        )
 
     def set_card(self, layer_id: str, card: bool) -> None:
         """Make the layer a card or plain text. A numbered name follows its type."""
-        layer = find_text_layer(self.session.overlays, layer_id)
+        layer = find_text_layer(self.session.text, layer_id)
         if layer is None or (layer.type == "card") == card:
             return
         if self.layer(layer_id).refused("change it"):
@@ -628,24 +633,26 @@ class TextLayersControls:
 
     def duplicate(self, layer_id: str) -> None:
         """Add a copy of the layer right after it, unlocked."""
-        layer = find_text_layer(self.session.overlays, layer_id)
+        layer = find_text_layer(self.session.text, layer_id)
         if layer is None:
             return
         copy = replace(
             layer, id=self._new_id(), name=self._free_name(layer.name), locked=False
         )
-        self._insert("Duplicate text layer", self._layers.index(layer) + 1, copy)
+        self._insert(
+            f"Duplicate {text_type_name(layer)}", self._layers.index(layer) + 1, copy
+        )
 
     def prompt_delete(self, layer_id: str) -> None:
         """Ask, then delete the layer."""
-        layer = find_text_layer(self.session.overlays, layer_id)
+        layer = find_text_layer(self.session.text, layer_id)
         if layer is None or self._modal is None:
             return
         if self.layer(layer_id).refused("delete it"):
             return
         self._modal.prompt_confirm(
             f"Delete {text_layer_label(layer)}?",
-            "Delete text layer",
+            f"Delete {text_type_name(layer)}",
             lambda: self.delete(layer_id),
             body="Its clips and settings are removed.",
             destructive=True,
@@ -653,7 +660,7 @@ class TextLayersControls:
 
     def delete(self, layer_id: str) -> None:
         """Remove the layer. Texts numbered after it move down by one."""
-        layer = find_text_layer(self.session.overlays, layer_id)
+        layer = find_text_layer(self.session.text, layer_id)
         if layer is None or self.layer(layer_id).refused("delete it"):
             return
         self._note_ids()
@@ -661,8 +668,10 @@ class TextLayersControls:
         timeline = self.session.timeline
         with (
             keeping_focus_row(self.session),
-            recording_overlay(
-                self._history, "Delete text layer", text_layer_scope(layer_id)
+            recording_text(
+                self._history,
+                f"Delete {text_type_name(layer)}",
+                text_layer_scope(layer_id),
             ),
         ):
             self._layers.remove(layer)
@@ -682,21 +691,21 @@ class TextLayersControls:
             self._on_notification(f"Deleted {text_layer_label(layer)}")
 
     def rename(self, layer_id: str, name: str) -> None:
-        layer = find_text_layer(self.session.overlays, layer_id)
+        layer = find_text_layer(self.session.text, layer_id)
         name = " ".join(name.split())
         if layer is None or not name or name == layer.name:
             return
         if not self.layer(layer_id).refused("rename it"):
-            swap_text_layer(self.session.overlays, replace(layer, name=name))
+            swap_text_layer(self.session.text, replace(layer, name=name))
 
     def prompt_rename(self, layer_id: str) -> None:
-        layer = find_text_layer(self.session.overlays, layer_id)
+        layer = find_text_layer(self.session.text, layer_id)
         if layer is None or self._modal is None:
             return
         if self.layer(layer_id).refused("rename it"):
             return
         self._modal.prompt_text(
-            cta="Rename text layer",
+            cta=f"Rename {text_type_name(layer)}",
             initial=layer.name,
             on_confirm=lambda name: self.rename(layer_id, name),
             single_line=True,
@@ -765,7 +774,7 @@ class TextLayersControls:
         if self.move_mode_layer == layer_id:
             self._reorder(order)
             return
-        with recording_overlay(
+        with recording_text(
             self._history, "Reorder text layers", text_layer_scope(layer_id)
         ):
             self._reorder(order)
@@ -794,7 +803,7 @@ class TextLayersControls:
         moved = [layer.id for layer in self._layers]
         # The step starts from the order the move began with.
         self._reorder(self._move_mode_order)
-        with recording_overlay(
+        with recording_text(
             self._history, "Reorder text layers", text_layer_scope(layer_id)
         ):
             self._reorder(moved)
@@ -810,16 +819,16 @@ class TextLayersControls:
         with keeping_focus_row(self.session):
             self._layers.sort(key=lambda layer: place.get(layer.id, len(place)))
 
-    def _insert(self, label: str, index: int, layer: RenderTextLayerConfig) -> None:
+    def _insert(self, label: str, index: int, layer: TextLayerConfig) -> None:
         self.confirm_move_mode()
         with (
             keeping_focus_row(self.session),
-            recording_overlay(self._history, label, text_layer_scope(layer.id)),
+            recording_text(self._history, label, text_layer_scope(layer.id)),
         ):
             self._layers.insert(index, layer)
             clip = nearest_text_clip(layer.clips, self._now())
             if clip is not None:
-                self.session.overlays.selected_text_clip = (layer.id, clip.start)
+                self.session.text.selected_text_clip = (layer.id, clip.start)
         if self._on_open is not None:
             self._on_open(layer.id)
 

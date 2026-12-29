@@ -141,8 +141,8 @@ def test_record_tooltip_says_what_a_press_does() -> None:
 
     assert tip(recording=True, armed=True) == "Stop recording"
     assert tip(locked=True).startswith("Locked")
-    assert tip() == "Arm a layer to record it"
-    assert tip(armed=True) == "Record the armed layers"
+    assert tip() == "Arm a visualizer to record it"
+    assert tip(armed=True) == "Record the armed visualizers"
 
 
 def test_strip_state_lights_the_grid_button_while_snap_acts() -> None:

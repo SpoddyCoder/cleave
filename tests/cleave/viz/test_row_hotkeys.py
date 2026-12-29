@@ -18,7 +18,7 @@ from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import apply_field_horizontal, apply_field_nav_button
 from cleave.viz.shell_focus import ShellRegion
 from tests.support.confirm import confirm
-from tests.support.overlay_cards import CARD_1, CARD_2, add_cards, lock_text
+from tests.support.text_cards import CARD_1, CARD_2, add_cards, lock_text
 from tests.support.viz import (
     keydown,
     layer_page_id_for_row,
@@ -28,7 +28,7 @@ from tests.support.viz import (
 from tests.support.preset_list import entries
 
 
-_LAYER_DELETE = "Delete layer"
+_LAYER_DELETE = "Delete visualizer"
 
 
 def _runtime(controls):
@@ -69,7 +69,7 @@ def test_node_header_descriptor_maps_render_and_layer_ids() -> None:
     assert header(f"layers.{CARD_2}") == (
         RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=CARD_2)
     )
-    assert header("overlay.other") is None
+    assert header("layers.other") is None
     assert header("render") is None
     assert header("settings") is None
     assert header("timeline.song_markers") == RowDescriptor(
@@ -133,7 +133,7 @@ def test_navigator_layer_lock_and_delete_follow_selected_node() -> None:
     assert dispatch_keydown(keydown(pygame.K_DELETE), runtime) is True
     assert controls.modal_host.view_state() is None
     said = controls.notification_active().message
-    assert said == "Unlock layer 2 to delete it"
+    assert said == "Unlock visualizer 2 to delete it"
     assert dispatch_keydown(keydown(pygame.K_l), runtime) is True
 
     assert dispatch_keydown(keydown(pygame.K_DELETE), runtime) is True
@@ -226,7 +226,7 @@ def test_navigator_l_locks_the_selected_text() -> None:
     runtime = _runtime(controls)
 
     assert dispatch_keydown(keydown(pygame.K_l), runtime) is True
-    layers = controls.session.overlays.text_layers
+    layers = controls.session.text.text_layers
     assert [layer.locked for layer in layers] == [True, False]
     assert controls.session.layers["layer_1"].locked is False
 
@@ -291,7 +291,7 @@ def test_section_lock_inspector_refuses_edits_and_delete() -> None:
 
     assert dispatch_keydown(keydown(pygame.K_RETURN), runtime) is True
     assert controls.modal_host.view_state() is None
-    assert controls.notification_active().message == "Unlock layer 1 to delete it"
+    assert controls.notification_active().message == "Unlock visualizer 1 to delete it"
     controls.dismiss_notification()
     layer.locked = False
 
@@ -404,16 +404,16 @@ def test_hold_text_row_ignores_a_texts_lock() -> None:
 def test_card_enabled_row_steps_one_card_and_respects_the_lock() -> None:
     controls = make_controls(("layer_1",))
     add_cards(controls.session)
-    overlays = controls.session.overlays
+    texts = controls.session.text
     row = RowDescriptor(RowKind.TEXT_LAYER_ENABLED, text_layer=CARD_1)
 
     assert apply_field_horizontal(controls, row, False, False) is True
-    assert overlays.text_layers[0].enabled is False
-    assert overlays.text_layers[1].enabled is True
+    assert texts.text_layers[0].enabled is False
+    assert texts.text_layers[1].enabled is True
 
     lock_text(controls.session, ids=("card_1",))
     assert apply_field_horizontal(controls, row, True, False) is False
-    assert overlays.text_layers[0].enabled is False
+    assert texts.text_layers[0].enabled is False
 
 
 def test_layer_switch_rows_step_their_flags_and_respect_the_lock() -> None:

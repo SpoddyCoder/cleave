@@ -149,7 +149,7 @@ def _library_count_spec(
 
 _LIBRARY_BROWSE_HELP = (
     "Enter or a double-click opens them in the preset browser, which plays "
-    "each preset you move to on its own. Use on layer… puts one on a layer; "
+    "each preset you move to on its own. Use on visualizer… puts one on a visualizer; "
     "Esc goes back to your mix."
 )
 
@@ -860,7 +860,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="High Precision Rendering",
         help_entries=(("Left/Right", "off / auto"),),
         help_description=(
-            "Auto draws every layer, the mix, and Post-FX at 16 bits per channel, in the preview and the render, on a graphics card that can. Presets then draw their trails at 10 bits, for smooth gradients and clean fades to black, and bright layers keep their detail past white instead of clipping. The output is still 8-bit video, finished with a fine grain so gradients do not band.",
+            "Auto draws every visualizer, the mix, and Post-FX at 16 bits per channel, in the preview and the render, on a graphics card that can. Presets then draw their trails at 10 bits, for smooth gradients and clean fades to black, and bright visualizers keep their detail past white instead of clipping. The output is still 8-bit video, finished with a fine grain so gradients do not band.",
             "Off draws everything at 8 bits. It is lighter on weak integrated graphics, at the cost of banding and harder clipping.",
             "Without a graphics card, or on one without 16-bit buffers, auto draws at 8 bits and shows auto (8-bit).",
             "Applies to this computer, not the project.",
@@ -1789,7 +1789,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Theme",
         help_entries=(("Left/Right", "choose theme"),),
         help_description=(
-            "The editor's colour scheme. It does not affect the visuals or credits cards. Add your own with theme files in the themes folder, then use Reload themes.",
+            "The editor's colour scheme. It does not affect the visualizers or text layers. Add your own with theme files in the themes folder, then use Reload themes.",
         ),
         is_pinned=True,
         repeatable=True,
@@ -1836,7 +1836,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("PgUp/PgDn", "large step (50%)"),
         ),
         help_description=(
-            "Scales all editor text and spacing, for high-DPI screens or viewing from a distance. Credits cards are unaffected.",
+            "Scales all editor text and spacing, for high-DPI screens or viewing from a distance. Text layers are unaffected.",
         ),
         is_pinned=True,
         repeatable=True,

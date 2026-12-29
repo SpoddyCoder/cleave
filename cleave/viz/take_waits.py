@@ -16,10 +16,10 @@ if TYPE_CHECKING:
 EDIT_CLIPS = "edit clips"
 FILL_ROWS = "fill or clear rows"
 CHANGE_PRESETS = "change presets"
-SOLO_LAYER = "solo a layer"
+SOLO_LAYER = "solo a visualizer"
 ADD_VISUALIZER = "add a visualizer"
-DELETE_LAYERS = "delete layers"
-REORDER_LAYERS = "reorder layers"
+DELETE_LAYERS = "delete visualizers"
+REORDER_LAYERS = "reorder visualizers"
 
 
 def wait_text(verb: str) -> str:

@@ -88,7 +88,7 @@ def test_prompt_delete_toasts_at_min() -> None:
     controller.prompt_delete("layer_1")
     assert modal.view_state() is None
     manager.remove_layer.assert_not_called()
-    assert notes == ["Must have at least 1 layer"]
+    assert notes == ["Must have at least 1 visualizer"]
 
 
 def test_confirm_delete_rebuilds_and_focuses() -> None:

@@ -84,8 +84,8 @@ def move_layer_browse(
 
 
 SWITCH_DURING_TAKE_REASON = (
-    f"{wait_text('turn layers on or off')}. "
-    "The number keys show and hide armed layers"
+    f"{wait_text('turn visualizers on or off')}. "
+    "The number keys show and hide armed visualizers"
 )
 
 
@@ -467,7 +467,7 @@ class LayerMutations:
     def set_placed(self, slot: str, placed: bool) -> None:
         """Draw *slot* in its box, or over the full frame. The box is kept."""
         with self._recording_placement(
-            slot, "Place layer" if placed else "Unplace layer"
+            slot, "Place visualizer" if placed else "Unplace visualizer"
         ):
             self.session.layers[slot].placed = placed
 
@@ -477,16 +477,16 @@ class LayerMutations:
             layer.placement = clamp_placement(replace(layer.placement, **changes))
 
     def set_placement_x(self, slot: str, value: float) -> None:
-        self._set_box(slot, "Move layer", "position", x=value)
+        self._set_box(slot, "Move visualizer", "position", x=value)
 
     def set_placement_y(self, slot: str, value: float) -> None:
-        self._set_box(slot, "Move layer", "position", y=value)
+        self._set_box(slot, "Move visualizer", "position", y=value)
 
     def set_placement_width(self, slot: str, value: float) -> None:
-        self._set_box(slot, "Resize layer", "size", width=value)
+        self._set_box(slot, "Resize visualizer", "size", width=value)
 
     def set_placement_height(self, slot: str, value: float) -> None:
-        self._set_box(slot, "Resize layer", "size", height=value)
+        self._set_box(slot, "Resize visualizer", "size", height=value)
 
     def set_edge_softness(self, slot: str, pct: float) -> None:
         with self._recording_placement(slot, "Edge softness", "edge_softness"):

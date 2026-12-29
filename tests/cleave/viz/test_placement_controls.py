@@ -50,7 +50,7 @@ def test_no_box_in_curation_or_while_auditioning(controls: TuningControls) -> No
 
 
 @pytest.mark.parametrize(
-    ("handle", "label"), [(None, "Move layer"), (Handle(1, 0), "Resize layer")]
+    ("handle", "label"), [(None, "Move visualizer"), (Handle(1, 0), "Resize visualizer")]
 )
 def test_a_drag_is_one_undo_step(
     controls: TuningControls, handle: Handle | None, label: str
@@ -118,7 +118,7 @@ def test_choosing_another_page_ends_the_drag(controls: TuningControls) -> None:
     controls.shell_focus.selected_id = "layout"
     _drag(controls, 0.3, 0.0)
     assert _box(controls).x == pytest.approx(0.5)
-    assert controls.edit_history.undo_label == "Move layer"
+    assert controls.edit_history.undo_label == "Move visualizer"
 
 
 def test_another_edit_takes_over_from_a_drag(controls: TuningControls) -> None:

@@ -77,7 +77,7 @@ _PEAK_NITS_HELP = (
     "How bright the brightest highlights get in an HDR render, in nits.",
 )
 _SDR_WHITE_NITS_HELP = (
-    "How bright normal white, and the overlay cards, look in an HDR render, in nits.",
+    "How bright normal white, and text layers, look in an HDR render, in nits.",
 )
 _PROGRESS_MESSAGE = "Rendering…"
 _SUCCESS_MESSAGE = "Render complete"

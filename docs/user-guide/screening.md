@@ -16,7 +16,7 @@ Choose **Presets > Screening > Screen presets**. The dialog asks which presets t
 
 | Option | What it does |
 | --- | --- |
-| Presets | **All presets** screens your whole library. The other choices add a field under this one to pick which: **Layers** screens the folder a layer is browsing (and the folders inside it) plus its preset list, for **All layers** or one layer. **Pack** screens one preset pack, a folder at the top of your presets folder. **Favourites** screens **All favourites** or the favourites with one tag. The dialog remembers both choices until you close Cleave. |
+| Presets | **All presets** screens your whole library. The other choices add a field under this one to pick which: **Visualizers** screens the folder a visualizer is browsing (and the folders inside it) plus its preset list, for **All visualizers** or one. **Pack** screens one preset pack, a folder at the top of your presets folder. **Favourites** screens **All favourites** or the favourites with one tag. The dialog remembers both choices until you close Cleave. |
 | Re-screen presets screened before | Screens presets again even when they already have a result, for example after updating Cleave. Off by default. |
 | **Error screening** | Tests that read each preset without playing it, so they are quick. |
 | Load errors | Presets that cannot be loaded: a parse error, an unreadable file, or one that crashes projectM or is still loading after 15 seconds. These are rare, and a preset that fails to load shows nothing. Recommended: on. |

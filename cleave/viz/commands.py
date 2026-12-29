@@ -37,7 +37,6 @@ from cleave.viz.navigator import (
     text_key_of,
     timeline_row_slot_of,
 )
-from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.row_fill_controls import (
     RowFillState,
     follow_label,
@@ -45,6 +44,11 @@ from cleave.viz.row_fill_controls import (
 )
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.strip_rows import row_locked
+from cleave.viz.text_items import (
+    text_layer_id_of,
+    text_layer_or_blank,
+    text_type_name,
+)
 from cleave.viz.text_layer_controls import can_hold_text
 from cleave.viz.take_waits import (
     CHANGE_PRESETS,
@@ -121,10 +125,12 @@ class CommandContext:
     timeline_scope: bool = False
     timeline_recording: bool = False
     timeline_locked: bool = False
-    # Why Delete layer, or Delete text layer, is refused on the page's layer:
+    # Why Delete visualizer, or Delete text layer, is refused on the page's layer:
     # its lock. None while that is off.
     layer_delete_lock: str | None = None
     text_delete_lock: str | None = None
+    # What the page's text layer is called: "text" or "card".
+    text_noun: str = "text"
     # Which lock, the timeline's or the text's own, holds the page's clips.
     text_clips_lock: str | None = None
     # Hold text on screen, and whether any text layer is on for it to hold.
@@ -290,6 +296,13 @@ def command_context(controls: TuningControls) -> CommandContext:
         ),
         text_delete_lock=(
             None if text_key is None else row_lock_reason(session, text_key, "delete it")
+        ),
+        text_noun=(
+            "text"
+            if text_key is None
+            else text_type_name(
+                text_layer_or_blank(session.text, text_layer_id_of(text_key) or "")
+            )
         ),
         text_clips_lock=(
             None if text_key is None else text_clips_lock_reason(session, (text_key,))
@@ -735,7 +748,7 @@ def _text_clips_enabled(ctx: CommandContext) -> bool:
 
 def _run_delete_text_layer(controls: TuningControls) -> None:
     item = text_key_of(controls.shell_focus.selected_id)
-    controls.overlays.text_layers.prompt_delete(text_layer_id_of(item) or "")
+    controls.text_layers.prompt_delete(text_layer_id_of(item) or "")
 
 
 def _run_add_text_clip(controls: TuningControls) -> None:
@@ -1186,7 +1199,7 @@ _DELETE = _waits(
     DELETE_LAYERS,
     Command(
         id="layers.delete",
-        label="Delete layer…",
+        label="Delete visualizer…",
         kind="command",
         enabled=_delete_enabled,
         run=_when_enabled(_delete_runs, _run_delete),
@@ -1252,8 +1265,9 @@ _GENERATE = _waits(
 )
 # On a text layer's page.
 _DELETE_TEXT_LAYER = Command(
-    id="overlay.delete_text_layer",
+    id="text_layer.delete",
     label="Delete text layer…",
+    live_label=lambda ctx: f"Delete {ctx.text_noun}…",
     kind="command",
     enabled=_text_delete_enabled,
     run=_when_enabled(_text_shown, _run_delete_text_layer),
@@ -1263,7 +1277,7 @@ _DELETE_TEXT_LAYER = Command(
 _ADD_TEXT_CLIP = _waits(
     EDIT_CLIPS,
     Command(
-        id="overlay.add_text_clip",
+        id="text_layer.add_clip",
         label="Add clip…",
         kind="command",
         enabled=_text_clips_enabled,
@@ -1275,7 +1289,7 @@ _ADD_TEXT_CLIP = _waits(
 _DELETE_TEXT_CLIP = _waits(
     EDIT_CLIPS,
     Command(
-        id="overlay.delete_text_clip",
+        id="text_layer.delete_clip",
         label="Delete clip…",
         kind="command",
         enabled=_text_clips_enabled,
@@ -1762,7 +1776,7 @@ def _hold_text_enabled(ctx: CommandContext) -> bool:
 
 
 def _toggle_hold_text(controls: TuningControls) -> None:
-    controls.overlays.text_layers.toggle_hold()
+    controls.text_layers.toggle_hold()
 
 
 _HOLD_TEXT = Command(
@@ -1885,7 +1899,7 @@ def layer_focus_commands(
         commands.append(
             Command(
                 id=f"layers.focus.{slot}",
-                label=f"Layer {number}  {stem_label}",
+                label=f"Visualizer {number}  {stem_label}",
                 kind="jump",
                 shortcut=shortcut,
                 enabled=_enabled,

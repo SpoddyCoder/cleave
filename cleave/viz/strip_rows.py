@@ -3,7 +3,7 @@
 The navigator, the Layers page's tabs, and the timeline strip all list them in
 this order. Text draws in front of the visualizers, so it comes first. A layer
 is named by a key: a visualizer's slot, or ``text_layer:<id>``
-(``overlay_items.text_layer_key``), and ``layer_row`` reads what every type
+(``text_items.text_layer_key``), and ``layer_row`` reads what every type
 has. Its clips are read through ``row_lanes`` or the text layer, and edited
 through ``TimelineControls.editor_for``. What every type can do is in
 ``layer_row_controls.py``.
@@ -22,13 +22,13 @@ from typing import Literal
 
 from cleave.stems import stem_overlay_header
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
-from cleave.viz.overlay_items import (
+from cleave.viz.session import TuningSession
+from cleave.viz.text_items import (
     find_text_layer,
     text_layer_id_of,
     text_layer_key,
     text_layer_label,
 )
-from cleave.viz.session import TuningSession
 
 LayerType = Literal["visualizer", "text", "card"]
 
@@ -49,7 +49,7 @@ def layer_row(session: TuningSession, key: str | None) -> LayerRow | None:
     """The layer *key* names, or None when there is none."""
     layer_id = text_layer_id_of(key)
     if layer_id is not None:
-        text = find_text_layer(session.overlays, layer_id)
+        text = find_text_layer(session.text, layer_id)
         if text is None:
             return None
         return LayerRow(
@@ -99,7 +99,7 @@ def text_row_keys(session: TuningSession) -> tuple[str, ...]:
     """The text rows. Preset curation has none."""
     if is_preset_curation_mode(session.settings.editor_mode):
         return ()
-    return tuple(text_layer_key(text_layer.id) for text_layer in session.overlays.text_layers)
+    return tuple(text_layer_key(text_layer.id) for text_layer in session.text.text_layers)
 
 
 def strip_row_keys(session: TuningSession) -> tuple[str, ...]:

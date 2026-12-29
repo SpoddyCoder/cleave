@@ -46,7 +46,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from cleave.config import RenderTextLayerConfig
+from cleave.config import TextLayerConfig
 from cleave.config_schema.layers import preset_switching_mode_for_trigger
 from cleave.placement import CardPlacement, Placement
 from cleave.preset_list_entry import PresetListEntry
@@ -126,7 +126,7 @@ class EditSnapshot:
     placements: dict[str, tuple[bool, Placement, int]]
     # Every text layer, front to back. Its words, times, and place count as a
     # change; its look, name, and switch do not.
-    text_layers: tuple[RenderTextLayerConfig, ...]
+    text_layers: tuple[TextLayerConfig, ...]
     layout: tuple[str, str, float, int, float]
     # Each layer's opacity, which Generate timeline may set. Restored with the
     # rest, but a later opacity change does not stop undo.
@@ -224,7 +224,7 @@ def _placement_state(layer: LayerRuntime) -> tuple[bool, Placement, int]:
 
 
 def _text_layer_state(
-    layers: Sequence[RenderTextLayerConfig],
+    layers: Sequence[TextLayerConfig],
 ) -> list[tuple[str, TextClips, CardPlacement]]:
     """What undo covers of each text layer, in order."""
     return [(layer.id, layer.clips, layer.placement) for layer in layers]
@@ -281,7 +281,7 @@ class EditHistory:
         self._taken: tuple[str, ...] = ()
         # Text layers an undo or redo took away, as they last looked. Their
         # look is not part of a step, so it is kept here for their return.
-        self._removed_text_layers: dict[str, RenderTextLayerConfig] = {}
+        self._removed_text_layers: dict[str, TextLayerConfig] = {}
 
     @contextmanager
     def recording(
@@ -612,7 +612,7 @@ class EditHistory:
             session.timeline.lanes == snapshot.lanes
             and session.timeline.bar_phase_offset == snapshot.bar_phase_offset
             and session.song_markers.markers == snapshot.song_markers
-            and _text_layer_state(session.overlays.text_layers)
+            and _text_layer_state(session.text.text_layers)
             == _text_layer_state(snapshot.text_layers)
             and _layout_state(layout)
             == snapshot.layout
@@ -652,7 +652,7 @@ class EditHistory:
             placements={
                 slot: _placement_state(layer) for slot, layer in session.layers.items()
             },
-            text_layers=tuple(session.overlays.text_layers),
+            text_layers=tuple(session.text.text_layers),
             layout=_layout_state(layout),
             opacities={slot: layer.opacity_pct for slot, layer in session.layers.items()},
             switch_timing={
@@ -669,7 +669,7 @@ class EditHistory:
                 bool(session.timeline.soft_cut_fades.crossfade),
             ),
             clip_selection=session.timeline.clip_selection,
-            text_clip_selection=session.overlays.selected_text_clip,
+            text_clip_selection=session.text.selected_text_clip,
             selected_marker=session.song_markers.selected_index,
             browse={
                 slot: (layer.layer_preset, layer.browse_snapshot())
@@ -765,10 +765,10 @@ class EditHistory:
         """Put back the layers, their order, words, times, and place. A layer
         keeps the look it has now, or had when a step took it away. When the step
         adds or removes one, the numbered names go back to theirs too."""
-        overlays = self.session.overlays
-        live = {layer.id: layer for layer in overlays.text_layers}
+        texts = self.session.text
+        live = {layer.id: layer for layer in texts.text_layers}
         renumber = live.keys() != {layer.id for layer in snapshot.text_layers}
-        restored: list[RenderTextLayerConfig] = []
+        restored: list[TextLayerConfig] = []
         for layer in snapshot.text_layers:
             removed = self._removed_text_layers.pop(layer.id, layer)
             look = live.pop(layer.id, removed)
@@ -779,8 +779,8 @@ class EditHistory:
                 )
             )
         self._removed_text_layers.update(live)
-        overlays.text_layers = restored
-        overlays.selected_text_clip = snapshot.text_clip_selection
+        texts.text_layers = restored
+        texts.selected_text_clip = snapshot.text_clip_selection
 
     def _restore_song_markers(self, snapshot: EditSnapshot) -> None:
         markers = self.session.song_markers

@@ -27,13 +27,13 @@ from cleave.viz.row_spec import (
 )
 from cleave.viz.row_sections import (
     ON_SCREEN_KINDS,
-    OVERLAY_SECTION_KINDS,
     POST_FX_BLOOM_KINDS,
+    POST_FX_COLOUR_KINDS,
     POST_FX_FADE_KINDS,
     POST_FX_MIRROR_KINDS,
-    POST_FX_COLOUR_KINDS,
     POST_FX_SECTION_KINDS,
     SECTION_SWITCH_KINDS,
+    TEXT_LAYER_SECTION_KINDS,
     TIMELINE_SECTION_KINDS,
     WASHOUT_GUARDS_KINDS,
 )
@@ -117,9 +117,9 @@ def row_value_color_for(
 
     stem = desc.slot
 
-    if kind in OVERLAY_SECTION_KINDS:
-        overlays = state.overlays
-        if desc.text_layer is not None and not overlays.text_layer(desc.text_layer).runtime.enabled:
+    if kind in TEXT_LAYER_SECTION_KINDS:
+        texts = state.text
+        if desc.text_layer is not None and not texts.text_layer(desc.text_layer).runtime.enabled:
             return palette().disabled
         if not locked_blocked and not row_available(state, desc):
             return palette().disabled

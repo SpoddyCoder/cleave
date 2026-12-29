@@ -68,13 +68,13 @@ from cleave.viz.clip_presets import (
 )
 from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
 from cleave.text_layers import TextClip
-from cleave.viz.overlay_items import find_text_layer, text_layer_id_of
 from cleave.viz.placement_snap import marker_snap_start
 from cleave.viz.row_lanes import row_lane
 from cleave.viz.session import TuningSession
 from cleave.viz.edit_history import EditHistory, EditSnapshot
 from cleave.viz.modal import ModalHost
 from cleave.viz.strip_rows import is_text_key, row_locked, rows_like
+from cleave.viz.text_items import find_text_layer, text_layer_id_of
 
 # Length of a new clip, and the large trim step, when the song has no bar grid.
 DEFAULT_BAR_SEC = 2.0
@@ -145,7 +145,7 @@ def strip_clips(
     layer_id = text_layer_id_of(key)
     if layer_id is None:
         return row_clips(session, key, duration_sec)
-    text_layer = find_text_layer(session.overlays, layer_id)
+    text_layer = find_text_layer(session.text, layer_id)
     return () if text_layer is None else text_layer.clips
 
 
@@ -261,9 +261,9 @@ def set_clip_selection(session: TuningSession, selection: ClipSelection) -> None
     before = tl.clip_selection
     layer_id = text_layer_id_of(None if selection.anchor is None else selection.anchor[0])
     if layer_id is not None and selection.anchor is not None:
-        session.overlays.selected_text_clip = (layer_id, selection.anchor[1])
+        session.text.selected_text_clip = (layer_id, selection.anchor[1])
     elif before.anchor is not None and is_text_key(before.anchor[0]):
-        session.overlays.selected_text_clip = None
+        session.text.selected_text_clip = None
     if before == selection:
         return
     anchor_changed = before.anchor != selection.anchor

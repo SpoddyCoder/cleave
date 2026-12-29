@@ -994,7 +994,7 @@ def stem_hold_sec_display(seconds: float) -> str:
     return f"{seconds:g}s"
 
 
-NO_ROW_FOLLOWS_TOOLTIP = "No layer follows its stem"
+NO_ROW_FOLLOWS_TOOLTIP = "No visualizer follows its stem"
 
 
 def _stem_rows_available(state: TuningViewState, _desc: RowDescriptor) -> bool:
@@ -1068,7 +1068,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Timeline",
         help_description=(
-            "Sequences the layers across the song with clips, so each one comes in and drops out at set times. A row follows its stem, with clips Cleave places where the stem plays, until it has clips of its own.",
+            "Sequences the visualizers across the song with clips, so each one comes in and drops out at set times. A row follows its stem, with clips Cleave places where the stem plays, until it has clips of its own.",
         ),
     ),
     RowKind.TIMELINE_LOCKED: RowSpec(
@@ -1109,9 +1109,9 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Rows That Follow Their Stems",
         help_description=(
-            "Where Cleave places the clips on every row that follows its stem: a clip where the stem plays, and a gap while it is quiet. A layer driven by the full mix gets one clip for the whole song. Between them the layers that are on never leave the frame empty.",
+            "Where Cleave places the clips on every row that follows its stem: a clip where the stem plays, and a gap while it is quiet. A visualizer driven by the full mix gets one clip for the whole song. Between them the visualizers that are on never leave the frame empty.",
             "Rows with their own clips are left alone, and these settings are dimmed when no row follows its stem.",
-            "In split the regions wipe, over the transition on Layout > Regions. In stack a layer fades by the Hard cuts settings on Clip Cuts.",
+            "In split the regions wipe, over the transition on Layout > Regions. In stack a visualizer fades by the Hard cuts settings on Clip Cuts.",
         ),
     ),
     RowKind.TIMELINE_STEM_SENSITIVITY: RowSpec(
@@ -1127,7 +1127,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("PgUp/PgDn", "+/- 10%"),
         ),
         help_description=(
-            "How little sound counts as a stem playing. Raise it to bring layers in for quiet parts, such as a soft vocal or a bass that drops back; lower it so only the louder parts count.",
+            "How little sound counts as a stem playing. Raise it to bring visualizers in for quiet parts, such as a soft vocal or a bass that drops back; lower it so only the louder parts count.",
             "Each stem is judged against its own loudest moments, so a quiet stem is not left out because it is quieter than the drums.",
         ),
         repeatable=True,
@@ -1150,7 +1150,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Hold",
         help_entries=(("Left/Right", "shorter / longer"),),
         help_description=(
-            "How many bars a stem must play, or stay quiet, before its layer comes in or goes out. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines.",
+            "How many bars a stem must play, or stay quiet, before its visualizer comes in or goes out. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines.",
         ),
         repeatable=True,
         blocked_by_section_lock=True,
@@ -1172,8 +1172,8 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Hold",
         help_entries=(("Left/Right", "shorter / longer"),),
         help_description=(
-            "How many seconds a stem must play, or stay quiet, before its layer comes in or goes out. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines.",
-            "The hold counts in seconds while layers change at any time, or when the song has no bars to count.",
+            "How many seconds a stem must play, or stay quiet, before its visualizer comes in or goes out. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines.",
+            "The hold counts in seconds while visualizers change at any time, or when the song has no bars to count.",
         ),
         repeatable=True,
         blocked_by_section_lock=True,
@@ -1195,12 +1195,12 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Change On",
         help_entries=(("Left/Right", "bar / song marker / any time"),),
         help_mode_entries=(
-            ("bar", "a layer can come in or go out on any bar, once its stem has held for the hold length in bars."),
-            ("song marker", "layers change only at song markers: each layer shows for a whole section when its stem plays for most of it. With no song markers, layers change on the bar."),
-            ("any time", "a layer comes in or goes out as soon as its stem has held for the hold length in seconds, without waiting for a bar. Use it when the song has no steady beat, or its bars were not found."),
+            ("bar", "a visualizer can come in or go out on any bar, once its stem has held for the hold length in bars."),
+            ("song marker", "visualizers change only at song markers: each visualizer shows for a whole section when its stem plays for most of it. With no song markers, visualizers change on the bar."),
+            ("any time", "a visualizer comes in or goes out as soon as its stem has held for the hold length in seconds, without waiting for a bar. Use it when the song has no steady beat, or its bars were not found."),
         ),
         help_description=(
-            "Where layers may come in or go out.",
+            "Where visualizers may come in or go out.",
         ),
         repeatable=True,
         blocked_by_section_lock=True,
@@ -1242,7 +1242,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Fill All Rows",
         help_entries=(("Enter", "open fill dialog"),),
         help_description=(
-            "Fills every layer's row at once: with clips from its stem, with one clip for the whole song, or with nothing. A layer that is off stays off, and text layers are left alone.",
+            "Fills every visualizer's row at once: with clips from its stem, with one clip for the whole song, or with nothing. A visualizer that is off stays off, and text layers are left alone.",
         ),
         blocked_by_section_lock=True,
     ),
@@ -1397,7 +1397,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Move Clips With Markers",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "When you drag a song marker or type a new time for it, clip edges sitting on it move with it, on every layer. An edge stops where its clip would get too short or reach the next clip. Off moves only the marker.",
+            "When you drag a song marker or type a new time for it, clip edges sitting on it move with it, on every visualizer. An edge stops where its clip would get too short or reach the next clip. Off moves only the marker.",
         ),
         blocked_by_section_lock=True,
     ),
@@ -1434,7 +1434,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Clip Cuts",
         help_description=(
-            "Fade lengths at clip edges, set separately for hard and soft cuts. A layer that follows its stem uses the hard cut fades. In split the regions wipe on the cut instead, over the transition on Layout > Regions, so the fades play only on placed layers and are dimmed when there are none.",
+            "Fade lengths at clip edges, set separately for hard and soft cuts. A visualizer that follows its stem uses the hard cut fades. In split the regions wipe on the cut instead, over the transition on Layout > Regions, so the fades play only on placed visualizers and are dimmed when there are none.",
         ),
     ),
     RowKind.TIMELINE_HARD_CUTS_HEADER: RowSpec(
@@ -1464,7 +1464,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Glide",
         help_description=(
-            "How a layer moves from one opacity to another where two of its clips touch.",
+            "How a visualizer moves from one opacity to another where two of its clips touch.",
         ),
     ),
     RowKind.TIMELINE_HARD_CUTS: RowSpec(
@@ -1477,7 +1477,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Hard Cuts",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Applies a fade at hard-cut clip edges, and where a layer that follows its stem comes in or goes out. Off makes them instant.",
+            "Applies a fade at hard-cut clip edges, and where a visualizer that follows its stem comes in or goes out. Off makes them instant.",
         ),
         repeatable=True,
         blocked_by_section_lock=True,
@@ -1496,7 +1496,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Hard Cut Shift For Crossfade",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Centres each fade on the clip edge rather than starting or ending it there, so outgoing and incoming layers crossfade.",
+            "Centres each fade on the clip edge rather than starting or ending it there, so outgoing and incoming visualizers crossfade.",
         ),
         repeatable=True,
         blocked_by_section_lock=True,
@@ -1553,7 +1553,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Glide",
         help_entries=_LENGTH_HELP_ENTRIES,
         help_description=(
-            f"How long a layer takes to change opacity between two clips that touch: {_LENGTH_CHOICES}. A rise ends at the edge, so a drop still lands on its marker, and a fall starts there. Whatever the cut type; 0 changes at once. Fades still apply where a layer comes in or goes out.",
+            f"How long a visualizer takes to change opacity between two clips that touch: {_LENGTH_CHOICES}. A rise ends at the edge, so a drop still lands on its marker, and a fall starts there. Whatever the cut type; 0 changes at once. Fades still apply where a visualizer comes in or goes out.",
         ),
         repeatable=True,
         blocked_by_section_lock=True,
@@ -1568,7 +1568,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Soft Cut Shift For Crossfade",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Centres each fade on the clip edge rather than starting or ending it there, so outgoing and incoming layers crossfade.",
+            "Centres each fade on the clip edge rather than starting or ending it there, so outgoing and incoming visualizers crossfade.",
         ),
         repeatable=True,
         blocked_by_section_lock=True,
@@ -1664,7 +1664,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Mix",
         help_description=(
-            "How the clip is laid over the layers below it.",
+            "How the clip is laid over the visualizers below it.",
         ),
     ),
     RowKind.TIMELINE_CLIP_PRESET: RowSpec(
@@ -1802,7 +1802,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Clip Cut In",
         help_entries=(("Left/Right", "choose none / hard / soft"),),
         help_description=(
-            "The transition into this clip. Fade lengths are set in Timeline > Clip Cuts; in split the regions wipe instead, except on a placed layer.",
+            "The transition into this clip. Fade lengths are set in Timeline > Clip Cuts; in split the regions wipe instead, except on a placed visualizer.",
         ),
     ),
     RowKind.TIMELINE_CLIP_CUT_OUT: _clip_spec(
@@ -1818,7 +1818,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Clip Cut Out",
         help_entries=(("Left/Right", "choose none / hard / soft"),),
         help_description=(
-            "The transition out of this clip. Not available when the clip runs straight into the next one (use that clip's Cut in) or to the end of the song. Fade lengths are set in Timeline > Clip Cuts; in split the regions wipe instead, except on a placed layer.",
+            "The transition out of this clip. Not available when the clip runs straight into the next one (use that clip's Cut in) or to the end of the song. Fade lengths are set in Timeline > Clip Cuts; in split the regions wipe instead, except on a placed visualizer.",
         ),
     ),
 }
