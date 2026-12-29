@@ -35,7 +35,12 @@ from cleave.preset_library import (
     marker_tooltip,
 )
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
-from cleave.viz.key_repeat import KeyRepeatController, mod_alt, mod_ctrl
+from cleave.viz.key_repeat import (
+    KeyRepeatController,
+    layer_number_index,
+    mod_alt,
+    mod_ctrl,
+)
 from cleave.viz.layer_mutations import LayerMutations
 from cleave.viz.navigator import layer_tab_label
 from cleave.viz.preset_browser import (
@@ -98,7 +103,7 @@ _FUNCTION_KEYS = frozenset(
     getattr(pygame, f"K_F{number}") for number in range(1, 16)
 )
 # Global keys the browser leaves alone while the filter is not being edited.
-_GLOBAL_KEYS = frozenset({pygame.K_SPACE, pygame.K_h})
+_GLOBAL_KEYS = frozenset({pygame.K_SPACE, pygame.K_h, pygame.K_r})
 
 
 def browser_action_for(key: int) -> BrowserAction | None:
@@ -114,13 +119,22 @@ def _word_edit_key(event: pygame.event.Event) -> bool:
     )
 
 
-def _passes_through(event: pygame.event.Event, *, editing: bool) -> bool:
-    """Keys the browser leaves to the editor: shortcuts, F-keys, Space, H."""
+def _passes_through(
+    event: pygame.event.Event, *, editing: bool, recording: bool
+) -> bool:
+    """Keys the browser leaves to the editor: shortcuts, F-keys, Space, H, R,
+    and during a take the layer numbers. Typing in the filter keeps Space and the
+    numbers, even with Ctrl, which would act on the take."""
+    number = layer_number_index(event.key) is not None
+    if editing and (number or event.key == pygame.K_SPACE):
+        return False
     if mod_ctrl(event.mod) or mod_alt(event.mod):
         return True
     if event.key in _FUNCTION_KEYS and event.key not in _KEY_ACTIONS:
         return True
-    return not editing and event.key in _GLOBAL_KEYS
+    return not editing and (
+        event.key in _GLOBAL_KEYS or (number and recording)
+    )
 
 
 class _ListingJob:
@@ -643,7 +657,7 @@ class PresetBrowserControls:
     # -- input -------------------------------------------------------------
 
     def handle_keydown(self, event: pygame.event.Event) -> bool:
-        """Apply one key. False leaves it to the editor (shortcuts, Space, H)."""
+        """Apply one key. False leaves it to the editor (``_passes_through``)."""
         browser = self._browser
         if browser is None or event.type != pygame.KEYDOWN:
             return False
@@ -657,7 +671,11 @@ class PresetBrowserControls:
         if event.key == pygame.K_UP and mod_alt(event.mod) and not browser.editing:
             self._apply(browser.handle(BrowserAction.PARENT))
             return True
-        if _passes_through(event, editing=browser.editing):
+        if _passes_through(
+            event,
+            editing=browser.editing,
+            recording=self._session.timeline.recording,
+        ):
             return False
         if browser.editing:
             self._edit_keydown(browser, event)

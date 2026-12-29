@@ -60,6 +60,9 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Turning a layer off now hides it, whatever its clips say, and its clips on the timeline strip turn grey. The on/off icon in the navigator and on the layer's page, **enabled** in the inspector, **M** on **Layout > Mixer**, E on the layer's row, and a new power icon on the timeline strip, in place of the eye, are all the same switch. It cannot change while the layer is locked or while you record. A layer has to be on before you can arm it to record, and turning it off disarms it.
 - While you record a take, the number at the left of each armed row on the timeline strip is a button that shows and hides the layer, as its number key does. It is lit while the layer shows.
 - The number keys on the timeline strip open a layer's page, as they do in the rest of the editor, except while you record. They used to show and hide layers.
+- R starts and stops a take from any panel, and during one the number keys, Ctrl+number, Space, and Esc work on it from any panel too. R and the number keys used to need the timeline strip focused. A hidden strip opens when a take starts.
+- During a take, pressing the number of a layer that is not armed says why nothing happened, such as **Arm 5 Bass to record it**.
+- The number pad's 1 to 8 jump to a layer, as the number row's do.
 - Going back during a take now means "redo from here", for the armed layers: what you recorded after the new position is dropped, and the old clips return there until you record over them. It used to fill the part you went back over with the layers as they were. Skipping forward still fills.
 - Preset lists cannot be changed while you record a take. A message says so.
 - Starting a take ends solo, with a message, so you can see what you are recording.

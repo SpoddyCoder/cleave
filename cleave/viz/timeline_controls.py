@@ -22,6 +22,8 @@ from cleave.viz.layer_mutations import LayerMutations
 from cleave.viz.key_repeat import (
     KeyRepeatController,
     delete_key_pressed,
+    layer_number_index,
+    mod_alt,
     mod_ctrl,
     mod_shift,
 )
@@ -54,6 +56,7 @@ from cleave.viz.clip_clipboard import ClipClipboard
 from cleave.viz.clip_context_menu import clip_edit_hint
 from cleave.viz.clip_presets import (
     clips_lock_reason,
+    layer_label,
     layers_label,
     start_new_clips,
 )
@@ -78,26 +81,6 @@ def _next_option(options: tuple, current: object) -> object:
     return options[(index + 1) % len(options)]
 
 
-_LAYER_KEY_INDEX: dict[int, int] = {
-    pygame.K_1: 0,
-    pygame.K_2: 1,
-    pygame.K_3: 2,
-    pygame.K_4: 3,
-    pygame.K_5: 4,
-    pygame.K_6: 5,
-    pygame.K_7: 6,
-    pygame.K_8: 7,
-    pygame.K_KP1: 0,
-    pygame.K_KP2: 1,
-    pygame.K_KP3: 2,
-    pygame.K_KP4: 3,
-    pygame.K_KP5: 4,
-    pygame.K_KP6: 5,
-    pygame.K_KP7: 6,
-    pygame.K_KP8: 7,
-}
-
-
 # Opacity, blend, and cut act on a layer's clips only, and arm on its row.
 _LAYER_CLIP_KEYS = frozenset(
     (pygame.K_COMMA, pygame.K_PERIOD, pygame.K_b, pygame.K_c)
@@ -116,6 +99,7 @@ class TimelineControls:
         *,
         on_visibility_change: Callable[[], None] | None = None,
         on_exit_submenu: Callable[[], None] | None = None,
+        on_show_strip: Callable[[], None] | None = None,
         on_focus_row: Callable[[int], None] | None = None,
         on_select_song_marker: Callable[[int], None] | None = None,
         on_seek: Callable[[float], None] | None = None,
@@ -195,6 +179,7 @@ class TimelineControls:
         self._bar_times = tuple(bar_times)
         self._on_visibility_change = on_visibility_change
         self._on_exit_submenu = on_exit_submenu
+        self._on_show_strip = on_show_strip
         self._on_focus_row = on_focus_row
         self._on_select_song_marker = on_select_song_marker
         self._on_seek = on_seek
@@ -225,13 +210,58 @@ class TimelineControls:
             self.session, t_sec, self._beat_times, self._bar_times
         )
 
-    def handle_keydown(self, event: pygame.event.Event) -> bool:
+    def _cancel_clip_drag(self) -> bool:
+        """Put a clip being dragged back (Esc). False when none is."""
+        if not (self.clip_editor.dragging or self.text_clip_editor.dragging):
+            return False
+        self.clip_editor.cancel_drag()
+        self.text_clip_editor.cancel_drag()
+        return True
+
+    def handle_take_key(self, event: pygame.event.Event) -> bool:
+        """Keys that act on a take from every panel. True when consumed.
+
+        R starts and stops one. During a take the numbers, with or without
+        Ctrl, play its rows, Esc stops it, and Space, with or without Ctrl,
+        stops it and pauses.
+        """
+        if mod_alt(event.mod):
+            return False
+        ctrl = mod_ctrl(event.mod)
+        if event.key == pygame.K_r and not ctrl:
+            self.toggle_record()
+            return True
+        if not self.session.timeline.recording:
+            return False
         if event.key == pygame.K_ESCAPE:
-            if self.clip_editor.dragging or self.text_clip_editor.dragging:
-                # Esc during a drag puts the clip back and stays on the strip.
-                self.clip_editor.cancel_drag()
-                self.text_clip_editor.cancel_drag()
-            elif not self.session.timeline.recording:
+            if not self._cancel_clip_drag():
+                self.stop_recording()
+            return True
+        if event.key == pygame.K_SPACE:
+            if ctrl:
+                self._stop_record_and_pause()
+            else:
+                self.toggle_transport()
+            return True
+        index = layer_number_index(event.key)
+        if index is None:
+            return False
+        slot = self._slot_for_layer_index(index)
+        if slot is not None:
+            t_sec = tap_sec(self.playback, self.duration_sec)
+            if ctrl:
+                self._drop_hold_cue_at(slot, t_sec)
+            else:
+                self._toggle_armed_layer_at(slot, t_sec)
+        return True
+
+    def handle_keydown(self, event: pygame.event.Event) -> bool:
+        if self.handle_take_key(event):
+            return True
+
+        if event.key == pygame.K_ESCAPE:
+            # Esc during a drag puts the clip back and stays on the strip.
+            if not self._cancel_clip_drag():
                 self._exit_submenu()
             return True
 
@@ -263,15 +293,8 @@ class TimelineControls:
             if not locked_allowed:
                 return True
 
-        if event.key == pygame.K_r:
-            self.toggle_record()
-            return True
-
         if event.key == pygame.K_SPACE and mod_ctrl(event.mod):
-            if self.session.timeline.recording:
-                self._stop_record_and_pause()
-            else:
-                self._start_record()
+            self._start_record()
             return True
 
         if event.key == pygame.K_SPACE:
@@ -291,25 +314,6 @@ class TimelineControls:
                     on_repeat=lambda key, _mod: self._step_selected_clip(
                         forward=key == pygame.K_RIGHT
                     ),
-                )
-            return True
-
-        if event.key in _LAYER_KEY_INDEX:
-            tl = self.session.timeline
-            if mod_ctrl(event.mod):
-                if tl.recording:
-                    slot = self._slot_for_layer_index(_LAYER_KEY_INDEX[event.key])
-                    if slot is not None:
-                        self._drop_hold_cue_at(
-                            slot, tap_sec(self.playback, self.duration_sec)
-                        )
-                return True
-
-            # Outside a take a number jumps to its layer (``commands``).
-            slot = self._slot_for_layer_index(_LAYER_KEY_INDEX[event.key])
-            if slot is not None:
-                self._toggle_armed_layer_at(
-                    slot, tap_sec(self.playback, self.duration_sec)
                 )
             return True
 
@@ -818,6 +822,19 @@ class TimelineControls:
             return f"Turn {layers_label(self.session, (slot,))} on to record it"
         return None
 
+    def _takes_press(self, slot: str) -> bool:
+        """Whether *slot* is in the running take. Says why when it is not."""
+        tl = self.session.timeline
+        if not tl.recording:
+            return False
+        if slot in tl.armed_slots and slot in tl.record_baseline:
+            return True
+        self._notify(
+            self._arm_refusal(slot)
+            or f"Arm {layer_label(self.session, slot)} to record it"
+        )
+        return False
+
     def _toggle_arm(self, slot: str) -> None:
         tl = self.session.timeline
         armed = tl.armed_slots
@@ -920,6 +937,8 @@ class TimelineControls:
             # Solo would keep the take out of sight.
             self.layer_mutations.exit_solo(soloed)
             self._notify("Solo ended so the take shows")
+        if not tl.panel_open and self._on_show_strip is not None:
+            self._on_show_strip()
 
         # The take records as one undo step, from these lanes to the stop. The
         # rows in it have their own clips from here on.
@@ -986,7 +1005,7 @@ class TimelineControls:
 
     def _toggle_armed_layer_at(self, slot: str, t_sec: float) -> None:
         tl = self.session.timeline
-        if slot not in tl.armed_slots or slot not in tl.record_baseline:
+        if not self._takes_press(slot):
             return
         if not should_accept_toggle(self._last_toggle_t.get(slot), t_sec):
             return
@@ -1009,7 +1028,7 @@ class TimelineControls:
 
     def _drop_hold_cue_at(self, slot: str, t_sec: float) -> None:
         tl = self.session.timeline
-        if slot not in tl.armed_slots or slot not in tl.record_baseline:
+        if not self._takes_press(slot):
             return
         if not should_accept_toggle(self._last_toggle_t.get(slot), t_sec):
             return

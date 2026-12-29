@@ -2,7 +2,7 @@
 
 The plan for phase 3 of the [layers and clips proposal](layer-visibility-proposal.md). A take records the armed rows and nothing else, rewinding means "redo from here", and during a take the keys work whichever panel has the focus.
 
-Status: agreed, 2026-12-29. Step 1 is done.
+Status: agreed, 2026-12-29. Steps 1 and 2 are done. Next is the first check in the editor.
 
 **Done when** a new project can go from opening to a finished take by arming rows, then using R and the number keys from any panel, and one Undo restores every row.
 
@@ -87,7 +87,7 @@ What the next steps can use:
 - Undo has never covered a text layer's look (font, colour, and so on), only its clips and its place. A colour changed during a take therefore stays after Undo, as it does outside one. It does not end the take.
 - The tests are in `tests/cleave/viz/test_take_rewind.py`.
 
-### 2. The keys work everywhere
+### 2. The keys work everywhere (done)
 
 - **R** starts a take from the navigator, inspector, preview, strip, and preset browser. It is handled in `input_dispatch.py`, before the region handlers. Bare R is used nowhere else today; check this again. With no row armed it says "Arm at least one layer to record", as now.
 - **During a take,** R, the number keys, Ctrl+number, and Esc go to it from every panel. `layers.focus.*` already stops resolving then.
@@ -97,6 +97,18 @@ What the next steps can use:
 - **Outside a take** the number keys only jump to the layer, armed or not.
 
 Tests: R and a number from every panel, with the focus unchanged; R with nothing armed; a number on a row that is not armed, and on one that is locked or off, changes no clips and says why; a digit typed in a text field, dialog, or the browser's filter stays there; Esc with a menu, the browser, and a clip drag; nothing in curation, full screen, or calibration.
+
+What the next steps can use:
+
+- `TimelineControls.handle_take_key` has every key that acts on a take. `_handle_take_keydown` in `input_dispatch.py` calls it after the menu bar and before the command shortcuts, and keeps it out of curation and the calibrations. Play full screen returns earlier.
+- **Space and Ctrl+Space** also stop the take from every panel. Space outside the strip used to pause and leave the take running. The transport bar's play button still does, so step 3 should have it call `toggle_transport`.
+- **A hidden strip is shown** when a take starts, through `on_show_strip`. This was one of the smaller choices, and R from any panel needed it. The starting message is still to do.
+- `_takes_press` gives the message for a row that is not in the take. A click on the row's number on the strip uses it too.
+- **An open menu in the menu bar** closes on R or a number, and the key then acts on the take, as every other key does there. Esc only closes the menu.
+- `layer_number_index` in `key_repeat.py` matches 1 to 8 on the number row and the number pad.
+- Bare R is still used nowhere else. R on a locked timeline is still silent, for step 3.
+- The help column's text is unchanged, for step 4.
+- The tests are in `tests/cleave/viz/test_take_keys.py`.
 
 ### First check in the editor
 

@@ -613,6 +613,7 @@ def test_run_ctrl_q_clean_exits(
     ) -> LiveVisualizerRuntime:
         live = _heavy_init_side_effect(rt, comp, post, masked, surface, mix, on_progress)
         live.controls = controls
+        live.timeline_controls.handle_take_key.return_value = False
         return live
 
     mock_init_heavy.side_effect = heavy_with_controls

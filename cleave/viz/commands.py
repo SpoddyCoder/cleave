@@ -30,7 +30,7 @@ from cleave.config_schema.layers import MAX_LAYER_COUNT
 from cleave.viz.config_pages import CONFIG_PAGES, ConfigPage
 from cleave.viz.context_menu import ContextMenuItem
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
-from cleave.viz.key_repeat import mod_alt, mod_ctrl, mod_shift
+from cleave.viz.key_repeat import mod_alt, mod_ctrl, mod_shift, number_row_key
 from cleave.viz.navigator import (
     layer_node_id,
     layer_slot_of,
@@ -1936,11 +1936,12 @@ def command_for_shortcut(
     while *timeline_scope* is set),
     Timeline strip, and Settings > UI (Ctrl+,) resolve from menu
     rows. Add-layer resolves from its inspector button. Layer jumps
-    (``1``–``8``) resolve from commands that are not menu rows, but
+    (``1``–``8``, number pad included) resolve from commands that are not menu rows, but
     not while *recording*, when they play the take. Other shortcut text stays
     on its row. Bare R does not resolve.
     """
     source = MENUS if menus is None else menus
+    key = number_row_key(key)
     ctrl = mod_ctrl(mod)
     alt = mod_alt(mod)
     shift = mod_shift(mod)

@@ -22,7 +22,7 @@ Each layer row's header holds:
 - **S** (solo), to isolate the layer; the other layers' clips turn grey while it lasts
 - the **power** icon, which turns the layer on or off. It is the same switch as the layer's on/off icon in the navigator and **M** on the [Mixer](layout-and-mixer.md#mixer)
 
-A layer that is off has grey clips. While the strip has the keys, the number keys open a layer's page, as they do elsewhere in the editor, except during a take.
+A layer that is off has grey clips. The number keys open a layer's page, except during a take.
 
 The clips of a layer that [follows its stem](#layers-that-follow-their-stems) have a muted fill and an outline. Hover one to see which stem placed it. They move by themselves when the stem settings, the bar phase, or a song marker near them changes. The first edit to one makes them the layer's own, and so does the waveform button.
 
@@ -136,10 +136,12 @@ You can also perform the timeline live, bringing layers in and out by hand as th
 
 1. **Arm** the rows you want to record, with their arm buttons or A on a row. A layer that is off or locked has to be turned on or unlocked first.
 2. Press **R** (or click the red-dot record button) to start recording; playback starts with it.
-3. With the strip focused, press a layer's **number key**, or click its number on the strip, to bring it in or drop it out in time with the music. The number is lit green while the layer shows.
+3. Press a layer's **number key**, or click its number on the strip, to bring it in or drop it out in time with the music. The number is lit green while the layer shows.
 4. Press **R** again to stop.
 
-Only armed rows are recorded, and each take is a single undo step. A layer that [follows its stem](#layers-that-follow-their-stems) gets its own clips as the take starts, and goes back to following if the take changes nothing.
+R, the number keys, and Esc work whichever panel you are in, so you can stay on the page you are working on. If the timeline strip is hidden, it opens when the take starts and stays open. In the preset browser, the filter keeps the keys while you type in it, and Esc closes the browser first. There are no recording keys in Play full screen or preset curation.
+
+Only armed rows are recorded. Press the number of a row that is not armed and nothing changes; a message says to arm it, or to turn on or unlock the layer first. Each take is a single undo step. A layer that [follows its stem](#layers-that-follow-their-stems) gets its own clips as the take starts, and goes back to following if the take changes nothing.
 
 Starting a take ends solo, so you can see what you record. The other layers look as they do in normal playback. A layer in the take shows at its clip's opacity and steps on and off without fades until you stop, so you see each press as you make it. Those layers, and the others, cannot be turned on or off until the take stops; text layers can. If your presses land late or early, see [Markers and recorded clips land late](troubleshooting.md#markers-and-recorded-clips-land-late).
 
@@ -150,11 +152,11 @@ Move the playhead during a take in any way you like: the keys, the time ruler, t
 
 When you stop, the clips after the playhead are as they were before the take. Preset lists cannot be changed until then. Song markers you add and text layers you move during a take are undone with it.
 
-These keys change while you record, with the strip focused:
+These keys change while you record. All but Left and Right work from any panel; those two need the strip focused.
 
 | Key | What it does |
 | --- | --- |
-| 1 to 8 | Bring an armed layer in, or drop it out. |
+| 1 to 8 | Bring an armed layer in, or drop it out. The number pad works too. |
 | Ctrl+1 to Ctrl+8 | Start a new clip on an armed layer without a change on screen, to mark a place for a new preset or cut. |
 | Left | Go back 10 seconds and redo from there. |
 | Right | Skip 10 seconds. The part you skip over is recorded as the armed layers are now. |

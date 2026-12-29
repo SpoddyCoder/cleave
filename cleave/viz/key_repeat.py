@@ -44,6 +44,29 @@ def mod_alt(mod: int) -> bool:
     return bool(mod & (pygame.KMOD_ALT | pygame.KMOD_LALT | pygame.KMOD_RALT))
 
 
+_KEYPAD_DIGITS: dict[int, int] = {
+    pygame.K_KP1: pygame.K_1,
+    pygame.K_KP2: pygame.K_2,
+    pygame.K_KP3: pygame.K_3,
+    pygame.K_KP4: pygame.K_4,
+    pygame.K_KP5: pygame.K_5,
+    pygame.K_KP6: pygame.K_6,
+    pygame.K_KP7: pygame.K_7,
+    pygame.K_KP8: pygame.K_8,
+}
+
+
+def number_row_key(key: int) -> int:
+    """The number row's key for a layer number on the number pad. Others as they are."""
+    return _KEYPAD_DIGITS.get(key, key)
+
+
+def layer_number_index(key: int) -> int | None:
+    """0 to 7 for the layer keys 1 to 8, on the number row or the number pad."""
+    index = number_row_key(key) - pygame.K_1
+    return index if 0 <= index < len(_KEYPAD_DIGITS) else None
+
+
 def delete_key_pressed(event: pygame.event.Event) -> bool:
     """True for forward-delete keys (keysym or scancode; not Backspace)."""
     if event.key == pygame.K_DELETE:

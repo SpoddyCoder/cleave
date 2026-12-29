@@ -169,6 +169,20 @@ def _handle_menu_bar_keydown(
     return None
 
 
+def _handle_take_keydown(
+    event: pygame.event.Event, runtime: LiveVisualizerRuntime
+) -> bool:
+    """R, and during a take the keys that play and stop it, from every panel.
+
+    Preset curation and the latency calibrations have no take keys.
+    """
+    if runtime.timeline_controls is None or runtime.controls.calibrating:
+        return False
+    if is_preset_curation_mode(runtime.seed.session.settings.editor_mode):
+        return False
+    return runtime.timeline_controls.handle_take_key(event)
+
+
 def _handle_global_keydown(
     event: pygame.event.Event, runtime: LiveVisualizerRuntime
 ) -> bool | None:
@@ -191,16 +205,11 @@ def _handle_global_keydown(
         runtime.controls.show_notification(f"Frame timer {state}")
         return True
 
-    tl = runtime.seed.session.timeline
     if runtime.controls.tap_sync.active:
         if runtime.controls.tap_sync.handle_keydown(event):
             return True
 
     if _try_handle_global_seek(event, runtime):
-        return True
-
-    if tl.recording and event.key == pygame.K_ESCAPE:
-        runtime.timeline_controls.stop_recording()
         return True
 
     return None
@@ -571,6 +580,9 @@ def dispatch_keydown(event: pygame.event.Event, runtime: LiveVisualizerRuntime) 
     menu_result = _handle_menu_bar_keydown(event, runtime)
     if menu_result is not None:
         return menu_result
+
+    if _handle_take_keydown(event, runtime):
+        return True
 
     shortcut_result = _run_command_shortcut(event, runtime)
     if shortcut_result is not None:
