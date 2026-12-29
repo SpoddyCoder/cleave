@@ -128,7 +128,7 @@ Each clip begins and ends with a **cut**:
 - **soft:** a longer, gentler fade, 4 beats to start with, centred on the clip edge.
 - **none:** instant, with no fade.
 
-Fade lengths for hard and soft cuts are set on **Timeline > Clip Cuts**, where **Hard cuts** and **Soft cuts** each have an **enabled** switch; with it off, those clips cut in and out with no fade. In a new project it is on for hard cuts and off for soft. **Generate timeline** and **Set cut type on clips** turn on the types they give clips, and the line under each dialog's settings says when they will.
+Fade lengths for hard and soft cuts are set on **Timeline > Visualizer Cuts**, where **Hard cuts** and **Soft cuts** each have an **enabled** switch; with it off, those clips cut in and out with no fade. In a new project it is on for hard cuts and off for soft. **Generate timeline** and **Set visualizer cuts** turn on the types they give clips, and the line under each dialog's settings says when they will.
 
 These fades are for the stack layout, and for [placed visualizers](layers.md#placement) in either. In split any other visualizer comes in or goes out with a wipe that starts on the cut, whatever the cut type, and takes the **transition** on [Layout > Regions](layout-and-mixer.md#regions), so the fade settings are dimmed when there are no placed visualizers.
 

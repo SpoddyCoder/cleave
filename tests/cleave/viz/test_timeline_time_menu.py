@@ -180,7 +180,7 @@ def test_ruler_lists_history_and_timeline_commands() -> None:
         "timeline.generate",
         "timeline.snap_clips",
         "timeline.snap_to_markers",
-        "timeline.set_cut_type",
+        "timeline.set_visualizer_cuts",
         "timeline.fill_all_rows",
     ):
         assert command_id in items
@@ -198,7 +198,7 @@ def test_ruler_lists_history_and_timeline_commands() -> None:
         "timeline.generate",
         "timeline.snap_clips",
         "timeline.snap_to_markers",
-        "timeline.set_cut_type",
+        "timeline.set_visualizer_cuts",
         "timeline.fill_all_rows",
     ]
     assert items["timeline.generate"].enabled is True

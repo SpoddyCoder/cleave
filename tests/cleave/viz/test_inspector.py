@@ -649,15 +649,15 @@ def test_timeline_page_ends_with_generate_and_reset() -> None:
     assert all(not row.command_ids for row in rows[:-1])
 
 
-def test_clip_cuts_page_ends_with_set_cut_type() -> None:
-    rows = build_inspector_rows(_view_state(), "timeline.clip_cuts")
-    assert rows[-1].command_ids == ("timeline.set_cut_type",)
+def test_visualizer_cuts_page_ends_with_set_visualizer_cuts() -> None:
+    rows = build_inspector_rows(_view_state(), "timeline.visualizer_cuts")
+    assert rows[-1].command_ids == ("timeline.set_visualizer_cuts",)
 
 
-def test_clip_cuts_page_follows_enabled_flags() -> None:
+def test_visualizer_cuts_page_follows_enabled_flags() -> None:
     state = _view_state()
     state.timeline.hard_cut_fades.enabled = False
-    assert _kinds(build_inspector_rows(state, "timeline.clip_cuts")) == [
+    assert _kinds(build_inspector_rows(state, "timeline.visualizer_cuts")) == [
         RowKind.TIMELINE_HARD_CUTS,
         RowKind.TIMELINE_SOFT_CUTS,
         RowKind.TIMELINE_GLIDE_UNIT,
@@ -665,7 +665,7 @@ def test_clip_cuts_page_follows_enabled_flags() -> None:
     ]
     state.timeline.hard_cut_fades.enabled = True
     state.timeline.soft_cut_fades.enabled = True
-    kinds = _kinds(build_inspector_rows(state, "timeline.clip_cuts"))
+    kinds = _kinds(build_inspector_rows(state, "timeline.visualizer_cuts"))
     hard_idx = kinds.index(RowKind.TIMELINE_HARD_CUTS)
     assert kinds[hard_idx : hard_idx + 5] == [
         RowKind.TIMELINE_HARD_CUTS,
@@ -857,7 +857,7 @@ def test_layer_missing_from_view_state_has_no_rows(page: str | None) -> None:
     (
         "timeline",
         "timeline.grid",
-        "timeline.clip_cuts",
+        "timeline.visualizer_cuts",
     ),
 )
 def test_buttons_sit_at_page_bottom_under_one_divider(node_id: str) -> None:
@@ -875,8 +875,8 @@ def test_buttons_sit_at_page_bottom_under_one_divider(node_id: str) -> None:
     )
 
 
-def test_clip_cuts_page_heads_hard_cuts_soft_cuts_and_glide() -> None:
-    rows = build_inspector_rows(_view_state(), "timeline.clip_cuts")
+def test_visualizer_cuts_page_heads_hard_cuts_soft_cuts_and_glide() -> None:
+    rows = build_inspector_rows(_view_state(), "timeline.visualizer_cuts")
     assert _headings(rows) == [
         RowKind.TIMELINE_HARD_CUTS_HEADER,
         RowKind.TIMELINE_SOFT_CUTS_HEADER,

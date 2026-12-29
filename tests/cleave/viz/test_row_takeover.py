@@ -470,11 +470,11 @@ def test_snap_clips_takes_over_only_the_rows_it_moves() -> None:
     assert strip.state() == before
 
 
-def test_set_cut_type_takes_over_the_rows_it_changes() -> None:
+def test_set_visualizer_cuts_takes_over_the_rows_it_changes() -> None:
     strip = FollowingStrip()
     before = strip.state()
-    command_by_id("timeline.set_cut_type").run(strip.controls)
-    choose_modal_option(strip.controls, "Set cut type")
+    command_by_id("timeline.set_visualizer_cuts").run(strip.controls)
+    choose_modal_option(strip.controls, "Set visualizer cuts")
     assert {clip.cut_in for clip in strip.lane_clips()} <= {"soft", None}
     assert not strip.layer.follow_stem
     said = strip.said()
@@ -484,7 +484,7 @@ def test_set_cut_type_takes_over_the_rows_it_changes() -> None:
     assert strip.state() == before
 
 
-@pytest.mark.parametrize("command", ("timeline.snap_clips", "timeline.set_cut_type"))
+@pytest.mark.parametrize("command", ("timeline.snap_clips", "timeline.set_visualizer_cuts"))
 def test_commands_across_rows_leave_out_locked_layers(command: str) -> None:
     strip = FollowingStrip()
     for slot in SLOTS:
@@ -496,7 +496,7 @@ def test_commands_across_rows_leave_out_locked_layers(command: str) -> None:
     strip.session.layers[SLOT].locked = False
     command_by_id(command).run(strip.controls)
     view = strip.controls.modal_host.view_state()
-    if command == "timeline.set_cut_type":
+    if command == "timeline.set_visualizer_cuts":
         assert "Leaves out locked visualizers 1 and 2" in view.form_info
     else:
         assert [row.locked for row in view.form_rows] == [True, True, False, False]

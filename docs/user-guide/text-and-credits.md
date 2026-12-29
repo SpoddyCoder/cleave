@@ -110,7 +110,7 @@ Each text layer has a row on the [timeline strip](timeline.md#reading-the-strip)
 
 Selecting, rolling a join, copying, pasting, and [snapping](timeline.md#snapping) work as they do for [a visualizer's clips](clips.md#selecting-and-changing-clips), including Alt to ignore snap. A selection holds visualizers' clips or text clips, not both, and text clips paste only onto text rows. Right-click a clip or a gap for the same edits, along with the row's own items such as Rename and Duplicate.
 
-Generate timeline, Fill all rows, Set cut type, and recording a take all leave text alone. The [bar phase](timeline.md#beats-and-bars) does too, unless **bar phase moves** is on **all layers**. [Snap clips](timeline.md#snapping-clips-in-bulk) moves the text layers you tick, and they start unticked. Moving a song marker takes along the start or end of any text clip sitting on it, as it does for visualizers (see [Moving clips with markers](song-markers-and-generate.md#moving-clips-with-markers)).
+Generate timeline, Fill all rows, Set visualizer cuts, and recording a take all leave text alone. The [bar phase](timeline.md#beats-and-bars) does too, unless **bar phase moves** is on **all layers**. [Snap clips](timeline.md#snapping-clips-in-bulk) moves the text layers you tick, and they start unticked. Moving a song marker takes along the start or end of any text clip sitting on it, as it does for visualizers (see [Moving clips with markers](song-markers-and-generate.md#moving-clips-with-markers)).
 
 Undo brings deleted text back with its look, but does not step back through changes to the look, such as font and colour.
 

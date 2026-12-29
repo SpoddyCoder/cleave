@@ -19,7 +19,7 @@ Contents:
 
 ### Layers and clips
 
-One rule for every layer, visualizer or text: it shows when it is on and one of its clips is under the playhead. Each visualizer's row either follows its stem or has its own clips. A take records the armed rows from any panel, and rewinding redoes part of it. Text, cards, and visualizers share one Layers list. Phases 1 and 2 are done. Phase 3, the recording, and phase 4, the single list, are built, and each is waiting for its last check in the editor. Still to come is phase 5: markers that carry text clips, and a choice of layers in Snap clips. Plan: [plans/layer-visibility-proposal.md](plans/layer-visibility-proposal.md), [plans/layer-visibility-phase-3.md](plans/layer-visibility-phase-3.md), and [plans/layer-visibility-phase-4.md](plans/layer-visibility-phase-4.md).
+One rule for every layer, visualizer or text: it shows when it is on and one of its clips is under the playhead. Each visualizer's row either follows its stem or has its own clips. A take records the armed rows from any panel, and rewinding redoes part of it. Text, cards, and visualizers share one Layers list. Phases 1 and 2 are done. Phase 3, the recording, phase 4, the single list, and phase 5, the shared time tools, are built, and each is waiting for its last check in the editor. Plan: [plans/layer-visibility-proposal.md](plans/layer-visibility-proposal.md), [plans/layer-visibility-phase-3.md](plans/layer-visibility-phase-3.md), [plans/layer-visibility-phase-4.md](plans/layer-visibility-phase-4.md), and [plans/layer-visibility-phase-5.md](plans/layer-visibility-phase-5.md).
 
 ### Text layers
 

@@ -1515,7 +1515,7 @@ TIMELINE_CUTS_SECTION = SectionDef(
         SectionNode(subsection=TIMELINE_HARD_CUTS_SECTION),
         SectionNode(subsection=TIMELINE_SOFT_CUTS_SECTION),
         SectionNode(subsection=TIMELINE_GLIDE_SECTION),
-        SectionNode(commands=("timeline.set_cut_type",)),
+        SectionNode(commands=("timeline.set_visualizer_cuts",)),
     ),
 )
 
@@ -1670,7 +1670,7 @@ TIMELINE_SECTION_KINDS = frozenset(
         RowKind.TIMELINE_SOFT_CUT_CROSSFADE,
         RowKind.TIMELINE_GLIDE_UNIT,
         RowKind.TIMELINE_GLIDE,
-        RowKind.TIMELINE_SET_CUT_TYPE,
+        RowKind.TIMELINE_SET_VISUALIZER_CUTS,
         RowKind.TIMELINE_CLIP_START,
         RowKind.TIMELINE_CLIP_END,
         RowKind.TIMELINE_CLIP_OPACITY,

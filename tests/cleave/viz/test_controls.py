@@ -384,7 +384,7 @@ def _focus_inspector_kind(
     elif kind in _BEAT_INSPECTOR_KINDS:
         focus.selected_id = "timeline.grid"
     elif kind in _CUT_INSPECTOR_KINDS:
-        focus.selected_id = "timeline.clip_cuts"
+        focus.selected_id = "timeline.visualizer_cuts"
     else:
         focus.selected_id = "timeline"
     command_id = _INSPECTOR_COMMANDS.get(kind)
@@ -1464,12 +1464,12 @@ def _open_timeline_snap_song_markers(controls: TuningControls) -> None:
     run_inspector_command(controls, "timeline.snap_to_markers")
 
 
-def _focus_timeline_set_cut_type(controls: TuningControls) -> None:
+def _focus_timeline_set_visualizer_cuts(controls: TuningControls) -> None:
     focus = controls.shell_focus
     focus.region = ShellRegion.INSPECTOR
-    focus.selected_id = "timeline.clip_cuts"
+    focus.selected_id = "timeline.visualizer_cuts"
     focus.inspector_cursor = None
-    focus.inspector_command_id = "timeline.set_cut_type"
+    focus.inspector_command_id = "timeline.set_visualizer_cuts"
 
 
 def _focus_timeline_bar_phase(controls: TuningControls) -> None:
@@ -1520,10 +1520,10 @@ def _snap_to(controls: TuningControls, target: str) -> None:
     choose_modal_option(controls, "Snap clips")
 
 
-def _set_cut_type(controls: TuningControls, cut: str, scope: str) -> None:
+def _set_visualizer_cuts(controls: TuningControls, cut: str, scope: str) -> None:
     _set_form_field(controls, "cut type", cut)
     _set_form_field(controls, "applies to", scope)
-    choose_modal_option(controls, "Set cut type")
+    choose_modal_option(controls, "Set visualizer cuts")
 
 
 def test_generate_opens_a_form_seeded_from_the_session() -> None:
@@ -1666,7 +1666,7 @@ def test_generate_names_the_cues_it_replaces_under_the_title() -> None:
     modal_view = controls.modal_host.view_state()
     assert modal_view is not None
     assert modal_view.form_info == (
-        "Replaces 1 clip on the timeline\nTurns on soft cuts in Timeline > Clip Cuts\n"
+        "Replaces 1 clip on the timeline\nTurns on soft cuts in Timeline > Visualizer Cuts\n"
         f"{SHIPPED_FAVOURITES_HINT}"
     )
 
@@ -2992,23 +2992,23 @@ def test_timeline_snap_song_markers_uses_proximity() -> None:
     assert view.notification_message == "No clip edges to move onto song markers"
 
 
-def test_set_cut_type_opens_one_form_with_a_live_count() -> None:
+def test_set_visualizer_cuts_opens_one_form_with_a_live_count() -> None:
     controls = make_controls(("layer_1",))
     controls.session.song_markers.times = [10.0]
     controls.session.timeline.lanes |= {
         "layer_1": _lane(0.0, (4.0, True), (10.0, False)),
     }
     before = dict(controls.session.timeline.lanes)
-    _focus_timeline_set_cut_type(controls)
+    _focus_timeline_set_visualizer_cuts(controls)
     assert _press_focused(controls, keydown(pygame.K_RETURN)) is True
     modal_view = controls.modal_host.view_state()
     assert modal_view is not None
     assert modal_view.kind == ModalKind.FORM
-    assert modal_view.message == "Set cut type on clips"
+    assert modal_view.message == "Set visualizer cuts"
     assert [row.label for row in modal_view.form_rows] == ["applies to", "cut type"]
     assert modal_view.form_rows[1].options == ("hard", "soft", "none")
     assert modal_view.form_info == (
-        "Changes 2 of 2 clip edges\nTurns on soft cuts in Timeline > Clip Cuts"
+        "Changes 2 of 2 clip edges\nTurns on soft cuts in Timeline > Visualizer Cuts"
     )
     _set_form_field(controls, "applies to", "song markers only")
     _set_form_field(controls, "cut type", "none")
@@ -3016,19 +3016,19 @@ def test_set_cut_type_opens_one_form_with_a_live_count() -> None:
     assert controls.session.timeline.lanes == before
 
 
-def test_set_cut_type_remembers_its_values() -> None:
+def test_set_visualizer_cuts_remembers_its_values() -> None:
     controls = make_controls(("layer_1",))
     controls.session.timeline.lanes = {"layer_1": _lane(0.0, (4.0, True))}
-    _focus_timeline_set_cut_type(controls)
+    _focus_timeline_set_visualizer_cuts(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
-    _set_cut_type(controls, "hard", "except song markers")
+    _set_visualizer_cuts(controls, "hard", "except song markers")
     _press_focused(controls, keydown(pygame.K_RETURN))
     scope, cut = controls.modal_host.view_state().form_rows
     assert cut.options[cut.value] == "hard"
     assert scope.options[scope.value] == "except song markers"
 
 
-def test_set_cut_type_hard_on_markers_only() -> None:
+def test_set_visualizer_cuts_hard_on_markers_only() -> None:
     controls = make_controls(("layer_1",))
     controls.session.song_markers.times = [10.0]
     controls.session.timeline.lanes = {
@@ -3040,9 +3040,9 @@ def test_set_cut_type_hard_on_markers_only() -> None:
             ],
         ),
     }
-    _focus_timeline_set_cut_type(controls)
+    _focus_timeline_set_visualizer_cuts(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
-    _set_cut_type(controls, "hard", "song markers only")
+    _set_visualizer_cuts(controls, "hard", "song markers only")
     assert not controls.modal_host.active
     assert controls.session.timeline.lanes["layer_1"].cues == [
         SlotCue(t=4.0, level=1.0, cut="soft"),
@@ -3052,7 +3052,7 @@ def test_set_cut_type_hard_on_markers_only() -> None:
     assert view.notification_message == "Applied hard cuts to 1 clip edge"
 
 
-def test_set_cut_type_hard_on_all_clips() -> None:
+def test_set_visualizer_cuts_hard_on_all_clips() -> None:
     controls = make_controls(("layer_1",))
     controls.session.timeline.lanes = {
         "layer_1": TimelineLane(
@@ -3063,9 +3063,9 @@ def test_set_cut_type_hard_on_all_clips() -> None:
             ],
         ),
     }
-    _focus_timeline_set_cut_type(controls)
+    _focus_timeline_set_visualizer_cuts(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
-    _set_cut_type(controls, "hard", "all clips")
+    _set_visualizer_cuts(controls, "hard", "all clips")
     assert controls.session.timeline.lanes["layer_1"].cues == [
         SlotCue(t=4.0, level=1.0, cut="hard"),
         SlotCue(t=10.0, level=0.0, cut="hard"),
@@ -3074,7 +3074,7 @@ def test_set_cut_type_hard_on_all_clips() -> None:
     assert view.notification_message == "Applied hard cuts to 2 clip edges"
 
 
-def test_set_cut_type_soft_except_markers() -> None:
+def test_set_visualizer_cuts_soft_except_markers() -> None:
     controls = make_controls(("layer_1",))
     controls.session.song_markers.times = [10.0]
     controls.session.timeline.lanes = {
@@ -3086,16 +3086,16 @@ def test_set_cut_type_soft_except_markers() -> None:
             ],
         ),
     }
-    _focus_timeline_set_cut_type(controls)
+    _focus_timeline_set_visualizer_cuts(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
-    _set_cut_type(controls, "soft", "except song markers")
+    _set_visualizer_cuts(controls, "soft", "except song markers")
     assert controls.session.timeline.lanes["layer_1"].cues == [
         SlotCue(t=4.0, level=1.0, cut="soft"),
         SlotCue(t=10.0, level=0.0),
     ]
 
 
-def test_set_cut_type_none_on_markers_only() -> None:
+def test_set_visualizer_cuts_none_on_markers_only() -> None:
     controls = make_controls(("layer_1",))
     controls.session.song_markers.times = [10.0]
     controls.session.timeline.lanes = {
@@ -3107,9 +3107,9 @@ def test_set_cut_type_none_on_markers_only() -> None:
             ],
         ),
     }
-    _focus_timeline_set_cut_type(controls)
+    _focus_timeline_set_visualizer_cuts(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
-    _set_cut_type(controls, "none", "song markers only")
+    _set_visualizer_cuts(controls, "none", "song markers only")
     assert not controls.modal_host.active
     assert controls.session.timeline.lanes["layer_1"].cues == [
         SlotCue(t=4.0, level=1.0, cut="hard"),
@@ -3119,7 +3119,7 @@ def test_set_cut_type_none_on_markers_only() -> None:
     assert view.notification_message == "Removed cuts from 1 clip edge"
 
 
-def test_set_cut_type_none_on_all_clears_every_cut() -> None:
+def test_set_visualizer_cuts_none_on_all_clears_every_cut() -> None:
     controls = make_controls(("layer_1",))
     controls.session.timeline.lanes = {
         "layer_1": TimelineLane(
@@ -3130,9 +3130,9 @@ def test_set_cut_type_none_on_all_clears_every_cut() -> None:
             ],
         ),
     }
-    _focus_timeline_set_cut_type(controls)
+    _focus_timeline_set_visualizer_cuts(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
-    _set_cut_type(controls, "none", "all clips")
+    _set_visualizer_cuts(controls, "none", "all clips")
     assert controls.session.timeline.lanes["layer_1"].cues == [
         SlotCue(t=4.0, level=1.0, cut="none"),
         SlotCue(t=10.0, level=0.0, cut="none"),
@@ -6012,7 +6012,7 @@ def test_post_fx_bloom_header_toggle_respects_lock() -> None:
     assert pp.bloom.enabled is True
 
 
-def test_generate_turns_on_the_clip_cuts_it_uses() -> None:
+def test_generate_turns_on_the_visualizer_cuts_it_uses() -> None:
     beats = tuple(float(i) for i in range(241))
     controls = make_controls(
         ("layer_1", "layer_2"),
@@ -6055,7 +6055,7 @@ def test_generate_centres_the_soft_fades_it_uses(cuts: str, centred: bool) -> No
     assert tl.soft_cut_fades.crossfade is False
 
 
-def test_generate_by_song_marker_turns_on_both_clip_cuts() -> None:
+def test_generate_by_song_marker_turns_on_both_visualizer_cuts() -> None:
     beats = tuple(float(i) for i in range(241))
     controls = make_controls(
         ("layer_1", "layer_2"),
@@ -6074,15 +6074,15 @@ def test_generate_by_song_marker_turns_on_both_clip_cuts() -> None:
     assert tl.soft_cut_fades.enabled is True
 
 
-def test_set_cut_type_turns_on_its_clip_cuts() -> None:
+def test_set_visualizer_cuts_turns_on_its_visualizer_cuts() -> None:
     controls = make_controls(("layer_1",))
     tl = controls.session.timeline
     tl.lanes = {"layer_1": _lane(0.0, (4.0, True), (10.0, False))}
     tl.hard_cut_fades.enabled = False
     tl.soft_cut_fades.enabled = False
-    _focus_timeline_set_cut_type(controls)
+    _focus_timeline_set_visualizer_cuts(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
-    _set_cut_type(controls, "hard", "all clips")
+    _set_visualizer_cuts(controls, "hard", "all clips")
     assert tl.hard_cut_fades.enabled is True
     assert tl.soft_cut_fades.enabled is False
     controls.edit_history.undo()

@@ -1665,7 +1665,7 @@ class TuningControls:
     def prompt_snap_song_markers(self) -> None:
         self.song_markers.prompt_snap()
 
-    def prompt_set_cut_type(self) -> None:
+    def prompt_set_visualizer_cuts(self) -> None:
         self._timeline_cuts.prompt()
 
     def strip_clip_row(self) -> str | None:

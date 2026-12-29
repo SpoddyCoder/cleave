@@ -293,7 +293,7 @@ _INSPECTOR_COMMAND_KINDS = {
     "timeline.row.clear": RowKind.TIMELINE_ROW_CLEAR,
     "timeline.snap_clips": RowKind.TIMELINE_SNAP_CLIPS,
     "timeline.snap_song_markers": RowKind.TIMELINE_SNAP_SONG_MARKERS,
-    "timeline.set_cut_type": RowKind.TIMELINE_SET_CUT_TYPE,
+    "timeline.set_visualizer_cuts": RowKind.TIMELINE_SET_VISUALIZER_CUTS,
     "settings.open_crash_log_folder": RowKind.SETTINGS_DEV_TOOLS_OPEN_CRASH_LOG_FOLDER,
     "presets.reset_favourites": RowKind.PRESETS_RESET_FAVOURITES,
     "presets.reset_blacklists": RowKind.PRESETS_RESET_BLACKLISTS,

@@ -39,7 +39,7 @@ A card is a text layer whose clips have a title above their words.
 | Overlapping clips on one text layer | Not allowed; they can touch | Same rule as layer clips. Text that overlaps in time needs its own text layer. |
 | Row order | Text rows above the layer rows, split off by a rule | Text draws in front of the layers, and the top row is the front. |
 | On/off and lock | The text layer's own switch and lock. The timeline's lock holds its clips too | Turning off the timeline must not hide the lyrics. |
-| Fades between lines | The text layer's animation, not Clip Cuts | Cards already animate in and out within their time, and short clips shorten the animation to fit. |
+| Fades between lines | The text layer's animation, not Visualizer Cuts | Cards already animate in and out within their time, and short clips shorten the animation to fit. |
 | Placement per line | Not now | A drag on the preview always moves the text layer, so its target is never in doubt. |
 | Line or word timing | Line | A word at a time is hard to tap and to edit. |
 
@@ -174,7 +174,7 @@ Makes a label possible without the strip.
 
 **Left alone by timeline commands**
 
-- Generate timeline, Reset timeline, Snap clips, Set cut type on clips, takes, and moving a song marker do not touch text clips.
+- Generate timeline, Reset timeline, Snap clips, Set visualizer cuts, takes, and moving a song marker do not touch text clips.
 
 **Done when**
 

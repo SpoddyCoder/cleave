@@ -216,7 +216,7 @@ def test_full_tree_order_and_labels() -> None:
         "Placement",
         "Timeline",
         "Beat / Bar Grid",
-        "Clip Cuts",
+        "Visualizer Cuts",
         "Song Markers",
         "Post-FX",
         "Mirror",
@@ -832,7 +832,7 @@ def test_page_tabs_name_each_roots_pages() -> None:
     assert _tabs(session, "timeline") == [
         ("timeline", "Main", True),
         ("timeline.grid", "Grid", False),
-        ("timeline.clip_cuts", "Cuts", False),
+        ("timeline.visualizer_cuts", "Cuts", False),
         ("timeline.song_markers", "Markers", False),
     ]
     assert _tabs(session, "post_fx") == [

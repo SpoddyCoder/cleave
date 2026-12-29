@@ -12,10 +12,10 @@ Outstanding bugs and issues.
 
 ## Editor
 
-- **Clip Cuts misleads in split.** With the Layout in split and no placed visualizers, **Timeline > Clip Cuts** still lists **Hard cuts**, **Soft cuts**, and **Glide** with their saved values, such as **enabled: on**, but dims them and refuses every change. Only the help column says why.
+- **Visualizer Cuts misleads in split.** With the Layout in split and no placed visualizers, **Timeline > Visualizer Cuts** still lists **Hard cuts**, **Soft cuts**, and **Glide** with their saved values, such as **enabled: on**, but dims them and refuses every change. Only the help column says why.
   - Show the amber notice icon (the exclamation mark visualizers use) on the page, saying that visualizers in split wipe instead of fading, and that the wipe is set on **Layout > Regions**. The notice is made for visualizers today (`TOGGLE_NOTICE` in `cleave/viz/navigator.py`), so it needs a way to show on this page.
   - Hide the rows that do not apply, including the on/off ones. The check is `_clip_fades_available` in `cleave/viz/row_specs/timeline.py`. Keep them all when there is a placed visualizer, since those still fade in split.
-  - Decide whether **Set cut type on clips** stays on the page: soft cuts still blend presets where two clips touch, in split too.
+  - Decide whether **Set visualizer cuts** stays on the page: soft cuts still blend presets where two clips touch, in split too.
 - **Three help texts are out of date.** The user guide already describes these correctly; only the help column is wrong.
   - Timeline strip: the Esc entry says "close timeline", but Esc returns focus to the navigator and leaves the strip open. In `cleave/viz/help_content.py`.
   - **Presets > Screening**: says **Screen presets** is at the foot of the page; it is at the top. In `cleave/viz/row_specs/settings.py`.

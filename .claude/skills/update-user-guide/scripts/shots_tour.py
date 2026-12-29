@@ -5,7 +5,7 @@ from common import *
 PAGES = [
     "layout", "layout.mixer", "layout.washout_guards", "layers",
     "layer:layer_1", "layer:layer_1:milkdrop_preset", "layer:layer_1:preset_list", "layer:layer_1:effects",
-    "timeline", "timeline.grid", "timeline.clip_cuts", "timeline.song_markers",
+    "timeline", "timeline.grid", "timeline.visualizer_cuts", "timeline.song_markers",
     "post_fx.mirror", "post_fx.bloom", "post_fx.colour", "post_fx.fade",
     "layers.text_layer:text_1",
 ]

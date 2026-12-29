@@ -706,7 +706,7 @@ def _confirm(strip: ComposedStrip, button: str) -> None:
         ("prompt_fill_all_rows", "Fill all rows"),
         ("prompt_snap_clips", "Snap clips"),
         ("prompt_snap_clips_to_song_markers", "Snap clips"),
-        ("prompt_set_cut_type", "Set cut type"),
+        ("prompt_set_visualizer_cuts", "Set visualizer cuts"),
     ],
 )
 def test_timeline_commands_leave_text_alone(prompt: str, button: str) -> None:

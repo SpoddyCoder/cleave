@@ -1,4 +1,4 @@
-"""Clip Cuts: fade and glide lengths, and hard/soft cut types set in bulk."""
+"""Visualizer Cuts: fade and glide lengths, and hard/soft cut types set in bulk."""
 
 from __future__ import annotations
 
@@ -52,8 +52,8 @@ _SCOPE_OPTIONS: tuple[ApplyCutScope, ...] = ("all", "except_markers", "markers_o
 _SCOPE_LABELS = ("all clips", "except song markers", "song markers only")
 _DEFAULT_CUT_INDEX = 1
 
-_SET_CUT_HELP = (
-    "Sets the cut type on many clips in one go. Fade lengths for each type come from Timeline > Clip Cuts, and a hard or soft cut turns that type on there. The fades play in stack and on placed visualizers: in split the regions wipe on the cut instead.",
+_SET_VISUALIZER_CUTS_HELP = (
+    "Sets the cut type on many clips in one go. Fade lengths for each type come from Timeline > Visualizer Cuts, and a hard or soft cut turns that type on there. The fades play in stack and on placed visualizers: in split the regions wipe on the cut instead.",
 )
 _CUT_HELP = ("The cut type the clip edges get.",)
 _CUT_OPTION_HELP = (
@@ -121,7 +121,7 @@ def apply_cut_to_lanes(
 
 
 def cut_fades_off(session: TuningSession, cuts: Iterable[CutType]) -> list[CutType]:
-    """Of ``cuts``, the fading cut types whose Timeline > Clip Cuts switch is off."""
+    """Of ``cuts``, the fading cut types whose Timeline > Visualizer Cuts switch is off."""
     tl = session.timeline
     groups = {"hard": tl.hard_cut_fades, "soft": tl.soft_cut_fades}
     return [
@@ -209,7 +209,7 @@ def _convert(
 
 
 def turn_on_cut_fades(session: TuningSession, cuts: Iterable[CutType]) -> None:
-    """Switch on the Timeline > Clip Cuts groups for ``cuts``, so those edges fade."""
+    """Switch on the Timeline > Visualizer Cuts groups for ``cuts``, so those edges fade."""
     tl = session.timeline
     for cut in cuts:
         if cut == "hard":
@@ -231,17 +231,17 @@ def centre_soft_fades(session: TuningSession, cuts: Iterable[CutType]) -> None:
 
 
 def cut_fades_info(session: TuningSession, cuts: Iterable[CutType]) -> str | None:
-    """The info line saying which Clip Cuts switches a confirm turns on."""
+    """The info line saying which Visualizer Cuts switches a confirm turns on."""
     off = cut_fades_off(session, cuts)
     if not off:
         return None
     names = " and ".join(f"{cut} cuts" for cut in off)
-    return f"Turns on {names} in Timeline > Clip Cuts"
+    return f"Turns on {names} in Timeline > Visualizer Cuts"
 
 
 def unlocked_lanes(session: TuningSession) -> dict[str, TimelineLane]:
     """The clips of every visualizer that is not locked, whoever placed them:
-    what Set cut type edits."""
+    what Set visualizer cuts edits."""
     return {
         slot: row_lane(session, slot)
         for slot in session.layer_z_order
@@ -250,7 +250,7 @@ def unlocked_lanes(session: TuningSession) -> dict[str, TimelineLane]:
 
 
 def locked_rows_info(session: TuningSession) -> str | None:
-    """The dialog line naming the locked visualizers Set cut type leaves out."""
+    """The dialog line naming the locked visualizers Set visualizer cuts leaves out."""
     locked = [slot for slot in session.layer_z_order if session.layers[slot].locked]
     return f"Leaves out locked {layers_label(session, locked)}" if locked else None
 
@@ -291,7 +291,7 @@ class TimelineCutController:
             return
         self._modal.prompt_form(
             FormSpec(
-                title="Set cut type on clips",
+                title="Set visualizer cuts",
                 fields=(
                     FormField(
                         "scope",
@@ -311,10 +311,10 @@ class TimelineCutController:
                         option_help=_CUT_OPTION_HELP,
                     ),
                 ),
-                confirm_label="Set cut type",
+                confirm_label="Set visualizer cuts",
                 on_confirm=self._confirm,
                 info=self._change_info,
-                help=_SET_CUT_HELP,
+                help=_SET_VISUALIZER_CUTS_HELP,
             )
         )
 
@@ -343,7 +343,7 @@ class TimelineCutController:
         if tl.locked or tl.recording:
             return
         rows = tuple(unlocked_lanes(self.session))
-        with self._history.recording("Set cut type", rows=rows) as edit:
+        with self._history.recording("Set visualizer cuts", rows=rows) as edit:
             message = self._apply(
                 _CUT_OPTIONS[values["cut"]], _SCOPE_OPTIONS[values["scope"]]
             )

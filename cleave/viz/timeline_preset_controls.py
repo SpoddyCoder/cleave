@@ -143,8 +143,8 @@ _CUE_SNAP_OPTION_HELP = {
     "bars": "move each clip edge to the nearest bar.",
 }
 _TIMELINE_CUTS_HELP = (
-    "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Cuts, and Generate turns on the types it uses there. For soft cuts it also turns on shift for crossfade, so a visualizer is half in as its stem comes in. The fades play in stack only: in split the regions wipe on the cut instead.",
-    "Every cut type but none also sets how visualizers change preset by themselves. all soft and by song marker turn projectM's hard cuts off on visualizers set to projectM, and gives a soft cut length of 0s the Clip Cuts soft fade in, so projectM and timer switches and touching clips blend. mostly soft does the same, but turns projectM's hard cuts on, so projectM still cuts hard on strong beats. all hard turns projectM's hard cuts on and sets soft cut length to 0s on projectM and timer visualizers.",
+    "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Visualizer Cuts, and Generate turns on the types it uses there. For soft cuts it also turns on shift for crossfade, so a visualizer is half in as its stem comes in. The fades play in stack only: in split the regions wipe on the cut instead.",
+    "Every cut type but none also sets how visualizers change preset by themselves. all soft and by song marker turn projectM's hard cuts off on visualizers set to projectM, and gives a soft cut length of 0s the Visualizer Cuts soft fade in, so projectM and timer switches and touching clips blend. mostly soft does the same, but turns projectM's hard cuts on, so projectM still cuts hard on strong beats. all hard turns projectM's hard cuts on and sets soft cut length to 0s on projectM and timer visualizers.",
 )
 _TIMELINE_CUTS_OPTION_HELP = {
     "none": "keep the cut each clip edge was made with.",
@@ -520,7 +520,7 @@ class TimelinePresetController:
         offer_shipped: bool,
     ) -> str | None:
         """How many clips Generate would replace, the placed layers it leaves
-        out, the Clip Cuts it turns on, when the preset folder would change nothing, and where to get more
+        out, the Visualizer Cuts it turns on, when the preset folder would change nothing, and where to get more
         favourites (*offer_shipped*)."""
         lines: list[str] = []
         planned = generate_slots(self.session)
@@ -649,7 +649,7 @@ class TimelinePresetController:
         """Make the layers' own preset changes follow the dialog's cut type.
 
         all soft and by song marker turn projectM's beat hard cuts off and
-        give a 0 s soft cut length the Clip Cuts soft fade in, so projectM and
+        give a 0 s soft cut length the Visualizer Cuts soft fade in, so projectM and
         timer switches and touching each-clip presets blend. mostly soft does
         the same but turns projectM's hard cuts on. all hard turns projectM's hard cuts on and
         sets soft cut length to 0 s on projectM and timer layers, so every
@@ -678,7 +678,7 @@ class TimelinePresetController:
                 layer.soft_cut_duration = self._soft_cut_seconds()
 
     def _soft_cut_seconds(self) -> float:
-        """The soft cut length Generate gives a layer: the Clip Cuts soft fade in."""
+        """The soft cut length Generate gives a layer: the Visualizer Cuts soft fade in."""
         fades = self.session.timeline.soft_cut_fades
         length, unit = fades.fade_in, fades.fade_unit
         if length <= 0.0:

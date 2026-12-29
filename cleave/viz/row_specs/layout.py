@@ -404,7 +404,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_description=(
             "How long the regions take to wipe when a visualizer comes in or goes out: 1/4, 1/2, 1, 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or up to 5.0s in time. 0 is instant.",
-            "Placed visualizers, and every visualizer in stack, use the fades on Timeline > Clip Cuts instead.",
+            "Placed visualizers, and every visualizer in stack, use the fades on Timeline > Visualizer Cuts instead.",
         ),
         repeatable=True,
         parent_group="layout",

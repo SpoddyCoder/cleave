@@ -5,7 +5,7 @@ marker submenu: at the playhead (the Ctrl+Enter path), or at the clicked
 time. On a song marker the marker's items replace them: seek to it, play
 from it, set its type and intensity, and delete it. The ruler also
 lists Undo and Redo and a Timeline submenu of the timeline commands
-(Generate, Snap, Set cut type, Fill all rows); a row keeps its menu short and leaves
+(Generate, Snap, Set visualizer cuts, Fill all rows); a row keeps its menu short and leaves
 them out. Commands come
 from ``commands.py`` through ``command_menu_item``, so they share the menu
 bar's label, shortcut, and enabled state.
@@ -44,7 +44,7 @@ _TIMELINE_COMMAND_IDS: tuple[str, ...] = (
     "timeline.generate",
     "timeline.snap_clips",
     "timeline.snap_to_markers",
-    "timeline.set_cut_type",
+    "timeline.set_visualizer_cuts",
     "timeline.fill_all_rows",
 )
 

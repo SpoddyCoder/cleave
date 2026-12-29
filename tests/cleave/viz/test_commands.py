@@ -122,7 +122,7 @@ _OFF_MENU_IDS = (
     "timeline.fill_all_rows",
     "timeline.snap_clips",
     "timeline.snap_song_markers",
-    "timeline.set_cut_type",
+    "timeline.set_visualizer_cuts",
 )
 
 _DISABLED_IDS = (
@@ -1050,7 +1050,7 @@ def test_inspector_only_timeline_actions_are_not_menu_commands() -> None:
         "Generate timeline…",
         "Fill all rows…",
         "Snap clips…",
-        "Set cut type on clips…",
+        "Set visualizer cuts…",
         "Snap clips to markers…",
     ):
         assert label not in labels
@@ -1058,7 +1058,7 @@ def test_inspector_only_timeline_actions_are_not_menu_commands() -> None:
     controls = make_controls(("layer_1",))
     controls.session.song_markers.times = [10.0, 40.0]
     prompts = (
-        ("timeline.set_cut_type", "prompt_set_cut_type"),
+        ("timeline.set_visualizer_cuts", "prompt_set_visualizer_cuts"),
         ("timeline.snap_to_markers", "prompt_snap_clips_to_song_markers"),
     )
     for command_id, method_name in prompts:

@@ -2,7 +2,7 @@
 
 The plan for phase 5 of the [layers and clips proposal](layer-visibility-proposal.md). Tools that change time work on the clips of every type of layer, through one shared piece of code. Tools that change the picture stay with visualizers, and are named for them.
 
-Status: planned, 2026-12-29. Steps 1 to 4 are done. Next is step 5. The first check in the editor is still to be marked done here. [Phase 4](layer-visibility-phase-4.md) has its second check in the editor first.
+Status: built, 2026-12-29. All six steps are done, and it waits for the second check in the editor. The first check is still to be marked done here. [Phase 4](layer-visibility-phase-4.md) has its second check in the editor first.
 
 **Done when** song markers, Snap clips, and the bar phase all move clip edges through the same code, none of them can remove a clip, and text moves only where the user asked for it.
 
@@ -85,7 +85,7 @@ What Snap clips has ticked is kept until the editor closes, and is not saved.
 - **Typing a bar phase** nudges once per beat (`_write_bar_phase`), and quick nudges join one undo step. An edge that stayed for one nudge is still on the grid for the next, so it can move then. Work the whole change out in one go when it is typed.
 - **Snap clips takes rows over.** `recording(rows=...)` names every unlocked visualizer today. It should name only the ticked ones.
 - **Set visualizer cuts shares `unlocked_lanes`** and `locked_rows_info` with Snap clips. It keeps them, for visualizers only.
-- **The clip page has a Cuts group too:** `TIMELINE_CLIP_CUTS_SECTION` and `TIMELINE_CLIP_CUTS_HEADER` are for one selected clip, and keep their names. The page being renamed is `TIMELINE_CUTS_SECTION`, with the id `timeline.clip_cuts`.
+- **The clip page has a Cuts group too:** `TIMELINE_CLIP_CUTS_SECTION` and `TIMELINE_CLIP_CUTS_HEADER` are for one selected clip, and keep their names. The page being renamed is `TIMELINE_CUTS_SECTION`, with the id `timeline.visualizer_cuts`.
 
 ## First half: markers
 
@@ -168,7 +168,7 @@ What the next steps can use:
 - The message also says how many edges had no room.
 - The user guide, the changelog, and live-tuning-ui are up to date for this step, so step 6 has only to read them through.
 
-### 5. Names
+### 5. Names (done)
 
 - **Visualizer Cuts** for the page, with the tab still **Cuts**, and its id `timeline.visualizer_cuts`. **Set visualizer cuts** for the button, menu item, and dialog.
 - **Everything that mentions them:** help, info lines, Generate timeline, and the user guide script's list of pages.
@@ -176,12 +176,12 @@ What the next steps can use:
 
 Tests: nothing on screen says "Clip Cuts" or "Set cut type on clips", checked as `test_wording.py` checks for "overlay".
 
-### 6. Documents
+### 6. Documents (done)
 
 - **The user guide.** `song-markers-and-generate.md` has moving clips with markers, and Snap song markers. `timeline.md` has the bar phase, Snap clips, and bulk clean-up. `text-and-credits.md` has what Snap clips does with text. `clips.md`, `the-editor.md`, `timeline.md`, and `song-markers-and-generate.md` have the renames.
 - **The changelog and `README.md`,** read through.
 - [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md) is up to date for the bar phase. The new files are already in the file map in [AGENTS.md](../../../AGENTS.md).
-- **Screenshots** that no longer match. Retake them if asked.
+- **Screenshots** that no longer match. Retake them if asked. `song-markers.png` still says Clip Cuts in the navigator, and it, `editor-overview.png`, `timeline-clip-menu.png`, and `help-in-dialog.png` are from before phases 2 and 4.
 
 ### Second check in the editor
 

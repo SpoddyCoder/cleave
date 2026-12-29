@@ -854,8 +854,8 @@ def _run_snap_song_markers(controls: TuningControls) -> None:
     controls.prompt_snap_song_markers()
 
 
-def _run_set_cut_type(controls: TuningControls) -> None:
-    controls.prompt_set_cut_type()
+def _run_set_visualizer_cuts(controls: TuningControls) -> None:
+    controls.prompt_set_visualizer_cuts()
 
 
 def _undo_runs(ctx: CommandContext) -> bool:
@@ -1378,14 +1378,14 @@ _SNAP_SONG_MARKERS = _waits(
         locked=_timeline_locked,
     ),
 )
-_SET_CUT_TYPE = _waits(
+_SET_VISUALIZER_CUTS = _waits(
     EDIT_CLIPS,
     Command(
-        id="timeline.set_cut_type",
-        label="Set cut type on clips…",
+        id="timeline.set_visualizer_cuts",
+        label="Set visualizer cuts…",
         kind="command",
         enabled=_timeline_actions_enabled,
-        run=_when_enabled(_timeline_actions_enabled, _run_set_cut_type),
+        run=_when_enabled(_timeline_actions_enabled, _run_set_visualizer_cuts),
         locked=_timeline_locked,
     ),
 )
@@ -2047,7 +2047,7 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _ROW_CLEAR,
     _SNAP,
     _SNAP_SONG_MARKERS,
-    _SET_CUT_TYPE,
+    _SET_VISUALIZER_CUTS,
     _SNAP_TO_MARKERS,
     _BACK_TO_EDITOR,
     _POPULATE_PRESETS,

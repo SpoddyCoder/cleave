@@ -134,8 +134,8 @@ class EditSnapshot:
     # Each layer's switch timing, which Generate timeline may set: preset
     # duration, soft cut length, and projectM hard cuts. Restored like opacity.
     switch_timing: dict[str, tuple[float, float, bool]]
-    # Timeline > Clip Cuts hard and soft switches, which Generate timeline and
-    # Set cut type on clips turn on for the cuts they give clip edges, and the
+    # Timeline > Visualizer Cuts hard and soft switches, which Generate timeline and
+    # Set visualizer cuts turn on for the cuts they give clip edges, and the
     # soft cuts' shift for crossfade, which Generate timeline turns on.
     cut_fades: tuple[bool, bool, bool]
     # Restored with the rest, but never counts as a change.

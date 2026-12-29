@@ -159,7 +159,7 @@ def test_a_new_command_clears_redo() -> None:
     with history.recording("Snap clips"):
         session.timeline.lanes["layer_1"] = _lane(2.0)
     history.undo()
-    with history.recording("Set cut type"):
+    with history.recording("Set visualizer cuts"):
         session.timeline.lanes["layer_1"] = _lane(4.0)
     assert history.can_redo is False
 

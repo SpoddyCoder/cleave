@@ -127,7 +127,7 @@ NAV_ROOTS: tuple[NavPage, ...] = (
         block="timeline",
         children=(
             NavPage("timeline.grid", "Beat / Bar Grid", tab="Grid"),
-            NavPage("timeline.clip_cuts", "Clip Cuts", tab="Cuts"),
+            NavPage("timeline.visualizer_cuts", "Visualizer Cuts", tab="Cuts"),
             NavPage("timeline.song_markers", "Song Markers", tab="Markers"),
         ),
     ),

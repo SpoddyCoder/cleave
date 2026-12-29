@@ -1,4 +1,4 @@
-"""The words Cleave shows: text layers are never called the overlay."""
+"""The words Cleave shows: names it no longer uses are nowhere on screen."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import cleave
 
 _SOURCE = Path(cleave.__file__).parent
 _OVERLAY = re.compile(r"\boverlays?\b", re.IGNORECASE)
+_OLD_CUT_NAMES = re.compile(r"\bclip cuts\b|\bset cut type\b", re.IGNORECASE)
 # Neither is about text on the picture.
 _ALLOWED = (
     "plain overlay; black is see-through",
@@ -37,11 +38,24 @@ def _shown_strings(source: str) -> Iterator[str]:
             yield node.value
 
 
-def test_nothing_on_screen_mentions_the_overlay() -> None:
-    found = [
-        f"{path.relative_to(_SOURCE)}: {text}"
+def _shown_with(pattern: re.Pattern[str]) -> list[tuple[str, str]]:
+    """The file and words of every shown string that *pattern* finds."""
+    return [
+        (str(path.relative_to(_SOURCE)), text)
         for path in sorted(_SOURCE.rglob("*.py"))
         for text in _shown_strings(path.read_text(encoding="utf-8"))
-        if _OVERLAY.search(text) and not text.startswith(_ALLOWED)
+        if pattern.search(text)
+    ]
+
+
+def test_nothing_on_screen_mentions_the_overlay() -> None:
+    found = [
+        (path, text)
+        for path, text in _shown_with(_OVERLAY)
+        if not text.startswith(_ALLOWED)
     ]
     assert found == []
+
+
+def test_visualizer_cuts_go_by_one_name() -> None:
+    assert _shown_with(_OLD_CUT_NAMES) == []

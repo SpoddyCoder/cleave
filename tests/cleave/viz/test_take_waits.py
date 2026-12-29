@@ -336,7 +336,7 @@ def _assert_waits(act: Callable[[Take], object], reason: str) -> None:
         ("timeline.fill_all_rows", "fill or clear rows"),
         ("timeline.snap_clips", "edit clips"),
         ("timeline.snap_song_markers", "edit clips"),
-        ("timeline.set_cut_type", "edit clips"),
+        ("timeline.set_visualizer_cuts", "edit clips"),
     ),
 )
 def test_a_command_waits_and_says_why(command_id: str, verb: str) -> None:
