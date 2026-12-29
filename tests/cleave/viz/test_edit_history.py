@@ -435,7 +435,7 @@ def test_a_card_placement_edit_carries_the_cards_scope_and_undoes() -> None:
     history = EditHistory(session, scope_locked=lambda scope: scope in locked)
     moved = CardPlacement("bottom-left", 0.2, 0.95, 1.5, True, 0.3)
     scope = text_layer_scope("card_2")
-    with history.recording("Move card", scope=scope):
+    with history.recording("Move text", scope=scope):
         card(session, "card_2").placement = moved
     assert history.undo_scopes == {scope}
     locked.add(scope)

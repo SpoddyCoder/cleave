@@ -16,7 +16,6 @@ from cleave.config import (
 from cleave.config_schema.text_layers import (
     DEFAULT_TEXT_LAYER_NAME,
     TextAlign,
-    TextLayerType,
     new_text_layer,
 )
 from cleave.placement import CardPlacement
@@ -52,11 +51,6 @@ def text_layer_label(layer: TextLayerConfig) -> str:
     return name or DEFAULT_TEXT_LAYER_NAME
 
 
-def text_type_name(layer: TextLayerConfig) -> str:
-    """What to call one text layer: ``text`` or ``card``."""
-    return "card" if layer.type == "card" else "text"
-
-
 def current_text_clip(
     texts: TextLayersRuntime, layer: TextLayerConfig, t_sec: float
 ) -> TextClip | None:
@@ -77,7 +71,6 @@ class TextLayerLook:
     ``body`` is a clip's words, under its title.
     """
 
-    type: TextLayerType
     enabled: bool
     placement: CardPlacement
     animation: TextLayerAnimationConfig
@@ -101,7 +94,6 @@ class TextLayerLook:
 def text_layer_look(layer: TextLayerConfig) -> TextLayerLook:
     title, text, background = layer.title, layer.text, layer.background
     return TextLayerLook(
-        type=layer.type,
         enabled=layer.enabled,
         placement=layer.placement,
         animation=layer.animation,
@@ -127,7 +119,6 @@ def with_look(layer: TextLayerConfig, look: TextLayerLook) -> TextLayerConfig:
     """*layer* with *look*. Its words, times, and name stay."""
     return replace(
         layer,
-        type=look.type,
         enabled=look.enabled,
         placement=look.placement,
         animation=look.animation,
@@ -191,9 +182,9 @@ def text_layer_card_config(
     return text_clip_card_config(layer, clip or TextClip(0.0, 0.0, ""), song_duration)
 
 
-def clip_words(clip: TextClip, *, titled: bool) -> str:
-    """What names *clip* on one line: its title, when *titled*, and its words."""
-    parts = (clip.title if titled else "", clip.text)
+def clip_words(clip: TextClip) -> str:
+    """What names *clip* on one line: its title, if it has one, and its words."""
+    parts = (clip.title, clip.text)
     return " · ".join(" ".join(part.split()) for part in parts if part.strip())
 
 

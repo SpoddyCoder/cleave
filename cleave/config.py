@@ -20,7 +20,6 @@ from cleave.blend_modes import BlendMode
 from cleave.config_schema.text_layers import (
     TextAlign,
     TextAnimationEasing,
-    TextLayerType,
 )
 from cleave.paths import default_preset_root, default_texture_paths, resource_dir
 from cleave.layer_colour import LayerColour
@@ -353,7 +352,7 @@ class TextLayerAnimationConfig:
 
 @dataclass(frozen=True)
 class TextLayerTitleConfig:
-    """The look of the clips' titles, which show on a card."""
+    """The look of the clips' titles."""
 
     font: str
     font_size: int
@@ -378,7 +377,6 @@ class TextLayerConfig:
     """Text clips that share one look and place. Swapped whole when edited."""
 
     id: str
-    type: TextLayerType
     name: str
     enabled: bool
     locked: bool

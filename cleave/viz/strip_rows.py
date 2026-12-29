@@ -30,7 +30,7 @@ from cleave.viz.text_items import (
     text_layer_label,
 )
 
-LayerType = Literal["visualizer", "text", "card"]
+LayerType = Literal["visualizer", "text"]
 
 
 @dataclass(frozen=True)
@@ -54,7 +54,7 @@ def layer_row(session: TuningSession, key: str | None) -> LayerRow | None:
             return None
         return LayerRow(
             text_layer_key(layer_id),
-            text.type,
+            "text",
             text_layer_label(text),
             text.enabled,
             text.locked,

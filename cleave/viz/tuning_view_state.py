@@ -187,7 +187,7 @@ from cleave.viz.playback import PlaybackState, current_sec
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_lanes import any_row_follows
 from cleave.config import TextCardConfig, TextLayerConfig
-from cleave.text_layers import TextClip
+from cleave.text_layers import TextClip, uses_titles
 from cleave.viz.session import (
     BloomRuntime,
     ChromaBoostRuntime,
@@ -1054,7 +1054,7 @@ def view_state_structure_signature(
                     "id": layer.id,
                     "enabled": layer.enabled,
                     "animation_type": layer.animation.type,
-                    "type": layer.type,
+                    "uses_titles": uses_titles(layer.clips),
                     "has_clips": bool(layer.clips),
                 }
                 for layer in ro.text_layers

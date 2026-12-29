@@ -158,17 +158,17 @@ _CARD = text_layer_key("card_1")
 
 
 def _setup_text(**kwargs):
-    """The same clip on a visualizer, a text, and a card, starting on 0:30."""
+    """The same clip on a visualizer and two text layers, starting on 0:30."""
     setup = _setup(layer_1=make_lane(0, (30.0, 1), (50.0, 0)), **kwargs)
     setup[1].text.text_layers = [
         text_layer(TextClip(30.0, 50.0, "words")),
-        text_layer(TextClip(30.0, 50.0, "names", "Title"), layer_id="card_1", title=True),
+        text_layer(TextClip(30.0, 50.0, "names", "Title"), layer_id="card_1"),
     ]
     return setup
 
 
 def _starts(session) -> list[float]:
-    """Where the clip starts on the visualizer, the text, and the card."""
+    """Where the clip starts on the visualizer and the two text layers."""
     return [
         strip_clips(session, key, _DURATION)[0].start
         for key in ("layer_1", _TEXT, _CARD)

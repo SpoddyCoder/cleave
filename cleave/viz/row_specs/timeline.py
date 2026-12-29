@@ -1386,7 +1386,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Bar Phase Moves",
         help_entries=(("Left/Right", "nothing / visualizers / all layers"),),
         help_description=(
-            "Which layers' clips move when you change the bar phase. visualizers leaves text and cards alone, since words usually follow the singing; all layers moves their clips too. Visualizers that follow their stems always keep up with the bars, whatever you choose.",
+            "Which layers' clips move when you change the bar phase. visualizers leaves text alone, since words usually follow the singing; all layers moves their clips too. Visualizers that follow their stems always keep up with the bars, whatever you choose.",
         ),
         blocked_by_section_lock=True,
     ),
@@ -1463,7 +1463,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Move Clips With Markers",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "When you drag a song marker, type a new time for it, or use Snap song markers, clip edges sitting on it move with it, on every layer: visualizers, text, and cards. An edge stops where its clip would get too short or reach the next clip, and under Snap song markers it stays where it was instead. Off moves only the markers.",
+            "When you drag a song marker, type a new time for it, or use Snap song markers, clip edges sitting on it move with it, on every layer: visualizers and text. An edge stops where its clip would get too short or reach the next clip, and under Snap song markers it stays where it was instead. Off moves only the markers.",
         ),
         blocked_by_section_lock=True,
     ),

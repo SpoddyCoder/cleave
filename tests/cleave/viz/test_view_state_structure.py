@@ -210,12 +210,14 @@ def test_structure_signature_invalidates_on_animation_type() -> None:
     assert sig_before != sig_after
 
 
-def test_structure_signature_invalidates_on_text_layer_type() -> None:
+def test_structure_signature_invalidates_when_the_last_title_goes() -> None:
     controls = make_controls(("layer_1",))
     add_cards(controls.session)
     session, config_save = controls.session, controls._config_save
     before = view_state_structure_signature(session, config_save)
-    card(session).type = "text"
+    card(session).title = "Another"
+    assert view_state_structure_signature(session, config_save) == before
+    card(session).title = ""
     assert view_state_structure_signature(session, config_save) != before
 
 

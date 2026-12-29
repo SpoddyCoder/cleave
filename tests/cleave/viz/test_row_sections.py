@@ -285,26 +285,26 @@ def test_text_section_kinds_from_tree() -> None:
     assert RowKind.TEXT_LAYER_BORDER_COLOUR in TEXT_LAYER_SECTION_KINDS
 
 
-def _text_page(title: bool) -> list[RowKind]:
+def _text_page(title: str) -> list[RowKind]:
     controls = make_controls(("layer_1",))
-    clip = TextClip(1.0, 2.0, "Words", "Name")
-    controls.session.text.text_layers = [text_layer(clip, title=title)]
+    clip = TextClip(1.0, 2.0, "Words", title)
+    controls.session.text.text_layers = [text_layer(clip)]
     rows = build_inspector_rows(
         controls.build_view_state(paused=True), "layers.text_layer:text_1"
     )
     return [row.descriptor.kind for row in rows if row.descriptor is not None]
 
 
-def test_a_text_layers_page_adds_its_title_rows_while_it_is_a_card() -> None:
+def test_a_text_layers_page_styles_titles_while_a_clip_has_one() -> None:
     words = [
         RowKind.TEXT_CLIP_INDEX,
+        RowKind.TEXT_CLIP_TITLE,
         RowKind.TEXT_CLIP_TEXT,
         RowKind.TEXT_CLIP_START,
     ]
-    off, on = _text_page(False), _text_page(True)
+    off, on = _text_page(""), _text_page("Name")
     start = off.index(RowKind.TEXT_CLIP_INDEX)
-    assert off[start : start + 3] == words
-    assert on[start : start + 4] == [words[0], RowKind.TEXT_CLIP_TITLE, *words[1:]]
+    assert off[start : start + 4] == words
     style = [
         RowKind.TEXT_LAYER_TITLE_COLOUR,
         RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,
@@ -316,11 +316,10 @@ def test_a_text_layers_page_adds_its_title_rows_while_it_is_a_card() -> None:
     assert on[header + 1 : header + 6] == style
     style.append(RowKind.TEXT_LAYER_TITLE_HEADER)
     general = on.index(RowKind.TEXT_LAYER_ENABLED)
-    assert on[general + 1 : general + 4] == [
+    assert on[general + 1 : general + 3] == [
         RowKind.TEXT_LAYER_LOCKED,
         RowKind.TEXT_LAYER_HOLD,
-        RowKind.TEXT_LAYER_TYPE,
     ]
-    assert [kind for kind in on if kind not in {*style, RowKind.TEXT_CLIP_TITLE}] == off
+    assert [kind for kind in on if kind not in style] == off
 
 

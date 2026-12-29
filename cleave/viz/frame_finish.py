@@ -93,7 +93,7 @@ def ensure_card_panel(
 
 @dataclass(frozen=True)
 class _TimedCard:
-    """One text or card that may draw this frame. Its config holds its times."""
+    """One text layer's clip that may draw this frame. Its config holds its times."""
 
     cfg: TextCardConfig
     held: bool

@@ -15,7 +15,7 @@ What is left of the [layers and clips proposal](plans-completed/layer-visibility
 
 Outstanding bugs and issues.
 
-- **Text fades apply their opacity twice.** A credits card or text layer with the **fade** animation is drawn at the square of its fade, so halfway through a linear fade it shows at 25%, not 50%. `live_text_alpha` returns the fade, and `composite_card_with_alpha` in `cleave/viz/text_cards.py` multiplies it by `panel_alpha`, which is the same fade. Apply it once. This changes how fades look in existing projects, so it needs a changelog entry.
+- **Text fades apply their opacity twice.** A text layer with the **fade** animation is drawn at the square of its fade, so halfway through a linear fade it shows at 25%, not 50%. `live_text_alpha` returns the fade, and `composite_card_with_alpha` in `cleave/viz/text_cards.py` multiplies it by `panel_alpha`, which is the same fade. Apply it once. This changes how fades look in existing projects, so it needs a changelog entry.
 
 ## Editor
 
@@ -34,7 +34,7 @@ Lyrics are a text layer with one clip for each line. Text layers are built; what
 
 ### Paste lyrics
 
-- **Lyrics...** is a fourth item in the Add layer menu, after Card. It opens a dialog with a large text box, and Confirm makes a text layer named Lyrics, at the back of the text layers like any other. It is a text layer of type `text`, not a type of its own. Like Text and Card, it can be added during a take and while the timeline is locked. The dialog's text box must take a pasted song's worth of lines, scroll, and wrap; check what the Add text dialog's box already does first.
+- **Lyrics...** is a fourth item in the Add layer menu, after Credits card. It opens a dialog with a large text box, and Confirm makes a text layer named Lyrics, at the back of the text layers like any other. It is a text layer like any other, not a type of its own. Like Text and Credits card, it can be added during a take and while the timeline is locked. The dialog's text box must take a pasted song's worth of lines, scroll, and wrap; check what the Add text dialog's box already does first.
 - Each line becomes a clip. Blank lines and section headings such as `[Chorus]` are skipped, and the dialog says how many lines it will add.
 - Lines are spread evenly from the playhead to the end of the song. They are real clips from the start, so there is no separate "untimed" state to store or show.
 - **Edit lyrics** on the text layer's page, under **Clip** beside Add clip, opens the same dialog with the current lines. If the number of lines is unchanged, each keeps its time. Otherwise, matching lines keep theirs, and new ones share the gap between their neighbours. If there is no gap, the line before gives up half its time. The layer's lock and the timeline's lock both refuse it, as they do any change to its clips.
@@ -80,5 +80,5 @@ What was found while building text layers:
 
 Agreed, but not part of the work in hand. Both follow [phase 4 of layers and clips](plans-completed/layer-visibility-phase-4.md).
 
-- **Drop the card type, and split a text layer's page into four.** Planned in [Text layers: one type, four pages](plans/text-layer-pages.md). Do it before Lyrics and before retaking the screenshots.
+- **Split a text layer's page into four.** Part 2 of [Text layers: one type, four pages](plans/text-layer-pages.md). Part 1, dropping the card type, is done. Do it before Lyrics and before retaking the screenshots.
 - **Undo for adding, deleting, and reordering visualizers.** Undo covers all three for text layers but none for visualizers, which stands out once they share a list. `EditSnapshot` in `cleave/viz/edit_history.py` holds neither the order nor which visualizers there are. Reordering is the easy part. Bringing back a deleted one also means rebuilding its live projectM layer (`LayerManager` in `cleave/viz/wiring.py`), its preset list, and its clips.

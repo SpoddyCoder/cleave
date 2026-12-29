@@ -767,7 +767,7 @@ def test_write_session_snapshot_persists_text_layers(tmp_path: Path) -> None:
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
     first, second = data["layers"][:2]
     assert (first["id"], second["id"]) == ("text_1", "text_2")
-    assert (first["type"], first["locked"]) == ("card", False)
+    assert (first["type"], first["locked"]) == ("text", False)
     assert first["enabled"] is True
     assert first["clips"] == [
         {"start": 20.0, "end": 60.0, "title": "My Title", "text": "Line one\nLine two\n"}
@@ -1276,8 +1276,8 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                 "layers": [
                     {
                         "id": "text_1",
-                        "type": "card",
-                        "name": "Card 1",
+                        "type": "text",
+                        "name": "Credits",
                         "title": {"font_size": 24},
                         "clips": [
                             {

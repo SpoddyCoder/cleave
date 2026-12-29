@@ -65,7 +65,7 @@ To set an exact time, use **Timeline > Song Markers**, where each row shows a ma
 
 ### Moving clips with markers
 
-Generate timeline starts each section's changes on its marker, so when you correct a marker the cuts on it should usually follow. **Move clips with song markers** does that, for dragging, for typed times, and for **Snap song markers**. It covers every layer: visualizers, text, and cards. It is on to start with. Turn it off in the menu of the strip's **grid** button, or with **move clips with markers** on **Timeline > Beat / Bar Grid**, to move markers by themselves.
+Generate timeline starts each section's changes on its marker, so when you correct a marker the cuts on it should usually follow. **Move clips with song markers** does that, for dragging, for typed times, and for **Snap song markers**. It covers every layer: visualizers and text. It is on to start with. Turn it off in the menu of the strip's **grid** button, or with **move clips with markers** on **Timeline > Beat / Bar Grid**, to move markers by themselves.
 
 Only clip edges on the marker move, not ones close to it. An edge stops where its clip would get too short or reach the next clip, and the marker carries on without it. A message says how many edges moved, and Ctrl+Z puts the marker and clips back together. A locked layer's own clips stay put. Dropping a new marker near an old one never moves clips.
 

@@ -2,7 +2,7 @@
 
 # The timeline
 
-The timeline sequences your layers across the song. Visualizers, text, and cards come in and drop out on clips: the drums might carry the chorus, then hand back to the vocals for the verse. A layer shows when it is turned on and the playhead is on one of its clips. A layer that is off stays hidden and keeps its clips. This page is mostly about visualizers; for the rows of text and cards, see [Text on the strip](text-and-credits.md#text-on-the-strip).
+The timeline sequences your layers across the song. Visualizers and text come in and drop out on clips: the drums might carry the chorus, then hand back to the vocals for the verse. A layer shows when it is turned on and the playhead is on one of its clips. A layer that is off stays hidden and keeps its clips. This page is mostly about visualizers; for the rows of text, see [Text on the strip](text-and-credits.md#text-on-the-strip).
 
 In a new project each visualizer [follows its stem](#visualizers-that-follow-their-stems), so Cleave places the clips where the stem plays. Edit those clips, or [generate a timeline](song-markers-and-generate.md#generate-a-whole-timeline), to give the visualizers clips of their own.
 
@@ -12,9 +12,9 @@ In the [screenshot of the editor](the-editor.md), the strip (number 7) has a cli
 
 ## Reading the strip
 
-Each row of the strip is a layer, in the same order as the Layers list in the navigator: text and cards at the top, then a line, then the visualizers. Coloured blocks, called **clips**, show when the layer is in, and gaps show when it is out. Red lines are song markers, and the white line is the playhead.
+Each row of the strip is a layer, in the same order as the Layers list in the navigator: text at the top, then a line, then the visualizers. Coloured blocks, called **clips**, show when the layer is in, and gaps show when it is out. Red lines are song markers, and the white line is the playhead.
 
-A text or card row's header has its name and a power icon. Each visualizer row's header holds:
+A text row's header has its name and a power icon. Each visualizer row's header holds:
 
 - the visualizer **number** and stem; while you [record a take](#recording-a-take), the number of a row in the take becomes a button that shows and hides the visualizer
 - **arm**, which chooses the visualizer for [recording a take](#recording-a-take); it stays lit until you click it again
@@ -123,7 +123,7 @@ Cleave detects the beat and bar grid when it first prepares a song. On **Timelin
 - **snap to song markers** catches dragged clips on song markers. It is on in a new project.
 - **move clips with markers** takes clip edges along when you move the song marker they sit on (see [Moving clips with markers](song-markers-and-generate.md#moving-clips-with-markers)). It is on in a new project.
 - **bar phase** shifts the grid by one beat, for when the downbeat has been detected in the wrong place. Set it before you record, if you can, so new clips land on the right bars. Clip edges that sit on a beat or a bar move with it, and any other edge stays exactly where it is, unless **move off-grid edges** is on. An edge on a song marker stays with its marker while **move clips with markers** is on; run **Snap song markers** to bars afterwards to take both to the new bars. A locked layer's own clips stay put, and so does an edge with no room to move. The message says how many edges moved and how many stayed. Ctrl+Z undoes it, clips included.
-- **bar phase moves** chooses whose clips move with the bar phase: **nothing**, **visualizers**, or **all layers**. It starts on visualizers, since [text and cards](text-and-credits.md) usually follow the singing rather than the beat. Visualizers that [follow their stems](#visualizers-that-follow-their-stems) keep up with the bars whatever you choose.
+- **bar phase moves** chooses whose clips move with the bar phase: **nothing**, **visualizers**, or **all layers**. It starts on visualizers, since [text](text-and-credits.md) usually follows the singing rather than the beat. Visualizers that [follow their stems](#visualizers-that-follow-their-stems) keep up with the bars whatever you choose.
 - **move off-grid edges** moves the clip edges between beats as well, on the same layers. They move by the same number of beats and keep their place between them, so an edge halfway between two beats stays halfway. It is off in a new project; turn it on to move a whole arrangement together.
 
 The first four are also in the menu of the strip's grid button (see [Snapping](#snapping)).
@@ -134,7 +134,7 @@ The first four are also in the menu of the strip's grid button (see [Snapping](#
 
 **Snap clips** on this page moves clip edges you have already placed to the nearest beat or bar, or onto song markers. **Snap clips to markers** on the Song Markers page opens the same dialog with song markers chosen.
 
-- **Layers** has a tickbox for each layer, front to back, and only the ticked ones change. Visualizers with their own clips start ticked. [Text and cards](text-and-credits.md) start unticked, since words usually follow the singing. So does a visualizer that [follows its stem](#visualizers-that-follow-their-stems), because snapping its clips makes them its own. A locked layer cannot be ticked. After that, the dialog opens as you last confirmed it, until you close Cleave.
+- **Layers** has a tickbox for each layer, front to back, and only the ticked ones change. Visualizers with their own clips start ticked. [Text layers](text-and-credits.md) start unticked, since words usually follow the singing. So does a visualizer that [follows its stem](#visualizers-that-follow-their-stems), because snapping its clips makes them its own. A locked layer cannot be ticked. After that, the dialog opens as you last confirmed it, until you close Cleave.
 - **snap to** chooses beats, bars, or song markers.
 - **per marker**, for song markers, chooses which edges move onto each one: the **closest on each layer**, or only the **closest of all**. An edge already on a marker stays there, and that marker takes no other.
 - **proximity**, for song markers, is how far away an edge can be and still move.

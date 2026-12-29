@@ -30,7 +30,7 @@ from cleave.config_schema.render.post_fx import (
     clamp_colour_saturation_pct,
 )
 from cleave.config_schema.text_layers import (
-    TEXT_LAYER_TYPES,
+    TEXT_TYPE,
     parse_text_layer,
     persist_text_layers,
 )
@@ -114,7 +114,7 @@ DEFAULT_PRESET_START_CLEAN = False
 DEFAULT_PRESET_SWITCHING_LIST: list[str] = []
 
 VISUALIZER_TYPE = "visualizer"
-LAYER_TYPES: tuple[str, ...] = (VISUALIZER_TYPE, *TEXT_LAYER_TYPES)
+LAYER_TYPES: tuple[str, ...] = (VISUALIZER_TYPE, TEXT_TYPE)
 
 MAX_LAYER_COUNT = 8
 MIN_LAYER_COUNT = 1

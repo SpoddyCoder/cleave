@@ -1,4 +1,4 @@
-"""Draws text layers and cards, live and for offline export."""
+"""Draws text layers, live and for offline export."""
 
 from __future__ import annotations
 
@@ -145,12 +145,12 @@ def panel_surface_key(
 def text_clip_card_config(
     layer: TextLayerConfig, clip: TextClip, song_duration: float | None
 ) -> TextCardConfig:
-    """*clip* in its layer's look, with its title when the layer shows titles.
+    """*clip* in its layer's look, with its title when it has one.
 
     A clip that runs past the song ends with it, so it still animates out.
     """
     title = None
-    if layer.type == "card" and clip.title:
+    if clip.title:
         title = TextBlockConfig(
             content=clip.title,
             font=layer.title.font,

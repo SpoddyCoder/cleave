@@ -283,7 +283,7 @@ def layers_label(session: TuningSession, slots: Sequence[str]) -> str:
 
 def rows_label(session: TuningSession, keys: Iterable[str]) -> str:
     """The rows *keys* name, in a sentence: each text by its name, then the
-    layers by number, as in ``Card 1 and layer 2``."""
+    layers by number, as in ``Credits and layer 2``."""
     keys = set(keys)
     names = [
         text_layer_label(layer)

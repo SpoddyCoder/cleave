@@ -1,38 +1,36 @@
 [User guide](README.md)
 
-# Credits cards and text
+# Text and credits
 
-**Text layers** put words on the video: a credits card with the track title and artist, a label, a caption, or a few lines of lyrics. A new project starts with one card, **Card 1**, which shows the track title near the start of the song and the credits at the end.
+**Text layers** put words on the video: the credits with the track title and artist, a label, a caption, or a few lines of lyrics. A new project starts with one, **Credits**, which shows the track title near the start of the song and the credits at the end.
 
-![A credits card held on screen](images/overlay-card.png)
+![Credits held on screen](images/overlay-card.png)
 
 ## Text layers
 
-Text layers are listed under **Layers** in the navigator, above a line, with your [visualizers](layers.md) below it. Text always sits in front of the visualizers. One text layer can hold many **clips**, such as one for each line of a verse. Each clip has its own words and times, and all of them share the layer's look, place, and animation:
+Text layers are listed under **Layers** in the navigator, above a line, with your [visualizers](layers.md) below it. Text always sits in front of the visualizers. One text layer can hold many **clips**, such as one for each line of a verse. Each clip has its own words and times, and a [title](#titles-and-credits) above them if you want one, and all of them share the layer's look, place, and animation:
 
 - For more words in the same look and place, add a **clip**.
 - For another look or place, or for words on screen at the same time as others, add another **text layer**.
-
-A text layer that shows a title above its words is a [card](#cards).
 
 Text follows its own clips, whatever the visualizers do on the [timeline](timeline.md).
 
 To add your first text:
 
 1. Move the playhead to where the words should appear.
-2. Click the **+** on the **Layers** row, or press Ctrl+L, and choose **Text** for plain words or **Card** for a title with words under it. See [Adding a layer](layers.md#managing-layers) for the other ways.
-3. Type the words, and the title on a card, then choose **Confirm**. On a card, Tab moves between the two. Shift+Enter starts a new line in the words. Cancel adds nothing.
+2. Click the **+** on the **Layers** row, or press Ctrl+L, and choose **Text** for plain words or **Credits card** for a title with words under it. See [Adding a layer](layers.md#managing-layers) for the other ways.
+3. Type the words, and for credits the title, then choose **Confirm**. Tab moves between the two. Shift+Enter starts a new line in the words. Cancel adds nothing.
 
-New text layers are named **Text 1**, **Text 2**, and so on, and cards **Card 1**, **Card 2**, and so on. They go at the end of the text layers, behind the ones before them. The first clip runs for 5 seconds from the playhead. Text starts in the middle of the frame, and a card in the bottom left. The layer's page opens so you can change it. The page has the layer's switch at the top, then one clip's settings, then the ones every clip shares:
+Text and Credits card are two starting points for the same kind of layer. **Text** makes **Text 1**, **Text 2**, and so on, with a plain look, in the middle of the frame. **Credits card** makes **Credits**, then **Credits 2**, with the look and place of a new project's credits, in the bottom left. New ones go at the end of the text layers, behind the ones before them. The first clip runs for 5 seconds from the playhead. The layer's page opens so you can change it. The page has the layer's switch at the top, then one clip's settings, then the ones every clip shares:
 
 | Heading | What you set |
 | --- | --- |
-| General | Whether the text layer is on, its lock, **hold all text** (below), and its **type**, text or [card](#cards). Off hides all its clips. |
-| Clip | One clip: which one you are editing (**2 of 5**), its words, its title on a card, and when it starts and ends. Step **clip** to go to another, or double-click it to type a number. **Add clip** and **Delete clip**, which asks first, are here too. |
+| General | Whether the text layer is on, its lock, and **hold all text** (below). Off hides all its clips. |
+| Clip | One clip: which one you are editing (**2 of 5**), its title, its words, and when it starts and ends. Step **clip** to go to another, or double-click it to type a number. **Add clip** and **Delete clip**, which asks first, are here too. |
 | Shared by every clip on this text layer | A label: everything from here down applies to every clip. |
 | Placement, Text wrapping | Where the text sits, how big it is, and where long lines break (see [Placing text](#placing-text)). |
 | Animation | How each clip comes on and goes off: fade, slide, wipe, cascade, and more. **duration** is how long that takes (0.8 seconds unless you change it), and **easing** is how it speeds up and slows down: **linear**, **smooth**, **cubic**, **expo** (the default, fast then settling), or **back** (overshoots a little, then settles). When a clip is on screen for less time than the animation takes, it speeds up to fit. |
-| Title | On a card, the title's colour, background, font, size, and the gap under it. |
+| Title | The titles' colour, background, font, size, and the gap under them. It shows while a clip on the layer has a title. |
 | Text | Font, size, colour, and background, and **align**: which side the lines, and the title, line up on. |
 | Background, Border | The panel behind the words. While you set the border, the outline and handles on the preview hide so you can see it; point at the text to bring them back. |
 
@@ -47,20 +45,20 @@ To go from one text layer to another, use the rows in the navigator, which say h
 | Drag a text layer's row up or down, or press M, move it with Up/Down, and press M again | Change which one is in front. The top row is in front of the ones under it. It stops at the line above the visualizers. Esc puts it back. |
 | Right-click the row, then **Rename** | Give it a name of its own. The name shows only in the editor. |
 | Right-click the row, then **Duplicate** | Make a copy with the same look, place, and clips, right after it in the list. |
-| Choose **Delete text** or **Delete card** at the bottom of its page, or right-click the row, then **Delete**, or press Delete on the row | Remove it and all its clips, once you confirm. The numbered ones after it move down by one, so deleting **Text 2** makes **Text 3** the new **Text 2**. Names you typed stay as they are. Ctrl+Z brings it back. |
+| Choose **Delete text** at the bottom of its page, or right-click the row, then **Delete**, or press Delete on the row | Remove it and all its clips, once you confirm. The numbered ones after it move down by one, so deleting **Text 2** makes **Text 3** the new **Text 2**. Names you typed stay as they are. Ctrl+Z brings it back. |
 
-## Cards
+## Titles and credits
 
-A card is a text layer with its **type** set to **card**. Each clip's title sits above its words, in a style of its own, and the two animate as one: with the **cascade** animation the panel comes in first, then the title's background, the title, and the words. Everything else works as it does for any text layer, so a card can hold several clips too, such as a run of credits that share one look.
+Any clip can have a title. Type one in the clip's **title** row on the page, or right-click the clip on the strip, then **Edit title**. It sits above the words, in a style of its own, and the two animate as one: with the **cascade** animation the panel comes in first, then the title's background, the title, and the words. One layer can hold clips with titles and clips without, such as a run of credits that share one look.
 
-You can turn any text into a card, or a card into plain text, with **type**, under **General** on its page. The layer stays where it is. If you have not changed its look, it takes the usual look of its new type; once you have styled it, it keeps yours. A numbered name follows the type, so **Text 1** becomes **Card 1**. Changing to text keeps the titles for when you change back. Leave a clip's title empty to show only its words, or its words empty to show only the title.
+Leave a clip's title empty to show only its words, or its words empty to show only the title. It needs one or the other. The **Title** settings show on the page while any clip on the layer has a title. Empty the last one and they go, but they are kept for the next title you type. While a layer uses titles, or has no clips yet, adding a clip to it asks for a title along with the words.
 
-A new project has one card, **Card 1**, in the bottom left. It has two clips of 30 seconds each; change their words to suit:
+A new project has one text layer, **Credits**, in the bottom left. It has two clips of 30 seconds each; change their words to suit:
 
 - **Your Track Title**, from 5 seconds in, for the track's title, artist, and album.
 - **Credits**, at the end. It finishes on the song's last whole second, so its animation is over before the music stops.
 
-A clip that does not fit is left out: a song under 65 seconds has no Credits clip, and one under 35 seconds starts with an empty card. For credits in another place or look, add another card.
+A clip that does not fit is left out: a song under 65 seconds has no Credits clip, and one under 35 seconds starts with an empty layer. For credits in another place or look, add another **Credits card**.
 
 ## Placing text
 
@@ -92,18 +90,18 @@ The first time you turn **wrap text** on, wide text wraps at 40% of the frame, a
 
 The grid button at the right of the **Placement** heading opens the same [placement grid](layers.md#placement-grid) as a placed visualizer has, without Full frame. Clicking a square moves the text there.
 
-When its words or scale change, text grows away from the edges it is near. A card in the bottom right corner grows up and to the left, so it stays in its corner, and one in the middle grows evenly.
+When its words or scale change, text grows away from the edges it is near. Text in the bottom right corner grows up and to the left, so it stays in its corner, and text in the middle grows evenly.
 
 Text covers the same share of the frame in the preview and at any render size. Its font sizes, padding, and border are in pixels on a 1080p frame, so they double at 4K.
 
 ## Text on the strip
 
-Each text layer has a row on the [timeline strip](timeline.md#reading-the-strip), above the visualizers and in the same order as in the navigator. The row shows its name and a **power** icon that turns it on or off. Its clips show their words, after the title on a card; point at one to read the whole line. Clips on one row can touch but not overlap.
+Each text layer has a row on the [timeline strip](timeline.md#reading-the-strip), above the visualizers and in the same order as in the navigator. The row shows its name and a **power** icon that turns it on or off. Its clips show their words, after the title if they have one; point at one to read it in full. Clips on one row can touch but not overlap.
 
 | To do this | Do this |
 | --- | --- |
-| Add a clip | Double-click a gap, or right-click it and choose Add clip here, then type the words, and the title on a card. Point at a gap for a reminder. |
-| Change a clip's words | Double-click it. To change a card's title, right-click it, then **Edit title**. |
+| Add a clip | Double-click a gap, or right-click it and choose Add clip here, then type the words, and a title if the layer uses them. Point at a gap for a reminder. |
+| Change a clip's words | Double-click it. To add or change its title, right-click it, then **Edit title**. |
 | Move it, or change when it starts or ends | Drag it, or drag either end. |
 | Split it at the playhead | Ctrl+K. Both halves keep the words and title. |
 | Delete it | Press Delete, then confirm. |
@@ -116,7 +114,7 @@ Undo brings deleted text back with its look, but does not step back through chan
 
 ## Locking text
 
-Once a card or a line of lyrics is right, lock it with the lock icon on its navigator row, **lock** at the top of its page, or L. You can then look through its clips but not change them, or its look, place, name, or position in the order, and you cannot turn it on or off or delete it. A message says what to unlock. The other text layers are not affected, and you can still move them past a locked one. A duplicate of a locked text layer starts unlocked.
+Once your credits or a line of lyrics is right, lock it with the lock icon on its navigator row, **lock** at the top of its page, or L. You can then look through its clips but not change them, or its look, place, name, or position in the order, and you cannot turn it on or off or delete it. A message says what to unlock. The other text layers are not affected, and you can still move them past a locked one. A duplicate of a locked text layer starts unlocked.
 
 The timeline's lock holds the clips of every text layer, words included. Their look and place can still be changed, and you can still add, duplicate, and delete whole text layers.
 

@@ -60,7 +60,7 @@ A steps module sets `STEPS`, a list of tuples (the full list is in the harness d
 | `strip_open` | Show the strip, in case the saved preference hides it. `generate()` calls it. |
 | `click_clip(slot, sec, button)` | Seek into the clip nearest `sec` on a layer's strip row, whether the clips are its own or its stem's, and click (1) or right-click (3) it. Generated timelines are random, so never click a fixed point on the strip. |
 | `best_of(name, go, times)` | Try `go(t)` at each time and stay at the one with the most colourful preview. |
-| `preview_cards` | Hold the credits cards on screen. |
+| `preview_cards` | Hold the credits on screen. |
 | `clear_toast` | Dismiss the warning over the preview. |
 | `ESC`, `MENU_X` | Close a menu or dialog; the menu title positions. |
 

@@ -59,6 +59,7 @@ from tests.support.text_cards import card, card_layer, lock_text, text_layer
 from tests.support.viz import keydown, make_controls
 
 ONE = TextClip(1.0, 3.0, "one")
+TITLED = replace(ONE, title="Name")
 TWO = TextClip(3.0, 5.0, "two two")
 FAR = TextClip(20.0, 25.0, "far")
 WIDE = 16 / 9
@@ -152,7 +153,7 @@ def test_add_text_asks_for_the_words_and_adds_them_at_the_playhead(
     assert not controls.modal_host.active
     (layer,) = _layers(controls)
     assert layer.clips == (TextClip(12.0, 17.0, "Hello there\nyou"),)
-    assert (layer.name, layer.type) == ("Text 1", "text")
+    assert layer.name == "Text 1"
     assert (layer.placement.anchor, layer.placement.x) == ("centre", 0.5)
     assert controls.shell_focus.selected_id == f"layers.{text_layer_key(layer.id)}"
     assert controls.shell_focus.inspector_cursor.kind is RowKind.TEXT_CLIP_TEXT
@@ -168,25 +169,26 @@ def test_text_added_near_the_end_keeps_its_length(controls) -> None:
     assert (clip.start, clip.end) == (115.0, 120.0)
 
 
-def test_add_card_asks_for_a_title_and_words_together(controls) -> None:
+def test_add_credits_asks_for_a_title_and_words_together(controls) -> None:
     _seek(controls, 12.0)
-    controls.layer_rows.add("card")
-    assert controls.modal_host.view_state().cta == "Add card"
+    controls.layer_rows.add("credits")
+    assert controls.modal_host.view_state().cta == "Add credits"
     assert _drafts(controls) == {"title": "Title", "text": "Text"}
     controls.modal_host.handle_text_input("The Band")
     _press(controls, pygame.K_RETURN)
     controls.modal_host.handle_text_input("Live")
     _press(controls, pygame.K_RETURN, pygame.K_RETURN)
     (layer,) = _layers(controls)
-    assert (layer.name, layer.type) == ("Card 1", "card")
+    assert layer.name == "Credits"
+    assert controls.edit_history.undo_label == "Add text"
     assert layer.placement.anchor == "bottom-left"
     assert layer.clips == (TextClip(12.0, 17.0, "Live", "The Band"),)
     controls.undo()
     assert _layers(controls) == []
 
 
-def test_a_card_needs_a_title_or_words(controls) -> None:
-    controls.text_layers.prompt_add(card=True)
+def test_credits_need_a_title_or_words(controls) -> None:
+    controls.text_layers.prompt_add("credits")
     host = controls.modal_host
     for field in host._text_state.fields:
         field.draft = " "
@@ -197,99 +199,84 @@ def test_a_card_needs_a_title_or_words(controls) -> None:
     assert _layers(controls)[0].clips[0].title == "Name"
 
 
-@pytest.mark.parametrize("card_type", (False, True))
-def test_cancel_adds_nothing(controls, card_type: bool) -> None:
-    controls.text_layers.prompt_add(card=card_type)
+@pytest.mark.parametrize("start", ("text", "credits"))
+def test_cancel_adds_nothing(controls, start: str) -> None:
+    controls.text_layers.prompt_add(start)
     controls.modal_host.activate_text_button(1)
     assert _layers(controls) == []
     assert controls.edit_history.undo_label is None
 
 
-def test_cards_and_texts_count_separately(controls) -> None:
+def test_only_texts_count_up(controls) -> None:
     layers = controls.text_layers
-    for card_type in (False, True, False, True):
-        layers.add(card=card_type)
+    for start in ("text", "credits", "text", "credits"):
+        layers.add(start=start)
     names = [layer.name for layer in _layers(controls)]
-    assert names == ["Text 1", "Card 1", "Text 2", "Card 2"]
-    layers.delete(_ids(controls)[1])
-    assert [layer.name for layer in _layers(controls)] == ["Text 1", "Text 2", "Card 1"]
+    assert names == ["Text 1", "Credits", "Text 2", "Credits 2"]
+    layers.delete(_ids(controls)[0])
+    left = [layer.name for layer in _layers(controls)]
+    assert left == ["Credits", "Text 1", "Credits 2"]
     controls.undo()
     assert [layer.name for layer in _layers(controls)] == names
+    layers.delete(_ids(controls)[1])
+    left = [layer.name for layer in _layers(controls)]
+    assert left == ["Text 1", "Text 2", "Credits 2"]
 
 
-def test_changing_to_card_gives_the_clip_a_title_to_see(controls) -> None:
+def _type_title(controls: TuningControls, title: str) -> None:
+    """Type *title* into the title row on the page, and press Enter."""
+    row = _row(RowKind.TEXT_CLIP_TITLE)
+    row_spec(RowKind.TEXT_CLIP_TITLE).apply_action(controls, row)
+    controls.inline_edit.handle_keydown(keydown(pygame.K_BACKSPACE))
+    controls.inline_edit.handle_text_input(title)
+    controls.inline_edit.handle_keydown(keydown(pygame.K_RETURN))
+
+
+def test_the_first_title_shows_the_title_style_and_the_last_hides_it(controls) -> None:
     _layers(controls).append(text_layer(ONE, FAR))
     _open(controls)
-    assert RowKind.TEXT_CLIP_TITLE not in _kinds(controls)
-    show = _row(RowKind.TEXT_LAYER_TYPE)
-    apply_field_horizontal(controls, show, True, False)
-    assert [clip.title for clip in _layers(controls)[0].clips] == ["Title", ""]
+
+    def styled() -> bool:
+        return RowKind.TEXT_LAYER_TITLE_COLOUR in _kinds(controls)
+
+    look = _layers(controls)[0].title
     assert RowKind.TEXT_CLIP_TITLE in _kinds(controls)
-    layer = controls.text_layers.layer("text_1")
-    layer.set_clip_title(_layers(controls)[0].clips[0], "Name")
-    # Off hides the titles and keeps them for next time.
-    apply_field_horizontal(controls, show, False, False)
-    assert RowKind.TEXT_CLIP_TITLE not in _kinds(controls)
-    apply_field_horizontal(controls, show, True, False)
+    assert not styled()
+    _type_title(controls, "Name")
     assert [clip.title for clip in _layers(controls)[0].clips] == ["Name", ""]
-
-
-def test_an_unstyled_layer_takes_the_look_of_its_new_type(controls) -> None:
-    layers = controls.text_layers
-    layers.add()
-    plain = _layers(controls)[0]
-    layers.set_card("text_1", True)
-    made = _layers(controls)[0]
-    assert (made.animation.type, made.text.align) == ("cascade", "left")
-    # It stays where it was.
-    assert made.placement == plain.placement
-    layers.set_card("text_1", False)
-    assert _layers(controls)[0] == replace(plain, clips=made.clips)
-
-
-def test_a_styled_layer_keeps_its_look_when_its_type_changes(controls) -> None:
-    layers = controls.text_layers
-    layers.add()
-    layers.layer("text_1").set_border_width(9)
-    before = _layers(controls)[0]
-    layers.set_card("text_1", True)
-    after = _layers(controls)[0]
-    assert (before.type, after.type) == ("text", "card")
-    assert after.title == before.title
-    assert (after.background, after.text) == (before.background, before.text)
-
-
-def test_a_numbered_name_follows_the_type_and_a_typed_one_stays(controls) -> None:
-    layers = controls.text_layers
-
-    def names() -> list[str]:
-        return [layer.name for layer in _layers(controls)]
-
-    layers.add()
-    layers.add()
-    layers.add(card=True)
-    layers.set_card("text_1", True)
-    assert names() == ["Card 2", "Text 2", "Card 1"]
-    # Undo covers the added card, not the type, so the name keeps up with it.
+    assert styled()
     controls.undo()
+    assert not styled()
+    controls.redo()
+    assert styled()
+    # Only spaces is no title.
+    _type_title(controls, "  ")
+    assert [clip.title for clip in _layers(controls)[0].clips] == ["", ""]
+    assert not styled()
+    assert _layers(controls)[0].title == look
     controls.undo()
-    assert names() == ["Card 2", "Text 2"]
-    layers.set_card("text_1", False)
-    assert names() == ["Text 1", "Text 2"]
-    layers.rename("text_1", "Chorus")
-    layers.set_card("text_1", True)
-    assert names() == ["Chorus", "Text 2"]
+    assert styled()
 
 
-def test_a_texts_lock_holds_the_type(controls) -> None:
-    controls.text_layers.add()
-    lock_text(controls.session)
-    controls.text_layers.set_card("text_1", True)
-    assert _layers(controls)[0].type == "text"
+def test_a_clip_with_no_words_keeps_its_title(controls) -> None:
+    clip = replace(ONE, text="", title="Name")
+    _layers(controls).append(text_layer(clip))
+    _open(controls)
+    _type_title(controls, " ")
+    edit = controls.inline_edit
+    assert edit.active and "no words" in edit.text_view().error
+    # Clicking away drops it.
+    edit.finish()
+    assert _layers(controls)[0].clips == (clip,)
+    controls.text_layers.prompt_clip_title("text_1")
+    _type(controls, "")
+    assert "no words" in controls.modal_host.view_state().error
+    _type(controls, "Other")
+    assert _layers(controls)[0].clips == (replace(clip, title="Other"),)
 
 
 def test_blank_words_are_refused(controls) -> None:
-    controls.text_layers.prompt_add(card=False)
+    controls.text_layers.prompt_add("text")
     _type(controls, "  \n")
     assert controls.modal_host.view_state().error == "Type some words"
     assert _layers(controls) == []
@@ -405,7 +392,7 @@ def test_start_and_end_step_type_and_stop_at_their_neighbours(controls) -> None:
 
 
 def test_the_page_groups_run_in_order(controls) -> None:
-    _layers(controls).append(text_layer(ONE, title=True))
+    _layers(controls).append(text_layer(TITLED))
     _open(controls)
     headings = [kind for kind in _kinds(controls) if kind.name.endswith("_HEADER")]
     assert [row_spec(kind).panel_label for kind in headings] == [
@@ -429,7 +416,7 @@ def test_the_page_groups_run_in_order(controls) -> None:
 
 
 def test_every_value_row_shows_steps_and_styles_the_layer(controls) -> None:
-    _layers(controls).append(text_layer(ONE, FAR, animation_type="slide", title=True))
+    _layers(controls).append(text_layer(TITLED, FAR, animation_type="slide"))
     _open(controls)
     for kind in _kinds(controls):
         spec, desc = row_spec(kind), _row(kind)
@@ -463,19 +450,14 @@ def test_align_and_colours_reach_the_layer(controls) -> None:
     assert _layers(controls)[0].background.border.colour == (1, 2, 3)
 
 
-def test_only_the_type_and_title_help_speak_of_cards() -> None:
+def test_the_pages_help_does_not_speak_of_cards() -> None:
     section = text_layer_section("text_layer:text_1", has_clips=True)
     for kind in kinds_in_section(section):
         lines: list[str] = []
         for part in sections_for(kind):
             lines.append(part.title)
             lines.extend(getattr(part, "lines", ()))
-        if kind not in (
-            RowKind.TEXT_LAYER_HEADER,
-            RowKind.TEXT_LAYER_TITLE_HEADER,
-            RowKind.TEXT_LAYER_TYPE,
-        ):
-            assert "card" not in " ".join(lines).lower(), kind
+        assert "card" not in " ".join(lines).lower(), kind
 
 
 def test_help_follows_the_selected_text(controls) -> None:
@@ -554,8 +536,14 @@ def test_add_clip_works_on_an_empty_layer_and_says_when_there_is_no_room(
     _open(controls)
     add = command_by_id("text_layer.add_clip")
     add.run(controls)
-    _type(controls, "first")
-    assert [clip.text for clip in _layers(controls)[0].clips] == ["first"]
+    # A layer with no clips asks for a title too, which can be left out.
+    assert _drafts(controls) == {"title": "Title", "text": "Text"}
+    for words in (" ", "first"):
+        controls.modal_host.handle_text_input(words)
+        _press(controls, pygame.K_RETURN)
+    _press(controls, pygame.K_RETURN)
+    (added,) = _layers(controls)[0].clips
+    assert (added.title, added.text) == ("", "first")
     notes: list[str] = []
     monkeypatch.setattr(controls, "show_notification", notes.append)
     full = TextClip(0.0, controls.duration_sec, "all")
@@ -596,7 +584,7 @@ def test_each_text_layer_is_a_row_under_layers_with_a_switch(controls) -> None:
     _layers(controls).extend(
         [
             replace(text_layer(ONE), name="A > B##c"),
-            text_layer(ONE, TWO, FAR, layer_id="b", title=True),
+            text_layer(TITLED, TWO, FAR, layer_id="b"),
         ]
     )
     session = controls.session
@@ -701,18 +689,16 @@ def test_delete_moves_to_the_nearest_text_and_then_layers(controls) -> None:
     assert controls.shell_focus.region is ShellRegion.NAVIGATOR
 
 
-@pytest.mark.parametrize(
-    ("layer", "noun"), [(text_layer(ONE), "text"), (card_layer("text_1"), "card")]
-)
-def test_one_text_layer_is_called_by_its_type(controls, layer, noun) -> None:
+@pytest.mark.parametrize("layer", (text_layer(ONE), card_layer("text_1")))
+def test_every_text_layer_is_called_text(controls, layer) -> None:
     _layers(controls).append(layer)
     _open(controls, "text_1")
     delete = command_by_id("text_layer.delete")
-    assert delete.label_in(command_context(controls)) == f"Delete {noun}…"
+    assert delete.label_in(command_context(controls)) == "Delete text…"
     delete.run(controls)
-    assert f"Delete {noun}" in controls.modal_host.view_state().options
+    assert "Delete text" in controls.modal_host.view_state().options
     _confirm(controls)
-    assert controls.edit_history.undo_label == f"Delete {noun}"
+    assert controls.edit_history.undo_label == "Delete text"
 
 
 def test_a_texts_page_ends_with_a_delete_button(controls) -> None:
@@ -914,7 +900,7 @@ def test_text_layers_line_up_with_each_other(controls) -> None:
     placed = CardPlacement("centre", 0.4, 0.3)
     _layers(controls).append(text_layer(ONE))
     _layers(controls).append(
-        text_layer(FAR, layer_id="card_1", placement=placed, title=True)
+        text_layer(FAR, layer_id="card_1", placement=placed)
     )
     _open(controls)
     box = controls.text_layers.layer("card_1").box()
@@ -1022,7 +1008,6 @@ def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
         lambda: layers.move_to("text_1", 1),
         lambda: layers.rename("text_1", "x"),
         lambda: layers.prompt_rename("text_1"),
-        lambda: layers.set_card("text_1", True),
         lambda: layers.prompt_clip_text("text_1"),
         lambda: layers.prompt_clip_title("text_1"),
         lambda: layers.layer("text_1").set_clip_words(clip, "x", "y"),
@@ -1120,9 +1105,6 @@ def test_the_timeline_lock_holds_a_texts_clips_and_not_its_look_or_place(control
     layers.layer("text_1").set_y(0.3)
     controls.undo()
     assert _layers(controls)[0].placement == text_layer().placement
-    # A card's first title would go on a clip, so the type changes without it.
-    layers.set_card("text_1", True)
-    assert _layers(controls)[0].type == "card"
     assert _layers(controls)[0].clips == (ONE,)
     assert _layers(controls)[0].text.font_size == 77
     # Whole layers come and go.

@@ -28,8 +28,8 @@ from tests.support.text_cards import text_layer
 from tests.support.viz import keydown, make_controls_with_manager
 
 SLOTS = tuple(f"layer_{number}" for number in range(1, 9))
-ADD_IDS = ["layers.add.visualizer", "layers.add.text", "layers.add.card"]
-SUBMENU_IDS = ["navigator.add.visualizer", "navigator.add.text", "navigator.add.card"]
+ADD_IDS = ["layers.add.visualizer", "layers.add.text", "layers.add.credits"]
+SUBMENU_IDS = ["navigator.add.visualizer", "navigator.add.text", "navigator.add.credits"]
 
 Frame = Callable[[], None]
 
@@ -132,7 +132,7 @@ def test_each_button_and_the_shortcut_open_the_same_menu(
         assert [entry.label for entry in controls.context_menu.items()] == [
             "Visualizer",
             "Text\u2026",
-            "Card\u2026",
+            "Credits card\u2026",
         ]
         menu = controls.add_layer_menu
         assert controls.context_menu.button_rect == (
@@ -142,7 +142,7 @@ def test_each_button_and_the_shortcut_open_the_same_menu(
         assert controls.context_menu.highlight == (0 if source == "shortcut" else None)
         assert controls.context_menu.activate(0)
         manager.add_layer.assert_called_once_with()
-        for index, title in ((1, "Add text"), (2, "Add card")):
+        for index, title in ((1, "Add text"), (2, "Add credits")):
             _open_menu(source, controls, host, frame)
             controls.context_menu.activate(index)
             assert controls.modal_host.view_state().cta == title
@@ -162,7 +162,7 @@ def test_every_row_in_the_list_has_the_same_submenu(node_id: str) -> None:
     items[0].run()
     manager.add_layer.assert_called_once_with()
     items[2].run()
-    assert controls.modal_host.view_state().cta == "Add card"
+    assert controls.modal_host.view_state().cta == "Add credits"
 
 
 @pytest.mark.parametrize(

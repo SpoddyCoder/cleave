@@ -153,7 +153,7 @@ def test_what_a_visualizer_clip_holds_stays_with_it() -> None:
 def test_words_and_titles_stay_with_their_clips() -> None:
     session = _session([(10.0, 20.0)])
     clips = (TextClip(10.0, 20.0, "one", "First"), TextClip(21.0, 30.0, "two", "Second"))
-    session.text.text_layers = [text_layer(*clips, title=True)]
+    session.text.text_layers = [text_layer(*clips)]
     move_row_edges(session, {_TEXT: {20.0: 21.0, 30.0: 28.0}}, _DURATION)
     assert session.text.text_layers[0].clips == (
         replace(clips[0], end=21.0),

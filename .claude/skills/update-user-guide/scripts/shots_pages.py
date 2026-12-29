@@ -1,4 +1,4 @@
-"""Mixer, preset list menu, effects, and a credits card, with every layer following its stem. About 25 s."""
+"""Mixer, preset list menu, effects, and the credits, with every layer following its stem. About 25 s."""
 import sys; sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from common import *
 

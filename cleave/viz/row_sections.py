@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Literal
 
 from cleave.config_schema.project_render import render_format_is_hdr
 from cleave.effects.registry import effect_roster
+from cleave.text_layers import uses_titles
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 
@@ -587,11 +588,13 @@ def _text_panel_sections(item: str) -> tuple[SectionNode, ...]:
 
 
 def _text_title_section(item: str) -> SectionNode:
-    """The title's style, while the layer is a card."""
+    """The title's style, while the layer uses titles."""
     return SectionNode(
         conditional=ConditionalRowsDef(
             name=f"text_{item}_title",
-            predicate=lambda state, _desc: state.text.text_layer(item).runtime.type == "card",
+            predicate=lambda state, _desc: uses_titles(
+                state.text.text_layer(item).layer.clips
+            ),
             children=(
                 _text_item_section(
                     item,
@@ -612,20 +615,14 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
     """The page of the text layer with the row key *item*.
 
     The layer's switch, then one clip's own settings, then a heading over the
-    groups every clip shares. The clip rows show while there is a clip, and its
-    title while the layer is a card.
+    groups every clip shares. The clip rows show while there is a clip.
     """
-    title = ConditionalRowsDef(
-        name=f"text_{item}_clip_title",
-        predicate=lambda state, _desc: state.text.text_layer(item).runtime.type == "card",
-        children=(SectionNode(leaf_kind=RowKind.TEXT_CLIP_TITLE),),
-    )
     clip_rows = (
-        SectionNode(leaf_kind=RowKind.TEXT_CLIP_INDEX),
-        SectionNode(conditional=title),
         *(
             SectionNode(leaf_kind=kind)
             for kind in (
+                RowKind.TEXT_CLIP_INDEX,
+                RowKind.TEXT_CLIP_TITLE,
                 RowKind.TEXT_CLIP_TEXT,
                 RowKind.TEXT_CLIP_START,
                 RowKind.TEXT_CLIP_END,
@@ -650,7 +647,6 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
                 RowKind.TEXT_LAYER_ENABLED,
                 RowKind.TEXT_LAYER_LOCKED,
                 RowKind.TEXT_LAYER_HOLD,
-                RowKind.TEXT_LAYER_TYPE,
                 RowKind.TEXT_LAYER_ON_SCREEN,
                 text_layer=item,
             ),

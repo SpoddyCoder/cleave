@@ -52,9 +52,9 @@ TEXT_ANIMATION_TYPE_HELP_ENTRIES: tuple[
     ("fade", "fades in and out."),
     ("slide", "slides in from an edge."),
     ("slide-fade", "slides and fades."),
-    ("cascade", "each part of the card slides in after the one before."),
-    ("wipe", "a wipe shows the card in place."),
-    ("cascade-wipe", "each part of the card wipes in after the one before."),
+    ("cascade", "each part of the text slides in after the one before."),
+    ("wipe", "a wipe shows the text in place."),
+    ("cascade-wipe", "each part of the text wipes in after the one before."),
 )
 
 DEFAULT_TEXT_ANIMATION_TYPE: TextAnimationType = "fade"
@@ -79,7 +79,7 @@ TEXT_SLIDE_DIRECTION_HELP_ENTRIES: tuple[
 
 DEFAULT_TEXT_SLIDE_DIRECTION: TextSlideDirection = "left"
 
-# Seconds each entrance and exit takes (per part of the card for cascades).
+# Seconds each entrance and exit takes (per part of the text for cascades).
 DEFAULT_TEXT_ANIMATION_DURATION = 0.8
 TEXT_ANIMATION_DURATION_MIN = 0.05
 
@@ -118,25 +118,23 @@ DEFAULT_TEXT_BACKGROUND_COLOUR = (0, 0, 0)
 DEFAULT_TEXT_BACKGROUND_OPACITY = 0.7
 DEFAULT_TEXT_BORDER_COLOUR = (255, 255, 255)
 DEFAULT_TEXT_BORDER_WIDTH = 4
-# A card shows its clips' titles. Plain text keeps them, for changing back.
-TextLayerType = Literal["text", "card"]
-TEXT_LAYER_TYPES: tuple[TextLayerType, ...] = ("text", "card")
+# Tells a text layer from a visualizer in the project file.
+TEXT_TYPE = "text"
 TextAlign = Literal["left", "centre", "right"]
 TEXT_ALIGNS: tuple[TextAlign, ...] = ("left", "centre", "right")
 DEFAULT_TEXT_LAYER_ALIGN: TextAlign = "centre"
 DEFAULT_TEXT_LAYER_NAME = "Text"
 DEFAULT_TEXT_LAYER_ENABLED = True
-# A new card is numbered under this name.
-DEFAULT_CARD_NAME = "Card"
+DEFAULT_CREDITS_NAME = "Credits"
 DEFAULT_TEXT_LAYER_LOCKED = False
-# What Add text layer makes: words in the middle of the frame, to drag from there.
+# What Add layer > Text makes: words in the middle of the frame, to drag from there.
 NEW_TEXT_CLIP_TEXT = "Text"
 NEW_TEXT_CLIP_TITLE = "Title"
 NEW_TEXT_CLIP_SEC = 5.0
 NEW_TEXT_LAYER_SPOT: CardAnchor = "centre"
-# A new layer of type card, as a project file has it: the look of the card a new
-# project starts with (assets/project-templates).
-NEW_CARD_LAYER: dict[str, Any] = {
+# The look of what Add layer > Credits card makes, as a project file has it: that
+# of the credits a new project starts with (assets/project-templates).
+NEW_CREDITS_LAYER: dict[str, Any] = {
     "title": {
         "font_size": 40,
         "colour": "#f0f4ff",
@@ -162,7 +160,7 @@ def _parse_card_anchor(value: Any, ctx: ParseCtx, label: str) -> CardAnchor:
 
 
 def _parse_card_share(value: Any, ctx: ParseCtx, label: str) -> float:
-    """A share of the frame. Below 0 or over 1 when the card hangs off an edge."""
+    """A share of the frame. Below 0 or over 1 when the text hangs off an edge."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{label} must be a number")
     if not math.isfinite(value):
@@ -501,9 +499,8 @@ def _dump_text_clips(clips: list[dict[str, Any]], ctx: PersistCtx) -> Any:
 
 
 TEXT_LAYER_FIELDS: tuple[SchemaField, ...] = (
-    # No defaults: ``parse_layers_section`` refuses a layer without them.
+    # No default: ``parse_layers_section`` refuses a layer without one.
     FieldDescriptor("id", None, parse_scalar, dump_scalar),
-    FieldDescriptor("type", None, parse_scalar, dump_scalar),
     FieldDescriptor(
         "name",
         DEFAULT_TEXT_LAYER_NAME,
@@ -570,9 +567,7 @@ def parse_text_layer(layer_raw: dict[str, Any], ctx: ParseCtx, label: str) -> An
 
 def new_text_layer(layer_id: str, name: str, clips: TextClips) -> Any:
     """A text layer with the default look, placed in the middle of the frame."""
-    layer = parse_text_layer(
-        {"id": layer_id, "type": "text", "name": name}, ParseCtx(), layer_id
-    )
+    layer = parse_text_layer({"id": layer_id, "name": name}, ParseCtx(), layer_id)
     return replace(
         layer,
         placement=card_at_spot(layer.placement, NEW_TEXT_LAYER_SPOT),
@@ -580,12 +575,10 @@ def new_text_layer(layer_id: str, name: str, clips: TextClips) -> Any:
     )
 
 
-def new_card_layer(layer_id: str, name: str, clips: TextClips) -> Any:
-    """A card in the look and corner of the one a new project starts with."""
+def new_credits_layer(layer_id: str, name: str, clips: TextClips) -> Any:
+    """A text layer in the look and corner of a new project's credits."""
     layer = parse_text_layer(
-        {"id": layer_id, "type": "card", "name": name, **NEW_CARD_LAYER},
-        ParseCtx(),
-        layer_id,
+        {"id": layer_id, "name": name, **NEW_CREDITS_LAYER}, ParseCtx(), layer_id
     )
     return replace(layer, clips=clips)
 
@@ -593,6 +586,10 @@ def new_card_layer(layer_id: str, name: str, clips: TextClips) -> Any:
 def persist_text_layers(ctx: PersistCtx) -> list[dict[str, Any]]:
     """The text layers, front to back."""
     return [
-        dump_section_fields(TEXT_LAYER_FIELDS, asdict(layer), ctx)
+        {
+            "id": layer.id,
+            "type": TEXT_TYPE,
+            **dump_section_fields(TEXT_LAYER_FIELDS, asdict(layer), ctx),
+        }
         for layer in ctx.session.text.text_layers
     ]

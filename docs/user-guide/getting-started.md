@@ -40,7 +40,7 @@ Click **OK** to run the ones you left on, one after the other: **Measure audio l
 2. Press H, then [browse presets](presets.md#browsing-presets) on each visualizer's **Milkdrop Preset** page until the mix works.
 3. Drop [song markers](song-markers-and-generate.md#song-markers) (Ctrl+Enter) where each section starts as the song plays, then set their types (verse, chorus, drop) on **Timeline > Song Markers**.
 4. Choose [**Generate timeline**](song-markers-and-generate.md#generate-a-whole-timeline) on the **Timeline** page.
-5. Refine [clips on the strip](clips.md#selecting-and-changing-clips), change the words on the [credits card](text-and-credits.md#cards), and turn on a [fade](post-fx.md#fade) in and out.
+5. Refine [clips on the strip](clips.md#selecting-and-changing-clips), change the words of the [credits](text-and-credits.md#titles-and-credits), and turn on a [fade](post-fx.md#fade) in and out.
 6. Save (Ctrl+S), then [render](preview-and-render.md#rendering-a-video) with **Project > Render** (Ctrl+R).
 
 ## Help is always one key away

@@ -223,7 +223,7 @@ class NavNode:
 
     @property
     def is_text_row(self) -> bool:
-        """A text layer's or card's own row."""
+        """A text layer's own row."""
         return is_text_key(self.row_key)
 
     @property
@@ -732,7 +732,7 @@ def clip_count_text(count: int) -> str:
 
 
 def _text_node(session: TuningSession, row: LayerRow) -> NavNode:
-    """The row of the text layer or card *row*."""
+    """The row of the text layer *row*."""
     layer = find_text_layer(session.text, text_layer_id_of(row.key) or "")
     assert layer is not None
     return NavNode(

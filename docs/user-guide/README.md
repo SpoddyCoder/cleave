@@ -1,6 +1,6 @@
 # Cleave User Guide
 
-Cleave turns a song into a music video. It separates the track into **stems** (drums, bass, vocals, and other, or with guitar and piano as well) and gives each one its own **visualizer**, a layer of Milkdrop visuals, so the kick can drive one while the vocal line shapes another. You stack and blend the visualizers, sequence them across the song, add effects, put titles, credits, and lyrics in front as text and card layers, then render the result to video.
+Cleave turns a song into a music video. It separates the track into **stems** (drums, bass, vocals, and other, or with guitar and piano as well) and gives each one its own **visualizer**, a layer of Milkdrop visuals, so the kick can drive one while the vocal line shapes another. You stack and blend the visualizers, sequence them across the song, add effects, put titles, credits, and lyrics in front as text layers, then render the result to video.
 
 You don't need to read this guide cover to cover before starting. Open a song, press **H**, and the help column will explain whatever you highlight. Come back here for the bigger picture and the workflows that span several pages. New to Cleave? Start with [a good first project](getting-started.md#a-good-first-project).
 
@@ -89,9 +89,9 @@ You don't need to read this guide cover to cover before starting. Open a song, p
   - [Regions](layout-and-mixer.md#regions)
   - [Mixer](layout-and-mixer.md#mixer)
   - [Washout Guards](layout-and-mixer.md#washout-guards)
-- **[Credits cards and text](text-and-credits.md)** - credits cards, captions, and lyrics.
+- **[Text and credits](text-and-credits.md)** - titles, credits, captions, and lyrics.
   - [Text layers](text-and-credits.md#text-layers)
-  - [Cards](text-and-credits.md#cards)
+  - [Titles and credits](text-and-credits.md#titles-and-credits)
   - [Placing text](text-and-credits.md#placing-text)
   - [Text on the strip](text-and-credits.md#text-on-the-strip)
   - [Locking text](text-and-credits.md#locking-text)

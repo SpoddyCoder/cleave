@@ -12,9 +12,11 @@ from cleave.text_layers import (
     paste_text_clip,
     remove_text_clip,
     roll_text_clips,
+    set_text_clip_title,
     split_text_clip,
     text_clip_at,
     trim_text_clip,
+    uses_titles,
 )
 from cleave.timeline import MIN_CLIP_SEC
 
@@ -175,3 +177,13 @@ def test_splitting_copies_the_words() -> None:
     )
     assert split_text_clip(CLIPS, B, 3.05) == CLIPS
     assert split_text_clip(CLIPS, B, 9.0) == CLIPS
+
+
+def test_a_layer_uses_titles_when_a_clip_has_one_or_there_are_none() -> None:
+    plain = TextClip(0.0, 1.0, "one")
+    assert uses_titles(())
+    assert not uses_titles((plain,))
+    assert uses_titles((plain, TextClip(1.0, 2.0, "", "Name")))
+    # Only spaces is no title.
+    (blank,) = set_text_clip_title((plain,), plain, " \n")
+    assert blank.title == ""

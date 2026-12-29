@@ -13,7 +13,7 @@ alwaysApply: false
 
 Prefer a cohesive abstraction over bolting onto an existing class when a change spans packages. Editor draw/rows: [live-tuning-ui](live-tuning-ui.md).
 
-- **One list of layers.** The project file's `layers` is a list, front to back, text before visualizers, each with an `id` and a `type` (`visualizer`, `text`, `card`). A visualizer with `follow_stem` off has its own `baseline` and `cues`. `config_schema/layers.py` reads and writes it. The session keeps visualizers and text apart.
+- **One list of layers.** The project file's `layers` is a list, front to back, text before visualizers, each with an `id` and a `type` (`visualizer` or `text`). A visualizer with `follow_stem` off has its own `baseline` and `cues`. `config_schema/layers.py` reads and writes it. The session keeps visualizers and text apart.
 - **Persist once.** New persisted fields go through `persisted_session_payload` in `cleave/config_schema/persist.py`.
 - **Session owns live creative state.** After `session_from_cfg`, `TuningSession` owns layer creative fields. `CleaveConfig` is YAML bootstrap, immutable paths, and editor prefs. Text layer words, colours, margin, and padding are session-owned. Do not read leftover `cfg.layers` creative fields on the frame path or persist.
 - **Dirty tracking is computed.** Mutate session; never reintroduce `mark_config_dirty()`.

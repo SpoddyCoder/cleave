@@ -1,6 +1,6 @@
 # Text layers: one type, four pages
 
-Two changes to text layers, in this order, each its own commit:
+Two changes to text layers, in this order, each its own commit. Part 1 is done; part 2 is next.
 
 1. Drop the card type. Any clip can have a title, so a card is just a clip with one.
 2. Split the text layer's long page into four: Main, Style, Placement, and Animation.
@@ -20,7 +20,7 @@ What it costs:
 
 ---
 
-## Part 1: titles instead of a type
+## Part 1: titles instead of a type (done)
 
 ### What the user sees
 

@@ -140,7 +140,6 @@ _EXPECTED_REPEAT_ROW_KINDS = frozenset(
         RowKind.TEXT_LAYER_OPACITY,
         RowKind.TEXT_LAYER_BACKGROUND_PADDING,
         RowKind.TEXT_LAYER_BORDER_WIDTH,
-        RowKind.TEXT_LAYER_TYPE,
         RowKind.POST_FX_FADE_IN_START,
         RowKind.POST_FX_FADE_IN_END,
         RowKind.POST_FX_FADE_IN_TYPE,

@@ -58,8 +58,8 @@ render:
 
 layers:
   - id: text_1
-    type: card
-    name: Card 1
+    type: text
+    name: Credits
     enabled: true
     locked: false
     title:

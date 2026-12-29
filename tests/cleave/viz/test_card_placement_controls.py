@@ -60,7 +60,7 @@ def _edges(box: Placement) -> tuple[float, float, float, float]:
 
 def test_the_open_card_has_a_box_while_it_is_on(controls: TuningControls) -> None:
     target = controls.placement.target()
-    assert target is not None and target.noun == "card"
+    assert target is not None and target.noun == "text"
     assert Handle(0, 1) not in target.handles
     controls.shell_focus.selected_id = "layers"
     assert controls.placement.target() is None
@@ -79,7 +79,7 @@ def test_moving_a_card_keeps_its_size(controls: TuningControls) -> None:
     assert _box(controls).y == pytest.approx(before.y - 0.2, abs=2e-4)
     # A small card keeps its size, though a layer's box could not be this short.
     assert _box(controls).height == pytest.approx(before.height)
-    assert controls.edit_history.undo_label == "Move card"
+    assert controls.edit_history.undo_label == "Move text"
     controls.edit_history.undo()
     assert _card(controls) == START
 

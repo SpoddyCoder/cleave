@@ -670,7 +670,7 @@ def _draw_text_row_clips(
         _draw_clip_label(
             panel,
             clip,
-            text=clip_words(clip, titled=row.titled),
+            text=clip_words(clip),
             level=1.0,
             color=palette().timeline_clip_text if row.enabled else palette().label,
             font_size=font_size,

@@ -31,6 +31,7 @@ from cleave.text_layers import (
     text_clip_at,
     text_clips_move_bounds,
     trim_text_clip,
+    uses_titles,
 )
 from cleave.timeline import MIN_CLIP_SEC, ClipGrip
 from cleave.viz.clip_selection import ClipSelection
@@ -175,13 +176,11 @@ class TextClipEditor:
 
     def _add(self, key: str, start: float) -> bool:
         clips = self.clips(key)
-        layer = find_text_layer(self.session.text, text_layer_id_of(key) or "")
-        titled = layer is not None and layer.type == "card"
         clip = TextClip(
             start,
             start + NEW_TEXT_CLIP_SEC,
             NEW_TEXT_CLIP_TEXT,
-            NEW_TEXT_CLIP_TITLE if titled else "",
+            NEW_TEXT_CLIP_TITLE if uses_titles(clips) else "",
         )
         added = add_text_clip(clips, clip, self.duration_sec)
         if added == clips:
@@ -214,18 +213,8 @@ class TextClipEditor:
             self.modal,
             [clip.start for _, clip in targets],
             lambda: self.delete_selected(key),
-            body=self._short_words(*targets[0]) if len(targets) == 1 else None,
+            body=_short_words(targets[0][1]) if len(targets) == 1 else None,
         )
-
-    def _short_words(self, key: str, clip: TextClip) -> str:
-        """The clip's words on one line, cut to a length that names it."""
-        layer = find_text_layer(self.session.text, text_layer_id_of(key) or "")
-        words = clip_words(
-            clip, titled=layer is not None and layer.type == "card"
-        )
-        if len(words) <= _SHORT_WORDS_CHARS:
-            return words
-        return words[: _SHORT_WORDS_CHARS - 1].rstrip() + "…"
 
     def delete_selected(self, key: str, *, label: str | None = None) -> None:
         """Remove the selected clips, without asking. After one, the next on its row is
@@ -418,6 +407,14 @@ class TextClipEditor:
             }
             selection = selection.remapped(row, starts)
         _keep_selection(self.session, selection)
+
+
+def _short_words(clip: TextClip) -> str:
+    """The clip's words on one line, cut to a length that names it."""
+    words = clip_words(clip)
+    if len(words) <= _SHORT_WORDS_CHARS:
+        return words
+    return words[: _SHORT_WORDS_CHARS - 1].rstrip() + "…"
 
 
 def _splits(clip: TextClip, t_sec: float) -> bool:

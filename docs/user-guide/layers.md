@@ -2,17 +2,16 @@
 
 # Layers
 
-Everything on the picture is a **layer**. There are three types:
+Everything on the picture is a **layer**. There are two types:
 
 | Type | What it is |
 | --- | --- |
 | **Visualizer** | One Milkdrop visual driven by one stem. A new project starts with one per stem (four, or six for a 6-stem project), and a project can hold from one to eight. |
-| **Text** | Words on the video, such as a label, a caption, or a line of lyrics. |
-| **Card** | Text with a title above its words, such as a credits card. |
+| **Text** | Words on the video, such as credits, a label, a caption, or a line of lyrics. |
 
 A layer of any type shows when it is turned on and the playhead is on one of its clips on [the timeline](timeline.md). Each has its own on/off switch and lock.
 
-The **Layers** list in the navigator holds them all, from the front of the picture to the back: text and cards first, then a line, then the visualizers. Text and cards always sit in front, and you can have as many as you like. Most of this page is about visualizers; for the rest, see [Credits cards and text](text-and-credits.md).
+The **Layers** list in the navigator holds them all, from the front of the picture to the back: text first, then a line, then the visualizers. Text always sits in front, and you can have as many text layers as you like. Most of this page is about visualizers; for the rest, see [Text and credits](text-and-credits.md).
 
 Visualizers stack from the top of their list down, so the first one sits in front of the others. Milkdrop renders on black, and the default blend mode, colour, lets the bright parts of each visualizer show through over the ones below while keeping their colours vivid where they overlap. Every visualizer's blend mode and opacity are set together on Layout > [Mixer](layout-and-mixer.md#mixer). To place visualizers side by side instead, set the [Layout](layout-and-mixer.md) to split, or to put one in a box anywhere on the frame, make it a [placed visualizer](#placement).
 
@@ -28,10 +27,10 @@ Each visualizer has these pages in the navigator:
 
 ## Managing layers
 
-- **Add** a layer with the **+** on the Layers row, **Add layer** on the Layers page, or Ctrl+L, then choose **Visualizer**, **Text**, or **Card** from the menu. **Add layer** in the right-click menu of the Layers row, or of any layer, has the same choices. A visualizer is added at once: it goes at the end of the list, behind the others, and starts on the full mix. Text and cards [ask for their words first](text-and-credits.md#text-layers). With eight visualizers, or while you [record a take](timeline.md#recording-a-take), you can still add text and cards.
-- **Delete** a layer with **Delete visualizer**, **Delete text**, or **Delete card** on its page, from its context menu, or with the Delete key on its row. Cleave asks first. A locked layer has to be unlocked before you can delete it, and a project keeps at least one visualizer.
+- **Add** a layer with the **+** on the Layers row, **Add layer** on the Layers page, or Ctrl+L, then choose **Visualizer**, **Text**, or **Credits card** from the menu. **Add layer** in the right-click menu of the Layers row, or of any layer, has the same choices. A visualizer is added at once: it goes at the end of the list, behind the others, and starts on the full mix. Text and Credits card both make a text layer, and [ask for its words first](text-and-credits.md#text-layers). With eight visualizers, or while you [record a take](timeline.md#recording-a-take), you can still add text.
+- **Delete** a layer with **Delete visualizer** or **Delete text** on its page, from its context menu, or with the Delete key on its row. Cleave asks first. A locked layer has to be unlocked before you can delete it, and a project keeps at least one visualizer.
 - **Shake up the presets** with **Randomize presets** on the Layers page; see [Randomizing presets](presets.md#randomizing-presets).
-- **Reorder** by dragging the dotted handle in front of a layer's name, or by pressing M and moving it with Up/Down. **Move up** and **Move down** in its right-click menu do the same. A layer moves among its own kind: text and cards stop at the line above the visualizers, and visualizers stop below it. A locked layer stays where it is, though others can move past it.
+- **Reorder** by dragging the dotted handle in front of a layer's name, or by pressing M and moving it with Up/Down. **Move up** and **Move down** in its right-click menu do the same. A layer moves among its own kind: text stops at the line above the visualizers, and visualizers stop below it. A locked layer stays where it is, though others can move past it.
 - **Jump** to a visualizer with its number key, 1 to 8. The [tabs](the-editor.md#page-tabs) on the Layers page go to any layer.
 - **Switch** a layer from the keyboard with E (on/off) and L (lock), and solo a visualizer with S; see [Keys on a row](keyboard-shortcuts.md#keys-on-a-row).
 
@@ -143,7 +142,7 @@ The **on screen now** line on a layer's page answers for the playhead: **yes**, 
 | Reason | What to do |
 | --- | --- |
 | layer is off | Turn it on with its on/off icon. |
-| 1 Drums is solo | End solo on that visualizer. Solo does not hide text or cards. |
+| 1 Drums is solo | End solo on that visualizer. Solo does not hide text. |
 | next clip at 2:48 | Nothing plays here. Add a clip if you want the layer in now, or move to that time. |
 | no more clips | The layer has played its last clip. |
 | row has no clips | Add clips by hand. A visualizer's row can also be [filled](timeline.md#filling-and-clearing-rows), or recorded in a take. |

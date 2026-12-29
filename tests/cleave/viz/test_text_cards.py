@@ -1,4 +1,4 @@
-"""Tests for drawing text layers and cards."""
+"""Tests for drawing text layers."""
 
 from __future__ import annotations
 
@@ -109,9 +109,9 @@ def test_live_text_alpha_timed_window_unchanged() -> None:
         )
 
 
-def test_a_clip_draws_with_its_title_while_the_layer_shows_titles() -> None:
+def test_a_clip_draws_with_its_title_when_it_has_one() -> None:
     clip = TextClip(20.0, 60.0, "Words", "Name")
-    layer = text_layer(clip, title=True, align="right")
+    layer = text_layer(clip, align="right")
     cfg = text_clip_card_config(layer, clip, None)
     assert cfg.title is not None and cfg.title.content == "Name"
     assert cfg.title.colour == layer.title.colour
@@ -120,13 +120,16 @@ def test_a_clip_draws_with_its_title_while_the_layer_shows_titles() -> None:
     assert (cfg.body.content, cfg.body.colour) == ("Words", layer.text.colour)
     assert (cfg.animation.appear_at, cfg.animation.display_time) == (20.0, 40.0)
     assert cfg.placement == layer.placement and cfg.background == layer.background
-    assert text_clip_card_config(layer, replace(clip, title=""), None).title is None
-    assert text_clip_card_config(text_layer(clip), clip, None).title is None
+    # One without a title can sit beside it on the same layer.
+    plain = replace(clip, start=60.0, end=70.0, title="")
+    layer = replace(layer, clips=(clip, plain))
+    assert text_clip_card_config(layer, plain, None).title is None
+    assert text_clip_card_config(layer, clip, None).title is not None
 
 
 def test_a_card_cascades_its_title_background_in_first() -> None:
     clip = TextClip(0.0, 10.0, "Words", "Name")
-    layer = text_layer(clip, title=True, animation_type="cascade", duration=2.0)
+    layer = text_layer(clip, animation_type="cascade", duration=2.0)
     cfg = text_clip_card_config(layer, clip, None)
     layers = card_animation_state(1.0, cfg, panel_w=200, panel_h=100).layers
     to_go = {name: abs(part.offset_x) for name, part in layers.items()}
@@ -433,7 +436,7 @@ def test_non_fade_visible_alpha_is_binary_window() -> None:
 
 def test_a_clip_past_the_songs_end_leaves_with_the_song() -> None:
     clip = TextClip(70.0, 110.0, "Words", "Credits")
-    cfg = text_clip_card_config(text_layer(clip, title=True), clip, 100.0)
+    cfg = text_clip_card_config(text_layer(clip), clip, 100.0)
     assert text_visible_alpha(69.9, cfg) == 0.0
     assert text_visible_alpha(85.0, cfg) == 1.0
     assert text_visible_alpha(100.0, cfg) == 0.0

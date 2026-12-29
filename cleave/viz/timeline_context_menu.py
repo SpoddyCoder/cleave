@@ -29,7 +29,6 @@ from cleave.viz.clip_context_menu import (
 )
 from cleave.viz.row_fill_controls import RowFillController, whole_song_label
 from cleave.viz.strip_rows import is_text_key
-from cleave.viz.text_items import text_layer_id_of
 from cleave.viz.text_layer_controls import TextLayersControls
 from cleave.viz.text_layer_menu import text_layer_items
 from cleave.viz.timeline_text_edits import TextClipEditor
@@ -159,7 +158,6 @@ def timeline_row_menu_entries(
         return (*entries, *((CONTEXT_SEPARATOR,) if entries else ()))
 
     if is_text_key(slot):
-        layer = actions.text_layers.layer(text_layer_id_of(slot) or "")
         return (
             *lead(
                 text_clip_menu_entries(
@@ -169,9 +167,7 @@ def timeline_row_menu_entries(
                     actions.playhead_sec,
                     actions.split_at_playhead,
                     actions.text_layers.prompt_clip_text,
-                    actions.text_layers.prompt_clip_title
-                    if layer.look().type == "card"
-                    else None,
+                    actions.text_layers.prompt_clip_title,
                     split_t,
                 )
                 if clip

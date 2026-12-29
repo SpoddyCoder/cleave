@@ -44,11 +44,7 @@ from cleave.viz.row_fill_controls import (
 )
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.strip_rows import row_locked
-from cleave.viz.text_items import (
-    text_layer_id_of,
-    text_layer_or_blank,
-    text_type_name,
-)
+from cleave.viz.text_items import text_layer_id_of
 from cleave.viz.text_layer_controls import can_hold_text
 from cleave.viz.take_waits import (
     CHANGE_PRESETS,
@@ -129,8 +125,6 @@ class CommandContext:
     # its lock. None while that is off.
     layer_delete_lock: str | None = None
     text_delete_lock: str | None = None
-    # What the page's text layer is called: "text" or "card".
-    text_noun: str = "text"
     # Which lock, the timeline's or the text's own, holds the page's clips.
     text_clips_lock: str | None = None
     # Hold text on screen, and whether any text layer is on for it to hold.
@@ -296,13 +290,6 @@ def command_context(controls: TuningControls) -> CommandContext:
         ),
         text_delete_lock=(
             None if text_key is None else row_lock_reason(session, text_key, "delete it")
-        ),
-        text_noun=(
-            "text"
-            if text_key is None
-            else text_type_name(
-                text_layer_or_blank(session.text, text_layer_id_of(text_key) or "")
-            )
         ),
         text_clips_lock=(
             None if text_key is None else text_clips_lock_reason(session, (text_key,))
@@ -1266,8 +1253,7 @@ _GENERATE = _waits(
 # On a text layer's page.
 _DELETE_TEXT_LAYER = Command(
     id="text_layer.delete",
-    label="Delete text layer…",
-    live_label=lambda ctx: f"Delete {ctx.text_noun}…",
+    label="Delete text…",
     kind="command",
     enabled=_text_delete_enabled,
     run=_when_enabled(_text_shown, _run_delete_text_layer),

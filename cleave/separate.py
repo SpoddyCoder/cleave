@@ -834,16 +834,16 @@ def _create_viz_config(
     stem_count: StemCount,
     on_progress: Callable[[str, float | None], None] | None,
 ) -> None:
-    """Give a project with no config the template, its card's clips, and its
+    """Give a project with no config the template, its credits' clips, and its
     preset lists. Both need the analysed song, so a split that fails first
     leaves this for the next try."""
-    from cleave.default_card import add_default_card_clips
+    from cleave.default_credits import add_default_credits_clips
     from cleave.preset_list_fill import fill_new_project_preset_lists
 
     if project_viz_config_path(project_dir).is_file():
         return
     ensure_project_viz_config(project_dir, stem_count)
-    add_default_card_clips(project_dir)
+    add_default_credits_clips(project_dir)
     if on_progress is not None:
         on_progress("Filling preset lists…", None)
     fill_new_project_preset_lists(project_dir)

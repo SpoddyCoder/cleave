@@ -1,7 +1,7 @@
 """What can be done to any layer in the Layers list, whatever its type.
 
 A layer is named by its row key (``strip_rows``). Visualizers go to
-``LayerLifecycleController``, and text layers and cards to
+``LayerLifecycleController``, and text layers to
 ``TextLayersControls``. Each is reordered among its own kind, since text always
 draws in front of the visualizers.
 """
@@ -9,19 +9,23 @@ draws in front of the visualizers.
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Literal
 
 from cleave.config_schema.layers import MAX_LAYER_COUNT
 from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.layer_lifecycle_controls import LayerLifecycleController
 from cleave.viz.session import TuningSession
-from cleave.viz.strip_rows import LayerType, row_place
+from cleave.viz.strip_rows import row_place
 from cleave.viz.take_waits import ADD_VISUALIZER, take_hint
 from cleave.viz.text_items import text_layer_id_of, text_layer_key
-from cleave.viz.text_layer_controls import TextLayersControls
+from cleave.viz.text_layer_controls import TextLayersControls, TextStart
+
+# What Add layer offers. Text and credits both make a text layer.
+LayerChoice = Literal["visualizer"] | TextStart
 
 
 class LayerRowControls:
-    """Adds a layer by its type, and reorders and deletes one by its row key."""
+    """Adds a layer, and reorders and deletes one by its row key."""
 
     def __init__(
         self,
@@ -43,20 +47,20 @@ class LayerRowControls:
             return text_layer_key(self._text.move_mode_layer)
         return self._visualizers.move_mode_slot
 
-    def add_refusal(self, layer_type: LayerType) -> str | None:
-        """Why a layer of this type cannot be added now, or None."""
-        if layer_type != "visualizer":
+    def add_refusal(self, choice: LayerChoice) -> str | None:
+        """Why this layer cannot be added now, or None."""
+        if choice != "visualizer":
             return None
         if not self._visualizers.can_add():
             return f"A project has at most {MAX_LAYER_COUNT} visualizers"
         return take_hint(self.session, ADD_VISUALIZER)
 
-    def add(self, layer_type: LayerType) -> None:
-        """Add a visualizer at once, or ask for the words of a text or card."""
-        if layer_type == "visualizer":
+    def add(self, choice: LayerChoice) -> None:
+        """Add a visualizer at once, or ask for the words of a text layer."""
+        if choice == "visualizer":
             self._visualizers.add()
         else:
-            self._text.prompt_add(card=layer_type == "card")
+            self._text.prompt_add(choice)
 
     def _locked(self, slot: str) -> bool:
         """Whether a visualizer's lock keeps it in place. Says so."""

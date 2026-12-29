@@ -1,4 +1,4 @@
-"""Text layer and card config builders shared by the tests."""
+"""Text layer and drawn card config builders shared by the tests."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Any
 from cleave.config_schema.text_layers import (
     DEFAULT_TEXT_ANIMATION_DURATION,
     DEFAULT_TEXT_PLACEMENT,
-    new_card_layer,
+    new_credits_layer,
 )
 from cleave.placement import CardPlacement
 from cleave.config import (
@@ -97,16 +97,16 @@ def card_cfg(
 def card_layer(
     key: str = "card_1", *clips: TextClip, enabled: bool = True
 ) -> TextLayerConfig:
-    """A card as a new project has it: a text layer whose title shows."""
+    """A text layer with a title, in the look of a new project's credits."""
     name = {"card_1": "Card 1", "card_2": "Card 2"}.get(key, key)
-    layer = new_card_layer(
+    layer = new_credits_layer(
         key, name, clips or (TextClip(5.0, 35.0, "Line one\nLine two", "Title"),)
     )
     return replace(layer, enabled=enabled)
 
 
 def card_layers() -> tuple[TextLayerConfig, ...]:
-    """Two cards, front to back."""
+    """Two layers of titled clips, front to back."""
     return (
         card_layer("card_1"),
         card_layer("card_2", TextClip(70.0, 100.0, "Words", "Credits")),
@@ -118,12 +118,12 @@ CARD_2 = "text_layer:card_2"
 
 
 def add_cards(session: TuningSession) -> None:
-    """Put two cards in front of the text layers in *session*."""
+    """Put ``card_layers`` in front of the text layers in *session*."""
     session.text.text_layers[:0] = card_layers()
 
 
 class CardEdit:
-    """A card in *session* as plain attributes: its look, its
+    """A text layer in *session* as plain attributes: its look, its
     ``animation_type``, and the ``title`` and ``text`` of its first clip. Setting one swaps in a changed layer."""
 
     def __init__(self, session: TuningSession, layer_id: str) -> None:
@@ -169,11 +169,9 @@ def text_layer(
     duration: float = 0.5,
     placement: CardPlacement = CardPlacement("bottom", 0.5, 0.9),
     background_colour: tuple[int, int, int] | None = None,
-    title: bool = False,
 ) -> TextLayerConfig:
     return TextLayerConfig(
         id=layer_id,
-        type="card" if title else "text",
         name="Lyrics",
         enabled=enabled,
         locked=False,

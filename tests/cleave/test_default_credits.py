@@ -1,4 +1,4 @@
-"""The card a new project starts with."""
+"""The credits a new project starts with."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from cleave.config import (
 )
 from cleave.config_schema.descriptors import ParseCtx
 from cleave.config_schema.layers import parse_layers_section
-from cleave.default_card import add_default_card_clips, default_card_clips
+from cleave.default_credits import add_default_credits_clips, default_credits_clips
 from cleave.separate import run_separate
 from cleave.stems import StemCount
 
@@ -36,26 +36,26 @@ from cleave.stems import StemCount
 def test_clips_that_do_not_fit_are_left_out(
     song_sec: float, expected: list[tuple[str, float, float]]
 ) -> None:
-    clips = default_card_clips(song_sec)
+    clips = default_credits_clips(song_sec)
     assert [(clip.title, clip.start, clip.end) for clip in clips] == expected
 
 
 @pytest.mark.parametrize("stem_count", [4, 6])
-def test_a_new_project_has_one_card(tmp_path: Path, stem_count: StemCount) -> None:
+def test_a_new_project_has_one_text_layer_of_credits(tmp_path: Path, stem_count: StemCount) -> None:
     project = tmp_path / "song"
     ensure_project_viz_config(project, stem_count)
     (project / "signals.json").write_text(json.dumps({"duration_sec": 200.4}))
-    add_default_card_clips(project)
+    add_default_credits_clips(project)
 
     data = yaml.safe_load(project_viz_config_path(project).read_text(encoding="utf-8"))
-    _visualizers, (card,) = parse_layers_section(data, ParseCtx(preset_root=tmp_path))
-    assert (card.name, card.type) == ("Card 1", "card")
-    assert card.clips == default_card_clips(200.4)
+    _visualizers, (credits,) = parse_layers_section(data, ParseCtx(preset_root=tmp_path))
+    assert credits.name == "Credits"
+    assert credits.clips == default_credits_clips(200.4)
 
 
-def test_the_template_card_loads_without_clips() -> None:
-    (card,) = load_config(config_path=bundled_viz_template_path()).text_layers
-    assert card.clips == ()
+def test_the_template_credits_load_without_clips() -> None:
+    (credits,) = load_config(config_path=bundled_viz_template_path()).text_layers
+    assert credits.clips == ()
 
 
 def test_a_failed_split_leaves_the_config_for_the_next_try(
@@ -80,5 +80,5 @@ def test_a_failed_split_leaves_the_config_for_the_next_try(
         "cleave.analyse.run_analyse", side_effect=analyse
     ):
         run_separate(audio)
-    (card,) = load_config(project_root=project).text_layers
-    assert card.clips == default_card_clips(100.0)
+    (credits,) = load_config(project_root=project).text_layers
+    assert credits.clips == default_credits_clips(100.0)

@@ -13,7 +13,6 @@ from cleave.config_schema.text_layers import (
     TEXT_ANIMATION_EASING_HELP_ENTRIES,
     TEXT_ANIMATION_TYPES,
     TEXT_ANIMATION_TYPE_HELP_ENTRIES,
-    TEXT_LAYER_TYPES,
     TEXT_SLIDE_DIRECTIONS,
     TEXT_SLIDE_DIRECTION_HELP_ENTRIES,
 )
@@ -45,7 +44,7 @@ from cleave.viz.row_specs.common import (
 from cleave.viz.strip_rows import row_locked
 from cleave.viz.text_card_layout import card_rest_box
 from cleave.viz.text_items import text_layer_id_of
-from cleave.viz.text_layer_controls import TextLayerControls
+from cleave.viz.text_layer_controls import TextLayerControls, clip_title_error
 from cleave.viz.tuning_view_state import TextLayerBlock, TuningViewState
 
 if TYPE_CHECKING:
@@ -73,20 +72,11 @@ def _edit_clip_title(controls: TuningControls, desc: RowDescriptor) -> None:
     clip = layer.clip()
     if clip is not None:
         controls.inline_edit.begin_text(
-            desc, clip.title, lambda title: layer.set_clip_title(clip, title)
+            desc,
+            clip.title,
+            lambda title: layer.set_clip_title(clip, title),
+            validate=lambda title: clip_title_error(clip, title),
         )
-
-
-def _step_type(
-    controls: TuningControls, desc: RowDescriptor, forward: bool, _large: bool
-) -> None:
-    layer_id = text_layer_id_of(desc.text_layer)
-    assert layer_id is not None
-    controls.text_layers.set_card(layer_id, forward)
-
-
-def _layer_type(state: TuningViewState, desc: RowDescriptor) -> str:
-    return _block(state, desc).runtime.type
 
 
 def _format_title_font_size(
@@ -595,7 +585,7 @@ def _edge_entry(edge: ClipEdge) -> NumericEntry:
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.TEXT_LAYER_DELETE: RowSpec(
         affordance=RowAffordance.COMMAND,
-        panel_label="Delete text layer…",
+        panel_label="Delete text…",
         present_style=RowPresentStyle.FULL_LINE,
         apply_action=lambda c, d: c.text_layers.prompt_delete(
             text_layer_id_of(d.text_layer) or ""
@@ -615,7 +605,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Layer",
         help_entries=(("E", "enable/disable"), ("L", "lock/unlock")),
         help_description=(
-            "Words on the picture, in one or more clips that share a look and a place. A card adds a title to each. Text always draws in front of the visualizers, and a text layer higher in the list draws in front of those below it.",
+            "Words on the picture, in one or more clips that share a look and a place. A clip can have a title above its words. Text always draws in front of the visualizers, and a text layer higher in the list draws in front of those below it.",
             "Add a clip for more words in the same look and place. Add a text layer for another look or place, or for words on screen at the same time as others.",
             "Drag the row to reorder it. Right-click it to rename, duplicate, or delete it.",
         ),
@@ -734,7 +724,7 @@ SPECS: dict[RowKind, RowSpec] = {
         apply_action=_edit_clip_text,
         help_title="Clip Text",
         help_entries=(("Enter", "edit the words"),),
-        help_description=("The words, which can span several lines.",),
+        help_description=("The words, which can span several lines. They can be left empty under a title.",),
         parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
@@ -797,24 +787,6 @@ SPECS: dict[RowKind, RowSpec] = {
         repeatable=True,
         parent_group="text_layer_body",
     ),
-    RowKind.TEXT_LAYER_TYPE: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="type",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_layer_type,
-        apply_horizontal=_step_type,
-        choice=options_choice(TEXT_LAYER_TYPES, _layer_type),
-        help_title="Type",
-        help_entries=(
-            ("text", "each clip is plain words."),
-            ("card", "each clip has a title above its words."),
-        ),
-        help_description=(
-            "Changing to text hides the titles and keeps them for when you change back. A layer whose look you have not changed takes the usual look of its new type; one you have styled keeps yours.",
-        ),
-        repeatable=True,
-        parent_group="text_layer",
-    ),
     RowKind.TEXT_CLIP_TITLE: RowSpec(
         affordance=RowAffordance.VALUE_TEXT,
         panel_label="title",
@@ -823,7 +795,7 @@ SPECS: dict[RowKind, RowSpec] = {
         apply_action=_edit_clip_title,
         help_title="Clip Title",
         help_entries=(("Enter", "edit the title"),),
-        help_description=("The clip's title, above its words. Left empty, the clip shows only its words.",),
+        help_description=("The clip's title, above its words. Left empty, the clip shows only its words. A clip with no words needs one.",),
         parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
@@ -1023,7 +995,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Title",
         help_description=(
-            "A line above the words, in a style of its own. It shows while the text layer's type is card.",
+            "A line above the words, in a style of its own. These settings show while any clip on the layer has a title, and are kept when none does.",
             "Each clip has its own title text, set under Clip.",
         ),
         parent_group="text_layer",

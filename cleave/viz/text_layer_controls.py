@@ -2,9 +2,8 @@
 
 A layer is a frozen config, so every edit swaps it for a changed copy. Its
 clips, its place, and which layers there are in what order go through undo.
-Its look, type, name, on/off, and lock do not. A card is a text layer whose
-title shows. A layer's lock refuses every edit to it here, and the timeline's
-lock those to its clips, each saying what to unlock.
+Its look, name, on/off, and lock do not. A layer's lock refuses every edit to
+it here, and the timeline's lock those to its clips, each saying what to unlock.
 """
 
 from __future__ import annotations
@@ -13,13 +12,12 @@ import re
 from collections.abc import Callable, Hashable, Sequence
 from contextlib import AbstractContextManager, nullcontext
 from dataclasses import replace
-from typing import Any
+from typing import Any, Literal
 
 from cleave.choice import step_choice
 from cleave.config import TextCardConfig, TextLayerConfig
 from cleave.config_schema.text_layers import (
-    DEFAULT_CARD_NAME,
-    DEFAULT_TEXT_LAYER_NAME,
+    DEFAULT_CREDITS_NAME,
     NEW_TEXT_CLIP_SEC,
     NEW_TEXT_CLIP_TEXT,
     NEW_TEXT_CLIP_TITLE,
@@ -28,7 +26,7 @@ from cleave.config_schema.text_layers import (
     TEXT_ANIMATION_TYPES,
     TEXT_SLIDE_DIRECTIONS,
     TextAlign,
-    new_card_layer,
+    new_credits_layer,
     new_text_layer,
 )
 from cleave.placement import (
@@ -48,12 +46,14 @@ from cleave.text_layers import (
     TextClips,
     add_text_clip,
     clean_clip_text,
+    clean_clip_title,
     nearest_text_clip,
     set_text_clip_text,
     set_text_clip_title,
     text_clip_at,
     text_clip_trim_limits,
     trim_text_clip,
+    uses_titles,
 )
 from cleave.timeline import ClipEdge
 from cleave.viz.card_placement import config_box_at_rest, config_size
@@ -79,15 +79,18 @@ from cleave.viz.text_items import (
     text_layer_label,
     text_layer_look,
     text_layer_or_blank,
-    text_type_name,
     with_look,
 )
-from cleave.viz.text_layer_names import close_name_gap, retyped_name
+from cleave.viz.text_layer_names import close_name_gap, next_text_name
 
 # How far an edge steps with no grid to step by.
 _FREE_STEP_SEC = 0.1
 
 StepTime = Callable[..., float]
+
+# What a new text layer starts from: plain words, or the look of a new project's
+# credits, with a title. Either way it is the same kind of layer.
+TextStart = Literal["text", "credits"]
 
 
 def _free_step(t_sec: float, *, forward: bool, large: bool) -> float:
@@ -110,35 +113,6 @@ def end_empty_hold(session: TuningSession) -> None:
     """Stop holding text on screen once no text layer is on."""
     if not can_hold_text(session):
         session.hold_text = False
-
-
-def _style(layer: TextLayerConfig) -> TextLayerLook:
-    """The layer's look alone: not where it is, whether it is on, or its type."""
-    blank = new_text_layer("_", "_", ())
-    return replace(
-        text_layer_look(layer),
-        enabled=True,
-        placement=blank.placement,
-        type="text",
-    )
-
-
-def _retyped(layer: TextLayerConfig, card: bool) -> TextLayerConfig:
-    """*layer* as a card or plain text. It takes the new type's look while it
-    still has all of the old one's, and else keeps its own."""
-    looks = (new_text_layer("_", "_", ()), new_card_layer("_", "_", ()))
-    style = _style(layer)
-    if style == _style(looks[not card]):
-        style = _style(looks[card])
-    return with_look(
-        layer,
-        replace(
-            style,
-            enabled=layer.enabled,
-            placement=layer.placement,
-            type="card" if card else "text",
-        ),
-    )
 
 
 def recording_text(
@@ -243,7 +217,7 @@ class TextLayerControls:
 
     def _move(self, box: Placement) -> None:
         placement = card_moved_to(self.look().placement, clamp_placement(box, ANY_SIZE))
-        self._place(f"Move {text_type_name(self.look())}", "position", placement)
+        self._place("Move text", "position", placement)
 
     def set_x(self, x: float) -> None:
         """Put the middle of the text here across the frame."""
@@ -255,7 +229,7 @@ class TextLayerControls:
 
     def set_scale(self, scale: float) -> None:
         placement = replace(self.look().placement, scale=clamp_card_scale(scale))
-        self._place(f"Resize {text_type_name(self.look())}", "size", placement)
+        self._place("Resize text", "size", placement)
 
     def set_wrap(self, on: bool) -> None:
         """Hold the text to its wrap width, or let it fit its longest line and
@@ -274,7 +248,7 @@ class TextLayerControls:
         if not placement.wrap:
             return
         placement = replace(placement, wrap_width=clamp_card_wrap_width(width))
-        self._place(f"Resize {text_type_name(self.look())}", "size", placement)
+        self._place("Resize text", "size", placement)
 
     def step_animation_type(self, *, delta: int) -> None:
         current = self.look().animation.type
@@ -327,19 +301,6 @@ class TextLayerControls:
 
     def set_border_width(self, width: int) -> None:
         self._set(border_width=max(0, width))
-
-    def set_card(self, card: bool) -> None:
-        """Make the layer a card or plain text. The first time it is a card, the
-        clip on the page gets a sample title, so there is something to see,
-        unless the timeline's lock holds it."""
-        if (self.look().type == "card") == card or self.refused("change it"):
-            return
-        swap_text_layer(self.session.text, _retyped(self._layer(), card))
-        clip = self.clip()
-        if self.session.timeline.locked:
-            return
-        if card and clip is not None and not any(c.title for c in self.clips()):
-            self.set_clip_title(clip, NEW_TEXT_CLIP_TITLE)
 
     def set_title_font_size(self, size: int) -> None:
         self._set(title_font_size=max(1, size))
@@ -452,21 +413,24 @@ class TextLayerControls:
                 )
 
 
-def _name_stem(card: bool) -> str:
-    return DEFAULT_CARD_NAME if card else DEFAULT_TEXT_LAYER_NAME
-
-
 def _words_error(text: str) -> str | None:
     """Why a new text layer cannot have these words."""
     return None if text.strip() else "Type some words"
 
 
-def _card_words_error(answer: TextAnswer) -> str | None:
-    """Why a card's clip cannot have this title and these words. It may leave
-    out one of the two."""
+def _title_and_words_error(answer: TextAnswer) -> str | None:
+    """Why a clip cannot have this title and these words. It may leave out one
+    of the two."""
     if any(words.strip() for words in answer):
         return None
     return "Type a title or some words"
+
+
+def clip_title_error(clip: TextClip, title: str) -> str | None:
+    """Why *clip* cannot have this title. It needs one when it has no words."""
+    if title.strip() or clip.text.strip():
+        return None
+    return "Type a title, since this clip has no words"
 
 
 class TextLayersControls:
@@ -566,13 +530,13 @@ class TextLayersControls:
         if timeline.clip_selection.sole_start(text_layer_key(layer_id)) == start:
             timeline.clip_selection = EMPTY_SELECTION
 
-    def prompt_add(self, *, card: bool) -> None:
-        """Ask for the words of a new text layer or card, then add it where the
+    def prompt_add(self, start: TextStart) -> None:
+        """Ask for the words of a new text layer, then add it where the
         playhead is now. Nothing is added until the dialog is confirmed."""
         if self._modal is None:
             return
         at = self._now()
-        if not card:
+        if start == "text":
             self._modal.prompt_text(
                 "Add text",
                 NEW_TEXT_CLIP_TEXT,
@@ -582,54 +546,41 @@ class TextLayersControls:
             )
             return
         self._modal.prompt_text_fields(
-            "Add card",
+            "Add credits",
             (
                 TextField("title", NEW_TEXT_CLIP_TITLE, True),
                 TextField("text", NEW_TEXT_CLIP_TEXT),
             ),
-            lambda answer: self.add(answer[1], answer[0], card=True, at=at),
-            validate=_card_words_error,
+            lambda answer: self.add(answer[1], answer[0], start=start, at=at),
+            validate=_title_and_words_error,
         )
 
     def add(
         self,
         text: str = NEW_TEXT_CLIP_TEXT,
-        title: str = NEW_TEXT_CLIP_TITLE,
+        title: str = "",
         *,
-        card: bool = False,
+        start: TextStart = "text",
         at: float | None = None,
     ) -> None:
-        """Add a layer with one clip at *at*, by default the playhead. *title*
-        is for a card."""
+        """Add a layer with one clip at *at*, by default the playhead."""
         # Moved back near the end of the song, so the clip keeps its length.
         latest = max(0.0, self._duration_sec - NEW_TEXT_CLIP_SEC)
-        start = round(max(0.0, min(self._now() if at is None else at, latest)), 3)
+        start_sec = round(max(0.0, min(self._now() if at is None else at, latest)), 3)
         clip = TextClip(
-            start,
-            start + NEW_TEXT_CLIP_SEC,
+            start_sec,
+            start_sec + NEW_TEXT_CLIP_SEC,
             clean_clip_text(text),
-            clean_clip_text(title) if card else "",
+            clean_clip_title(title),
         )
         clips = add_text_clip((), clip, self._duration_sec)
-        name = self._next_name(_name_stem(card))
-        build = new_card_layer if card else new_text_layer
-        self._insert(
-            f"Add {'card' if card else 'text'}",
-            len(self._layers),
-            build(self._new_id(), name, clips),
-        )
-
-    def set_card(self, layer_id: str, card: bool) -> None:
-        """Make the layer a card or plain text. A numbered name follows its type."""
-        layer = find_text_layer(self.session.text, layer_id)
-        if layer is None or (layer.type == "card") == card:
-            return
-        if self.layer(layer_id).refused("change it"):
-            return
-        taken = {other.name for other in self._layers}
-        name = retyped_name(layer.name, _name_stem(card), taken)
-        self.layer(layer_id).set_card(card)
-        self.rename(layer_id, name)
+        if start == "credits":
+            name = self._free_name(DEFAULT_CREDITS_NAME)
+            layer = new_credits_layer(self._new_id(), name, clips)
+        else:
+            name = next_text_name(self._layers)
+            layer = new_text_layer(self._new_id(), name, clips)
+        self._insert("Add text", len(self._layers), layer)
 
     def duplicate(self, layer_id: str) -> None:
         """Add a copy of the layer right after it, unlocked."""
@@ -639,9 +590,7 @@ class TextLayersControls:
         copy = replace(
             layer, id=self._new_id(), name=self._free_name(layer.name), locked=False
         )
-        self._insert(
-            f"Duplicate {text_type_name(layer)}", self._layers.index(layer) + 1, copy
-        )
+        self._insert("Duplicate text", self._layers.index(layer) + 1, copy)
 
     def prompt_delete(self, layer_id: str) -> None:
         """Ask, then delete the layer."""
@@ -652,7 +601,7 @@ class TextLayersControls:
             return
         self._modal.prompt_confirm(
             f"Delete {text_layer_label(layer)}?",
-            f"Delete {text_type_name(layer)}",
+            "Delete text",
             lambda: self.delete(layer_id),
             body="Its clips and settings are removed.",
             destructive=True,
@@ -668,11 +617,7 @@ class TextLayersControls:
         timeline = self.session.timeline
         with (
             keeping_focus_row(self.session),
-            recording_text(
-                self._history,
-                f"Delete {text_type_name(layer)}",
-                text_layer_scope(layer_id),
-            ),
+            recording_text(self._history, "Delete text", text_layer_scope(layer_id)),
         ):
             self._layers.remove(layer)
             self._layers[:] = close_name_gap(self._layers, layer)
@@ -705,7 +650,7 @@ class TextLayersControls:
         if self.layer(layer_id).refused("rename it"):
             return
         self._modal.prompt_text(
-            cta=f"Rename {text_type_name(layer)}",
+            cta="Rename text",
             initial=layer.name,
             on_confirm=lambda name: self.rename(layer_id, name),
             single_line=True,
@@ -714,9 +659,10 @@ class TextLayersControls:
         )
 
     def prompt_new_clip(self, layer_id: str) -> None:
-        """Ask for the words of a clip just added, and on a card its title."""
+        """Ask for the words of a clip just added, and its title on a layer
+        that uses them."""
         layer = self.layer(layer_id)
-        if layer.look().type != "card":
+        if not uses_titles(layer.clips()):
             self.prompt_clip_text(layer_id, select_all=True)
             return
         clip = layer.clip()
@@ -726,7 +672,7 @@ class TextLayersControls:
             "Edit title and text",
             (TextField("title", clip.title, True), TextField("text", clip.text)),
             lambda answer: layer.set_clip_words(clip, *answer),
-            validate=_card_words_error,
+            validate=_title_and_words_error,
         )
 
     def prompt_clip_title(self, layer_id: str) -> None:
@@ -740,6 +686,7 @@ class TextLayersControls:
             initial=clip.title,
             on_confirm=lambda title: layer.set_clip_title(clip, title),
             single_line="\n" not in clip.title,
+            validate=lambda title: clip_title_error(clip, title),
         )
 
     def prompt_clip_text(self, layer_id: str, *, select_all: bool = False) -> None:
@@ -749,7 +696,7 @@ class TextLayersControls:
         clip = layer.clip()
         if clip is None or self._modal is None or layer.clips_refused():
             return
-        titled = layer.look().type == "card" and bool(clip.title.strip())
+        titled = bool(clip.title.strip())
         self._modal.prompt_text(
             cta="Edit text",
             initial=clip.text,
@@ -844,15 +791,6 @@ class TextLayersControls:
         self._note_ids()
         self._last_number += 1
         return f"text_{self._last_number}"
-
-    def _next_name(self, stem: str) -> str:
-        """*stem* and one more than the highest number any layer has after it,
-        so new texts count up in the order they are listed."""
-        found = (
-            re.fullmatch(rf"{re.escape(stem)} (\d+)", layer.name)
-            for layer in self._layers
-        )
-        return f"{stem} {max((int(match[1]) for match in found if match), default=0) + 1}"
 
     def _free_name(self, name: str) -> str:
         """*name*, with the next free number after it when it is taken."""

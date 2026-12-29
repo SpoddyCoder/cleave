@@ -2,18 +2,23 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
 
-from cleave.config import TextLayerConfig, load_config
+from cleave.config import (
+    TextLayerConfig,
+    bundled_viz_template_path,
+    load_config,
+)
 from cleave.config_schema.descriptors import ParseCtx
 from cleave.config_schema.layers import parse_layers_section
 from cleave.config_schema.text_layers import (
     DEFAULT_TEXT_PLACEMENT,
-    new_card_layer,
+    new_credits_layer,
 )
 from cleave.text_layers import TextClip
 from cleave.viz.session import TextLayersRuntime, text_layers_runtime_from_cfg
@@ -71,6 +76,7 @@ def test_tracks_keep_their_order_and_clips_are_sorted() -> None:
         ("words", "must be a mapping"),
         ({}, r"layers\[0\]\.id is required"),
         (_text(id=3), r"layers\[0\]\.id is required"),
+        (_text(type="card"), "type must be one of: visualizer, text"),
         (_text(name=" "), "name must be a non-empty string"),
         (_text(text={"align": "middle"}), "align must be one of"),
         (_text(animation={"type": "spin"}), "type must be one of"),
@@ -94,19 +100,19 @@ def test_bad_values_are_refused(layer: Any, message: str) -> None:
         _layers(layer)
 
 
-def test_plain_text_keeps_its_clips_titles_and_its_title_look() -> None:
+def test_a_clips_title_and_the_title_look_are_read() -> None:
     clips = [{"start": 1, "end": 2, "text": "x", "title": "T"}]
     title = {"font_size": 40, "colour": "#ff0000"}
     (layer,) = _layers(_text(clips=clips, title=title))
-    assert layer.type == "text"
     assert layer.clips == (TextClip(1.0, 2.0, "x", "T"),)
     assert (layer.title.font_size, layer.title.colour) == (40, (255, 0, 0))
 
 
-def test_a_new_card_is_a_card() -> None:
+def test_added_credits_look_like_a_new_projects() -> None:
     clip = TextClip(1.0, 2.0, "x", "T")
-    layer = new_card_layer("text_1", "Card 1", (clip,))
-    assert (layer.type, layer.clips) == ("card", (clip,))
+    (first,) = load_config(config_path=bundled_viz_template_path()).text_layers
+    added = new_credits_layer(first.id, first.name, (clip,))
+    assert added == replace(first, clips=(clip,))
 
 
 def test_each_text_layer_opens_with_its_own_lock(tmp_path: Path) -> None:

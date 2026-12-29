@@ -553,27 +553,24 @@ def test_clips_paste_only_onto_their_own_kind_of_row(
     assert (strip.clips(LOW), strip.session.timeline.lanes.get("layer_2")) == before
 
 
-def _show_titles(strip: ComposedStrip) -> None:
+def _add_title(strip: ComposedStrip) -> None:
     layers = strip.session.text.text_layers
     titled = replace(layers[0].clips[0], title="Name")
-    layers[0] = replace(
-        layers[0],
-        type="card",
-        clips=(titled, *layers[0].clips[1:]),
-    )
+    layers[0] = replace(layers[0], clips=(titled, *layers[0].clips[1:]))
 
 
-def test_a_cards_menu_edits_its_title_too(strip: ComposedStrip) -> None:
-    assert "Edit title…" not in _menu(strip, TOP, 15.0)
-    _show_titles(strip)
-    items = _menu(strip, TOP, 15.0)
-    items["Edit title…"].run()
+def test_a_clips_menu_edits_its_title(strip: ComposedStrip) -> None:
     modal = strip.controls.modal_host
-    assert (modal.view_state().cta, modal.view_state().draft) == ("Edit title", "Name")
+    for title in ("", "Name"):
+        _menu(strip, TOP, 15.0)["Edit title…"].run()
+        view = modal.view_state()
+        assert (view.cta, view.draft) == ("Edit title", title)
+        modal.cancel()
+        _add_title(strip)
 
 
-def test_a_clip_added_to_a_card_asks_for_its_title_and_words(strip: ComposedStrip) -> None:
-    _show_titles(strip)
+def test_a_clip_added_beside_a_titled_one_asks_for_its_title_too(strip: ComposedStrip) -> None:
+    _add_title(strip)
     end = strip.clips()[-1].end
     strip.double_click(TOP, end + 10.0)
     added = strip.clips()[-1]
@@ -588,7 +585,7 @@ def test_a_clip_added_to_a_card_asks_for_its_title_and_words(strip: ComposedStri
 
 
 def test_a_copied_clip_keeps_its_title(strip: ComposedStrip) -> None:
-    _show_titles(strip)
+    _add_title(strip)
     strip.click(TOP, 15.0)
     command_by_id("edit.copy").run(strip.controls)
     strip.click(LOW, 5.0)
@@ -597,11 +594,11 @@ def test_a_copied_clip_keeps_its_title(strip: ComposedStrip) -> None:
     assert strip.clips(LOW)[-1].title == "Name"
 
 
-def test_a_clip_is_named_by_its_title_while_it_shows() -> None:
+def test_a_clip_is_named_by_its_title_and_words() -> None:
     clip = TextClip(0.0, 1.0, "one\ntwo", "Name")
-    assert clip_words(clip, titled=True) == "Name · one two"
-    assert clip_words(clip, titled=False) == "one two"
-    assert clip_words(replace(clip, text=""), titled=True) == "Name"
+    assert clip_words(clip) == "Name · one two"
+    assert clip_words(replace(clip, title="")) == "one two"
+    assert clip_words(replace(clip, text="")) == "Name"
 
 
 def test_text_does_not_spill_onto_the_layers_below(strip: ComposedStrip) -> None:
@@ -660,7 +657,7 @@ def test_the_menu_in_a_gap_adds_a_clip(strip: ComposedStrip) -> None:
 
 
 def test_the_menu_in_a_cards_gap_asks_for_the_title_and_words(strip: ComposedStrip) -> None:
-    _show_titles(strip)
+    _add_title(strip)
     end = strip.clips()[-1].end
     _menu(strip, TOP, end + 10.0)["Add clip here…"].run()
     assert strip.controls.modal_host.view_state().cta == "Edit title and text"

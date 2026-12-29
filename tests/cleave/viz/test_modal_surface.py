@@ -447,7 +447,7 @@ def test_click_text_field_places_caret_at_prefix() -> None:
 def _fields() -> ModalHost:
     host = ModalHost()
     host.prompt_text_fields(
-        "Add card",
+        "Add credits",
         (
             TextField("title", "Title", single_line=True),
             TextField("text", "One\nTwo"),

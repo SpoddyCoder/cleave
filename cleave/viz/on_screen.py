@@ -5,7 +5,7 @@ the Mixer card both ask here. It goes by the same levels as the picture, fades
 included.
 
 It is about the song, not the editor: a preset being tried in the preset
-browser, and a card held on the preview while its page is open, do not count.
+browser, and text held on the preview while its page is open, do not count.
 """
 
 from __future__ import annotations

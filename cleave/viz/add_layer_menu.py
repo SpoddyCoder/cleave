@@ -1,4 +1,6 @@
-"""The Add layer menu: Visualizer, Text, and Card, against the button that opened it.
+"""The Add layer menu: Visualizer, Text, or Credits card.
+
+It opens against the button that asked for it.
 
 The + on the navigator's Layers row and Ctrl+L open it from that row, which may
 be scrolled out of view, so ``open_from_row`` only asks: the navigator brings

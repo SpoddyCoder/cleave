@@ -21,11 +21,17 @@ class TextClip:
     start: float
     end: float
     text: str
-    # Shows above the words while the layer's title is on.
+    # Shows above the words. Empty for a clip of plain words.
     title: str = ""
 
 
 TextClips = tuple[TextClip, ...]
+
+
+def uses_titles(clips: Sequence[TextClip]) -> bool:
+    """Whether a layer with these clips uses titles: one of them has one, or
+    there are none yet, so that an empty credits layer can still be styled."""
+    return not clips or any(clip.title for clip in clips)
 
 
 def ordered_clips(clips: Iterable[TextClip]) -> TextClips:
@@ -60,6 +66,11 @@ def nearest_text_clip(clips: Sequence[TextClip], t_sec: float) -> TextClip | Non
 def clean_clip_text(text: str) -> str:
     """*text* without the characters that cannot be drawn: tabs become spaces."""
     return text.replace("\r\n", "\n").replace("\t", " ").replace("\0", "")
+
+
+def clean_clip_title(title: str) -> str:
+    """*title* as ``clean_clip_text`` has it. One of only spaces is no title."""
+    return clean_clip_text(title) if title.strip() else ""
 
 
 # Ends closer than this are the same time.
@@ -228,7 +239,7 @@ def set_text_clip_text(
 def set_text_clip_title(
     clips: Sequence[TextClip], clip: TextClip, title: str
 ) -> TextClips:
-    return _swap(clips, clip, replace(clip, title=clean_clip_text(title)))
+    return _swap(clips, clip, replace(clip, title=clean_clip_title(title)))
 
 
 def split_text_clip(

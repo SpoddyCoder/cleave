@@ -15,8 +15,8 @@ on a clip that butts the next one or runs to the song end. With several
 clips selected, ``clip_group_menu_entries`` lists only the items that act on
 all of them: Split at playhead, Cut in, Cut out, and Delete clips.
 ``clipboard_entries`` adds Cut, Copy, Duplicate, and Paste here, for layer and
-text clips. ``text_clip_menu_entries`` is the text row's list: Edit text in
-place of the presets and cuts, which words do not have.
+text clips. ``text_clip_menu_entries`` is the text row's list: Edit title
+and Edit text in place of the presets and cuts, which words do not have.
 """
 
 from __future__ import annotations
@@ -416,11 +416,10 @@ def text_clip_menu_entries(
     playhead_sec: Callable[[], float],
     split_at_playhead: Callable[[], None],
     edit_words: Callable[[str], None],
-    edit_title: Callable[[str], None] | None = None,
+    edit_title: Callable[[str], None],
     split_t: float | None = None,
 ) -> tuple[ContextMenuEntry, ...]:
-    """Items for the text row *key*'s selected clips, or () when it has none.
-    *edit_title* is None for a layer that shows no titles."""
+    """Items for the text row *key*'s selected clips, or () when it has none."""
     targets = editor.targets(key)
     layer_id = text_layer_id_of(key)
     if not targets or layer_id is None:
@@ -464,18 +463,12 @@ def text_clip_menu_entries(
             else "Too close to the clip's edge"
         )
     return (
-        *(
-            ()
-            if edit_title is None
-            else (
-                ContextMenuItem(
-                    id="timeline.clip.edit_title",
-                    label="Edit title…",
-                    run=lambda: edit_title(layer_id),
-                    enabled=edit_hint is None,
-                    hint=edit_hint,
-                ),
-            )
+        ContextMenuItem(
+            id="timeline.clip.edit_title",
+            label="Edit title…",
+            run=lambda: edit_title(layer_id),
+            enabled=edit_hint is None,
+            hint=edit_hint,
         ),
         ContextMenuItem(
             id="timeline.clip.edit_text",

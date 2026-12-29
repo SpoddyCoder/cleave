@@ -81,7 +81,7 @@ def test_a_layer_that_is_off_or_out_of_mode_draws_nothing() -> None:
 
 
 def test_layers_draw_from_the_bottom_of_the_list() -> None:
-    front = text_layer(TextClip(0.0, 9.0, "front", "Name"), title=True)
+    front = text_layer(TextClip(0.0, 9.0, "front", "Name"))
     back = text_layer(TextClip(0.0, 9.0, "back"), layer_id="text_2")
     assert _drawn_text(_session(front, back), 4.0) == ["back", "front"]
 

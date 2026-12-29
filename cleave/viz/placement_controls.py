@@ -56,7 +56,6 @@ from cleave.viz.text_items import (
     text_layer_id_of,
     text_layer_key,
     text_layer_or_blank,
-    text_type_name,
 )
 from cleave.viz.text_layer_controls import text_layer_placement_key
 
@@ -236,7 +235,7 @@ class TextLayerPlacementTarget:
 
     @property
     def noun(self) -> str:
-        return text_type_name(self._text_layer())
+        return "text"
 
     @property
     def row_key(self) -> str:

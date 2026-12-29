@@ -21,7 +21,6 @@ from cleave.viz.text_items import (
     text_layer_id_of,
     text_layer_key,
     text_layer_label,
-    text_type_name,
 )
 from cleave.viz.timeline_clip_edits import clip_edits_allowed
 from cleave.viz.timeline_pointer import TimelinePointer
@@ -70,11 +69,11 @@ def strip_solo_tooltip(*, solo: bool, recording: bool) -> str:
     return "End solo" if solo else "Solo this layer"
 
 
-def strip_text_switch_tooltip(*, noun: str, enabled: bool, locked: bool) -> str:
-    """Hover text for a text row's power button. *noun* is its type."""
+def strip_text_switch_tooltip(*, enabled: bool, locked: bool) -> str:
+    """Hover text for a text row's power button."""
     if locked:
-        return f"Locked: unlock this {noun} to turn it on or off"
-    return f"Turn this {noun} {'off' if enabled else 'on'}"
+        return "Locked: unlock this text to turn it on or off"
+    return f"Turn this text {'off' if enabled else 'on'}"
 
 
 def strip_layer_switch_tooltip(*, enabled: bool, locked: bool, recording: bool) -> str:
@@ -191,8 +190,9 @@ class StripPointerRouter:
             text = self._text_layer(row)
             for clip in () if text is None else text.clips:
                 if clip.start == start:
-                    title = clip.title if text.type == "card" else ""
-                    show_tooltip("\n".join(part for part in (title, clip.text) if part))
+                    show_tooltip(
+                        "\n".join(part for part in (clip.title, clip.text) if part)
+                    )
             slot = strip_row_layer(session, row) if text is None else None
             if slot is not None and session.layers[slot].follow_stem:
                 show_tooltip(
@@ -227,7 +227,6 @@ class StripPointerRouter:
             elif target == "power":
                 show_tooltip(
                     strip_text_switch_tooltip(
-                        noun=text_type_name(text),
                         enabled=text.enabled,
                         locked=text.locked,
                     )
