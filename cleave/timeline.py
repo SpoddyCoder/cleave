@@ -1140,6 +1140,27 @@ def trim_clip(
     return _lane_from_cues(kept, duration_sec)
 
 
+def retime_lane(
+    lane: TimelineLane,
+    times: Mapping[float, float],
+    *,
+    duration_sec: float,
+) -> TimelineLane:
+    """Give every clip start and end its new time from *times*, by its old one.
+
+    *times* names all of them and keeps every clip, as ``cleave.clip_edges``
+    works them out. Where one clip's end lands on the next one's start, the
+    start stays, so the two butt.
+    """
+    # Clips that start win over the ones that end at the same time.
+    moved = {
+        times[cue.t]: replace(cue, t=times[cue.t])
+        for cue in sorted(_explicit_cues(lane), key=lambda cue: cue.level > LEVEL_EPS)
+        if cue.t in times
+    }
+    return _lane_from_cues(list(moved.values()), duration_sec)
+
+
 def split_clip(
     lane: TimelineLane,
     clip: TimelineClip,

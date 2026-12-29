@@ -23,18 +23,14 @@ from cleave.song_markers import (
     snap_markers,
 )
 from cleave.timeline import copy_lane, phased_bar_times, snap_placement_time
+from cleave.viz.edge_moves import edges_at, move_row_edges
 from cleave.viz.edit_history import EditHistory, EditSnapshot
 from cleave.viz.modal import FormField, FormSpec, FormValues, ModalHost
 from cleave.viz.playback import PlaybackState, tap_sec
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.session import TuningSession
 from cleave.viz.take_waits import waits_for_take
-from cleave.viz.timeline_clip_edits import (
-    ClipEdgeRef,
-    clip_edges_at,
-    move_clip_edges,
-    snap_for_session,
-)
+from cleave.viz.timeline_clip_edits import snap_for_session
 
 _TARGET_BEATS = "beats"
 _TARGET_BARS = "bars"
@@ -71,9 +67,9 @@ class _MarkerDrag:
     grab_offset: float
     # The history's state from before the drag, naming its pending edit.
     before: EditSnapshot
-    # The clip edges that move with the marker, as the drag began, and how
-    # many of them its last position moved.
-    edges: list[ClipEdgeRef]
+    # The clip edges that move with the marker, by row, as the drag began, and
+    # how many of them its last position moved.
+    edges: dict[str, tuple[float, ...]]
     edges_moved: int = 0
 
 
@@ -181,19 +177,27 @@ class SongMarkerController:
             with self._history.recording("Move song marker"):
                 markers[index] = replace(markers[index], time=float(t_sec))
                 if t_sec != origin:
-                    moved = move_clip_edges(
-                        self.session, edges, float(t_sec), self._duration_sec
-                    )
+                    moved = self._carry_edges(edges, float(t_sec))
             if moved:
                 self._notify_moved(origin, float(t_sec), moved)
 
-    def _edges_moving_with(self, t_sec: float) -> list[ClipEdgeRef]:
-        """The clip edges a move of the marker at *t_sec* carries along."""
+    def _edges_moving_with(self, t_sec: float) -> dict[str, tuple[float, ...]]:
+        """The clip edges a move of the marker at *t_sec* carries along, by row."""
         if not self.session.timeline.markers_move_clips or not marker_moves_allowed(
             self.session
         ):
-            return []
-        return clip_edges_at(self.session, t_sec, self._duration_sec)
+            return {}
+        return edges_at(
+            self.session, self.session.layer_z_order, t_sec, self._duration_sec
+        )
+
+    def _carry_edges(self, edges: dict[str, tuple[float, ...]], t_sec: float) -> int:
+        """Move *edges* to *t_sec*, each as far as it can go. Returns how many
+        moved. The clips must be as they were when the edges were found."""
+        targets = {key: dict.fromkeys(row, t_sec) for key, row in edges.items()}
+        return move_row_edges(
+            self.session, targets, self._duration_sec, stop_short=True
+        ).moved
 
     def _notify_moved(self, origin: float, placed: float, edges_moved: int) -> None:
         noun = "clip edge" if edges_moved == 1 else "clip edges"
@@ -256,7 +260,7 @@ class SongMarkerController:
         self.session.song_markers.markers[drag.index] = drag.placed
         self._restore_clips(drag)
         drag.edges_moved = (
-            move_clip_edges(self.session, drag.edges, t, self._duration_sec)
+            self._carry_edges(drag.edges, float(t))
             if t != drag.origin.time
             else 0
         )
@@ -264,7 +268,7 @@ class SongMarkerController:
     def _restore_clips(self, drag: _MarkerDrag) -> None:
         """Put the clips the drag moves back as it found them."""
         timeline = self.session.timeline
-        for slot, _clip, _edge in drag.edges:
+        for slot in drag.edges:
             timeline.lanes[slot] = copy_lane(drag.before.lanes[slot])
         if drag.edges:
             timeline.clip_selection = drag.before.clip_selection
