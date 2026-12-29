@@ -2,7 +2,7 @@
 
 One rule for when anything shows, one list of layers, and a timeline strip that is always there. It replaces the timeline switch, Automatic layer visibility, and the Overlay section.
 
-Status: agreed, 2026-12-28. Phases 0, 1, and 2 are done: see the plans for [phase 1](layer-visibility-phase-1.md) and [phase 2](layer-visibility-phase-2.md). Phase 3 is built, and waits for its last check in the editor: see [its plan](layer-visibility-phase-3.md). Phase 4 is built too, and waits for its second check: see [its plan](layer-visibility-phase-4.md).
+Status: agreed, 2026-12-28. Phases 0, 1, and 2 are done: see the plans for [phase 1](layer-visibility-phase-1.md) and [phase 2](layer-visibility-phase-2.md). Phase 3 is built, and waits for its last check in the editor: see [its plan](layer-visibility-phase-3.md). Phase 4 is built too, and waits for its second check: see [its plan](layer-visibility-phase-4.md). Phase 5 is [planned](layer-visibility-phase-5.md).
 
 This is a clean break. Old project files are not converted, and old keys, switches, and code paths are removed rather than kept alongside.
 
@@ -147,8 +147,10 @@ Tools about time work on every clip. Tools about arranging the picture work on v
 | | Generate, Fill all rows, Follow stem, and recording |
 
 - Text does not take cuts. Its own animation already brings each clip in and out, and a cut would fade it twice. **Clip Cuts** becomes **Visualizer Cuts**.
-- Moving a song marker carries text clip edges that sit on it. Today it leaves them behind.
-- **Snap clips** gets a choice of which layers it applies to. Text starts unticked, since lyrics rarely sit on the grid.
+- Moving a song marker carries text clip edges that sit on it. Today it leaves them behind. **Snap song markers** carries clips of every type too.
+- **Snap clips** gets a tickbox for each layer. Text starts unticked, since lyrics rarely sit on the grid, and so do rows that follow their stem.
+- **The bar phase** moves only clip edges that are on the grid. A setting chooses whether that is nothing, visualizers, or all layers, and starts on visualizers.
+- None of these ever removes a clip. An edge with no room stays put.
 - A selection still holds one kind of clip.
 
 ### Fades
@@ -272,7 +274,11 @@ Plan: [layer-visibility-phase-4.md](layer-visibility-phase-4.md).
 
 ### Phase 5: Shared time tools
 
-Markers carry text clips, Snap clips chooses its layers, and the cuts page is renamed.
+Markers carry text clips, Snap clips chooses its layers, the bar phase leaves clips that are off the grid alone, and the cuts page is renamed. One shared piece of code moves clip edges for all of them.
+
+Plan: [layer-visibility-phase-5.md](layer-visibility-phase-5.md).
+
+**Done when** all of these tools move clip edges through the same code, none of them can remove a clip, and text moves only where the user asked for it.
 
 Pasting lyrics and tap timing, phases 5 and 6 of the [text layers plan](text-layers-plan.md), come after this.
 
@@ -320,7 +326,7 @@ Pasting lyrics and tap timing, phases 5 and 6 of the [text layers plan](text-lay
 - Number keys act on the take from every panel, and change nothing outside one.
 - Text can be timed with every visualizer row following, filled, or empty.
 - Hiding the strip marks nothing as unsaved.
-- Generate, Fill all rows, cuts, and recording leave text alone. Markers and Snap clips move it when asked.
+- Generate, Fill all rows, cuts, and recording leave text alone. Markers, Snap clips, and the bar phase move it when asked.
 
 ## Documents
 
