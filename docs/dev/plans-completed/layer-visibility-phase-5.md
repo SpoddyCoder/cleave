@@ -2,7 +2,7 @@
 
 The plan for phase 5 of the [layers and clips proposal](layer-visibility-proposal.md). Tools that change time work on the clips of every type of layer, through one shared piece of code. Tools that change the picture stay with visualizers, and are named for them.
 
-Status: built, 2026-12-29. All six steps are done, and it waits for the second check in the editor. The first check is still to be marked done here. [Phase 4](layer-visibility-phase-4.md) has its second check in the editor first.
+Status: phase 5 is done, 2026-12-29: all six steps, and both checks in the editor.
 
 **Done when** song markers, Snap clips, and the bar phase all move clip edges through the same code, none of them can remove a clip, and text moves only where the user asked for it.
 
@@ -120,7 +120,7 @@ What the next steps can use:
 - `_with_edges` and `_edge_count` in `song_marker_controls.py` word the counts. The dialog says "Moves 3 clip edges with them" and "No room to move 1 clip edge", each on its own line.
 - The user guide, the changelog, and the marker part of live-tuning-ui are up to date for this step.
 
-### First check in the editor
+### First check in the editor (done)
 
 1. Put a card and a visualizer clip on a marker. Drag the marker, type a time for it, press Esc part way through a drag, and undo.
 2. Place some markers with snapping off, put clips on them, and run Snap song markers. Do the clips go where you expect?
@@ -181,9 +181,9 @@ Tests: nothing on screen says "Clip Cuts" or "Set cut type on clips", checked as
 - **The user guide.** `song-markers-and-generate.md` has moving clips with markers, and Snap song markers. `timeline.md` has the bar phase, Snap clips, and bulk clean-up. `text-and-credits.md` has what Snap clips does with text. `clips.md`, `the-editor.md`, `timeline.md`, and `song-markers-and-generate.md` have the renames.
 - **The changelog and `README.md`,** read through.
 - [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md) is up to date for the bar phase. The new files are already in the file map in [AGENTS.md](../../../AGENTS.md).
-- **Screenshots** that no longer match. Retake them if asked. `song-markers.png` still says Clip Cuts in the navigator, and it, `editor-overview.png`, `timeline-clip-menu.png`, and `help-in-dialog.png` are from before phases 2 and 4.
+- **Screenshots** that no longer match. Retaking them is in [todos.md](../todos.md). `song-markers.png` still says Clip Cuts in the navigator, and it, `editor-overview.png`, `timeline-clip-menu.png`, and `help-in-dialog.png` are from before phases 2 and 4.
 
-### Second check in the editor
+### Second check in the editor (done)
 
 1. Generate a timeline, add a few lyrics by hand, and change the bar phase with each choice of bar phase moves. Then run Snap song markers to bars. Does the arrangement land where you expect at +1, +2, and +3?
 2. Is it clear why some edges stay on their markers?
@@ -193,5 +193,5 @@ Tests: nothing on screen says "Clip Cuts" or "Set cut type on clips", checked as
 
 ## Left for later
 
-- Pasting lyrics and tap timing: phases 5 and 6 of the [text layers plan](text-layers-plan.md).
+- Pasting lyrics and tap timing: phases 5 and 6 of the [text layers plan](../plans/text-layers-plan.md).
 - Making Visualizer Cuts clearer in split: in [todos.md](../todos.md).

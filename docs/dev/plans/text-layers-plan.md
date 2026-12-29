@@ -2,7 +2,7 @@
 
 Labels and lyrics on the video, timed on the timeline strip. One feature covers two roadmap items: lyrics overlay cards, and the text items left over from placement.
 
-Status: phases 1 to 4 are built, then reworked as [text layers and clips](#after-phase-4-text-layers-and-clips), and again when text joined the [one list of layers](layer-visibility-phase-4.md). The rest is proposed.
+Status: phases 1 to 4 are built, then reworked as [text layers and clips](#after-phase-4-text-layers-and-clips), and again when text joined the [one list of layers](../plans-completed/layer-visibility-phase-4.md). The rest is proposed.
 
 Phases 1 to 4 below are the record of how it was built. Where they mention the Overlay section, its Text Layers page, or the opening and closing cards, see [After phase 4](#after-phase-4-text-layers-and-clips) for what there is now.
 
@@ -204,7 +204,7 @@ This replaces what phases 3 and 4 say about the navigator, the pages, and the bu
 - **Add clip** starts at the playhead, or in the next gap with at least a second free.
 - Pointing at a gap on a text row shows a tooltip that says to double-click.
 
-**One list of layers.** [Phase 4 of layers and clips](layer-visibility-phase-4.md) then removed the Overlay section and its Text Layers page. Where it differs from the points above, it wins:
+**One list of layers.** [Phase 4 of layers and clips](../plans-completed/layer-visibility-phase-4.md) then removed the Overlay section and its Text Layers page. Where it differs from the points above, it wins:
 
 - Text layers are rows under **Layers**, above the visualizers, in the same order as the strip. The only tabs that list them are on the Layers page.
 - **Add layer** opens a menu of types: Visualizer, Text, and Card. It is on the Layers row (**+**), the Layers page, Ctrl+L, and every layer's right-click menu, all from `add_items` in `layer_row_menu.py`.

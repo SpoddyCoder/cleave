@@ -2,7 +2,7 @@
 
 The plan for phase 3 of the [layers and clips proposal](layer-visibility-proposal.md). A take records the armed rows and nothing else, rewinding means "redo from here", and during a take the keys work whichever panel has the focus.
 
-Status: agreed, 2026-12-29. All four steps are done. Next is the second check in the editor.
+Status: phase 3 is done, 2026-12-29: all four steps, and both checks in the editor.
 
 **Done when** a new project can go from opening to a finished take by arming rows, then using R and the number keys from any panel, and one Undo restores every row.
 
@@ -110,7 +110,7 @@ What the next steps can use:
 - The help column's text is unchanged, for step 4.
 - The tests are in `tests/cleave/viz/test_take_keys.py`.
 
-### First check in the editor
+### First check in the editor (done)
 
 1. Open a new project and arm two rows. With the navigator focused throughout, press R, then numbers, then R. Undo it.
 2. Press the number of a row that is not armed during a take.
@@ -156,7 +156,7 @@ What changed along the way:
 - The help column now lists the take's keys under **Recording** on the navigator, inspector, and preview during a take (`take_section` in `help_content.py`), and leaves out the panel's own Space, Esc, and R. Only the strip's help had them.
 - The guide has no screenshot of a take. `editor-overview.png` is out of date, from phase 2 as well: it shows eye icons on the strip, a power icon on Timeline, the two old cards, and the old help text. It is still to be retaken.
 
-### Second check in the editor
+### Second check in the editor (done)
 
 1. Make a first video from a new project in one pass, as a new user would.
 2. Fill all rows with nothing, arm them, then build the song from the number keys.

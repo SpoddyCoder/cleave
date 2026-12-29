@@ -4,7 +4,7 @@ Enhancements and ideas, grouped by area. Must-do work lives in [todos.md](todos.
 
 Contents:
 
-- **Up next:** Layers and clips, Text layers
+- **Up next:** Text layers
 - **Editor and UI:** Windows display scaling (high DPI), Theme follow-ups, Drop a file onto the window, Edit: Undo and Copy / Paste
 - **Timeline:** Timeline follow-ups, Timeline richer cue types, Reprise and auto form
 - **Presets:** Preset screening follow-ups, Preset traits follow-ups, Preset rotation history, Named hardcut profiles
@@ -16,10 +16,6 @@ Contents:
 ---
 
 ## Up next
-
-### Layers and clips
-
-One rule for every layer, visualizer or text: it shows when it is on and one of its clips is under the playhead. Each visualizer's row either follows its stem or has its own clips. A take records the armed rows from any panel, and rewinding redoes part of it. Text, cards, and visualizers share one Layers list. Phases 1 and 2 are done. Phase 3, the recording, phase 4, the single list, and phase 5, the shared time tools, are built, and each is waiting for its last check in the editor. Plan: [plans/layer-visibility-proposal.md](plans/layer-visibility-proposal.md), [plans/layer-visibility-phase-3.md](plans/layer-visibility-phase-3.md), [plans/layer-visibility-phase-4.md](plans/layer-visibility-phase-4.md), and [plans/layer-visibility-phase-5.md](plans/layer-visibility-phase-5.md).
 
 ### Text layers
 
@@ -73,7 +69,7 @@ Clip editing ([plans-completed/timeline-clips-plan.md](plans-completed/timeline-
 - **Ripple delete.** Delete clips and close the gap. Deferred: in a music editor the clips that slide left drift off their beats, bars, and song markers. Options were heal (stretch the clip before over the gap) or a true ripple on that layer, rounded to whole bars with placement snap on. Insert-paste (Ctrl+Shift+V on the strip, pushing later clips right) goes with it.
 - **Selection box on the strip.** Drag a box to select clips. Needs a gesture that does not clash with dragging a gap to pan while zoomed (Ctrl+drag, or move panning to the middle button).
 
-Recording ([plans/layer-visibility-phase-3.md](plans/layer-visibility-phase-3.md)):
+Recording ([plans-completed/layer-visibility-phase-3.md](plans-completed/layer-visibility-phase-3.md)):
 
 - **Record from Play full screen.** R and the number keys work on a take there, with a small recording mark on the picture, since the strip and its record light are hidden. The first Esc leaves full screen, and a second stops the take.
 

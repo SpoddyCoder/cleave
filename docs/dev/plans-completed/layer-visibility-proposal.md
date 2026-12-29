@@ -2,11 +2,11 @@
 
 One rule for when anything shows, one list of layers, and a timeline strip that is always there. It replaces the timeline switch, Automatic layer visibility, and the Overlay section.
 
-Status: agreed, 2026-12-28. Phases 0, 1, and 2 are done: see the plans for [phase 1](layer-visibility-phase-1.md) and [phase 2](layer-visibility-phase-2.md). Phase 3 is built, and waits for its last check in the editor: see [its plan](layer-visibility-phase-3.md). Phase 4 is built too, and waits for its second check: see [its plan](layer-visibility-phase-4.md). So is phase 5: see [its plan](layer-visibility-phase-5.md).
+Status: done, 2026-12-29. All five phases are built and checked in the editor: see the plans for [phase 1](layer-visibility-phase-1.md), [phase 2](layer-visibility-phase-2.md), [phase 3](layer-visibility-phase-3.md), [phase 4](layer-visibility-phase-4.md), and [phase 5](layer-visibility-phase-5.md). Retaking the guide's screenshots and one title's wording are in [todos.md](../todos.md).
 
 This is a clean break. Old project files are not converted, and old keys, switches, and code paths are removed rather than kept alongside.
 
-Related: [text-layers-plan.md](text-layers-plan.md), [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md), [architecture-principles](../../../.claude/rules/architecture-principles.md). Where this differs from the text layers plan (the Overlay section and its lock, markers leaving text alone), this wins.
+Related: [text-layers-plan.md](../plans/text-layers-plan.md), [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md), [architecture-principles](../../../.claude/rules/architecture-principles.md). Where this differs from the text layers plan (the Overlay section and its lock, markers leaving text alone), this wins.
 
 ---
 
@@ -240,7 +240,7 @@ Two earlier builds passed their tests and failed in use, so this one started as 
 
 Each should take no guessing and no visit to a second page to undo. In the mock-up, none needed a navigator page.
 
-### Phase 1: The strip stands alone
+### Phase 1: The strip stands alone (done)
 
 Separate the strip from the timeline switch. Add View > Timeline strip and Ctrl+T. Draw the stems' clips, or a whole-song clip, on the rows while the timeline is off, read-only for now.
 
@@ -248,7 +248,7 @@ Plan: [layer-visibility-phase-1.md](layer-visibility-phase-1.md).
 
 **Done when** text can be timed whatever the timeline switch says, and the strip matches the picture in every state.
 
-### Phase 2: One rule
+### Phase 2: One rule (done)
 
 The largest phase. Remove both switches, the takeover, and start levels taken from on/off. Add Follow stem per row, edits that make a row the user's own, one on/off switch, dimmed rows during solo, the on screen now line, filling rows, and the change to fades. Recording works as now, with armed rows, on rows of either kind, except that the row's number takes the eye's place as the button to press during a take. The number keys jump to the layer outside a take, and a visualizer's lock covers its clips.
 
@@ -256,7 +256,7 @@ Plan: [layer-visibility-phase-2.md](layer-visibility-phase-2.md).
 
 **Done when** nothing in `cleave/` asks whether the timeline is on, and giving a row its own clips leaves every frame the same.
 
-### Phase 3: Recording from any panel
+### Phase 3: Recording from any panel (done)
 
 R starts a take of the armed rows from any panel, and during a take the keys work whichever panel has the focus. Rewinding means "redo from here", and skipping forward still fills. The take stops at the end of the song, and whatever has to wait for it says so.
 
@@ -264,7 +264,7 @@ Plan: [layer-visibility-phase-3.md](layer-visibility-phase-3.md).
 
 **Done when** a new project can go from opening to a finished take by arming rows, then using R and the number keys from any panel, and one Undo restores every row.
 
-### Phase 4: One list of layers
+### Phase 4: One list of layers (done)
 
 The merged navigator list, + with a type, a lock per text layer, Hold text on screen, the new project file, and the new words throughout.
 
@@ -272,7 +272,7 @@ Plan: [layer-visibility-phase-4.md](layer-visibility-phase-4.md).
 
 **Done when** the Overlay section is gone, and a project saves and opens with every type of layer.
 
-### Phase 5: Shared time tools
+### Phase 5: Shared time tools (done)
 
 Markers carry text clips, Snap clips chooses its layers, the bar phase leaves clips that are off the grid alone, and the cuts page is renamed. One shared piece of code moves clip edges for all of them.
 
@@ -280,7 +280,7 @@ Plan: [layer-visibility-phase-5.md](layer-visibility-phase-5.md).
 
 **Done when** all of these tools move clip edges through the same code, none of them can remove a clip, and text moves only where the user asked for it.
 
-Pasting lyrics and tap timing, phases 5 and 6 of the [text layers plan](text-layers-plan.md), come after this.
+Pasting lyrics and tap timing, phases 5 and 6 of the [text layers plan](../plans/text-layers-plan.md), come after this.
 
 ## Settled questions
 

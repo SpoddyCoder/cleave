@@ -4,6 +4,13 @@ Must-do items for Cleave. Everything else is iterative enhancements or listed in
 
 ---
 
+## Finish layers and clips
+
+What is left of the [layers and clips proposal](plans-completed/layer-visibility-proposal.md). All five phases are built and checked in the editor.
+
+- **Retake the user guide screenshots.** Most are from before phases 2 and 4. They show the Overlay section, the opening and closing cards, eye icons on the strip, **Override visibility**, Clip Cuts, and stem names in capitals. Use the `update-user-guide` skill. Its scripts have been brought up to date but not run since, so expect to fix some. Rename `overlay-card.png` while there, in the guide and in the skill's scripts.
+- **"6 clips on 3 layers" should say visualizers.** It is the inspector's title with clips selected on several visualizers (`timeline_row_title` in `cleave/viz/navigator.py`). Only visualizers reach it, so it is the one title that missed the new words. `docs/user-guide/clips.md` quotes it, and two tests check it.
+
 ## Bug Fixes
 
 Outstanding bugs and issues.
@@ -23,7 +30,7 @@ Outstanding bugs and issues.
 
 ## Backlog
 
-Agreed, but not part of the work in hand. Both follow [phase 4 of layers and clips](plans/layer-visibility-phase-4.md).
+Agreed, but not part of the work in hand. Both follow [phase 4 of layers and clips](plans-completed/layer-visibility-phase-4.md).
 
 - **Split a text layer's page into several.** It is one long page, with the clip, placement, wrapping, animation, title, text, background, and border all on it, while a visualizer has separate Preset, Effects, and Placement pages. Decide which groups go together, and keep one clip's settings clearly apart from those every clip shares.
 - **Undo for adding, deleting, and reordering visualizers.** Undo covers all three for text layers but none for visualizers, which stands out once they share a list. `EditSnapshot` in `cleave/viz/edit_history.py` holds neither the order nor which visualizers there are. Reordering is the easy part. Bringing back a deleted one also means rebuilding its live projectM layer (`LayerManager` in `cleave/viz/wiring.py`), its preset list, and its clips.

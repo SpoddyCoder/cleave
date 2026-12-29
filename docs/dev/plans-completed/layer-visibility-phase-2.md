@@ -166,7 +166,7 @@ What the next steps can use:
 - `edit_refusal` lets a locked row's clips move when something they depend on changes, as decision 4 says. While the timeline is locked it still refuses a list edit that changes their presets.
 - When an edit replaces a row's clips outright, as Reset timeline does, the presets its clips held go behind the spares, for rows of both kinds. The first spare then plays first. Fill all rows in step 7 may want to keep the list's order instead.
 
-### First check in the editor
+### First check in the editor (done)
 
 1. Play a new project in stack and in split. The rows and picture should change together, and look as they did before.
 2. Turn layers off from all four places, and solo one.
@@ -260,7 +260,7 @@ What was found:
 - The capture scripts start from layers that follow their stems. `click_clip` reads the strip's own layout, so text rows and a wider row header no longer throw it off. The setup script runs, and the clicks land on a strip drawn without the editor. No capture has been run.
 - The screenshots have not been retaken. Every one that shows the strip, the navigator, a layer's page, the Layout page, or the Timeline page is out of date.
 
-### Second check in the editor
+### Second check in the editor (done)
 
 Walk through the proposal's five tasks, under "Phase 0". Then:
 
