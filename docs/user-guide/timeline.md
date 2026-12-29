@@ -17,7 +17,7 @@ Each row of the strip is a layer. Coloured blocks, called **clips**, show when t
 Each layer row's header holds:
 
 - the layer **number** and stem; while you [record a take](#recording-a-take), the number of a row in the take becomes a button that shows and hides the layer
-- **arm**, for [recording takes](#recording-a-take)
+- **arm**, which chooses the layer for [recording a take](#recording-a-take); it stays lit until you click it again
 - the **waveform** (Follow stem), lit blue while the layer [follows its stem](#layers-that-follow-their-stems); click it to follow the stem, or to keep the stem's clips as your own
 - **S** (solo), to isolate the layer; the other layers' clips turn grey while it lasts
 - the **power** icon, which turns the layer on or off. It is the same switch as the layer's on/off icon in the navigator and **M** on the [Mixer](layout-and-mixer.md#mixer)
@@ -132,14 +132,16 @@ For bulk clean-up of clips, use **Snap clips** on this page, which moves clip ed
 
 ## Recording a take
 
-You can also perform the timeline live, bringing layers in and out by hand as the song plays:
+You can also perform the timeline live, bringing layers in and out by hand as the song plays. To build a song this way from nothing, choose **Fill all rows** with **nothing** first, then arm every row.
 
 1. **Arm** the rows you want to record, with their arm buttons or A on a row. A layer that is off or locked has to be turned on or unlocked first.
 2. Press **R** (or click the red-dot record button) to start recording; playback starts with it. A message names the layer you are recording, or says how many there are. With the playhead at the end of the song, the take starts from the beginning.
 3. Press a layer's **number key**, or click its number on the strip, to bring it in or drop it out in time with the music. The number is lit green while the layer shows.
 4. Press **R** again to stop, or let the song play out: the take stops at the end and records right up to it.
 
-R, the number keys, and Esc work whichever panel you are in, so you can stay on the page you are working on. If the timeline strip is hidden, it opens when the take starts and stays open. In the preset browser, the filter keeps the keys while you type in it, and Esc closes the browser first. There are no recording keys in Play full screen or preset curation.
+The rows stay armed, so R starts another take. If you do not like one, Ctrl+Z puts every row back.
+
+R, the number keys, and Esc work whichever panel you are in, so you can stay on the page you are working on, and the help column lists them there. If the timeline strip is hidden, it opens when the take starts and stays open. In the preset browser, the filter keeps the keys while you type in it, and Esc closes the browser first. There are no recording keys in Play full screen or preset curation.
 
 Only armed rows are recorded. Press the number of a row that is not armed and nothing changes; a message says to arm it, or to turn on or unlock the layer first. The timeline has to be unlocked. Each take is a single undo step. One that changes nothing leaves no step, and says **Nothing recorded**. A layer that [follows its stem](#layers-that-follow-their-stems) gets its own clips as the take starts, and goes back to following if the take changes nothing.
 
@@ -147,8 +149,8 @@ Starting a take ends solo, so you can see what you record. The other layers look
 
 Move the playhead during a take in any way you like: the keys, the time ruler, the transport bar, or a song marker.
 
-- **Going back** means "redo from here". Everything you recorded after the new position is dropped, and the clips that were there before return until you record over them again. Go back to before the take began and it starts from there instead. A layer you disarmed during the take keeps what it recorded.
-- **Skipping forward** fills. Each armed layer stays as it is, on or off, over the part you skip, which is a quick way to bring a layer in or keep it out for a whole section.
+- **Going back** means "redo from here". Everything you recorded after the new position is dropped, and the clips that were there before return until you record over them again. So if you miss a chorus, go back to just before it and play it again. Go back to before the take began and it starts from there instead. A layer you disarmed during the take keeps what it recorded.
+- **Skipping forward** fills. Each armed layer stays as it is, on or off, over the part you skip, so you can set a whole section without playing it through: bring a layer in at the start of a verse, skip to the end, and drop it out.
 
 When you stop, the clips after the playhead are as they were before the take. Text layers you move during a take are undone with it.
 

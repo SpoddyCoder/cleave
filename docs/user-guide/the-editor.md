@@ -103,7 +103,7 @@ The two arrow buttons at the right end of the inspector title step through your 
 Many navigator rows carry icons on the right. The ones in boxes are controls: a coloured box means on, and a grey box means off, or unlocked for the lock.
 
 - **On/off** (power icon) enables or bypasses that part of the show. Green means on. Turning a layer off hides it, whatever its clips say, and its clips on the timeline strip turn grey. The icon does not follow the playhead, so a layer that is on stays green in a gap between its clips. A layer cannot be turned on or off while it is locked, or while you [record a take](timeline.md#recording-a-take).
-- **Solo** (**S**) isolates a layer so you can judge it on its own.
+- **Solo** (**S**) isolates a layer so you can judge it on its own. It ends when you start recording a take, and waits until you stop.
 - **Lock** protects settings from accidental edits. Locked settings turn red and stay fixed until you unlock them. A layer's lock also holds [its clips on the timeline](clips.md#selecting-and-changing-clips).
 - **Preview** (an eye, Overlay only) holds every [text layer](text-and-credits.md#text-layers) on screen so you can style them without seeking. It is yellow while they are held.
 
@@ -117,7 +117,7 @@ The same icons, in the same order, also sit at the right of the icon line under 
 
 ## Undo
 
-**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, recorded takes, bar phase, and timeline commands such as Generate timeline), whether a layer [follows its stem](timeline.md#layers-that-follow-their-stems), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), Randomize presets, and any change to a layer's preset switching setting or its [placement](layers.md#placement), and to [text layers](text-and-credits.md#text-layers): adding, duplicating, deleting, reordering, its words, its times, and where it sits (a quick run of arrow presses is one step).
+**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, bar phase, and timeline commands such as Generate timeline), whether a layer [follows its stem](timeline.md#layers-that-follow-their-stems), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), Randomize presets, and any change to a layer's preset switching setting or its [placement](layers.md#placement), and to [text layers](text-and-credits.md#text-layers): adding, duplicating, deleting, reordering, its words, its times, and where it sits (a quick run of arrow presses is one step). A [take](timeline.md#recording-a-take) is one step too, and Undo waits until you stop recording.
 
 The menu item names the step it would undo, and you can go back up to 100 steps.
 

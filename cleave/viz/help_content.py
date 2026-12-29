@@ -132,6 +132,7 @@ NAVIGATION_SECTION = HelpSection(
         *_MOVE_ENTRIES,
         *_PLAYBACK_ENTRIES,
         ("Ctrl + Enter", "add song marker"),
+        ("R", "record the armed layers"),
         ("Ctrl + Z / Ctrl + Y", "undo / redo"),
         ("Ctrl + N", "new project"),
         ("Ctrl + O", "open project"),
@@ -448,6 +449,55 @@ def _layer_key_range_label(layer_count: int) -> str:
     return f"1-{layer_count}"
 
 
+def _take_entries(layer_count: int) -> tuple[HelpEntry, ...]:
+    """The keys that act on a take from every panel."""
+    layer_keys = _layer_key_range_label(layer_count)
+    return (
+        (layer_keys, "show / hide an armed layer"),
+        (f"Ctrl + {layer_keys}", "start a new clip, with no change on screen"),
+        ("R / Esc", "stop recording"),
+        ("Ctrl + Space / Space", "stop recording and pause"),
+    )
+
+
+def take_section(*, layer_count: int = 4) -> HelpSection:
+    """What the keys do during a take, for panels other than the strip."""
+    return HelpSection(
+        "Recording",
+        (
+            *_take_entries(layer_count),
+            ("Skip back", "redo from there"),
+            ("Skip forward", "fill the part skipped"),
+        ),
+    )
+
+
+# Keys a take has from every panel, so the panel's own use of them waits.
+_TAKE_OWNED_KEYS = frozenset({"R", "Space", "Esc"})
+
+
+def _during_take(
+    sections: tuple[HelpContent, ...], *, layer_count: int
+) -> tuple[HelpContent, ...]:
+    """*sections* under the take's keys, without the ones the take has over."""
+    return (
+        take_section(layer_count=layer_count),
+        *(
+            replace(
+                section,
+                entries=tuple(
+                    entry
+                    for entry in section.entries
+                    if entry[0] not in _TAKE_OWNED_KEYS
+                ),
+            )
+            if isinstance(section, HelpSection)
+            else section
+            for section in sections
+        ),
+    )
+
+
 def timeline_strip_section(
     *,
     paused: bool,
@@ -465,12 +515,9 @@ def timeline_strip_section(
         entries.extend(
             (
                 ("Left", "back 10s, redo from there"),
-                ("Right", "skip 10s, fills range"),
-                (layer_keys, "show / hide an armed layer"),
-                (f"Ctrl + {layer_keys}", "drop a clip edge (keep level)"),
+                ("Right", "skip 10s, fill the part skipped"),
                 arm,
-                ("R / Esc", "stop record"),
-                ("Ctrl + Space / Space", "stop record and pause"),
+                *_take_entries(layer_count),
             )
         )
         mouse.extend(
@@ -498,7 +545,7 @@ def timeline_strip_section(
                 ("Ctrl + D", "duplicate selected clips"),
                 ("G", "snap on / off"),
                 arm,
-                ("Ctrl + Space / R", "start record"),
+                ("Ctrl + Space / R", "record the armed layers"),
                 (layer_keys, _LAYER_JUMP_ACTION),
             )
         )
@@ -765,11 +812,9 @@ def help_sections_for_stop(
     layout_split: bool = False,
     preview_box: PreviewBox | None = None,
 ) -> tuple[HelpContent, ...]:
-    """Help for one Tab stop."""
+    """Help for one Tab stop. During a take, its keys come first on every panel."""
     if stop is CycleStop.MENU:
         return (navigation_section(preset_curation=preset_curation),)
-    if stop is CycleStop.PREVIEW:
-        return (_PREVIEW_BOX_SECTIONS.get(preview_box or "", PREVIEW_SECTION),)
     if stop is CycleStop.TIMELINE:
         return (
             timeline_strip_section(
@@ -778,6 +823,37 @@ def help_sections_for_stop(
                 layer_count=layer_count,
             ),
         )
+    sections = _panel_sections(
+        stop,
+        focus,
+        shell_focus=shell_focus,
+        timeline_recording=timeline_recording,
+        preset_switching=preset_switching,
+        preset_curation=preset_curation,
+        layer_count=layer_count,
+        layout_split=layout_split,
+        preview_box=preview_box,
+    )
+    if not timeline_recording:
+        return sections
+    return _during_take(sections, layer_count=layer_count)
+
+
+def _panel_sections(
+    stop: CycleStop,
+    focus: RowDescriptor,
+    *,
+    shell_focus: ShellFocusState | None,
+    timeline_recording: bool,
+    preset_switching: str | None,
+    preset_curation: bool,
+    layer_count: int,
+    layout_split: bool,
+    preview_box: PreviewBox | None,
+) -> tuple[HelpContent, ...]:
+    """The navigator's, inspector's, or preview's own help."""
+    if stop is CycleStop.PREVIEW:
+        return (_PREVIEW_BOX_SECTIONS.get(preview_box or "", PREVIEW_SECTION),)
     row_sections = _sections_for_row(
         _described_row(stop, focus, shell_focus),
         timeline_recording=timeline_recording,

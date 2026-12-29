@@ -19,7 +19,7 @@ Contents:
 
 ### Layers and clips
 
-One rule for every layer, visualizer or text: it shows when it is on and one of its clips is under the playhead. Each visualizer's row either follows its stem or has its own clips. Still to come: recording a take from any panel, with rewinding to redo part of it, and text in the Layers list. Phases 1 and 2 are done, and phase 3, the recording, is next. Plan: [plans/layer-visibility-proposal.md](plans/layer-visibility-proposal.md) and [plans/layer-visibility-phase-3.md](plans/layer-visibility-phase-3.md).
+One rule for every layer, visualizer or text: it shows when it is on and one of its clips is under the playhead. Each visualizer's row either follows its stem or has its own clips. A take records the armed rows from any panel, and rewinding redoes part of it. Still to come: text in the Layers list. Phases 1 and 2 are done, and phase 3, the recording, is waiting for its last check in the editor. Plan: [plans/layer-visibility-proposal.md](plans/layer-visibility-proposal.md) and [plans/layer-visibility-phase-3.md](plans/layer-visibility-phase-3.md).
 
 ### Text layers
 
@@ -75,7 +75,7 @@ Clip editing ([plans-completed/timeline-clips-plan.md](plans-completed/timeline-
 
 Recording ([plans/layer-visibility-phase-3.md](plans/layer-visibility-phase-3.md)):
 
-- **Record from Play full screen.** R and the number keys work on a take there, with a small recording mark on the picture, since the strip and its record light are hidden. The first Esc leaves full screen, and a second stops the take. Needs phase 3 of layers and clips first.
+- **Record from Play full screen.** R and the number keys work on a take there, with a small recording mark on the picture, since the strip and its record light are hidden. The first Esc leaves full screen, and a second stops the take.
 
 Generate timeline ([plans-completed/section-intensity-and-recall.md](plans-completed/section-intensity-and-recall.md)):
 

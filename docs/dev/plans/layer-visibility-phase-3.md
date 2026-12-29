@@ -2,7 +2,7 @@
 
 The plan for phase 3 of the [layers and clips proposal](layer-visibility-proposal.md). A take records the armed rows and nothing else, rewinding means "redo from here", and during a take the keys work whichever panel has the focus.
 
-Status: agreed, 2026-12-29. Steps 1 to 3 are done. Next is step 4, then the second check in the editor.
+Status: agreed, 2026-12-29. All four steps are done. Next is the second check in the editor.
 
 **Done when** a new project can go from opening to a finished take by arming rows, then using R and the number keys from any panel, and one Undo restores every row.
 
@@ -143,13 +143,18 @@ What the next steps can use:
 - The guide's "Recording a take" and the changelog are up to date for this step. The help column's text is unchanged, for step 4.
 - The tests are in `tests/cleave/viz/test_take_waits.py`.
 
-### 4. Documents
+### 4. Documents (done)
 
 - The user guide's **Recording a take**, the shortcut table, **Is a layer on screen?**, and the parts on the strip's number and arm buttons. Explain skipping forward to fill a section, and rewinding to redo one. Update the row for Left / Right in its table of keys, which says that skipping either way fills.
 - The changelog and `README.md`, read through.
 - [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md): keys during a take, and what waits.
 - The help column's text for recording, and any place that says the strip needs the focus.
-- Screenshots of a take are out of date. Retake them if asked.
+- Screenshots that no longer match. Retake them if asked.
+
+What changed along the way:
+
+- The help column now lists the take's keys under **Recording** on the navigator, inspector, and preview during a take (`take_section` in `help_content.py`), and leaves out the panel's own Space, Esc, and R. Only the strip's help had them.
+- The guide has no screenshot of a take. `editor-overview.png` is out of date, from phase 2 as well: it shows eye icons on the strip, a power icon on Timeline, the two old cards, and the old help text. It is still to be retaken.
 
 ### Second check in the editor
 

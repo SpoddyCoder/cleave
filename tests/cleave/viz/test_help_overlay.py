@@ -871,7 +871,7 @@ def test_timeline_strip_help_paused() -> None:
     assert "Shift + Enter" not in entries
     assert "Ctrl + Enter" not in entries
     assert entries["Space"] == "play"
-    assert entries["Ctrl + Space / R"] == "start record"
+    assert entries["Ctrl + Space / R"] == "record the armed layers"
     assert entries["B"] == "cycle clip blend"
     assert entries["C / Shift + C"] == "cycle clip cut in / cut out"
     assert entries["Left/Right"] == "previous / next clip"
@@ -910,15 +910,33 @@ def test_timeline_strip_help_recording_while_playing() -> None:
     assert "Ctrl + Enter" not in entries
     assert entries["1-4"] == "show / hide an armed layer"
     assert mouse["Click number"] == "show / hide an armed layer"
-    assert entries["Ctrl + 1-4"] == "drop a clip edge (keep level)"
+    assert entries["Ctrl + 1-4"] == "start a new clip, with no change on screen"
     assert "Shift + Enter" not in entries
     assert entries["Left"] == "back 10s, redo from there"
-    assert entries["Right"] == "skip 10s, fills range"
+    assert entries["Right"] == "skip 10s, fill the part skipped"
     assert "Shift + Left/Right" not in entries
     assert "Ctrl + Left/Right" not in entries
-    assert entries["R / Esc"] == "stop record"
-    assert entries["Ctrl + Space / Space"] == "stop record and pause"
+    assert entries["R / Esc"] == "stop recording"
+    assert entries["Ctrl + Space / Space"] == "stop recording and pause"
     assert "Space" not in entries
+
+
+@pytest.mark.parametrize(
+    "stop", (CycleStop.NAVIGATOR, CycleStop.INSPECTOR, CycleStop.PREVIEW)
+)
+def test_every_panel_lists_the_take_keys_first(stop: CycleStop) -> None:
+    focus = RowDescriptor(RowKind.TRACK_HEADER, slot="layer_1")
+    take, *rest = help_sections_for_stop(stop, focus, timeline_recording=True)
+    assert take.title == "Recording"
+    entries = dict(take.entries)
+    assert entries["1-4"] == "show / hide an armed layer"
+    assert entries["R / Esc"] == "stop recording"
+    assert rest
+    for section in rest:
+        if isinstance(section, HelpSection):
+            assert not {"R", "Space", "Esc"} & {key for key, _ in section.entries}
+    idle = help_sections_for_stop(stop, focus)
+    assert all(section.title != "Recording" for section in idle)
 
 
 def test_help_column_text_includes_the_key_label() -> None:
@@ -1138,7 +1156,7 @@ def test_recording_strip_help_ends_record_with_esc() -> None:
             paused=False, recording=True
         ).entries
     )
-    assert entries["R / Esc"] == "stop record"
+    assert entries["R / Esc"] == "stop recording"
     assert "Esc" not in entries
 
 
