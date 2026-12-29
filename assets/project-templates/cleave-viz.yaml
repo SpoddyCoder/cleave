@@ -56,50 +56,44 @@ render:
       ratio: 2.0
       release: 1.0
 
-  overlays:
-    text-layers:
-      - id: text_1
-        name: Card 1
-        enabled: true
-        title:
-          enabled: true
-          font-size: 40
-          colour: "#f0f4ff"
-          background-colour: "#5b6fd6"
-          margin-bottom: 12
-        text:
-          font-size: 26
-          colour: "#b8c4e0"
-          align: left
-        animation:
-          type: cascade
-          slide-direction: left
-          duration: 0.8
-          easing: expo
-        placement:
-          anchor: bottom-left
-          x: 0.05
-          y: 0.95
-          scale: 1.0
-          wrap: false
-          wrap-width: null
-        background:
-          padding: 24
-          colour: "#0c1020"
-          opacity: 0.85
-          border:
-            colour: "#5b6fd6"
-            width: 2
-        clips: []
-
-layer_z_order:
-  - layer_1
-  - layer_2
-  - layer_3
-  - layer_4
-
 layers:
-  layer_1:
+  - id: text_1
+    type: card
+    name: Card 1
+    enabled: true
+    locked: false
+    title:
+      font_size: 40
+      colour: "#f0f4ff"
+      background_colour: "#5b6fd6"
+      margin_bottom: 12
+    text:
+      font_size: 26
+      colour: "#b8c4e0"
+      align: left
+    animation:
+      type: cascade
+      slide_direction: left
+      duration: 0.8
+      easing: expo
+    placement:
+      anchor: bottom-left
+      x: 0.05
+      y: 0.95
+      scale: 1.0
+      wrap: false
+      wrap_width: null
+    background:
+      padding: 24
+      colour: "#0c1020"
+      opacity: 0.85
+      border:
+        colour: "#5b6fd6"
+        width: 2
+    clips: []
+
+  - id: layer_1
+    type: visualizer
     stem: drums
     preset: presets-milkdrop-original/
     enabled: true
@@ -111,7 +105,8 @@ layers:
     soft_cut_duration: 2.0
     hard_cut_enabled: false
 
-  layer_2:
+  - id: layer_2
+    type: visualizer
     stem: bass
     preset: presets-milkdrop-original/
     enabled: true
@@ -123,7 +118,8 @@ layers:
     soft_cut_duration: 5.0
     hard_cut_enabled: false
 
-  layer_3:
+  - id: layer_3
+    type: visualizer
     stem: vocals
     preset: presets-milkdrop-original/
     enabled: true
@@ -135,7 +131,8 @@ layers:
     soft_cut_duration: 3.0
     hard_cut_enabled: false
 
-  layer_4:
+  - id: layer_4
+    type: visualizer
     stem: other
     preset: presets-milkdrop-original/
     enabled: true

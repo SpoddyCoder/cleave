@@ -456,7 +456,7 @@ def _show_titles(strip: ComposedStrip) -> None:
     titled = replace(layers[0].clips[0], title="Name")
     layers[0] = replace(
         layers[0],
-        title=replace(layers[0].title, enabled=True),
+        type="card",
         clips=(titled, *layers[0].clips[1:]),
     )
 

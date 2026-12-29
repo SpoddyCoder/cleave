@@ -20,9 +20,6 @@ from cleave.config import (
     _parse_layers,
     load_config,
 )
-from cleave.config_schema.descriptors import (
-    ParseCtx,
-)
 from cleave.config_schema.editor import (
     DEFAULT_FULL_MIX_AUDIO_GAIN,
     DEFAULT_STEM_AUDIO_GAIN,
@@ -32,12 +29,11 @@ from cleave.config_schema.layers import (
     template_layer_entry,
 )
 from cleave.config_schema.render import parse_render_section
-from cleave.config_schema.render.overlays import default_render_overlays_config
-from cleave.config_schema.timeline import parse_timeline_section
 from cleave.paths import resource_dir
 from cleave.project import AudioGainSettings, write_manifest
 from cleave.preset_list_entry import PresetListEntry
 from tests.support.config import (
+    saved_layer,
     TEST_LAYER_STEMS,
     default_post_fx_config,
     default_post_fx_runtime,
@@ -108,7 +104,7 @@ def test_write_session_snapshot_omits_paths_when_source_has_none(
     tmp_path: Path,
 ) -> None:
     config_path = tmp_path / "cleave.config.yaml"
-    config_path.write_text("layers: {}\n", encoding="utf-8")
+    config_path.write_text("layers: []\n", encoding="utf-8")
     cfg, session = _minimal_snapshot_session(tmp_path, config_path)
 
     out_path = tmp_path / "snapshot.yaml"
@@ -132,7 +128,7 @@ def test_write_session_snapshot_includes_paths_when_source_has_paths(
     }
     config_path = tmp_path / "cleave.config.yaml"
     config_path.write_text(
-        yaml.safe_dump({"layers": {}, "paths": source_paths}),
+        yaml.safe_dump({"layers": [], "paths": source_paths}),
         encoding="utf-8",
     )
     cfg, session = _minimal_snapshot_session(tmp_path, config_path)
@@ -148,7 +144,7 @@ def test_write_session_snapshot_omits_editor_section(
     tmp_path: Path,
 ) -> None:
     config_path = tmp_path / "cleave.config.yaml"
-    config_path.write_text("layers: {}\n", encoding="utf-8")
+    config_path.write_text("layers: []\n", encoding="utf-8")
     cfg, session = _minimal_snapshot_session(tmp_path, config_path)
     cfg = CleaveConfig(
         paths=cfg.paths,
@@ -174,7 +170,7 @@ def test_write_session_snapshot_includes_locked() -> None:
         make_preset_dirs(preset_root)
 
         config_path = root / "cleave.config.yaml"
-        config_path.write_text("layers: {}\n")
+        config_path.write_text("layers: []\n")
 
         cfg = CleaveConfig(
             paths=PathsConfig(preset_root=preset_root, texture_paths=(root / "tex",)),
@@ -209,10 +205,10 @@ def test_write_session_snapshot_includes_locked() -> None:
         write_session_snapshot(out_path, cfg=cfg, session=session)
 
         data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-        assert data["layers"]["layer_2"]["locked"] is True
+        assert saved_layer(data, "layer_2")["locked"] is True
         for slot in DEFAULT_LAYER_SLOTS:
             if slot != "layer_2":
-                assert data["layers"][slot]["locked"] is False
+                assert saved_layer(data, slot)["locked"] is False
 
 
 def test_write_session_snapshot_sparse_effects() -> None:
@@ -222,7 +218,7 @@ def test_write_session_snapshot_sparse_effects() -> None:
         make_preset_dirs(preset_root)
 
         config_path = root / "cleave.config.yaml"
-        config_path.write_text("layers: {}\n")
+        config_path.write_text("layers: []\n")
 
         cfg = CleaveConfig(
             paths=PathsConfig(preset_root=preset_root, texture_paths=(root / "tex",)),
@@ -257,8 +253,8 @@ def test_write_session_snapshot_sparse_effects() -> None:
         write_session_snapshot(out_path, cfg=cfg, session=session)
 
         data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-        assert data["layers"]["layer_1"]["effects"] == {"pulse": {"onset": 60}}
-        assert "effects" not in data["layers"]["layer_2"]
+        assert saved_layer(data, "layer_1")["effects"] == {"pulse": {"onset": 60}}
+        assert "effects" not in saved_layer(data, "layer_2")
 
 
 def test_write_session_snapshot_sparse_all_effect_types() -> None:
@@ -292,7 +288,7 @@ def test_write_session_snapshot_sparse_all_effect_types() -> None:
         make_preset_dirs(preset_root)
 
         config_path = root / "cleave.config.yaml"
-        config_path.write_text("layers: {}\n")
+        config_path.write_text("layers: []\n")
 
         cfg = CleaveConfig(
             paths=PathsConfig(preset_root=preset_root, texture_paths=(root / "tex",)),
@@ -327,18 +323,18 @@ def test_write_session_snapshot_sparse_all_effect_types() -> None:
         write_session_snapshot(out_path, cfg=cfg, session=session)
 
         data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-        assert data["layers"]["layer_1"]["effects"] == session_effects["layer_1"]
-        assert data["layers"]["layer_2"]["effects"] == {
+        assert saved_layer(data, "layer_1")["effects"] == session_effects["layer_1"]
+        assert saved_layer(data, "layer_2")["effects"] == {
             "pulse": {"sub_bass": 40},
             "flash": {"sub_bass": 10},
             "grit": {"sub_bass": 5},
         }
-        assert data["layers"]["layer_3"]["effects"] == {
+        assert saved_layer(data, "layer_3")["effects"] == {
             "pulse": {"rms": 45},
             "hue": {"pitch": 25},
             "flash": {"rms": 10},
         }
-        assert data["layers"]["layer_4"]["effects"] == {
+        assert saved_layer(data, "layer_4")["effects"] == {
             "pulse": {"centroid": 30},
             "grit": {"centroid": 5},
         }
@@ -362,7 +358,7 @@ def _snapshot_round_trip_layer_count(layer_count: int) -> None:
         make_preset_dirs(preset_root)
 
         config_path = root / "cleave.config.yaml"
-        config_path.write_text("layers: {}\n")
+        config_path.write_text("layers: []\n")
 
         cfg = CleaveConfig(
             paths=PathsConfig(preset_root=preset_root, texture_paths=(root / "tex",)),
@@ -399,12 +395,10 @@ def _snapshot_round_trip_layer_count(layer_count: int) -> None:
         write_session_snapshot(out_path, cfg=cfg, session=session)
 
         data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-        assert set(data["layers"]) == set(slots)
-        assert data["layer_z_order"] == session_order
+        assert [layer["id"] for layer in data["layers"]] == session_order
 
-        round_trip, ctx = _parse_layers({"layers": data["layers"]}, preset_root)
-        assert set(round_trip) == set(slots)
-        assert ctx.layer_slots == tuple(sorted(slots, key=lambda s: int(s.split("_")[1])))
+        round_trip, _texts = _parse_layers({"layers": data["layers"]}, preset_root)
+        assert list(round_trip) == session_order
 
 
 @pytest.mark.parametrize("layer_count", [3, 6])
@@ -420,7 +414,7 @@ def test_write_session_snapshot_uses_session_z_order_when_valid() -> None:
         make_preset_dirs(preset_root)
 
         config_path = root / "cleave.config.yaml"
-        config_path.write_text("layers: {}\n")
+        config_path.write_text("layers: []\n")
 
         cfg = CleaveConfig(
             paths=PathsConfig(preset_root=preset_root, texture_paths=(root / "tex",)),
@@ -455,7 +449,7 @@ def test_write_session_snapshot_uses_session_z_order_when_valid() -> None:
         write_session_snapshot(out_path, cfg=cfg, session=session)
 
         data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-        assert data["layer_z_order"] == session_order
+        assert [layer["id"] for layer in data["layers"]] == session_order
 
 
 def test_write_session_snapshot_uses_session_z_order_when_membership_diverges() -> None:
@@ -467,7 +461,7 @@ def test_write_session_snapshot_uses_session_z_order_when_membership_diverges() 
         make_preset_dirs(preset_root)
 
         config_path = root / "cleave.config.yaml"
-        config_path.write_text("layers: {}\n")
+        config_path.write_text("layers: []\n")
 
         cfg = CleaveConfig(
             paths=PathsConfig(preset_root=preset_root, texture_paths=(root / "tex",)),
@@ -502,7 +496,7 @@ def test_write_session_snapshot_uses_session_z_order_when_membership_diverges() 
         write_session_snapshot(out_path, cfg=cfg, session=session)
 
         data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-        assert data["layer_z_order"] == session_order
+        assert [layer["id"] for layer in data["layers"]] == session_order
 
 
 def test_write_session_snapshot_omits_window_size() -> None:
@@ -512,7 +506,7 @@ def test_write_session_snapshot_omits_window_size() -> None:
         make_preset_dirs(preset_root)
 
         config_path = root / "cleave.config.yaml"
-        config_path.write_text("layers: {}\n")
+        config_path.write_text("layers: []\n")
 
         cfg = CleaveConfig(
             paths=PathsConfig(preset_root=preset_root, texture_paths=(root / "tex",)),
@@ -556,7 +550,7 @@ def test_write_session_snapshot_sparse_audio_gain() -> None:
         make_preset_dirs(preset_root)
 
         config_path = root / "cleave.config.yaml"
-        config_path.write_text("layers: {}\n")
+        config_path.write_text("layers: []\n")
 
         cfg = CleaveConfig(
             paths=PathsConfig(preset_root=preset_root, texture_paths=(root / "tex",)),
@@ -600,10 +594,10 @@ def test_write_session_snapshot_sparse_audio_gain() -> None:
 
         data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
         assert "editor" not in data
-        assert "audio_gain" not in data["layers"]["layer_1"]
-        assert data["layers"]["layer_2"]["audio_gain"] == 1.75
-        assert "mix_blend" not in data["layers"]["layer_1"]
-        assert data["layers"]["layer_2"]["mix_blend"] == 20
+        assert "audio_gain" not in saved_layer(data, "layer_1")
+        assert saved_layer(data, "layer_2")["audio_gain"] == 1.75
+        assert "mix_blend" not in saved_layer(data, "layer_1")
+        assert saved_layer(data, "layer_2")["mix_blend"] == 20
         assert data["mixer"] == {"audio_line": True}
 
 
@@ -614,7 +608,7 @@ def test_write_session_snapshot_omits_all_zero_effects() -> None:
         make_preset_dirs(preset_root)
 
         config_path = root / "cleave.config.yaml"
-        config_path.write_text("layers: {}\n")
+        config_path.write_text("layers: []\n")
 
         cfg = CleaveConfig(
             paths=PathsConfig(preset_root=preset_root, texture_paths=(root / "tex",)),
@@ -653,7 +647,7 @@ def test_write_session_snapshot_omits_all_zero_effects() -> None:
         write_session_snapshot(out_path, cfg=cfg, session=session)
 
         data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-        assert "effects" not in data["layers"]["layer_3"]
+        assert "effects" not in saved_layer(data, "layer_3")
 
 
 def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path]:
@@ -665,13 +659,13 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
     config_path.write_text(
         yaml.safe_dump(
             {
-                "layers": {
-                    slot: {
+                "layers": [
+                    {
                         **template_layer_entry(slot),
                         "preset": f"presets/{TEST_LAYER_STEMS[slot]}/anchor.milk",
                     }
                     for slot in DEFAULT_LAYER_SLOTS
-                },
+                ],
                 "render": {
                     "fps": 30,
                     "post_fx": {
@@ -701,21 +695,17 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
             slot: LayerConfig(
                 preset=preset_root / TEST_LAYER_STEMS[slot] / "anchor.milk",
                 stem=TEST_LAYER_STEMS[slot],
-                follow_stem=False,
             )
             for slot in DEFAULT_LAYER_SLOTS
         },
         editor=EditorConfig(),
         config_path=config_path,
         user_config_path=root / "user-config.yaml",
-        render=RenderConfig(
-            overlays=default_render_overlays_config(),
-            post_fx=default_post_fx_config(),
-        ),
+        render=RenderConfig(post_fx=default_post_fx_config()),
     )
     first = with_look(
         card_layer(
-            "card_1", TextClip(20.0, 60.0, "Line one\nLine two", "My Title")
+            "text_1", TextClip(20.0, 60.0, "Line one\nLine two", "My Title")
         ),
         replace(
             text_layer_look(card_layer()),
@@ -741,15 +731,12 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
                 fade_out=replace(post_fx_runtime.fade.fade_out, start=3.0),
             ),
         ),
-        overlays=OverlaysRuntime(
-            text_layers=[first, card_layer("card_2")]
-        ),
+        overlays=OverlaysRuntime(text_layers=[first, card_layer("text_2")]),
         layers={
             slot: LayerRuntime(
                 playlist=playlist_at_dir(preset_root / slot, index=0),
                 browse_floor=preset_root / slot,
                 stem=TEST_LAYER_STEMS[slot],
-                follow_stem=False,
             )
             for slot in DEFAULT_LAYER_SLOTS
         },
@@ -757,15 +744,30 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
     return cfg, session, root / "snapshot.yaml"
 
 
+def _own_clips(session: TuningSession, lanes: dict[str, TimelineLane]) -> None:
+    """Give the layers in *lanes* those clips. The rest follow their stems."""
+    session.timeline.lanes = lanes
+    for slot, layer in session.layers.items():
+        layer.follow_stem = slot not in lanes
+
+
+def _saved_clips(data: dict) -> dict[str, dict]:
+    """The saved ``baseline`` and ``cues`` of each layer that has them."""
+    return {
+        layer["id"]: {key: layer[key] for key in ("baseline", "cues")}
+        for layer in data["layers"]
+        if "baseline" in layer
+    }
+
+
 def test_write_session_snapshot_persists_overlay(tmp_path: Path) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    overlays = data["render"]["overlays"]
-    assert set(overlays) == {"locked", "text-layers"}
-    first, second = overlays["text-layers"]
-    assert (first["id"], second["id"]) == ("card_1", "card_2")
+    first, second = data["layers"][:2]
+    assert (first["id"], second["id"]) == ("text_1", "text_2")
+    assert (first["type"], first["locked"]) == ("card", False)
     assert first["enabled"] is True
     assert first["clips"] == [
         {"start": 20.0, "end": 60.0, "title": "My Title", "text": "Line one\nLine two\n"}
@@ -776,21 +778,20 @@ def test_write_session_snapshot_persists_overlay(tmp_path: Path) -> None:
         "y": 0.1,
         "scale": 1.5,
         "wrap": False,
-        "wrap-width": None,
+        "wrap_width": None,
     }
-    assert first["title"]["enabled"] is True
-    assert first["title"]["font-size"] == 14
+    assert "enabled" not in first["title"]
+    assert first["title"]["font_size"] == 14
     assert first["title"]["font"] == "dejavusans"
-    assert first["title"]["margin-bottom"] == 6
-    assert first["text"]["font-size"] == 18
+    assert first["title"]["margin_bottom"] == 6
+    assert first["text"]["font_size"] == 18
     assert first["text"]["font"] == "ubuntumono"
     assert first["background"]["padding"] == 9
     assert first["background"]["opacity"] == 0.75
     assert first["background"]["border"]["width"] == 4
 
-    round_trip = parse_render_section(data)
-    assert round_trip is not None and round_trip.overlays is not None
-    assert list(round_trip.overlays.text_layers) == session.overlays.text_layers
+    _visualizers, round_trip = _parse_layers(data, cfg.paths.preset_root)
+    assert list(round_trip) == session.overlays.text_layers
 
 
 def test_write_session_snapshot_persists_post_fx(tmp_path: Path) -> None:
@@ -1002,7 +1003,7 @@ def test_write_session_snapshot_persists_full_render_payload(tmp_path: Path) -> 
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    assert data["render"]["overlays"]["locked"] is True
+    assert [layer["locked"] for layer in data["layers"][:2]] == [True, True]
     assert data["render"]["post_fx"]["locked"] is True
     hr = data["render"]["layout"]["highlight_rolloff"]
     assert hr["ceiling_pct"] == 40
@@ -1010,8 +1011,6 @@ def test_write_session_snapshot_persists_full_render_payload(tmp_path: Path) -> 
 
     round_trip = parse_render_section(data)
     assert round_trip is not None
-    assert round_trip.overlays is not None
-    assert round_trip.overlays.locked is True
     assert round_trip.post_fx is not None
     assert round_trip.post_fx.locked is True
     assert round_trip.layout.highlight_rolloff.ceiling_pct == 40
@@ -1046,12 +1045,12 @@ def test_write_session_snapshot_overlay_preview_does_not_affect_enabled(
     tmp_path: Path,
 ) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
-    card(session).enabled = False
+    card(session, "text_1").enabled = False
     session.overlay_preview = True
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    assert data["render"]["overlays"]["text-layers"][0]["enabled"] is False
+    assert data["layers"][0]["enabled"] is False
     assert "overlay_preview" not in yaml.safe_dump(data)
 
 
@@ -1068,14 +1067,14 @@ def test_write_session_snapshot_overlay_without_cfg_render(tmp_path: Path) -> No
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    first = data["render"]["overlays"]["text-layers"][0]
+    first = data["layers"][0]
     assert first["clips"][0]["title"] == "My Title"
     assert first["placement"]["anchor"] == "top-right"
 
 
 def test_write_session_snapshot_persists_timeline_at_bottom(tmp_path: Path) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
-    session.timeline.lanes = {
+    _own_clips(session, {
         "layer_1": TimelineLane(
             baseline=0.0,
             cues=[SlotCue(t=2.5, level=1.0)],
@@ -1088,34 +1087,21 @@ def test_write_session_snapshot_persists_timeline_at_bottom(tmp_path: Path) -> N
             baseline=1.0,
             cues=[SlotCue(t=10.0, level=0.0)],
         ),
-    }
+    })
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     raw = out_path.read_text(encoding="utf-8")
     data = yaml.safe_load(raw)
     assert list(data.keys())[-1] == "timeline"
-    assert data["timeline"]["lanes"] == {
+    assert _saved_clips(data) == {
         "layer_1": {"baseline": 0.0, "cues": [{"t": 2.5, "level": 1.0}]},
         "layer_2": {"baseline": 0.0, "cues": [{"t": 2.5, "level": 1.0}]},
         "layer_3": {"baseline": 1.0, "cues": [{"t": 10.0, "level": 0.0}]},
     }
 
-    timeline = parse_timeline_section(
-        data,
-        ParseCtx(layer_slots=tuple(cfg.layer_z_order)),
-    )
-    assert timeline is not None
+    layers, _texts = _parse_layers(data, cfg.paths.preset_root)
     playlists = _round_trip_playlists(cfg.paths.preset_root)
-    cfg_with_timeline = CleaveConfig(
-        paths=cfg.paths,
-        layers=cfg.layers,
-        editor=cfg.editor,
-        config_path=out_path,
-        user_config_path=cfg.user_config_path,
-        render=cfg.render,
-        timeline=timeline,
-    )
-    session2 = session_from_cfg(cfg_with_timeline, playlists)
+    session2 = session_from_cfg(replace(cfg, layers=layers), playlists)
     assert session2.timeline.lanes["layer_1"] == session.timeline.lanes["layer_1"]
     assert session2.timeline.lanes["layer_2"] == session.timeline.lanes["layer_2"]
     assert session2.timeline.lanes["layer_3"] == session.timeline.lanes["layer_3"]
@@ -1123,44 +1109,31 @@ def test_write_session_snapshot_persists_timeline_at_bottom(tmp_path: Path) -> N
 
 def test_write_session_snapshot_round_trips_lane_baseline_and_cues(tmp_path: Path) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
-    session.timeline.lanes = {
+    _own_clips(session, {
         "layer_1": TimelineLane(
             baseline=1.0,
             cues=[SlotCue(t=12.0, level=0.0)],
         ),
-    }
+    })
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    assert data["timeline"]["lanes"] == {
+    assert _saved_clips(data) == {
         "layer_1": {
             "baseline": 1.0,
             "cues": [{"t": 12.0, "level": 0.0}],
         },
     }
 
-    timeline = parse_timeline_section(
-        data,
-        ParseCtx(layer_slots=tuple(cfg.layer_z_order)),
-    )
-    assert timeline is not None
+    layers, _texts = _parse_layers(data, cfg.paths.preset_root)
     playlists = _round_trip_playlists(cfg.paths.preset_root)
-    cfg_with_timeline = CleaveConfig(
-        paths=cfg.paths,
-        layers=cfg.layers,
-        editor=cfg.editor,
-        config_path=out_path,
-        user_config_path=cfg.user_config_path,
-        render=cfg.render,
-        timeline=timeline,
-    )
-    session2 = session_from_cfg(cfg_with_timeline, playlists)
+    session2 = session_from_cfg(replace(cfg, layers=layers), playlists)
     assert session2.timeline.lanes["layer_1"] == session.timeline.lanes["layer_1"]
 
 
 def test_write_session_snapshot_round_trips_cue_blend_and_role(tmp_path: Path) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
-    session.timeline.lanes = {
+    _own_clips(session, {
         "layer_1": TimelineLane(
             baseline=0.0,
             cues=[
@@ -1168,31 +1141,18 @@ def test_write_session_snapshot_round_trips_cue_blend_and_role(tmp_path: Path) -
                 SlotCue(t=5.0, level=0.0),
             ],
         ),
-    }
+    })
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    assert data["timeline"]["lanes"]["layer_1"]["cues"] == [
+    assert _saved_clips(data)["layer_1"]["cues"] == [
         {"t": 2.5, "level": 1.0, "blend": "add", "role": "pulse"},
         {"t": 5.0, "level": 0.0},
     ]
 
-    timeline = parse_timeline_section(
-        data,
-        ParseCtx(layer_slots=tuple(cfg.layer_z_order)),
-    )
-    assert timeline is not None
+    layers, _texts = _parse_layers(data, cfg.paths.preset_root)
     playlists = _round_trip_playlists(cfg.paths.preset_root)
-    cfg_with_timeline = CleaveConfig(
-        paths=cfg.paths,
-        layers=cfg.layers,
-        editor=cfg.editor,
-        config_path=out_path,
-        user_config_path=cfg.user_config_path,
-        render=cfg.render,
-        timeline=timeline,
-    )
-    session2 = session_from_cfg(cfg_with_timeline, playlists)
+    session2 = session_from_cfg(replace(cfg, layers=layers), playlists)
     assert session2.timeline.lanes["layer_1"] == session.timeline.lanes["layer_1"]
 
 
@@ -1200,19 +1160,19 @@ def test_persisted_session_signature_moves_when_cue_blend_changes(
     tmp_path: Path,
 ) -> None:
     cfg, session, _out_path = _snapshot_fixture(tmp_path)
-    session.timeline.lanes = {
+    _own_clips(session, {
         "layer_1": TimelineLane(
             baseline=0.0,
             cues=[SlotCue(t=1.0, level=1.0)],
         ),
-    }
+    })
     before = persisted_session_signature(cfg, session)
-    session.timeline.lanes = {
+    _own_clips(session, {
         "layer_1": TimelineLane(
             baseline=0.0,
             cues=[SlotCue(t=1.0, level=1.0, blend="add")],
         ),
-    }
+    })
     assert persisted_session_signature(cfg, session) != before
 
 
@@ -1220,15 +1180,15 @@ def test_write_session_snapshot_level_only_cues_omit_blend_role_keys(
     tmp_path: Path,
 ) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
-    session.timeline.lanes = {
+    _own_clips(session, {
         "layer_1": TimelineLane(
             baseline=0.0,
             cues=[SlotCue(t=2.5, level=1.0)],
         ),
-    }
+    })
     write_session_snapshot(out_path, cfg=cfg, session=session)
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    cues = data["timeline"]["lanes"]["layer_1"]["cues"]
+    cues = _saved_clips(data)["layer_1"]["cues"]
     assert cues == [{"t": 2.5, "level": 1.0}]
     assert "blend" not in cues[0]
     assert "role" not in cues[0]
@@ -1238,7 +1198,7 @@ def test_write_session_snapshot_persists_timeline_without_clips(
     tmp_path: Path,
 ) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
-    session.timeline.lanes = {}
+    _own_clips(session, {})
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
@@ -1311,28 +1271,25 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                     "preset_root": str(preset_root),
                     "texture_paths": [str(texture_path)],
                 },
-                "layer_z_order": ["layer_3", "layer_1", "layer_4", "layer_2"],
-                "layers": {
-                    "layer_1": {
-                        "stem": "drums",
-                        "follow_stem": False,
-                        "preset": "drums/anchor.milk",
-                        "enabled": True,
-                        "opacity": 0.9,
-                        "blend_mode": "add",
-                        "locked": True,
-                        "effects": {"pulse": {"onset": 40}},
+                "layers": [
+                    {
+                        "id": "text_1",
+                        "type": "card",
+                        "name": "Card 1",
+                        "title": {"font_size": 24},
+                        "clips": [
+                            {
+                                "start": 10,
+                                "end": 40,
+                                "title": "Round Trip Title",
+                                "text": "Round trip body",
+                            }
+                        ],
                     },
-                    "layer_2": {
-                        "stem": "bass",
-                        "follow_stem": False,
-                        "preset": "bass/anchor.milk",
-                        "enabled": True,
-                        "opacity": 1.0,
-                        "blend_mode": "screen",
-                        "audio_gain": 1.8,
-                    },
-                    "layer_3": {
+                    {"id": "text_2", "type": "text", "name": "Text 1"},
+                    {
+                        "id": "layer_3",
+                        "type": "visualizer",
                         "stem": "vocals",
                         "follow_stem": False,
                         "preset": "vocals/anchor.milk",
@@ -1341,7 +1298,23 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                         "blend_mode": "screen",
                         "effects": {"hue": {"pitch": 25}},
                     },
-                    "layer_4": {
+                    {
+                        "id": "layer_1",
+                        "type": "visualizer",
+                        "stem": "drums",
+                        "follow_stem": False,
+                        "preset": "drums/anchor.milk",
+                        "enabled": True,
+                        "opacity": 0.9,
+                        "blend_mode": "add",
+                        "locked": True,
+                        "effects": {"pulse": {"onset": 40}},
+                        "baseline": 0.0,
+                        "cues": [{"t": 1.0, "level": 0.0}],
+                    },
+                    {
+                        "id": "layer_4",
+                        "type": "visualizer",
                         "stem": "other",
                         "follow_stem": False,
                         "preset": "other/anchor.milk",
@@ -1349,7 +1322,20 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                         "opacity": 1.0,
                         "blend_mode": "screen",
                     },
-                },
+                    {
+                        "id": "layer_2",
+                        "type": "visualizer",
+                        "stem": "bass",
+                        "follow_stem": False,
+                        "preset": "bass/anchor.milk",
+                        "enabled": True,
+                        "opacity": 1.0,
+                        "blend_mode": "screen",
+                        "audio_gain": 1.8,
+                        "baseline": 0.0,
+                        "cues": [{"t": 1.0, "level": 1.0}],
+                    },
+                ],
                 "render": {
                     "fps": 30,
                     "post_fx": {
@@ -1365,35 +1351,6 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                                 "end": 0,
                                 "type": "smoothstep",
                             },
-                        },
-                    },
-                    "overlays": {
-                        "text-layers": [
-                            {
-                                "id": "card_1",
-                                "name": "Card 1",
-                                "title": {"enabled": True, "font-size": 24},
-                                "clips": [
-                                    {
-                                        "start": 10,
-                                        "end": 40,
-                                        "title": "Round Trip Title",
-                                        "text": "Round trip body",
-                                    }
-                                ],
-                            }
-                        ],
-                    },
-                },
-                "timeline": {
-                    "lanes": {
-                        "layer_1": {
-                            "baseline": 0.0,
-                            "cues": [{"t": 1.0, "level": 0.0}],
-                        },
-                        "layer_2": {
-                            "baseline": 0.0,
-                            "cues": [{"t": 1.0, "level": 1.0}],
                         },
                     },
                 },
@@ -1423,6 +1380,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
     playlists = _round_trip_playlists(preset_root)
     session = session_from_cfg(cfg, playlists)
 
+    assert session.layer_z_order == ["layer_3", "layer_1", "layer_4", "layer_2"]
     session.layer_z_order = ["layer_4", "layer_1", "layer_2", "layer_3"]
     session.layers["layer_1"].opacity_pct = 65
     session.layers["layer_1"].blend_mode = "screen"
@@ -1430,11 +1388,11 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
     session.layers["layer_2"].audio_gain = 2.5
     session.layers["layer_3"].enabled = True
     session.layers["layer_3"].effects = {"flash": {"rms": 15}}
-    card(session).opacity_pct = 80
-    card(session).title = "Renamed"
+    card(session, "text_1").opacity_pct = 80
+    card(session, "text_1").title = "Renamed"
     session.post_fx.fade.fade_in.end = 18.0
     session.post_fx.fade.fade_out.start = 2.0
-    session.timeline.lanes = {
+    _own_clips(session, {
         "layer_1": TimelineLane(
             baseline=0.0,
             cues=[SlotCue(t=1.0, level=1.0)],
@@ -1451,7 +1409,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
             baseline=1.0,
             cues=[SlotCue(t=12.5, level=0.0)],
         ),
-    }
+    })
 
     expected = persisted_session_payload(cfg, session)
     assert "editor" not in expected
@@ -1555,10 +1513,9 @@ def test_text_layers_survive_a_save(tmp_path: Path) -> None:
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    saved = parse_render_section(data)
-    assert saved is not None and saved.overlays is not None
-    assert saved.overlays.text_layers == tuple(layers)
-    reopened = overlays_runtime_from_cfg(replace(cfg, render=saved))
+    _visualizers, saved = _parse_layers(data, cfg.paths.preset_root)
+    assert saved == tuple(layers)
+    reopened = overlays_runtime_from_cfg(replace(cfg, text_layers=saved))
     assert reopened.text_layers == layers
 
 
@@ -1571,7 +1528,7 @@ def test_deleted_text_layers_do_not_come_back_from_the_file(tmp_path: Path) -> N
     assert persisted_session_signature(cfg, session) != before
     write_session_snapshot(cfg.config_path, cfg=cfg, session=session)
     data = yaml.safe_load(cfg.config_path.read_text(encoding="utf-8"))
-    assert data["render"]["overlays"]["text-layers"] == []
+    assert [layer["id"] for layer in data["layers"]] == list(DEFAULT_LAYER_SLOTS)
 
 
 def test_rows_of_both_kinds_survive_a_save(tmp_path: Path) -> None:
@@ -1579,12 +1536,10 @@ def test_rows_of_both_kinds_survive_a_save(tmp_path: Path) -> None:
     own = TimelineLane(
         baseline=0.0, cues=[SlotCue(t=2.5, level=1.0), SlotCue(t=9.0, level=0.0)]
     )
-    session.timeline.lanes = {
+    _own_clips(session, {
         "layer_1": own,
         "layer_4": TimelineLane(baseline=0.0, cues=[]),
-    }
-    session.layers["layer_2"].follow_stem = True
-    session.layers["layer_3"].follow_stem = True
+    })
     session.timeline.stem_sensitivity = 70
     session.timeline.stem_hold_bars = 4
     session.timeline.stem_hold_sec = 4.0
@@ -1592,7 +1547,10 @@ def test_rows_of_both_kinds_survive_a_save(tmp_path: Path) -> None:
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    assert set(data["timeline"]["lanes"]) == {"layer_1", "layer_4"}
+    assert {layer["id"] for layer in data["layers"] if "baseline" in layer} == {
+        "layer_1",
+        "layer_4",
+    }
     cfg2 = load_config(config_path=out_path)
     session2 = session_from_cfg(cfg2, _round_trip_playlists(cfg.paths.preset_root))
     assert {slot: layer.follow_stem for slot, layer in session2.layers.items()} == {

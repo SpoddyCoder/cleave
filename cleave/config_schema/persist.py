@@ -2,22 +2,26 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from cleave.config_schema.descriptors import PersistCtx
-from cleave.config_schema.layers import persist_layer_z_order, persist_layers
+from cleave.config_schema.layers import persist_layers
 from cleave.config_schema.mixer import persist_mixer
 from cleave.config_schema.render import persist_render
 from cleave.config_schema.timeline import persist_timeline
 
 
-def persisted_session_payload(cfg: Any, session: Any) -> dict[str, Any]:
+def persisted_session_payload(
+    cfg: Any, session: Any, *, layer_z_order: Sequence[str] | None = None
+) -> dict[str, Any]:
+    """The project file for *session*. *layer_z_order* lists the visualizers in
+    another order than the session has them."""
     cfg_dir = getattr(cfg, "config_path", None)
     cfg_dir = cfg_dir.parent if cfg_dir is not None else None
     ctx = PersistCtx(cfg=cfg, session=session, cfg_dir=cfg_dir)
     return {
-        "layer_z_order": persist_layer_z_order(ctx),
-        "layers": persist_layers(ctx),
+        "layers": persist_layers(ctx, layer_z_order or session.layer_z_order),
         "mixer": persist_mixer(ctx),
         "render": persist_render(ctx),
         "timeline": persist_timeline(ctx),

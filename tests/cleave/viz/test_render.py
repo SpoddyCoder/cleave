@@ -14,7 +14,6 @@ import pytest
 from cleave.config import (
     VIZ_CONFIG_FILENAME,
     RenderConfig,
-    RenderOverlaysConfig,
     load_config,
 )
 from cleave.preset_playlist import PresetPlaylist
@@ -1096,10 +1095,8 @@ def test_render_calls_overlay_compositing_when_enabled(
     mock_load_config.return_value = replace(
         base_cfg,
         render_fps=fps,
-        render=RenderConfig(
-            overlays=RenderOverlaysConfig(text_layers=(overlay_layer,)),
-            post_fx=None,
-        ),
+        render=RenderConfig(),
+        text_layers=(overlay_layer,),
     )
 
     overlay_layers = MagicMock()
@@ -1176,10 +1173,8 @@ def test_render_skips_overlay_when_disabled(
     fps = base_cfg.render_fps
     mock_load_config.return_value = replace(
         base_cfg,
-        render=RenderConfig(
-            overlays=RenderOverlaysConfig(text_layers=(overlay_layer,)),
-            post_fx=None,
-        ),
+        render=RenderConfig(),
+        text_layers=(overlay_layer,),
     )
 
     width, height = 4, 4
@@ -1412,10 +1407,8 @@ def test_render_overlay_frame_order_uses_content_dims(
         render_fps=fps,
         resolution_width=render_w,
         resolution_height=render_h,
-        render=RenderConfig(
-            overlays=RenderOverlaysConfig(text_layers=(overlay_layer,)),
-            post_fx=None,
-        ),
+        render=RenderConfig(),
+        text_layers=(overlay_layer,),
     )
     overlay_layers = MagicMock()
     mock_build_layers.return_value = overlay_layers

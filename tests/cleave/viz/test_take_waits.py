@@ -11,7 +11,7 @@ import pytest
 import yaml
 
 from cleave.config_schema.descriptors import ParseCtx
-from cleave.config_schema.timeline import parse_timeline_section
+from cleave.config_schema.layers import parse_layers_section
 from cleave.config_snapshot import write_session_snapshot
 from cleave.timeline import lane_level_at
 from cleave.viz.commands import (
@@ -218,12 +218,11 @@ def test_a_saved_take_opens_again(tmp_path) -> None:
     )
     command_by_id("file.save").run(take.controls)
     _assert_kept(take)
-    timeline = parse_timeline_section(
-        yaml.safe_load(path.read_text()),
-        ParseCtx(layer_slots=tuple(take.session.layers)),
+    layers, _texts = parse_layers_section(
+        yaml.safe_load(path.read_text()), ParseCtx(preset_root=cfg.paths.preset_root)
     )
-    assert timeline is not None
-    lane = timeline.lanes[ONE]
+    lane = layers[ONE].lane
+    assert lane is not None
     assert [(cue.t, cue.level) for cue in lane.cues] == [
         (cue.t, cue.level) for cue in take.timeline.lanes[ONE].cues
     ]

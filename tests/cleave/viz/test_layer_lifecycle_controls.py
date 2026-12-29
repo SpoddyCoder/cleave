@@ -112,11 +112,9 @@ def test_enter_and_swap_move_mode() -> None:
     )
     controller.enter_move_mode("layer_2")
     assert controller.move_mode_slot == "layer_2"
-    assert controller.signature_payload() == {
-        "layer_z_order": ["layer_1", "layer_2", "layer_3"]
-    }
     controller.swap_stem_in_z_order("layer_2", -1)
     assert session.layer_z_order == ["layer_2", "layer_1", "layer_3"]
+    assert controller.order_before_move() == ["layer_1", "layer_2", "layer_3"]
     manager.apply_preview_resolutions.assert_called_once()
 
 
@@ -147,7 +145,7 @@ def test_cancel_move_mode_restores_z_order() -> None:
     controller.cancel_move_mode()
     assert session.layer_z_order == ["layer_1", "layer_2", "layer_3"]
     assert controller.move_mode_slot is None
-    assert controller.signature_payload() is None
+    assert controller.order_before_move() is None
     manager.apply_preview_resolutions.assert_called_once()
 
 
@@ -160,7 +158,7 @@ def test_confirm_move_mode_keeps_z_order() -> None:
     controller.confirm_move_mode()
     assert session.layer_z_order == ["layer_2", "layer_1", "layer_3"]
     assert controller.move_mode_slot is None
-    assert controller.signature_payload() is None
+    assert controller.order_before_move() is None
 
 
 def test_apply_preview_resolutions_noops_without_manager() -> None:

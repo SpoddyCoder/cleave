@@ -591,7 +591,7 @@ def _overlay_title_section(item: str) -> SectionNode:
     return SectionNode(
         conditional=ConditionalRowsDef(
             name=f"overlay_{item}_title",
-            predicate=lambda state, _desc: state.overlays.text_layer(item).runtime.title_enabled,
+            predicate=lambda state, _desc: state.overlays.text_layer(item).runtime.type == "card",
             children=(
                 _overlay_item_section(
                     item,
@@ -617,7 +617,7 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
     """
     title = ConditionalRowsDef(
         name=f"overlay_{item}_clip_title",
-        predicate=lambda state, _desc: state.overlays.text_layer(item).runtime.title_enabled,
+        predicate=lambda state, _desc: state.overlays.text_layer(item).runtime.type == "card",
         children=(SectionNode(leaf_kind=RowKind.TEXT_CLIP_TITLE),),
     )
     clip_rows = (

@@ -540,6 +540,12 @@ def _mutate_post_fx_expanded(controls: TuningControls) -> None:
     _expand_post_fx(controls)
 
 
+def _mutate_move_mode_then_cancel(controls: TuningControls) -> None:
+    _mutate_move_mode_without_confirm(controls)
+    controls.handle_move_mode_keydown(keydown(pygame.K_ESCAPE))
+    assert controls.session.layer_z_order == ["layer_1", "layer_2"]
+
+
 def _mutate_move_mode_without_confirm(controls: TuningControls) -> None:
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(RowKind.TRACK_HEADER, slot="layer_2")
@@ -593,6 +599,7 @@ _SESSION_ONLY_MUTATIONS: list[tuple[str, Callable[[TuningControls], None], tuple
     ("overlay.preview", _mutate_overlay_preview, ("layer_1",)),
     ("post_fx.expanded", _mutate_post_fx_expanded, ("layer_1",)),
     ("move_mode.swap", _mutate_move_mode_without_confirm, ("layer_1", "layer_2")),
+    ("move_mode.cancel", _mutate_move_mode_then_cancel, ("layer_1", "layer_2")),
     ("help_visible", _mutate_help_visible, ("layer_1",)),
     ("settings.preview_quality", _mutate_settings_preview_quality, ("layer_1",)),
     ("settings.notification_display_sec", _mutate_settings_notification_display, ("layer_1",)),

@@ -1044,7 +1044,7 @@ def view_state_structure_signature(
                     "id": layer.id,
                     "enabled": layer.enabled,
                     "animation_type": layer.animation.type,
-                    "title": layer.title.enabled,
+                    "type": layer.type,
                     "has_clips": bool(layer.clips),
                 }
                 for layer in ro.text_layers

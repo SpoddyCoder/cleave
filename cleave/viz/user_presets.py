@@ -204,38 +204,24 @@ def _preset_refs_from_viz_yaml(path: Path) -> set[Path]:
     if data is None:
         return set()
     layers = data.get("layers")
-    if not isinstance(layers, dict):
+    if not isinstance(layers, list):
         return set()
     cfg_dir = path.parent
     entries: list[object] = []
-    for layer_raw in layers.values():
+    for layer_raw in layers:
         if not isinstance(layer_raw, dict):
             continue
         raw = layer_raw.get("preset_switching_list")
         if isinstance(raw, list):
             entries.extend(raw)
-    entries.extend(_clip_preset_refs(data.get("timeline")))
+        cues = layer_raw.get("cues")
+        if isinstance(cues, list):
+            entries.extend(cue.get("preset") for cue in cues if isinstance(cue, dict))
     return {
         resolve_user_preset(entry["path"], cfg_dir)
         for entry in entries
         if isinstance(entry, dict) and isinstance(entry.get("path"), str)
     }
-
-
-def _clip_preset_refs(timeline: object) -> list[object]:
-    """The ``preset`` mappings on every timeline clip in a viz YAML."""
-    if not isinstance(timeline, dict):
-        return []
-    lanes = timeline.get("lanes")
-    if not isinstance(lanes, dict):
-        return []
-    out: list[object] = []
-    for lane in lanes.values():
-        cues = lane.get("cues") if isinstance(lane, dict) else None
-        if not isinstance(cues, list):
-            continue
-        out.extend(cue.get("preset") for cue in cues if isinstance(cue, dict))
-    return out
 
 
 def _load_yaml_mapping(path: Path) -> dict | None:

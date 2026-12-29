@@ -15,6 +15,7 @@ from cleave.config_schema.render.overlays import (
     RENDER_OVERLAY_SLIDE_DIRECTION_HELP_ENTRIES,
     RENDER_OVERLAY_SLIDE_DIRECTIONS,
     TEXT_ALIGNS,
+    TEXT_LAYER_TYPES,
 )
 from cleave.placement import (
     CARD_SCALE_MAX,
@@ -42,7 +43,7 @@ from cleave.viz.row_specs.common import (
     on_screen_row_spec,
     options_choice,
 )
-from cleave.viz.text_layer_controls import TEXT_LAYER_TYPES, TextLayerControls
+from cleave.viz.text_layer_controls import TextLayerControls
 from cleave.viz.tuning_view_state import TextLayerBlock, TuningViewState
 
 if TYPE_CHECKING:
@@ -90,7 +91,7 @@ def _step_type(
 
 
 def _layer_type(state: TuningViewState, desc: RowDescriptor) -> str:
-    return TEXT_LAYER_TYPES[_block(state, desc).runtime.title_enabled]
+    return _block(state, desc).runtime.type
 
 
 def _format_title_font_size(

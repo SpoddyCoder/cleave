@@ -49,7 +49,6 @@ SchemaField = FieldDescriptor | SectionDescriptor
 @dataclass
 class ParseCtx:
     preset_root: Path | None = None
-    layer_slots: tuple[str, ...] | None = None
     cfg_dir: Path | None = None
 
 

@@ -1,4 +1,4 @@
-"""Render YAML parse, serialize, and defaults (overlays, post-FX, layout)."""
+"""Render YAML parse, serialize, and defaults (post-FX, layout)."""
 
 from __future__ import annotations
 
@@ -27,12 +27,8 @@ from cleave.config_schema.render.overlays import (
     RENDER_OVERLAY_ANIMATION_TYPES,
     RENDER_OVERLAY_SLIDE_DIRECTION_HELP_ENTRIES,
     RENDER_OVERLAY_SLIDE_DIRECTIONS,
-    RENDER_OVERLAYS_FIELDS,
     RenderOverlayAnimationType,
     RenderOverlaySlideDirection,
-    default_render_overlays_config,
-    overlays_persist_values,
-    parse_render_overlays_section,
 )
 from cleave.config_schema.render.layout import (
     DEFAULT_RENDER_LAYOUT_DENSITY,
@@ -198,14 +194,8 @@ def parse_render_section(data: dict[str, Any]) -> Any | None:
     if render is None:
         return None
     render_map = as_mapping(render, "render")
-    overlays_raw = render_map.get("overlays")
     post_fx_raw = render_map.get("post_fx")
     layout_raw = render_map.get("layout")
-    overlays = (
-        parse_render_overlays_section(as_mapping(overlays_raw, "render.overlays"))
-        if overlays_raw is not None
-        else None
-    )
     post_fx = (
         parse_render_post_fx_section(as_mapping(post_fx_raw, "render.post_fx"))
         if post_fx_raw is not None
@@ -219,18 +209,12 @@ def parse_render_section(data: dict[str, Any]) -> Any | None:
         else None
     )
     return RenderConfig(
-        overlays=overlays,
         post_fx=post_fx,
         layout=layout,
     )
 
 
 def persist_render(ctx: PersistCtx) -> dict[str, Any]:
-    overlays = dump_section_fields(
-        RENDER_OVERLAYS_FIELDS,
-        overlays_persist_values(ctx),
-        ctx,
-    )
     post_fx = dump_section_fields(
         RENDER_POST_FX_FIELDS, post_fx_persist_values(ctx), ctx
     )
@@ -238,7 +222,6 @@ def persist_render(ctx: PersistCtx) -> dict[str, Any]:
         RENDER_LAYOUT_FIELDS, layout_persist_values(ctx), ctx
     )
     return {
-        "overlays": overlays,
         "post_fx": post_fx,
         "layout": layout,
     }

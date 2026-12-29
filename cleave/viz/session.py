@@ -713,11 +713,11 @@ class TuningSession:
 
 
 def overlays_runtime_from_cfg(cfg: CleaveConfig) -> OverlaysRuntime:
-    overlays = cfg.render.overlays if cfg.render is not None else None
-    if overlays is None:
-        return OverlaysRuntime()
+    layers = list(cfg.text_layers)
+    # One lock holds them all, so it is on when every layer in the file has it.
     return OverlaysRuntime(
-        text_layers=list(overlays.text_layers), locked=overlays.locked
+        text_layers=layers,
+        locked=bool(layers) and all(layer.locked for layer in layers),
     )
 
 
@@ -841,7 +841,7 @@ def timeline_runtime_from_cfg(cfg: CleaveConfig) -> TimelineRuntime:
     return TimelineRuntime(
         locked=timeline.locked,
         lanes={
-            slot: copy_lane(timeline.lanes.get(slot) or empty_lane())
+            slot: copy_lane(cfg.layers[slot].lane or empty_lane())
             for slot in cfg.layer_z_order
             if not cfg.layers[slot].follow_stem
         },

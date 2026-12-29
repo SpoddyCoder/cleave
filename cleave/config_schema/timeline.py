@@ -1,29 +1,16 @@
-"""Timeline YAML parse, serialize, and defaults."""
+"""Timeline settings: YAML parse, serialize, and defaults. A layer's clips are in
+``layers.py``."""
 
 from __future__ import annotations
 
 from typing import Any, Literal
 
-from cleave.blend_modes import BlendMode
 from cleave.choice import step_choice
 from cleave.config_schema.descriptors import (
-    ParseCtx,
     PersistCtx,
     as_mapping,
     require_non_negative_number,
 )
-from cleave.config_schema.layers import (
-    parse_preset_list_entry,
-    persist_preset_list_entry,
-)
-from cleave.config_schema.validators import (
-    validate_blend_mode,
-    validate_cue_role,
-    validate_cut_type,
-)
-from cleave.cue_roles import CueRole
-from cleave.cut_types import CutType
-from cleave.preset_list_entry import PresetListEntry
 from cleave.song_length import (
     SongLengthUnit,
     clamp_song_length,
@@ -35,7 +22,6 @@ from cleave.stem_presence import (
     STEM_SNAPS,
     StemSnap,
 )
-from cleave.timeline import SlotCue, TimelineLane, canonicalize, clamp_level
 
 DEFAULT_TIMELINE_LOCKED = False
 
@@ -205,7 +191,7 @@ def _parse_timeline_fade_group(
 
 
 
-def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
+def parse_timeline_section(data: dict[str, Any]) -> Any | None:
     from cleave.config import TimelineConfig, TimelineCutsConfig
 
     timeline = data.get("timeline")
@@ -300,85 +286,7 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
                 crossfade_default=DEFAULT_TIMELINE_SOFT_CROSSFADE,
             ),
         )
-    lanes_raw = timeline_map.get("lanes")
-    lanes_map = {} if lanes_raw is None else as_mapping(lanes_raw, "timeline.lanes")
-    if lanes_map and ctx.layer_slots is None:
-        raise ValueError("layer_slots required to parse timeline")
-    allowed_slots = set(ctx.layer_slots or ())
-    unknown_slots = sorted(set(lanes_map) - allowed_slots)
-    if unknown_slots:
-        raise ValueError(
-            "unknown layer keys in timeline.lanes "
-            f"(expected {', '.join(ctx.layer_slots)}): "
-            + ", ".join(unknown_slots)
-        )
-    lanes: dict[str, TimelineLane] = {}
-    for slot, lane_raw in lanes_map.items():
-        lane_map = as_mapping(lane_raw, f"timeline.lanes.{slot}")
-        baseline = clamp_level(float(lane_map.get("baseline", 0.0)))
-        cues_raw = lane_map.get("cues", [])
-        if cues_raw is None:
-            cues_raw = []
-        if not isinstance(cues_raw, list):
-            raise ValueError(f"timeline.lanes.{slot}.cues must be a list")
-        cues: list[SlotCue] = []
-        for index, item in enumerate(cues_raw):
-            cue_map = as_mapping(item, f"timeline.lanes.{slot}.cues[{index}]")
-            if "level" not in cue_map:
-                raise ValueError(
-                    f"timeline.lanes.{slot}.cues[{index}] missing level"
-                )
-            t = float(
-                require_non_negative_number(
-                    cue_map.get("t"),
-                    f"timeline.lanes.{slot}.cues[{index}].t",
-                )
-            )
-            blend: BlendMode | None = None
-            if "blend" in cue_map and cue_map["blend"] is not None:
-                blend = validate_blend_mode(
-                    cue_map["blend"],
-                    path=f"timeline.lanes.{slot}.cues[{index}].blend",
-                )
-            role: CueRole | None = None
-            if "role" in cue_map and cue_map["role"] is not None:
-                role = validate_cue_role(
-                    cue_map["role"],
-                    path=f"timeline.lanes.{slot}.cues[{index}].role",
-                )
-            cut: CutType | None = None
-            if "cut" in cue_map and cue_map["cut"] is not None:
-                cut = validate_cut_type(
-                    cue_map["cut"],
-                    path=f"timeline.lanes.{slot}.cues[{index}].cut",
-                )
-            anchor = bool(cue_map.get("anchor", False))
-            recast = bool(cue_map.get("recast", False))
-            preset: PresetListEntry | None = None
-            if cue_map.get("preset") is not None and ctx.cfg_dir is not None:
-                preset = parse_preset_list_entry(
-                    cue_map["preset"],
-                    f"timeline.lanes.{slot}.cues[{index}].preset",
-                    ctx.cfg_dir,
-                )
-            cues.append(
-                SlotCue(
-                    t=t,
-                    level=clamp_level(float(cue_map["level"])),
-                    blend=blend,
-                    role=role,
-                    cut=cut,
-                    anchor=anchor,
-                    recast=recast,
-                    preset=preset,
-                )
-            )
-        lanes[str(slot)] = TimelineLane(
-            baseline=baseline,
-            cues=canonicalize(baseline, cues),
-        )
     return TimelineConfig(
-        lanes=lanes,
         locked=locked,
         cuts=cuts,
         placement_snap=placement_snap,
@@ -408,7 +316,7 @@ def _persist_timeline_fade_group(group: Any) -> dict[str, Any]:
 
 def persist_timeline(ctx: PersistCtx) -> dict[str, Any]:
     runtime = ctx.session.timeline
-    out: dict[str, Any] = {
+    return {
         "locked": runtime.locked,
         "placement_snap": runtime.placement_snap,
         "marker_snap": runtime.marker_snap,
@@ -427,31 +335,3 @@ def persist_timeline(ctx: PersistCtx) -> dict[str, Any]:
             "soft": _persist_timeline_fade_group(runtime.soft_cut_fades),
         },
     }
-    lanes_out: dict[str, Any] = {}
-    for slot in sorted(runtime.lanes):
-        lane = runtime.lanes[slot]
-        entry: dict[str, Any] = {"baseline": lane.baseline}
-        if lane.cues:
-            cues_out: list[dict[str, Any]] = []
-            for cue in lane.cues:
-                cue_out: dict[str, Any] = {"t": cue.t, "level": cue.level}
-                if cue.blend is not None:
-                    cue_out["blend"] = cue.blend
-                if cue.role is not None:
-                    cue_out["role"] = cue.role
-                if cue.cut is not None:
-                    cue_out["cut"] = cue.cut
-                if cue.anchor:
-                    cue_out["anchor"] = True
-                if cue.recast:
-                    cue_out["recast"] = True
-                if cue.preset is not None:
-                    cue_out["preset"] = persist_preset_list_entry(
-                        cue.preset, ctx.cfg_dir
-                    )
-                cues_out.append(cue_out)
-            entry["cues"] = cues_out
-        lanes_out[slot] = entry
-    if lanes_out:
-        out["lanes"] = lanes_out
-    return out

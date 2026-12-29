@@ -191,7 +191,7 @@ class StripPointerRouter:
             text = self._text_layer(row)
             for clip in () if text is None else text.clips:
                 if clip.start == start:
-                    title = clip.title if text.title.enabled else ""
+                    title = clip.title if text.type == "card" else ""
                     show_tooltip("\n".join(part for part in (title, clip.text) if part))
             slot = strip_row_layer(session, row) if text is None else None
             if slot is not None and session.layers[slot].follow_stem:

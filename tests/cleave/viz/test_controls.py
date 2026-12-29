@@ -52,7 +52,7 @@ from cleave.config_schema.layers import (
     DEFAULT_LAYER_SLOTS,
     MAX_LAYER_COUNT,
 )
-from tests.support.config import TEST_LAYER_STEMS
+from tests.support.config import TEST_LAYER_STEMS, saved_layer
 from cleave.preset_playlist import (
     PresetPlaylist,
     DirectoryDisplay,
@@ -5743,7 +5743,7 @@ def test_browsing_with_an_empty_list_picks_the_layer_preset(tmp_path: Path) -> N
 
     def saved() -> str:
         payload = persisted_session_payload(controls.cfg, controls.session)
-        return payload["layers"]["layer_1"]["preset"]
+        return saved_layer(payload, "layer_1")["preset"]
 
     controls.layer_mutations.step_preset("layer_1", forward=True, large=False)
     assert saved() == "pack/b.milk"

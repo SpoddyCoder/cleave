@@ -121,7 +121,7 @@ class ConfigSaveController:
         launch_config_path: Path | None = None,
         on_save_config: Callable[[Path], str | None] | None = None,
         on_notification: Callable[[str], None] | None = None,
-        move_mode_signature: Callable[[], dict[str, list[str]] | None] | None = None,
+        move_mode_order: Callable[[], list[str] | None] | None = None,
     ) -> None:
         self.session = session
         self.cfg = cfg
@@ -130,7 +130,7 @@ class ConfigSaveController:
         self._active_config_path = launch_config_path
         self._on_save_config = on_save_config
         self._on_notification = on_notification
-        self._move_mode_signature = move_mode_signature
+        self._move_mode_order = move_mode_order
 
         self._saved_signature = self._persisted_signature()
         self._saved_project = project_saved_state(session)
@@ -191,11 +191,10 @@ class ConfigSaveController:
             callback()
 
     def _persisted_signature(self) -> str:
-        payload = persisted_session_payload(self.cfg, self.session)
-        if self._move_mode_signature is not None:
-            override = self._move_mode_signature()
-            if override is not None:
-                payload = {**payload, **override}
+        order = self._move_mode_order() if self._move_mode_order is not None else None
+        payload = persisted_session_payload(
+            self.cfg, self.session, layer_z_order=order
+        )
         return json.dumps(payload, sort_keys=True, separators=(",", ":"))
 
     @property

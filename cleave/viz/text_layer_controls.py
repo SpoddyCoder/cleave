@@ -26,6 +26,7 @@ from cleave.config_schema.render.overlays import (
     RENDER_OVERLAY_ANIMATION_EASINGS,
     RENDER_OVERLAY_ANIMATION_TYPES,
     RENDER_OVERLAY_SLIDE_DIRECTIONS,
+    TEXT_LAYER_TYPES,
     TextAlign,
     new_card_layer,
     new_text_layer,
@@ -79,10 +80,8 @@ from cleave.viz.text_layer_names import close_name_gap, retyped_name
 # How far an edge steps with no grid to step by.
 _FREE_STEP_SEC = 0.1
 
-# What a layer can be, in the order the page and the add dialog list them. The
-# second has a title.
-TEXT_LAYER_TYPES = ("text", "card")
-_CARD = 1
+# Where a card is in the add dialog's list of types.
+_CARD = TEXT_LAYER_TYPES.index("card")
 
 StepTime = Callable[..., float]
 
@@ -111,7 +110,7 @@ def _style(layer: RenderTextLayerConfig) -> TextLayerLook:
         text_layer_look(layer),
         enabled=True,
         placement=blank.placement,
-        title_enabled=False,
+        type="text",
     )
 
 
@@ -128,7 +127,7 @@ def _retyped(layer: RenderTextLayerConfig, card: bool) -> RenderTextLayerConfig:
             style,
             enabled=layer.enabled,
             placement=layer.placement,
-            title_enabled=card,
+            type="card" if card else "text",
         ),
     )
 
@@ -297,7 +296,7 @@ class TextLayerControls:
     def set_card(self, card: bool) -> None:
         """Make the layer a card or plain text. The first time it is a card, the
         clip on the page gets a sample title, so there is something to see."""
-        if self.look().title_enabled == card:
+        if (self.look().type == "card") == card:
             return
         swap_text_layer(self.session.overlays, _retyped(self._layer(), card))
         clip = self.clip()
@@ -559,7 +558,7 @@ class TextLayersControls:
     def set_card(self, layer_id: str, card: bool) -> None:
         """Make the layer a card or plain text. A numbered name follows its type."""
         layer = find_text_layer(self.session.overlays, layer_id)
-        if layer is None or self.locked or layer.title.enabled == card:
+        if layer is None or self.locked or (layer.type == "card") == card:
             return
         taken = {other.name for other in self._layers}
         name = retyped_name(layer.name, _name_stem(card), taken)
@@ -637,7 +636,7 @@ class TextLayersControls:
     def prompt_new_clip(self, layer_id: str) -> None:
         """Ask for the words of a clip just added, and on a card its title."""
         layer = self.layer(layer_id)
-        if not layer.look().title_enabled:
+        if layer.look().type != "card":
             self.prompt_clip_text(layer_id, select_all=True)
             return
         clip = layer.clip()
@@ -670,7 +669,7 @@ class TextLayersControls:
         clip = layer.clip()
         if clip is None or self.locked or self._modal is None:
             return
-        titled = layer.look().title_enabled and bool(clip.title.strip())
+        titled = layer.look().type == "card" and bool(clip.title.strip())
         self._modal.prompt_text(
             cta="Edit text",
             initial=clip.text,

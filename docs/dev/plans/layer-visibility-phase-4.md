@@ -2,7 +2,7 @@
 
 The plan for phase 4 of the [layers and clips proposal](layer-visibility-proposal.md). Text layers and cards join the visualizers in the Layers list, each with its own lock, and the Overlay section goes.
 
-Status: agreed, 2026-12-29. Not started. [Phase 3](layer-visibility-phase-3.md) has its second check in the editor first.
+Status: agreed, 2026-12-29. Step 1 is done; step 2 is next. [Phase 3](layer-visibility-phase-3.md) has its second check in the editor first.
 
 **Done when** the Overlay section is gone, and a project saves and opens with every type of layer.
 
@@ -104,7 +104,7 @@ layers:
 
 ## First half: one list
 
-### 1. The project file
+### 1. The project file (done)
 
 Nothing changes on screen.
 
@@ -116,6 +116,15 @@ Nothing changes on screen.
 - **Remove** `parse_layer_z_order_section`, `persist_layer_z_order`, the `lanes` parser, and `render.overlays`. Until step 2, the Overlay lock is written on each text layer, and a project opens with Overlay locked if all of them are.
 
 Tests: a project with every type of layer saves, opens, and saves again the same; order is kept; the errors for a repeated id, text behind a visualizer, no visualizers, and nine; a preset used only on a clip, and one used only in a list, both survive the clean-up; a project that fails to load keeps every preset file; re-separating to four stems still moves guitar and piano; a new project's card gets its clips; moving a layer and pressing Esc leaves nothing unsaved.
+
+What the next steps can use:
+
+- `parse_layers_section` in `config_schema/layers.py` returns the visualizers by slot and the text layers, both front to back. Errors name the layer by id, such as `layers.text_1`. Text ids must be `text_` and a number.
+- `CleaveConfig.text_layers` holds the text layers, and `LayerConfig.lane` a visualizer's own clips, or None while it follows its stem.
+- `RenderTextLayerConfig` has `type` and `locked`. In the session its `locked` is not read or kept up to date yet: `overlays_runtime_from_cfg` works out the Overlay lock from the file, and `persist_text_layers` writes the Overlay lock on every layer. Step 2 makes `locked` the real one and removes both.
+- With no text layers there is nowhere to write the Overlay lock, so it is not saved. That ends with the Overlay lock in step 2.
+- `persisted_session_payload` takes a `layer_z_order`, which the unsaved changes check uses while a layer is being moved (`LayerLifecycleController.order_before_move`).
+- In tests, `saved_layer(data, id)` in `tests/support/config.py` finds a layer in a saved file.
 
 ### 2. Locks
 

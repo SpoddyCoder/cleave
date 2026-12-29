@@ -412,7 +412,7 @@ def build_timeline_view_state(
             text_layer_label(text_layer),
             text_layer.enabled,
             text_layer.clips,
-            text_layer.title.enabled,
+            text_layer.type == "card",
         )
         for text_layer in session.overlays.text_layers
         if (key := text_layer_key(text_layer.id)) in shown

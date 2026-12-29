@@ -160,7 +160,7 @@ class TextClipEditor:
     def _add(self, key: str, start: float) -> bool:
         clips = self.clips(key)
         layer = find_text_layer(self.session.overlays, text_layer_id_of(key) or "")
-        titled = layer is not None and layer.title.enabled
+        titled = layer is not None and layer.type == "card"
         clip = TextClip(
             start,
             start + NEW_TEXT_CLIP_SEC,
@@ -205,7 +205,7 @@ class TextClipEditor:
         """The clip's words on one line, cut to a length that names it."""
         layer = find_text_layer(self.session.overlays, text_layer_id_of(key) or "")
         words = clip_words(
-            clip, titled=layer is not None and layer.title.enabled
+            clip, titled=layer is not None and layer.type == "card"
         )
         if len(words) <= _SHORT_WORDS_CHARS:
             return words

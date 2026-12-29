@@ -31,23 +31,23 @@ from cleave.config_snapshot import write_session_snapshot
 from cleave.preset_playlist import PresetPlaylist
 from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.user_config import user_config_path
-from tests.support.config import TEST_LAYER_STEMS
+from tests.support.config import TEST_LAYER_STEMS, saved_layer
 
 
-def _layer_yaml() -> dict:
-    return {
-        slot: {
+def _layer_yaml() -> list[dict]:
+    return [
+        {
             **template_layer_entry(slot, stem=TEST_LAYER_STEMS[slot]),
             "preset": f"{TEST_LAYER_STEMS[slot]}/{TEST_LAYER_STEMS[slot]}.milk",
         }
         for slot in ("layer_1",)
-    }
+    ]
 
 
 def test_parse_layers_preset_switching_defaults_omitted() -> None:
     preset_root = Path("/tmp/presets")
     data = {"layers": _layer_yaml()}
-    layers = parse_layers_section(data, ParseCtx(preset_root=preset_root))
+    layers, _texts = parse_layers_section(data, ParseCtx(preset_root=preset_root))
     layer = layers["layer_1"]
     assert layer.preset_switching == DEFAULT_PRESET_SWITCHING
     assert layer.preset_switching_trigger == DEFAULT_PRESET_SWITCHING_TRIGGER
@@ -64,9 +64,9 @@ def test_parse_layers_preset_switching_defaults_omitted() -> None:
 def test_parse_layers_preset_switching_on() -> None:
     preset_root = Path("/tmp/presets")
     data = {"layers": _layer_yaml()}
-    data["layers"]["layer_1"]["preset_switching"] = "on"
-    data["layers"]["layer_1"]["preset_switching_trigger"] = "projectm"
-    layers = parse_layers_section(data, ParseCtx(preset_root=preset_root))
+    saved_layer(data, "layer_1")["preset_switching"] = "on"
+    saved_layer(data, "layer_1")["preset_switching_trigger"] = "projectm"
+    layers, _texts = parse_layers_section(data, ParseCtx(preset_root=preset_root))
     assert layers["layer_1"].preset_switching == "on"
     assert layers["layer_1"].preset_switching_trigger == "projectm"
 
@@ -85,14 +85,15 @@ def test_parse_layers_preset_switching_yaml_on_off(
 ) -> None:
     text = (
         "layers:\n"
-        "  layer_1:\n"
+        "  - id: layer_1\n"
+        "    type: visualizer\n"
         "    stem: drums\n"
         "    preset: drums/a.milk\n"
         f"    preset_switching: {yaml_value}\n"
     )
     data = yaml.safe_load(text)
-    assert data["layers"]["layer_1"]["preset_switching"] == loaded
-    layers = parse_layers_section(data, ParseCtx(preset_root=Path("/tmp/presets")))
+    assert saved_layer(data, "layer_1")["preset_switching"] == loaded
+    layers, _texts = parse_layers_section(data, ParseCtx(preset_root=Path("/tmp/presets")))
     assert layers["layer_1"].preset_switching == expected
     if expected == "off":
         assert layers["layer_1"].preset_switching_trigger == "off"
@@ -112,15 +113,16 @@ def test_parse_layers_preset_switching_trigger_yaml(
 ) -> None:
     text = (
         "layers:\n"
-        "  layer_1:\n"
+        "  - id: layer_1\n"
+        "    type: visualizer\n"
         "    stem: drums\n"
         "    preset: drums/a.milk\n"
         "    preset_switching: \"on\"\n"
         f"    preset_switching_trigger: {yaml_value}\n"
     )
     data = yaml.safe_load(text)
-    assert data["layers"]["layer_1"]["preset_switching_trigger"] == loaded
-    layers = parse_layers_section(data, ParseCtx(preset_root=Path("/tmp/presets")))
+    assert saved_layer(data, "layer_1")["preset_switching_trigger"] == loaded
+    layers, _texts = parse_layers_section(data, ParseCtx(preset_root=Path("/tmp/presets")))
     assert layers["layer_1"].preset_switching_trigger == expected
     assert layers["layer_1"].preset_switching == (
         "off" if expected == "off" else "on"
@@ -131,7 +133,7 @@ def test_parse_layers_rejects_legacy_modes() -> None:
     preset_root = Path("/tmp/presets")
     for mode in ("none", "projectm", "timeline", "user_defined"):
         data = {"layers": _layer_yaml()}
-        data["layers"]["layer_1"]["preset_switching"] = mode
+        saved_layer(data, "layer_1")["preset_switching"] = mode
         with pytest.raises(ValueError, match="preset_switching"):
             parse_layers_section(data, ParseCtx(preset_root=preset_root))
 
@@ -139,7 +141,7 @@ def test_parse_layers_rejects_legacy_modes() -> None:
 def test_parse_layers_rejects_bad_trigger() -> None:
     preset_root = Path("/tmp/presets")
     data = {"layers": _layer_yaml()}
-    data["layers"]["layer_1"]["preset_switching_trigger"] = "beat"
+    saved_layer(data, "layer_1")["preset_switching_trigger"] = "beat"
     with pytest.raises(ValueError, match="preset_switching_trigger"):
         parse_layers_section(data, ParseCtx(preset_root=preset_root))
 
@@ -147,9 +149,9 @@ def test_parse_layers_rejects_bad_trigger() -> None:
 def test_parse_layers_accepts_timeline_trigger() -> None:
     preset_root = Path("/tmp/presets")
     data = {"layers": _layer_yaml()}
-    data["layers"]["layer_1"]["preset_switching"] = "on"
-    data["layers"]["layer_1"]["preset_switching_trigger"] = "timeline"
-    layers = parse_layers_section(data, ParseCtx(preset_root=preset_root))
+    saved_layer(data, "layer_1")["preset_switching"] = "on"
+    saved_layer(data, "layer_1")["preset_switching_trigger"] = "timeline"
+    layers, _texts = parse_layers_section(data, ParseCtx(preset_root=preset_root))
     assert layers["layer_1"].preset_switching_trigger == "timeline"
 
 
@@ -160,12 +162,12 @@ def test_parse_preset_switching_list_relative_to_cfg_dir(tmp_path: Path) -> None
     preset_root = tmp_path / "preset-root"
     preset_root.mkdir()
     data = {"layers": _layer_yaml()}
-    data["layers"]["layer_1"]["preset_switching"] = "on"
-    data["layers"]["layer_1"]["preset_switching_list"] = [
+    saved_layer(data, "layer_1")["preset_switching"] = "on"
+    saved_layer(data, "layer_1")["preset_switching_list"] = [
         {"path": "presets/a.milk", "source": "/packs/a.milk"},
         {"path": "presets/a.milk"},
     ]
-    layers = parse_layers_section(
+    layers, _texts = parse_layers_section(
         data, ParseCtx(preset_root=preset_root, cfg_dir=tmp_path)
     )
     assert layers["layer_1"].preset_switching_list == [
@@ -178,7 +180,7 @@ def test_parse_preset_switching_list_rejects_a_bare_path(tmp_path: Path) -> None
     preset_root = tmp_path / "preset-root"
     preset_root.mkdir()
     data = {"layers": _layer_yaml()}
-    data["layers"]["layer_1"]["preset_switching_list"] = ["presets/a.milk"]
+    saved_layer(data, "layer_1")["preset_switching_list"] = ["presets/a.milk"]
     with pytest.raises(ValueError, match="must be a mapping"):
         parse_layers_section(
             data, ParseCtx(preset_root=preset_root, cfg_dir=tmp_path)
@@ -216,8 +218,9 @@ def test_persist_omits_defaults() -> None:
             )
         },
     )
-    out = persist_layers(PersistCtx(cfg=cfg, session=session, cfg_dir=Path("/tmp")))
-    layer_out = out["layer_1"]
+    (layer_out,) = persist_layers(
+        PersistCtx(cfg=cfg, session=session, cfg_dir=Path("/tmp")), ["layer_1"]
+    )
     assert "preset_switching" not in layer_out
     assert "preset_switching_trigger" not in layer_out
     assert "preset_switching_list" not in layer_out
@@ -262,8 +265,9 @@ def test_persist_writes_non_defaults(tmp_path: Path) -> None:
             )
         },
     )
-    out = persist_layers(PersistCtx(cfg=cfg, session=session, cfg_dir=tmp_path))
-    layer_out = out["layer_1"]
+    (layer_out,) = persist_layers(
+        PersistCtx(cfg=cfg, session=session, cfg_dir=tmp_path), ["layer_1"]
+    )
     assert layer_out["preset_switching"] == "on"
     assert layer_out["preset_switching_trigger"] == "projectm"
     assert layer_out["preset_switching_list"] == [
@@ -305,10 +309,10 @@ def test_persist_list_outside_cfg_dir_keeps_absolute() -> None:
             )
         },
     )
-    out = persist_layers(
-        PersistCtx(cfg=cfg, session=session, cfg_dir=Path("/tmp/test"))
+    (layer_out,) = persist_layers(
+        PersistCtx(cfg=cfg, session=session, cfg_dir=Path("/tmp/test")), ["layer_1"]
     )
-    assert out["layer_1"]["preset_switching_list"] == [
+    assert layer_out["preset_switching_list"] == [
         {"path": outside.resolve().as_posix()}
     ]
 
@@ -360,7 +364,7 @@ def test_round_trip_snapshot(tmp_path: Path) -> None:
     )
     write_session_snapshot(cfg_path, cfg=cfg, session=session)
     loaded = yaml.safe_load(cfg_path.read_text())
-    assert loaded["layers"]["layer_1"]["preset_switching"] == "on"
-    assert loaded["layers"]["layer_1"]["preset_switching_list"] == [
+    assert saved_layer(loaded, "layer_1")["preset_switching"] == "on"
+    assert saved_layer(loaded, "layer_1")["preset_switching_list"] == [
         {"path": "presets/b.milk"}
     ]

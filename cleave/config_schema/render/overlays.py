@@ -1,4 +1,4 @@
-"""Render overlay YAML parse, serialize, and defaults."""
+"""Text layer YAML parse, serialize, and defaults."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from cleave.config_schema.descriptors import (
     parse_hex_colour,
     parse_non_negative_float,
     parse_non_negative_int,
+    parse_scalar,
     parse_section_fields,
 )
 from cleave.placement import (
@@ -117,14 +118,17 @@ DEFAULT_RENDER_OVERLAY_BACKGROUND_COLOUR = (0, 0, 0)
 DEFAULT_RENDER_OVERLAY_BACKGROUND_OPACITY = 0.7
 DEFAULT_RENDER_OVERLAY_BORDER_COLOUR = (255, 255, 255)
 DEFAULT_RENDER_OVERLAY_BORDER_WIDTH = 4
+# A card shows its clips' titles. Plain text keeps them, for changing back.
+TextLayerType = Literal["text", "card"]
+TEXT_LAYER_TYPES: tuple[TextLayerType, ...] = ("text", "card")
 TextAlign = Literal["left", "centre", "right"]
 TEXT_ALIGNS: tuple[TextAlign, ...] = ("left", "centre", "right")
 DEFAULT_RENDER_TEXT_LAYER_ALIGN: TextAlign = "centre"
 DEFAULT_RENDER_TEXT_LAYER_NAME = "Text"
 DEFAULT_RENDER_TEXT_LAYER_ENABLED = True
-# A text layer whose title shows is a card. A new one is numbered under this name.
+# A new card is numbered under this name.
 DEFAULT_RENDER_CARD_NAME = "Card"
-DEFAULT_RENDER_TEXT_LAYER_TITLE_ENABLED = False
+DEFAULT_RENDER_TEXT_LAYER_LOCKED = False
 DEFAULT_RENDER_OVERLAYS_LOCKED = False
 # What Add text layer makes: words in the middle of the frame, to drag from there.
 NEW_TEXT_CLIP_TEXT = "Text"
@@ -135,14 +139,13 @@ NEW_TEXT_LAYER_SPOT: CardAnchor = "centre"
 # project starts with (assets/project-templates).
 NEW_CARD_LAYER: dict[str, Any] = {
     "title": {
-        "enabled": True,
-        "font-size": 40,
+        "font_size": 40,
         "colour": "#f0f4ff",
-        "background-colour": "#5b6fd6",
-        "margin-bottom": 12,
+        "background_colour": "#5b6fd6",
+        "margin_bottom": 12,
     },
-    "text": {"font-size": 26, "colour": "#b8c4e0", "align": "left"},
-    "animation": {"type": "cascade", "slide-direction": "left"},
+    "text": {"font_size": 26, "colour": "#b8c4e0", "align": "left"},
+    "animation": {"type": "cascade", "slide_direction": "left"},
     "background": {
         "padding": 24,
         "colour": "#0c1020",
@@ -181,7 +184,7 @@ def _parse_card_wrap_width(value: Any, ctx: ParseCtx, label: str) -> float | Non
 def _parse_render_overlay_animation_type(
     value: Any,
     ctx: ParseCtx,
-    label: str = "render.overlays.animation.type",
+    label: str,
 ) -> RenderOverlayAnimationType:
     if not isinstance(value, str):
         raise ValueError(f"{label} must be a string")
@@ -194,7 +197,7 @@ def _parse_render_overlay_animation_type(
 def _parse_render_overlay_slide_direction(
     value: Any,
     ctx: ParseCtx,
-    label: str = "render.overlays.animation.slide-direction",
+    label: str,
 ) -> RenderOverlaySlideDirection:
     if not isinstance(value, str):
         raise ValueError(f"{label} must be a string")
@@ -207,7 +210,7 @@ def _parse_render_overlay_slide_direction(
 def _parse_render_overlay_animation_easing(
     value: Any,
     ctx: ParseCtx,
-    label: str = "render.overlays.animation.easing",
+    label: str,
 ) -> RenderOverlayAnimationEasing:
     if not isinstance(value, str):
         raise ValueError(f"{label} must be a string")
@@ -275,15 +278,6 @@ def _build_render_overlay_background(parsed: dict[str, Any]) -> Any:
     )
 
 
-def _build_render_overlays_config(parsed: dict[str, Any]) -> Any:
-    from cleave.config import RenderOverlaysConfig
-
-    return RenderOverlaysConfig(
-        text_layers=parsed["text_layers"],
-        locked=parsed["locked"],
-    )
-
-
 def _overlay_text_style_fields(font_size_default: int) -> tuple[FieldDescriptor, ...]:
     return (
         FieldDescriptor(
@@ -293,11 +287,10 @@ def _overlay_text_style_fields(font_size_default: int) -> tuple[FieldDescriptor,
             dump_scalar,
         ),
         FieldDescriptor(
-            "font-size",
+            "font_size",
             font_size_default,
             parse_non_negative_int,
             dump_scalar,
-            attr_key="font_size",
         ),
         FieldDescriptor(
             "colour",
@@ -306,11 +299,10 @@ def _overlay_text_style_fields(font_size_default: int) -> tuple[FieldDescriptor,
             dump_hex_colour,
         ),
         FieldDescriptor(
-            "background-colour",
+            "background_colour",
             None,
             _parse_optional_background_colour,
             dump_hex_colour,
-            attr_key="background_colour",
             omit_when=lambda value: value is None,
         ),
     )
@@ -393,10 +385,9 @@ RENDER_OVERLAY_PLACEMENT_SECTION = SectionDescriptor(
             lambda raw, _ctx, _label: bool(raw),
             dump_scalar,
         ),
-        # Kept while wrap is off. Null until it is first set: a save merges into
-        # the project file, so a key left out would keep its old value.
+        # Kept while wrap is off. Null until it is first set.
         FieldDescriptor(
-            "wrap-width",
+            "wrap_width",
             DEFAULT_RENDER_OVERLAY_PLACEMENT.wrap_width,
             _parse_card_wrap_width,
             dump_scalar,
@@ -415,11 +406,10 @@ def _render_overlay_animation_shared_fields() -> tuple[FieldDescriptor, ...]:
             dump_scalar,
         ),
         FieldDescriptor(
-            "slide-direction",
+            "slide_direction",
             DEFAULT_RENDER_OVERLAY_SLIDE_DIRECTION,
             _parse_render_overlay_slide_direction,
             dump_scalar,
-            attr_key="slide_direction",
         ),
         FieldDescriptor(
             "duration",
@@ -512,8 +502,9 @@ def _dump_text_clips(clips: list[dict[str, Any]], ctx: PersistCtx) -> Any:
 
 
 RENDER_TEXT_LAYER_FIELDS: tuple[SchemaField, ...] = (
-    # No default: a layer without an id is refused.
-    FieldDescriptor("id", None, _parse_text_layer_string, dump_scalar),
+    # No defaults: ``parse_layers_section`` refuses a layer without them.
+    FieldDescriptor("id", None, parse_scalar, dump_scalar),
+    FieldDescriptor("type", None, parse_scalar, dump_scalar),
     FieldDescriptor(
         "name",
         DEFAULT_RENDER_TEXT_LAYER_NAME,
@@ -526,22 +517,21 @@ RENDER_TEXT_LAYER_FIELDS: tuple[SchemaField, ...] = (
         lambda raw, _ctx, _label: bool(raw),
         dump_scalar,
     ),
+    FieldDescriptor(
+        "locked",
+        DEFAULT_RENDER_TEXT_LAYER_LOCKED,
+        lambda raw, _ctx, _label: bool(raw),
+        dump_scalar,
+    ),
     SectionDescriptor(
         yaml_key="title",
         fields=(
-            FieldDescriptor(
-                "enabled",
-                DEFAULT_RENDER_TEXT_LAYER_TITLE_ENABLED,
-                lambda raw, _ctx, _label: bool(raw),
-                dump_scalar,
-            ),
             *_overlay_text_style_fields(DEFAULT_RENDER_OVERLAY_TITLE_FONT_SIZE),
             FieldDescriptor(
-                "margin-bottom",
+                "margin_bottom",
                 DEFAULT_RENDER_OVERLAY_TITLE_MARGIN_BOTTOM,
                 parse_non_negative_int,
                 dump_scalar,
-                attr_key="margin_bottom",
             ),
         ),
         build=_build_render_text_layer_title,
@@ -570,33 +560,20 @@ RENDER_TEXT_LAYER_FIELDS: tuple[SchemaField, ...] = (
 )
 
 
-def _parse_text_layers(raw: Any, ctx: ParseCtx, label: str) -> tuple[Any, ...]:
+def parse_text_layer(layer_raw: dict[str, Any], ctx: ParseCtx, label: str) -> Any:
+    """One text layer. Its id and type are already checked."""
     from cleave.config import RenderTextLayerConfig
 
-    if not isinstance(raw, list):
-        raise ValueError(f"{label} must be a list")
-    layers: list[RenderTextLayerConfig] = []
-    for index, item in enumerate(raw):
-        layer_label = f"{label}[{index}]"
-        parsed = parse_section_fields(
-            as_mapping(item, layer_label), RENDER_TEXT_LAYER_FIELDS, ctx, layer_label
-        )
-        if parsed["id"] is None:
-            raise ValueError(f"{layer_label}.id is required")
-        if any(layer.id == parsed["id"] for layer in layers):
-            raise ValueError(f"{layer_label}.id '{parsed['id']}' is already in use")
-        layers.append(RenderTextLayerConfig(**parsed))
-    return tuple(layers)
-
-
-def _new_layer(raw: dict[str, Any]) -> Any:
-    (layer,) = _parse_text_layers([raw], ParseCtx(), "render.overlays.text-layers")
-    return layer
+    return RenderTextLayerConfig(
+        **parse_section_fields(layer_raw, RENDER_TEXT_LAYER_FIELDS, ctx, label)
+    )
 
 
 def new_text_layer(layer_id: str, name: str, clips: TextClips) -> Any:
     """A text layer with the default look, placed in the middle of the frame."""
-    layer = _new_layer({"id": layer_id, "name": name})
+    layer = parse_text_layer(
+        {"id": layer_id, "type": "text", "name": name}, ParseCtx(), layer_id
+    )
     return replace(
         layer,
         placement=card_at_spot(layer.placement, NEW_TEXT_LAYER_SPOT),
@@ -605,41 +582,23 @@ def new_text_layer(layer_id: str, name: str, clips: TextClips) -> Any:
 
 
 def new_card_layer(layer_id: str, name: str, clips: TextClips) -> Any:
-    """A text layer with its title on, in the look and corner of the card a new
-    project starts with."""
-    layer = _new_layer({"id": layer_id, "name": name, **NEW_CARD_LAYER})
+    """A card in the look and corner of the one a new project starts with."""
+    layer = parse_text_layer(
+        {"id": layer_id, "type": "card", "name": name, **NEW_CARD_LAYER},
+        ParseCtx(),
+        layer_id,
+    )
     return replace(layer, clips=clips)
 
 
-def _dump_text_layers(layers: Any, ctx: PersistCtx) -> list[dict[str, Any]]:
+def persist_text_layers(ctx: PersistCtx) -> list[dict[str, Any]]:
+    """The text layers, front to back. One lock holds them all, so each has it."""
+    overlays = ctx.session.overlays
     return [
-        dump_section_fields(RENDER_TEXT_LAYER_FIELDS, asdict(layer), ctx)
-        for layer in layers
+        dump_section_fields(
+            RENDER_TEXT_LAYER_FIELDS,
+            {**asdict(layer), "locked": overlays.locked},
+            ctx,
+        )
+        for layer in overlays.text_layers
     ]
-
-
-RENDER_OVERLAYS_FIELDS: tuple[SchemaField, ...] = (
-    FieldDescriptor(
-        "locked",
-        DEFAULT_RENDER_OVERLAYS_LOCKED,
-        lambda raw, _ctx, _label: bool(raw),
-        dump_scalar,
-    ),
-    FieldDescriptor("text-layers", (), _parse_text_layers, _dump_text_layers),
-)
-
-
-def parse_render_overlays_section(overlays_map: dict[str, Any]) -> Any:
-    parsed = parse_section_fields(
-        overlays_map, RENDER_OVERLAYS_FIELDS, ParseCtx(), "render.overlays"
-    )
-    return _build_render_overlays_config(parsed)
-
-
-def default_render_overlays_config() -> Any:
-    return parse_render_overlays_section({})
-
-
-def overlays_persist_values(ctx: PersistCtx) -> dict[str, Any]:
-    runtime = ctx.session.overlays
-    return {"locked": runtime.locked, "text_layers": runtime.text_layers}

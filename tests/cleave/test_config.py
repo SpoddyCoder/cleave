@@ -39,7 +39,6 @@ from cleave.config import (
 )
 from tests.support.config import default_highlight_rolloff_config, default_post_fx_config
 from cleave.config_schema.descriptors import (
-    ParseCtx,
     PersistCtx,
     parse_hex_colour,
 )
@@ -79,6 +78,7 @@ from cleave.config_schema.render import (
     parse_render_section,
     persist_render,
 )
+from cleave.config_schema.persist import persisted_session_payload
 from cleave.config_schema.timeline import parse_timeline_section, persist_timeline
 from cleave.user_config import EditorSettings, user_config_path
 from cleave.viz.session import (
@@ -90,11 +90,13 @@ from cleave.paths import default_preset_root, default_texture_paths, repo_root
 from cleave.stems import FOUR_STEM_NAMES
 from cleave.timeline import SlotCue, TimelineLane
 from tests.support.config import (
+    saved_layer,
     TEST_LAYER_STEMS,
     slot_for_stem,
     write_minimal_config,
     write_user_config_file,
 )
+from tests.support.viz import make_controls
 
 _LONG_PRESET = (
     "presets-cream-of-the-crop/Drawing/Dunes/"
@@ -116,39 +118,32 @@ def _preset_lines(dumped: str) -> list[str]:
     return lines
 
 
-def _timeline_parse_ctx(
-    slots: tuple[str, ...] = DEFAULT_LAYER_SLOTS,
-) -> ParseCtx:
-    return ParseCtx(layer_slots=slots)
-
-
-def _layer_slots_raw(slots: list[str]) -> dict:
+def _layer_slots_raw(slots: list[str]) -> list[dict]:
     stem_cycle = ["drums", "bass", "vocals", "other"]
-    layers: dict = {}
+    layers: list[dict] = []
     for slot in slots:
         stem = TEST_LAYER_STEMS.get(
             slot, stem_cycle[(int(slot.split("_")[1]) - 1) % len(stem_cycle)]
         )
-        layers[slot] = {
-            **template_layer_entry(slot, stem=stem),
-            "preset": f"{stem}/{stem}.milk",
-        }
+        layers.append(
+            {
+                **template_layer_entry(slot, stem=stem),
+                "preset": f"{stem}/{stem}.milk",
+            }
+        )
     return layers
 
 
 def _write_config_with_slots(
-    project_dir: Path, preset_root: Path, slots: list[str], **overrides
+    project_dir: Path, preset_root: Path, slots: list[str]
 ) -> Path:
-    data_overrides = {
-        "layers": _layer_slots_raw(slots),
-        "layer_z_order": list(slots),
-    }
-    data_overrides.update(overrides)
-    return write_minimal_config(project_dir, preset_root, **data_overrides)
+    return write_minimal_config(
+        project_dir, preset_root, layers=_layer_slots_raw(slots)
+    )
 
 
-def _minimal_layers_raw(*, locked_slot: str | None = None) -> dict:
-    layers: dict = {}
+def _minimal_layers_raw(*, locked_slot: str | None = None) -> list[dict]:
+    layers: list[dict] = []
     for slot in DEFAULT_LAYER_SLOTS:
         stem = TEST_LAYER_STEMS[slot]
         entry: dict = {
@@ -157,18 +152,18 @@ def _minimal_layers_raw(*, locked_slot: str | None = None) -> dict:
         }
         if slot == locked_slot:
             entry["locked"] = True
-        layers[slot] = entry
+        layers.append(entry)
     return layers
 
 
 def test_dump_yaml_keeps_long_preset_on_one_line() -> None:
-    data = {"layers": {"layer_1": {"stem": "drums", "preset": _LONG_PRESET}}}
+    data = {"layers": [{"id": "layer_1", "preset": _LONG_PRESET}]}
     buf = io.StringIO()
     dump_yaml(data, buf)
     dumped = buf.getvalue()
 
     assert len(_preset_lines(dumped)) == 1
-    loaded = yaml.safe_load(dumped)["layers"]["layer_1"]["preset"]
+    loaded = saved_layer(yaml.safe_load(dumped), "layer_1")["preset"]
     assert loaded == _LONG_PRESET
 
 
@@ -262,12 +257,9 @@ def test_persisted_session_payload_omits_editor() -> None:
         render=RenderConfig(),
         timeline=None,
     )
-    from cleave.config_schema.persist import persisted_session_payload
-
     out = persisted_session_payload(cfg, TuningSession(layer_z_order=[]))
     assert "editor" not in out
-    assert "layer_z_order" in out
-    assert "layers" in out
+    assert out["layers"] == []
 
 
 def test_load_config_uses_project_slug_from_manifest(minimal_project: Path) -> None:
@@ -329,7 +321,7 @@ def test_load_config_clamps_audio_gain(tmp_path: Path) -> None:
     write_minimal_config(project_dir, preset_root)
     cfg_path = project_dir / VIZ_CONFIG_FILENAME
     data = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
-    data["layers"]["layer_1"]["audio_gain"] = -1
+    saved_layer(data, "layer_1")["audio_gain"] = -1
     with cfg_path.open("w", encoding="utf-8") as handle:
         dump_yaml(data, handle)
     write_manifest(
@@ -357,7 +349,7 @@ def test_load_config_reads_mix_blend_and_the_mixer_audio_line(tmp_path: Path) ->
     assert cfg.layers["layer_1"].mix_blend_pct == 0
     assert cfg.mixer_audio_line is False
     data = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
-    data["layers"]["layer_1"]["mix_blend"] = 150
+    saved_layer(data, "layer_1")["mix_blend"] = 150
     data["mixer"] = {"audio_line": True}
     with cfg_path.open("w", encoding="utf-8") as handle:
         dump_yaml(data, handle)
@@ -369,7 +361,7 @@ def test_load_config_reads_mix_blend_and_the_mixer_audio_line(tmp_path: Path) ->
 def test_parse_layers_reads_effects() -> None:
     preset_root = Path("/tmp/presets")
     layers_raw = _minimal_layers_raw()
-    layers_raw["layer_1"]["effects"] = {"pulse": {"onset": 75}}
+    layers_raw[0]["effects"] = {"pulse": {"onset": 75}}
     layers, _ = _parse_layers({"layers": layers_raw}, preset_root)
     assert layers["layer_1"].effects == {"pulse": {"onset": 75}}
     assert layers["layer_2"].effects == {}
@@ -378,7 +370,7 @@ def test_parse_layers_reads_effects() -> None:
 def test_parse_layers_rejects_invalid_effect() -> None:
     preset_root = Path("/tmp/presets")
     layers_raw = _minimal_layers_raw()
-    layers_raw["layer_1"]["effects"] = {"ripple": {"onset": 10}}
+    layers_raw[0]["effects"] = {"ripple": {"onset": 10}}
     with pytest.raises(ValueError, match="unknown effect"):
         _parse_layers({"layers": layers_raw}, preset_root)
 
@@ -622,85 +614,37 @@ def test_ensure_project_viz_config_skips_existing(tmp_path: Path) -> None:
     assert existing.read_text(encoding="utf-8") == "custom: true\n"
 
 
-def _write_invalid_config(project_dir: Path, preset_root: Path, **overrides) -> Path:
-    return write_minimal_config(project_dir, preset_root, **overrides)
+_DRUMS = {"id": "layer_1", "type": "visualizer", "preset": "drums/drums.milk"}
+_TEXT = {"id": "text_1", "type": "text"}
 
 
 @pytest.mark.parametrize(
-    ("overrides", "match"),
+    ("layers", "match"),
     [
+        ([], "at least one visualizer"),
+        ([_TEXT], "at least one visualizer"),
+        ({"layer_1": _DRUMS}, "layers must be a list"),
+        ([{**_DRUMS, "id": None}], r"layers\[0\].id is required"),
+        ([{**_DRUMS, "id": "guitars"}], "invalid visualizer id 'guitars'"),
+        ([{**_DRUMS, "id": "layer_0"}], "invalid visualizer id 'layer_0'"),
         (
-            {"layer_z_order": ["layer_1", "layer_2", "layer_3"]},
-            "layer_z_order must contain exactly",
+            [{**_DRUMS, "id": f"layer_{n}"} for n in range(1, 10)],
+            "invalid visualizer id 'layer_9': must be layer_1 .. layer_8",
         ),
-        (
-            {
-                "layers": {
-                    **{
-                        slot: {
-                            **template_layer_entry(slot, stem=TEST_LAYER_STEMS[slot]),
-                            "preset": (
-                                f"{TEST_LAYER_STEMS[slot]}/"
-                                f"{TEST_LAYER_STEMS[slot]}.milk"
-                            ),
-                        }
-                        for slot in DEFAULT_LAYER_SLOTS
-                    },
-                    "guitars": {"stem": "drums", "preset": "guitars/guitars.milk"},
-                }
-            },
-            "invalid layer key",
-        ),
-        (
-            {"layers": {}},
-            "layers section must contain at least one layer",
-        ),
-        (
-            {
-                "layers": {
-                    "layer_0": {
-                        **template_layer_entry("layer_1", stem="drums"),
-                        "preset": "drums/drums.milk",
-                    }
-                }
-            },
-            "invalid layer key 'layer_0'",
-        ),
-        (
-            {
-                "layers": {
-                    "layer_9": {
-                        **template_layer_entry("layer_1", stem="drums"),
-                        "preset": "drums/drums.milk",
-                    }
-                }
-            },
-            "invalid layer key 'layer_9'",
-        ),
-        (
-            {
-                "layers": {
-                    slot: {
-                        **template_layer_entry(slot, stem=TEST_LAYER_STEMS[slot]),
-                        "preset": (
-                            f"{TEST_LAYER_STEMS[slot]}/"
-                            f"{TEST_LAYER_STEMS[slot]}.milk"
-                        ),
-                        "blend_mode": "overlay" if slot == "layer_1" else "screen",
-                    }
-                    for slot in DEFAULT_LAYER_SLOTS
-                }
-            },
-            "blend_mode must be one of",
-        ),
+        ([{**_TEXT, "id": "layer_2"}, _DRUMS], "invalid text layer id 'layer_2'"),
+        ([_DRUMS, _DRUMS], "'layer_1' is already in use"),
+        ([_TEXT, _TEXT, _DRUMS], "'text_1' is already in use"),
+        ([_DRUMS, _TEXT], "layers.text_1: a text layer must come before"),
+        ([{**_DRUMS, "type": "lyrics"}], "layers.layer_1.type must be one of"),
+        ([{**_DRUMS, "blend_mode": "overlay"}], "blend_mode must be one of"),
     ],
 )
 def test_load_config_validation_errors(
-    tmp_path: Path, overrides: dict, match: str
+    tmp_path: Path, layers: object, match: str
 ) -> None:
     preset_root = tmp_path / "presets"
     project_dir = tmp_path / "project"
-    _write_invalid_config(project_dir, preset_root, **overrides)
+    write_minimal_config(project_dir, preset_root, layers=layers)
     with pytest.raises(ValueError, match=match):
         load_config(project_root=project_dir)
 
@@ -715,18 +659,6 @@ def test_load_config_validation_errors(
 )
 def testparse_hex_colour(value: str, expected: tuple[int, int, int]) -> None:
     assert parse_hex_colour(value, "test.colour") == expected
-
-
-def test_parse_overlay_locked_defaults_false() -> None:
-    render = parse_render_section({"render": {"overlays": {}}})
-    assert render is not None and render.overlays is not None
-    assert render.overlays.locked is False
-
-
-def test_parse_overlay_locked_true() -> None:
-    render = parse_render_section({"render": {"overlays": {"locked": True}}})
-    assert render is not None and render.overlays is not None
-    assert render.overlays.locked is True
 
 
 def test_parse_post_fx_locked_true() -> None:
@@ -817,7 +749,6 @@ render:
     )
     render = parse_render_section(data)
     assert render == RenderConfig(
-        overlays=None,
         post_fx=default_post_fx_config(
             fade=FadeConfig(
                 enabled=True,
@@ -1142,10 +1073,9 @@ def test_missing_preset_anchor_notification_plural(tmp_path: Path) -> None:
 
 def test_parse_timeline_defaults_enabled_true() -> None:
     timeline = parse_timeline_section(
-        {"timeline": {}},
-        _timeline_parse_ctx(),
+        {"timeline": {}}
     )
-    assert timeline == TimelineConfig(lanes={})
+    assert timeline == TimelineConfig()
     assert timeline.locked is False
     assert timeline.cuts == TimelineCutsConfig()
     assert timeline.placement_snap == "beat"
@@ -1154,7 +1084,7 @@ def test_parse_timeline_defaults_enabled_true() -> None:
 def test_parse_timeline_centres_soft_fades_unless_told_not_to() -> None:
     def cuts(raw: dict) -> TimelineCutsConfig:
         timeline = parse_timeline_section(
-            {"timeline": {"cuts": {"hard": raw, "soft": raw}}}, _timeline_parse_ctx()
+            {"timeline": {"cuts": {"hard": raw, "soft": raw}}}
         )
         return timeline.cuts
 
@@ -1184,8 +1114,7 @@ def test_parse_timeline_reads_cuts() -> None:
                     },
                 }
             }
-        },
-        _timeline_parse_ctx(),
+        }
     )
     assert timeline is not None
     assert timeline.cuts == TimelineCutsConfig(
@@ -1208,15 +1137,14 @@ def test_parse_timeline_reads_cuts() -> None:
 
 def test_parse_timeline_lengths_default_to_beats() -> None:
     parsed = parse_timeline_section(
-        {"timeline": {"glide": 2.2, "cuts": {"hard": {"fade_in": 0.2}}}},
-        _timeline_parse_ctx(),
+        {"timeline": {"glide": 2.2, "cuts": {"hard": {"fade_in": 0.2}}}}
     )
     assert parsed is not None
     assert (parsed.glide_unit, parsed.glide) == ("beats", 2.0)
     assert (parsed.cuts.hard.fade_unit, parsed.cuts.hard.fade_in) == ("beats", 0.25)
     with pytest.raises(ValueError, match="timeline.glide_unit must be one of"):
         parse_timeline_section(
-            {"timeline": {"glide_unit": "minutes"}}, _timeline_parse_ctx()
+            {"timeline": {"glide_unit": "minutes"}}
         )
 
 
@@ -1267,8 +1195,7 @@ def test_persist_timeline_levels_round_trip() -> None:
         },
     }
     round_trip = parse_timeline_section(
-        {"timeline": payload},
-        _timeline_parse_ctx(),
+        {"timeline": payload}
     )
     assert round_trip is not None
     assert round_trip.cuts == TimelineCutsConfig(
@@ -1319,8 +1246,7 @@ def test_persist_timeline_placement_snap_round_trip() -> None:
     assert payload["bar_phase"] == 3
     assert payload["show_bar_grid"] is True
     round_trip = parse_timeline_section(
-        {"timeline": payload},
-        _timeline_parse_ctx(),
+        {"timeline": payload}
     )
     assert round_trip is not None
     assert round_trip.placement_snap == "bar"
@@ -1375,8 +1301,7 @@ def test_persist_layout_limiter_round_trip() -> None:
         release=0.6,
     )
     ignored = parse_timeline_section(
-        {"timeline": {"enabled": True, "limiter": {"enabled": False, "threshold": 0.4}}},
-        _timeline_parse_ctx(),
+        {"timeline": {"enabled": True, "limiter": {"enabled": False, "threshold": 0.4}}}
     )
     assert ignored is not None
     assert not hasattr(ignored, "limiter")
@@ -1404,26 +1329,23 @@ def test_persist_timeline_leaves_generate_choices_out() -> None:
 
 def test_parse_timeline_ignores_a_saved_preset_block() -> None:
     timeline = parse_timeline_section(
-        {"timeline": {"preset": {"character": "pulse", "density": "sparse"}}},
-        _timeline_parse_ctx(),
+        {"timeline": {"preset": {"character": "pulse", "density": "sparse"}}}
     )
-    assert timeline == TimelineConfig(lanes={})
+    assert timeline == TimelineConfig()
 
 
 @pytest.mark.parametrize("raw", [4, -1, "1", True])
 def test_parse_timeline_rejects_invalid_bar_phase(raw: object) -> None:
     with pytest.raises(ValueError, match="bar_phase"):
         parse_timeline_section(
-            {"timeline": {"bar_phase": raw}},
-            _timeline_parse_ctx(),
+            {"timeline": {"bar_phase": raw}}
         )
 
 
 def test_parse_timeline_rejects_invalid_placement_snap() -> None:
     with pytest.raises(ValueError, match="placement_snap"):
         parse_timeline_section(
-            {"timeline": {"placement_snap": "onset"}},
-            _timeline_parse_ctx(),
+            {"timeline": {"placement_snap": "onset"}}
         )
 
 
@@ -1437,373 +1359,114 @@ def test_parse_timeline_rejects_invalid_placement_snap() -> None:
 
 def test_parse_timeline_reads_locked() -> None:
     timeline = parse_timeline_section(
-        {"timeline": {"enabled": True, "locked": True}},
-        _timeline_parse_ctx(),
+        {"timeline": {"enabled": True, "locked": True}}
     )
     assert timeline is not None
     assert timeline.locked is True
 
 
-def test_parse_timeline_reads_lanes() -> None:
-    timeline = parse_timeline_section(
-        {
-            "timeline": {
-                "lanes": {
-                    "layer_1": {
-                        "baseline": 1.0,
-                        "cues": [{"t": 10.0, "level": 0.0}],
-                    },
-                    "layer_2": {
-                        "baseline": 0.0,
-                        "cues": [{"t": 2.5, "level": 1.0}],
-                    },
-                },
-            }
-        },
-        _timeline_parse_ctx(),
-    )
-    assert timeline is not None
-    assert timeline.lanes["layer_1"] == TimelineLane(
-        baseline=1.0,
-        cues=[SlotCue(t=10.0, level=0.0)],
-    )
-    assert timeline.lanes["layer_2"] == TimelineLane(
-        baseline=0.0,
-        cues=[SlotCue(t=2.5, level=1.0)],
-    )
+def _own_clips_raw(**clips: object) -> dict:
+    """A project file with one layer that has its own clips."""
+    return {"layers": [{**_DRUMS, "follow_stem": False, **clips}]}
 
 
-def test_persist_timeline_cue_levels_round_trip() -> None:
-    from cleave.viz.session import TimelineRuntime
+def _parsed_lane(data: dict, cfg_dir: Path | None = None) -> TimelineLane | None:
+    layers, _texts = _parse_layers(data, Path("/tmp/presets"), cfg_dir)
+    return layers["layer_1"].lane
 
-    session = TuningSession(
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
-        timeline=TimelineRuntime(lanes={
-                "layer_1": TimelineLane(
-                    baseline=1.0,
-                    cues=[SlotCue(t=4.0, level=0.5), SlotCue(t=8.0, level=0.0)],
-                ),
-            },
+
+@pytest.mark.parametrize(
+    ("lane", "cues"),
+    [
+        (
+            TimelineLane(1.0, [SlotCue(4.0, 0.5), SlotCue(8.0, 0.0)]),
+            [{"t": 4.0, "level": 0.5}, {"t": 8.0, "level": 0.0}],
         ),
-    )
-    cfg = CleaveConfig(
-        paths=PathsConfig(preset_root=Path("/tmp"), texture_paths=()),
-        layers={},
-        editor=EditorConfig(),
-        config_path=Path("/tmp/cleave-viz.yaml"),
-        user_config_path=Path("/tmp/user.yaml"),
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
-    )
-    payload = persist_timeline(PersistCtx(cfg=cfg, session=session, cfg_dir=None))
-    assert payload["lanes"]["layer_1"] == {
-        "baseline": 1.0,
-        "cues": [{"t": 4.0, "level": 0.5}, {"t": 8.0, "level": 0.0}],
-    }
-    round_trip = parse_timeline_section(
-        {"timeline": payload},
-        _timeline_parse_ctx(),
-    )
-    assert round_trip is not None
-    assert round_trip.lanes["layer_1"] == session.timeline.lanes["layer_1"]
-
-
-def test_persist_timeline_cue_blend_role_and_cut_round_trip() -> None:
-    from cleave.viz.session import TimelineRuntime
-
-    session = TuningSession(
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
-        timeline=TimelineRuntime(lanes={
-                "layer_1": TimelineLane(
-                    baseline=0.0,
-                    cues=[
-                        SlotCue(
-                            t=1.0, level=1.0, blend="add", role="lead", cut="hard"
-                        ),
-                        SlotCue(t=2.0, level=0.0, cut="soft"),
-                    ],
-                ),
-            },
+        (
+            TimelineLane(
+                0.0,
+                [
+                    SlotCue(1.0, 1.0, blend="add", role="lead", cut="hard"),
+                    SlotCue(2.0, 0.0, cut="soft"),
+                ],
+            ),
+            [
+                {"t": 1.0, "level": 1.0, "blend": "add", "role": "lead", "cut": "hard"},
+                {"t": 2.0, "level": 0.0, "cut": "soft"},
+            ],
         ),
-    )
-    cfg = CleaveConfig(
-        paths=PathsConfig(preset_root=Path("/tmp"), texture_paths=()),
-        layers={},
-        editor=EditorConfig(),
-        config_path=Path("/tmp/cleave-viz.yaml"),
-        user_config_path=Path("/tmp/user.yaml"),
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
-    )
-    payload = persist_timeline(PersistCtx(cfg=cfg, session=session, cfg_dir=None))
-    assert payload["lanes"]["layer_1"]["cues"] == [
-        {"t": 1.0, "level": 1.0, "blend": "add", "role": "lead", "cut": "hard"},
-        {"t": 2.0, "level": 0.0, "cut": "soft"},
-    ]
-    round_trip = parse_timeline_section(
-        {"timeline": payload},
-        _timeline_parse_ctx(),
-    )
-    assert round_trip is not None
-    assert round_trip.lanes["layer_1"] == session.timeline.lanes["layer_1"]
-
-
-def test_parse_timeline_reads_cue_blend_role_and_cut() -> None:
-    timeline = parse_timeline_section(
-        {
-            "timeline": {
-                "lanes": {
-                    "layer_1": {
-                        "baseline": 0.0,
-                        "cues": [
-                            {
-                                "t": 1.0,
-                                "level": 1.0,
-                                "blend": "screen",
-                                "role": "accent",
-                                "cut": "soft",
-                            },
-                        ],
-                    },
-                },
-            }
-        },
-        _timeline_parse_ctx(),
-    )
-    assert timeline is not None
-    assert timeline.lanes["layer_1"].cues == [
-        SlotCue(t=1.0, level=1.0, blend="screen", role="accent", cut="soft"),
-    ]
-
-
-def test_persist_timeline_cue_anchor_and_recast_round_trip() -> None:
-    from cleave.viz.session import TimelineRuntime
-
-    session = TuningSession(
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
-        timeline=TimelineRuntime(lanes={
-                "layer_1": TimelineLane(
-                    baseline=1.0,
-                    cues=[
-                        SlotCue(t=4.0, level=1.0, recast=True),
-                        SlotCue(t=8.0, level=1.0, anchor=True),
-                    ],
-                ),
-            },
+        (
+            TimelineLane(
+                1.0,
+                [SlotCue(4.0, 1.0, recast=True), SlotCue(8.0, 1.0, anchor=True)],
+            ),
+            [
+                {"t": 4.0, "level": 1.0, "recast": True},
+                {"t": 8.0, "level": 1.0, "anchor": True},
+            ],
         ),
-    )
-    cfg = CleaveConfig(
-        paths=PathsConfig(preset_root=Path("/tmp"), texture_paths=()),
-        layers={},
-        editor=EditorConfig(),
-        config_path=Path("/tmp/cleave-viz.yaml"),
-        user_config_path=Path("/tmp/user.yaml"),
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
-    )
-    payload = persist_timeline(PersistCtx(cfg=cfg, session=session, cfg_dir=None))
-    assert payload["lanes"]["layer_1"]["cues"] == [
-        {"t": 4.0, "level": 1.0, "recast": True},
-        {"t": 8.0, "level": 1.0, "anchor": True},
-    ]
-    round_trip = parse_timeline_section(
-        {"timeline": payload},
-        _timeline_parse_ctx(),
-    )
-    assert round_trip is not None
-    assert round_trip.lanes["layer_1"] == session.timeline.lanes["layer_1"]
+    ],
+)
+def test_a_layers_own_clips_round_trip(lane: TimelineLane, cues: list[dict]) -> None:
+    controls = make_controls(("layer_1",))
+    controls.session.layers["layer_1"].follow_stem = False
+    controls.session.timeline.lanes = {"layer_1": lane}
+    payload = persisted_session_payload(controls.cfg, controls.session)
+    saved = saved_layer(payload, "layer_1")
+    assert (saved["baseline"], saved["cues"]) == (lane.baseline, cues)
+    assert _parsed_lane(payload) == lane
 
 
-def test_persist_timeline_clip_preset_round_trips_relative_to_the_project(
-    tmp_path: Path,
-) -> None:
+def test_a_clips_preset_is_saved_relative_to_the_project(tmp_path: Path) -> None:
     from cleave.preset_list_entry import PresetListEntry
-    from cleave.viz.session import TimelineRuntime
 
     copy = tmp_path / "presets" / "a.milk"
     preset = PresetListEntry(path=copy.as_posix(), source="/packs/a.milk")
-    session = TuningSession(
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
-        timeline=TimelineRuntime(lanes={
-                "layer_1": TimelineLane(
-                    baseline=0.0,
-                    cues=[SlotCue(t=0.0, level=1.0, preset=preset)],
-                ),
-            },
-        ),
+    lane = TimelineLane(0.0, [SlotCue(0.0, 1.0, preset=preset)])
+    controls = make_controls(("layer_1",))
+    controls.session.layers["layer_1"].follow_stem = False
+    controls.session.timeline.lanes = {"layer_1": lane}
+    payload = persisted_session_payload(
+        replace(controls.cfg, config_path=tmp_path / "cleave-viz.yaml"),
+        controls.session,
     )
-    cfg = CleaveConfig(
-        paths=PathsConfig(preset_root=Path("/tmp"), texture_paths=()),
-        layers={},
-        editor=EditorConfig(),
-        config_path=tmp_path / "cleave-viz.yaml",
-        user_config_path=Path("/tmp/user.yaml"),
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
-    )
-    payload = persist_timeline(
-        PersistCtx(cfg=cfg, session=session, cfg_dir=tmp_path)
-    )
-    assert payload["lanes"]["layer_1"]["cues"] == [
+    assert saved_layer(payload, "layer_1")["cues"] == [
         {
             "t": 0.0,
             "level": 1.0,
             "preset": {"path": "presets/a.milk", "source": "/packs/a.milk"},
         },
     ]
-    round_trip = parse_timeline_section(
-        {"timeline": payload},
-        ParseCtx(layer_slots=DEFAULT_LAYER_SLOTS, cfg_dir=tmp_path),
-    )
-    assert round_trip is not None
-    assert round_trip.lanes["layer_1"] == session.timeline.lanes["layer_1"]
+    assert _parsed_lane(payload, tmp_path) == lane
 
 
-def test_parse_timeline_reads_cue_recast() -> None:
-    timeline = parse_timeline_section(
-        {
-            "timeline": {
-                "lanes": {
-                    "layer_1": {
-                        "baseline": 1.0,
-                        "cues": [
-                            {"t": 2.0, "level": 1.0, "recast": True},
-                        ],
-                    },
-                },
-            }
-        },
-        _timeline_parse_ctx(),
-    )
-    assert timeline is not None
-    assert timeline.lanes["layer_1"].cues == [
-        SlotCue(t=2.0, level=1.0, recast=True),
-    ]
+def test_a_layer_that_follows_its_stem_has_no_clips_of_its_own() -> None:
+    controls = make_controls(("layer_1",))
+    controls.session.layers["layer_1"].follow_stem = True
+    controls.session.timeline.lanes = {}
+    payload = persisted_session_payload(controls.cfg, controls.session)
+    assert not {"baseline", "cues"} & saved_layer(payload, "layer_1").keys()
+    assert _parsed_lane(payload) is None
+    assert _parsed_lane(_own_clips_raw()) == TimelineLane(0.0, [])
 
 
-def test_parse_timeline_rejects_invalid_cue_blend() -> None:
-    with pytest.raises(ValueError, match="blend must be one of"):
-        parse_timeline_section(
-            {
-                "timeline": {
-                    "lanes": {
-                        "layer_1": {
-                            "cues": [{"t": 1.0, "level": 1.0, "blend": "glow"}],
-                        }
-                    }
-                }
-            },
-            _timeline_parse_ctx(),
-        )
-
-
-def test_parse_timeline_rejects_invalid_cue_role() -> None:
-    with pytest.raises(ValueError, match="role must be one of"):
-        parse_timeline_section(
-            {
-                "timeline": {
-                    "lanes": {
-                        "layer_1": {
-                            "cues": [{"t": 1.0, "level": 1.0, "role": "solo"}],
-                        }
-                    }
-                }
-            },
-            _timeline_parse_ctx(),
-        )
-
-
-def test_parse_timeline_rejects_invalid_cue_cut() -> None:
-    with pytest.raises(ValueError, match="cut must be one of"):
-        parse_timeline_section(
-            {
-                "timeline": {
-                    "lanes": {
-                        "layer_1": {
-                            "cues": [{"t": 1.0, "level": 1.0, "cut": "sharp"}],
-                        }
-                    }
-                }
-            },
-            _timeline_parse_ctx(),
-        )
-
-
-def test_parse_timeline_rejects_cue_missing_level() -> None:
-    with pytest.raises(ValueError, match="missing level"):
-        parse_timeline_section(
-            {
-                "timeline": {
-                    "lanes": {
-                        "layer_1": {
-                            "cues": [{"t": 1.0}],
-                        }
-                    }
-                }
-            },
-            _timeline_parse_ctx(),
-        )
-
-
-def test_parse_timeline_ignores_legacy_cues() -> None:
-    timeline = parse_timeline_section(
-        {
-            "timeline": {
-                "cues": [{"t": 1.0, "layers": {"layer_1": False}}],
-            }
-        },
-        _timeline_parse_ctx(),
-    )
-    assert timeline is not None
-    assert timeline.lanes == {}
-
-
-def test_parse_timeline_rejects_unknown_lane_slot() -> None:
-    with pytest.raises(ValueError, match="unknown layer keys in timeline.lanes"):
-        parse_timeline_section(
-            {
-                "timeline": {
-                    "lanes": {
-                        "layer_9": {"baseline": 1.0, "cues": []},
-                    }
-                }
-            },
-            _timeline_parse_ctx(),
-        )
-
-
-def test_parse_timeline_rejects_negative_t() -> None:
-    with pytest.raises(ValueError, match="timeline.lanes.layer_1.cues\\[0\\].t must be non-negative"):
-        parse_timeline_section(
-            {
-                "timeline": {
-                    "lanes": {
-                        "layer_1": {
-                            "cues": [{"t": -1.0, "level": 0.0}],
-                        }
-                    }
-                }
-            },
-            _timeline_parse_ctx(),
-        )
-
-
-def test_load_config_reads_timeline(minimal_project: Path) -> None:
-    cfg_path = minimal_project / VIZ_CONFIG_FILENAME
-    data = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
-    data["timeline"] = {
-        "lanes": {
-            "layer_3": {
-                "baseline": 1.0,
-                "cues": [{"t": 3.0, "level": 0.0}],
-            }
-        },
-    }
-    with cfg_path.open("w", encoding="utf-8") as handle:
-        dump_yaml(data, handle)
-
-    cfg = load_config(project_root=minimal_project)
-    assert cfg.timeline is not None
-    assert cfg.timeline.lanes["layer_3"] == TimelineLane(
-        baseline=1.0,
-        cues=[SlotCue(t=3.0, level=0.0)],
-    )
+@pytest.mark.parametrize(
+    ("cues", "match"),
+    [
+        ({}, "layers.layer_1.cues must be a list"),
+        ([{"t": 1.0, "level": 1.0, "blend": "glow"}], "blend must be one of"),
+        ([{"t": 1.0, "level": 1.0, "role": "solo"}], "role must be one of"),
+        ([{"t": 1.0, "level": 1.0, "cut": "sharp"}], "cut must be one of"),
+        ([{"t": 1.0}], "missing level"),
+        (
+            [{"t": -1.0, "level": 0.0}],
+            r"layers.layer_1.cues\[0\].t must be non-negative",
+        ),
+    ],
+)
+def test_bad_cues_are_refused(cues: object, match: str) -> None:
+    with pytest.raises(ValueError, match=match):
+        _parsed_lane(_own_clips_raw(cues=cues))
 
 
 def test_next_layer_slot_skips_used_slots() -> None:
@@ -1829,34 +1492,11 @@ def test_load_config_accepts_variable_layer_count(
     assert cfg.layer_z_order == slots
 
 
-def test_load_config_rejects_z_order_for_missing_layer(tmp_path: Path) -> None:
-    preset_root = tmp_path / "presets"
-    project_dir = tmp_path / "project"
-    _write_config_with_slots(
-        project_dir,
-        preset_root,
-        ["layer_1", "layer_2", "layer_3"],
-        layer_z_order=["layer_1", "layer_2", "layer_4"],
-    )
-    with pytest.raises(ValueError, match="layer_z_order must contain each of"):
-        load_config(project_root=project_dir)
-
-
-def test_parse_timeline_rejects_layer_not_in_config(tmp_path: Path) -> None:
-    preset_root = tmp_path / "presets"
-    project_dir = tmp_path / "project"
-    _write_config_with_slots(project_dir, preset_root, ["layer_1", "layer_2"])
-    cfg_path = project_dir / VIZ_CONFIG_FILENAME
-    data = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
-    data["timeline"] = {
-        "lanes": {
-            "layer_3": {"baseline": 1.0, "cues": [{"t": 1.0, "level": 1.0}]},
-        }
-    }
-    with cfg_path.open("w", encoding="utf-8") as handle:
-        dump_yaml(data, handle)
-    with pytest.raises(ValueError, match="unknown layer keys in timeline.lanes"):
-        load_config(project_root=project_dir)
+def test_load_config_keeps_the_order_in_the_file(tmp_path: Path) -> None:
+    slots = ["layer_3", "layer_1", "layer_2"]
+    _write_config_with_slots(tmp_path / "project", tmp_path / "presets", slots)
+    cfg = load_config(project_root=tmp_path / "project")
+    assert list(cfg.layers) == cfg.layer_z_order == slots
 
 
 def test_cleave_config_layer_z_order_defaults_to_list() -> None:
@@ -2028,14 +1668,15 @@ def test_remap_layers_to_four_stems_moves_guitar_and_piano_to_other(
     path = ensure_project_viz_config(project, 6)
     data = yaml.safe_load(path.read_text())
     for slot in ("layer_1", "layer_4"):
-        data["layers"][slot]["effects"] = {"pulse": {"onset": 0}}
+        saved_layer(data, slot)["effects"] = {"pulse": {"onset": 0}}
     path.write_text(yaml.safe_dump(data))
     assert remap_layers_to_stem_count(project, 6) is False
     assert remap_layers_to_stem_count(project, 4) is True
-    layers = yaml.safe_load((project / VIZ_CONFIG_FILENAME).read_text())["layers"]
-    assert layers["layer_4"]["stem"] == "other"
-    assert "effects" not in layers["layer_4"]
-    assert layers["layer_1"]["effects"]
+    saved = yaml.safe_load((project / VIZ_CONFIG_FILENAME).read_text())
+    for slot in ("layer_4", "layer_5"):
+        assert saved_layer(saved, slot)["stem"] == "other"
+    assert "effects" not in saved_layer(saved, "layer_4")
+    assert saved_layer(saved, "layer_1")["effects"]
     assert load_config(project_root=project).stem_count == 4
 
 

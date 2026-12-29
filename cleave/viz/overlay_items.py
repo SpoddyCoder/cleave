@@ -16,6 +16,7 @@ from cleave.config import (
 from cleave.config_schema.render.overlays import (
     DEFAULT_RENDER_TEXT_LAYER_NAME,
     TextAlign,
+    TextLayerType,
     new_text_layer,
 )
 from cleave.placement import CardPlacement
@@ -71,10 +72,10 @@ class TextLayerLook:
     ``body`` is a clip's words, under its title.
     """
 
+    type: TextLayerType
     enabled: bool
     placement: CardPlacement
     animation: RenderTextLayerAnimationConfig
-    title_enabled: bool
     title_font: str
     title_font_size: int
     title_colour: tuple[int, int, int]
@@ -95,10 +96,10 @@ class TextLayerLook:
 def text_layer_look(layer: RenderTextLayerConfig) -> TextLayerLook:
     title, text, background = layer.title, layer.text, layer.background
     return TextLayerLook(
+        type=layer.type,
         enabled=layer.enabled,
         placement=layer.placement,
         animation=layer.animation,
-        title_enabled=title.enabled,
         title_font=title.font,
         title_font_size=title.font_size,
         title_colour=title.colour,
@@ -121,12 +122,12 @@ def with_look(layer: RenderTextLayerConfig, look: TextLayerLook) -> RenderTextLa
     """*layer* with *look*. Its words, times, and name stay."""
     return replace(
         layer,
+        type=look.type,
         enabled=look.enabled,
         placement=look.placement,
         animation=look.animation,
         title=replace(
             layer.title,
-            enabled=look.title_enabled,
             font=look.title_font,
             font_size=look.title_font_size,
             colour=look.title_colour,

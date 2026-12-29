@@ -62,12 +62,14 @@ class LayerLifecycleController:
         if self._layer_manager is not None:
             self._layer_manager.apply_visualiser_resolution(size)
 
-    def signature_payload(self) -> dict[str, list[str]] | None:
+    def order_before_move(self) -> list[str] | None:
+        """The order from before the move under way, which is not an edit until
+        it is confirmed. None while nothing is being moved."""
         if (
             self.move_mode_slot is not None
             and self._move_mode_original_z_order is not None
         ):
-            return {"layer_z_order": list(self._move_mode_original_z_order)}
+            return list(self._move_mode_original_z_order)
         return None
 
     def _waits(self, verb: str) -> bool:

@@ -150,7 +150,7 @@ def text_clip_card_config(
     A clip that runs past the song ends with it, so it still animates out.
     """
     title = None
-    if layer.title.enabled and clip.title:
+    if layer.type == "card" and clip.title:
         title = RenderOverlayTextBlockConfig(
             content=clip.title,
             font=layer.title.font,

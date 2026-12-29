@@ -170,7 +170,7 @@ def timeline_row_menu_entries(
                     actions.split_at_playhead,
                     actions.text_layers.prompt_clip_text,
                     actions.text_layers.prompt_clip_title
-                    if layer.look().title_enabled
+                    if layer.look().type == "card"
                     else None,
                     split_t,
                 )

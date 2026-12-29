@@ -108,7 +108,6 @@ from cleave.config_schema.layers import (
     DEFAULT_PRESET_START_CLEAN,
     PresetSwitchingMode,
     PresetSwitchingTrigger,
-    parse_layer_z_order_section,
     parse_layers_section,
 )
 from cleave.config_schema.project_render import (
@@ -145,7 +144,6 @@ from cleave.config_schema.render import (
     DEFAULT_RENDER_OVERLAY_TEXT_COLOUR,
     DEFAULT_RENDER_OVERLAY_TITLE_FONT_SIZE,
     DEFAULT_RENDER_OVERLAY_TITLE_MARGIN_BOTTOM,
-    DEFAULT_RENDER_OVERLAYS_LOCKED,
     DEFAULT_RENDER_LAYOUT_LOCKED,
     DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,
     DEFAULT_RENDER_LAYOUT_TRANSITION,
@@ -175,6 +173,7 @@ from cleave.config_schema.render import (
 from cleave.config_schema.render.overlays import (
     RenderOverlayAnimationEasing,
     TextAlign,
+    TextLayerType,
 )
 from cleave.text_layers import TextClips
 from cleave.config_schema.mixer import DEFAULT_MIXER_AUDIO_LINE, parse_mixer_audio_line
@@ -254,6 +253,8 @@ class LayerConfig:
     easter_egg: float = DEFAULT_EASTER_EGG
     preset_start_clean: bool = DEFAULT_PRESET_START_CLEAN
     preset_switching_list: list[PresetListEntry] = field(default_factory=list)
+    # The layer's own clips. None while it follows its stem.
+    lane: TimelineLane | None = None
     placed: bool = DEFAULT_LAYER_PLACED
     placement: Placement = DEFAULT_LAYER_PLACEMENT
     edge_softness_pct: int = DEFAULT_EDGE_SOFTNESS_PCT
@@ -349,9 +350,8 @@ class RenderTextLayerAnimationConfig:
 
 @dataclass(frozen=True)
 class RenderTextLayerTitleConfig:
-    """The look of the clips' titles. Off keeps their words but hides them."""
+    """The look of the clips' titles, which show on a card."""
 
-    enabled: bool
     font: str
     font_size: int
     colour: tuple[int, int, int]
@@ -375,21 +375,16 @@ class RenderTextLayerConfig:
     """Text clips that share one look and place. Swapped whole when edited."""
 
     id: str
+    type: TextLayerType
     name: str
     enabled: bool
+    locked: bool
     title: RenderTextLayerTitleConfig
     text: RenderTextLayerStyleConfig
     animation: RenderTextLayerAnimationConfig
     placement: CardPlacement
     background: RenderOverlayBackgroundConfig
     clips: TextClips
-
-
-@dataclass(frozen=True)
-class RenderOverlaysConfig:
-    # Front to back.
-    text_layers: tuple[RenderTextLayerConfig, ...] = ()
-    locked: bool = DEFAULT_RENDER_OVERLAYS_LOCKED
 
 
 @dataclass(frozen=True)
@@ -508,7 +503,6 @@ class RenderLayoutConfig:
 
 @dataclass(frozen=True)
 class RenderConfig:
-    overlays: RenderOverlaysConfig | None = None
     post_fx: RenderPostFxConfig | None = None
     layout: RenderLayoutConfig | None = None
 
@@ -553,8 +547,6 @@ class TimelineCutsConfig:
 
 @dataclass(frozen=True)
 class TimelineConfig:
-    # The clips of each layer that does not follow its stem.
-    lanes: dict[str, TimelineLane] = field(default_factory=dict)
     locked: bool = DEFAULT_TIMELINE_LOCKED
     cuts: TimelineCutsConfig = field(default_factory=TimelineCutsConfig)
     placement_snap: TimelinePlacementSnap = DEFAULT_TIMELINE_PLACEMENT_SNAP
@@ -578,7 +570,9 @@ class CleaveConfig:
     editor: EditorConfig
     config_path: Path
     user_config_path: Path
+    # Front to back, as is ``text_layers``, which draws over every visualizer.
     layer_z_order: list[str] = field(default_factory=lambda: list(DEFAULT_LAYER_Z_ORDER))
+    text_layers: tuple[RenderTextLayerConfig, ...] = ()
     render: RenderConfig | None = None
     timeline: TimelineConfig | None = None
     mixer_audio_line: bool = DEFAULT_MIXER_AUDIO_LINE
@@ -648,11 +642,11 @@ def remap_layers_to_stem_count(project_dir: Path, stem_count: StemCount) -> bool
     with path.open(encoding="utf-8") as fh:
         data = yaml.safe_load(fh)
     layers = data.get("layers") if isinstance(data, dict) else None
-    if not isinstance(layers, dict):
+    if not isinstance(layers, list):
         return False
     allowed = stem_sources(stem_count)
     changed = False
-    for layer in layers.values():
+    for layer in layers:
         if not isinstance(layer, dict):
             continue
         stem = layer.get("stem")
@@ -786,10 +780,9 @@ def _validate_presets(layers: dict[str, LayerConfig]) -> None:
 
 def _parse_layers(
     data: dict[str, Any], preset_root: Path, cfg_dir: Path | None = None
-) -> tuple[dict[str, LayerConfig], ParseCtx]:
+) -> tuple[dict[str, LayerConfig], tuple[RenderTextLayerConfig, ...]]:
     ctx = ParseCtx(preset_root=preset_root, cfg_dir=cfg_dir)
-    layers = parse_layers_section(data, ctx)
-    return layers, ctx
+    return parse_layers_section(data, ctx)
 
 
 def _manifest_for_config(
@@ -836,9 +829,8 @@ def load_config(
     paths = _parse_paths(data, user_cfg)
     editor = editor_config_from_settings(user_cfg.editor)
     render = parse_render_section(data)
-    layers, parse_ctx = _parse_layers(data, paths.preset_root, path.parent)
-    layer_z_order = parse_layer_z_order_section(data, parse_ctx)
-    timeline = parse_timeline_section(data, parse_ctx)
+    layers, text_layers = _parse_layers(data, paths.preset_root, path.parent)
+    timeline = parse_timeline_section(data)
     mixer_audio_line = parse_mixer_audio_line(data)
     _validate_presets(layers)
 
@@ -874,7 +866,8 @@ def load_config(
         editor=editor,
         config_path=path,
         user_config_path=user_cfg.path,
-        layer_z_order=layer_z_order,
+        layer_z_order=list(layers),
+        text_layers=text_layers,
         render=render,
         timeline=timeline,
         mixer_audio_line=mixer_audio_line,

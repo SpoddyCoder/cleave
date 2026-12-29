@@ -12,7 +12,8 @@ import pytest
 from imgui_bundle import imgui
 
 from cleave.config_schema.persist import persisted_session_payload
-from cleave.config_schema.render.overlays import parse_render_overlays_section
+from cleave.config_schema.descriptors import ParseCtx
+from cleave.config_schema.layers import parse_layers_section
 from cleave.placement import CardPlacement, Handle
 from cleave.text_layers import TextClip
 from cleave.viz import imgui_theme, shell_inspector
@@ -153,7 +154,7 @@ def test_add_text_layer_asks_for_the_words_and_adds_them_at_the_playhead(
     assert not controls.modal_host.active
     (layer,) = _layers(controls)
     assert layer.clips == (TextClip(12.0, 17.0, "Hello there\nyou"),)
-    assert (layer.name, layer.title.enabled) == ("Text 1", False)
+    assert (layer.name, layer.type) == ("Text 1", "text")
     assert (layer.placement.anchor, layer.placement.x) == ("centre", 0.5)
     assert controls.shell_focus.selected_id == f"overlay.{text_layer_key(layer.id)}"
     assert controls.shell_focus.inspector_cursor.kind is RowKind.TEXT_CLIP_TEXT
@@ -179,7 +180,7 @@ def test_choosing_card_asks_for_a_title_and_words_together(controls) -> None:
     controls.modal_host.handle_text_input("Live")
     _press(controls, pygame.K_RETURN, pygame.K_RETURN)
     (layer,) = _layers(controls)
-    assert (layer.name, layer.title.enabled) == ("Card 1", True)
+    assert (layer.name, layer.type) == ("Card 1", "card")
     assert layer.placement.anchor == "bottom-left"
     assert layer.clips == (TextClip(12.0, 17.0, "Live", "The Band"),)
     controls.undo()
@@ -269,7 +270,8 @@ def test_a_styled_layer_keeps_its_look_when_its_type_changes(controls) -> None:
     before = _layers(controls)[0]
     layers.set_card("text_1", True)
     after = _layers(controls)[0]
-    assert after.title == replace(before.title, enabled=True)
+    assert (before.type, after.type) == ("text", "card")
+    assert after.title == before.title
     assert (after.background, after.text) == (before.background, before.text)
 
 
@@ -299,7 +301,7 @@ def test_the_overlay_lock_holds_the_type(controls) -> None:
     controls.overlays.text_layers.add()
     controls.session.overlays.locked = True
     controls.overlays.text_layers.set_card("text_1", True)
-    assert not _layers(controls)[0].title.enabled
+    assert _layers(controls)[0].type == "text"
 
 
 def test_blank_words_are_refused(controls) -> None:
@@ -360,8 +362,10 @@ def test_a_label_survives_a_save(controls) -> None:
     controls.overlays.text_layers.layer("text_1").set_opacity(35)
     controls.overlays.text_layers.layer("text_1").set_align("right")
     payload = persisted_session_payload(controls.cfg, controls.session)
-    saved = parse_render_overlays_section(payload["render"]["overlays"])
-    assert saved.text_layers == tuple(_layers(controls))
+    _visualizers, saved = parse_layers_section(
+        payload, ParseCtx(preset_root=controls.cfg.paths.preset_root)
+    )
+    assert saved == tuple(_layers(controls))
 
 
 # --- the clip the page is about

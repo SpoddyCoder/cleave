@@ -1327,7 +1327,9 @@ def test_run_separate_new_six_stem_project_gets_six_layer_template(
 
     assert run_demucs.call_args.kwargs["stem_count"] == 6
     data = yaml.safe_load((project / VIZ_CONFIG_FILENAME).read_text())
-    assert [layer["stem"] for layer in data["layers"].values()] == [
+    assert [
+        layer["stem"] for layer in data["layers"] if layer["type"] == "visualizer"
+    ] == [
         "drums",
         "bass",
         "vocals",
@@ -1359,10 +1361,11 @@ def test_run_separate_stem_count_change_resplits_and_remaps_layers(
     (project / VIZ_CONFIG_FILENAME).write_text(
         yaml.safe_dump(
             {
-                "layers": {
-                    "layer_1": {"stem": "guitar", "effects": {"pulse": {"centroid": 0}}},
-                    "layer_2": {"stem": "drums", "effects": {"pulse": {"onset": 0}}},
-                }
+                "layers": [
+                    {"id": "text_1", "type": "text"},
+                    {"id": "layer_1", "stem": "guitar", "effects": {"pulse": {"centroid": 0}}},
+                    {"id": "layer_2", "stem": "drums", "effects": {"pulse": {"onset": 0}}},
+                ]
             }
         )
     )
@@ -1384,8 +1387,11 @@ def test_run_separate_stem_count_change_resplits_and_remaps_layers(
     assert run_demucs.call_args.kwargs["stem_count"] == 4
     assert run_analyse.call_args.kwargs["beat_detection_stem"] == "full_mix"
     layers = yaml.safe_load((project / VIZ_CONFIG_FILENAME).read_text())["layers"]
-    assert layers["layer_1"] == {"stem": "other"}
-    assert layers["layer_2"]["effects"] == {"pulse": {"onset": 0}}
+    assert layers == [
+        {"id": "text_1", "type": "text"},
+        {"id": "layer_1", "stem": "other"},
+        {"id": "layer_2", "stem": "drums", "effects": {"pulse": {"onset": 0}}},
+    ]
 
 
 def test_run_separate_same_stem_count_is_a_noop(

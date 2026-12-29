@@ -87,8 +87,9 @@ def continue_launch(
     config_path = resolve_config_path(config, project_dir)
 
     def load(progress: JobProgress) -> VisualizerSeed | None:
-        cleanup_unreferenced_user_presets(project_dir)
         cfg = load_config(config_path, resource_dir())
+        # Only once the project has loaded: one that fails to keeps its presets.
+        cleanup_unreferenced_user_presets(project_dir)
         library = PresetLibrary.open(library_db_path())
         if not library.load_index(cfg.paths.preset_root):
             progress(REINDEX_MESSAGE, None)

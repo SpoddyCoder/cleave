@@ -45,7 +45,7 @@ def add_default_card_clips(project_dir: Path) -> None:
     path = project_viz_config_path(project_dir)
     with path.open(encoding="utf-8") as fh:
         data = yaml.safe_load(fh)
-    (card,) = data["render"]["overlays"]["text-layers"]
+    (card,) = (layer for layer in data["layers"] if layer["type"] == "card")
     card["clips"] = [
         {"start": clip.start, "end": clip.end, "title": clip.title, "text": clip.text}
         for clip in default_card_clips(duration)

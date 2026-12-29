@@ -134,8 +134,9 @@ def fill_new_project_preset_lists(
     path = project_viz_config_path(project_dir)
     with path.open(encoding="utf-8") as fh:
         data = yaml.safe_load(fh)
-    for slot, entries in filled.items():
-        data["layers"][slot]["preset_switching_list"] = entries
+    for layer_raw in data["layers"]:
+        if layer_raw["id"] in filled:
+            layer_raw["preset_switching_list"] = filled[layer_raw["id"]]
     with path.open("w", encoding="utf-8") as fh:
         dump_yaml(data, fh)
     return list(filled)

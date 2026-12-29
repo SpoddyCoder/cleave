@@ -291,7 +291,7 @@ class TuningControls:
             launch_config_path=launch_config_path,
             on_save_config=on_save_config,
             on_notification=self.show_notification,
-            move_mode_signature=self.layer_lifecycle.signature_payload,
+            move_mode_order=self.layer_lifecycle.order_before_move,
         )
         self.project_switch = ProjectSwitchController(
             self._config_save,

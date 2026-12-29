@@ -13,6 +13,7 @@ from cleave.preset_library import FavouriteTag, PresetCollection, PresetLibrary
 from cleave.preset_playlist import scan_all_layers
 from cleave.viz.layer_mutations import move_layer_browse
 from cleave.viz.layer_problems import PRESET_TAG_MISSING, layer_notices, layer_problems
+from tests.support.config import saved_layer
 from cleave.viz.session import TuningSession, session_from_cfg
 
 SLOT = "layer_1"
@@ -41,9 +42,10 @@ class _Project:
         return path.resolve()
 
     def write(self, layer: dict) -> None:
+        layer = {**layer, "id": SLOT, "type": "visualizer"}
         self.config.write_text(
             yaml.safe_dump(
-                {"paths": {"preset_root": str(self.root)}, "layers": {SLOT: layer}}
+                {"paths": {"preset_root": str(self.root)}, "layers": [layer]}
             ),
             encoding="utf-8",
         )
@@ -57,7 +59,7 @@ class _Project:
         return session
 
     def saved(self, session: TuningSession) -> dict:
-        return persisted_session_payload(self.cfg, session)["layers"][SLOT]
+        return saved_layer(persisted_session_payload(self.cfg, session), SLOT)
 
     def reopen(self, session: TuningSession) -> TuningSession:
         layer = self.saved(session)

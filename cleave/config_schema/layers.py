@@ -1,4 +1,7 @@
-"""Layer YAML parse, serialize, and defaults."""
+"""The ``layers`` list: YAML parse and serialize, and the visualizer's defaults.
+
+The list is front to back, text layers first. Their own part is in
+``render/overlays.py``."""
 
 from __future__ import annotations
 
@@ -22,11 +25,21 @@ from cleave.config_schema.editor import (
     clamp_audio_gain,
     clamp_mix_blend_pct,
 )
+from cleave.config_schema.render.overlays import (
+    TEXT_LAYER_TYPES,
+    parse_text_layer,
+    persist_text_layers,
+)
 from cleave.config_schema.render.post_fx import (
     clamp_colour_hue_deg,
     clamp_colour_saturation_pct,
 )
-from cleave.config_schema.validators import parse_blend_mode
+from cleave.config_schema.validators import (
+    parse_blend_mode,
+    validate_blend_mode,
+    validate_cue_role,
+    validate_cut_type,
+)
 from cleave.effects.constants import clamp_effect_pct
 from cleave.effects.registry import validate_effect_entry
 from cleave.layer_colour import (
@@ -47,6 +60,7 @@ from cleave.preset_library import (
 )
 from cleave.preset_list_entry import PresetListEntry
 from cleave.stems import STEM_SOURCES, StemSource
+from cleave.timeline import SlotCue, TimelineLane, canonicalize, clamp_level
 
 PresetSwitchingMode = Literal["off", "on"]
 PresetSwitchingTrigger = Literal["off", "timer", "projectm", "timeline"]
@@ -99,6 +113,9 @@ EASTER_EGG_MAX = 5.0
 DEFAULT_PRESET_START_CLEAN = False
 DEFAULT_PRESET_SWITCHING_LIST: list[str] = []
 
+VISUALIZER_TYPE = "visualizer"
+LAYER_TYPES: tuple[str, ...] = (VISUALIZER_TYPE, *TEXT_LAYER_TYPES)
+
 MAX_LAYER_COUNT = 8
 MIN_LAYER_COUNT = 1
 DEFAULT_LAYER_SLOTS = ("layer_1", "layer_2", "layer_3", "layer_4")
@@ -116,6 +133,7 @@ DEFAULT_EDGE_SOFTNESS_PCT = 0
 DEFAULT_LAYER_COLOUR = NEUTRAL_LAYER_COLOUR
 
 _SLOT_RE = re.compile(r"^layer_(\d+)$")
+_TEXT_ID_RE = re.compile(r"^text_\d+$")
 
 
 def _valid_slot(key: str) -> int | None:
@@ -306,30 +324,6 @@ def parse_preset_list_entry(
     )
 
 
-def parse_layer_z_order_section(data: dict[str, Any], ctx: ParseCtx) -> list[str]:
-    if ctx.layer_slots is None:
-        raise ValueError("layer_slots required to parse layer_z_order")
-    layer_slots = ctx.layer_slots
-    raw = data.get("layer_z_order")
-    if raw is None:
-        return list(layer_slots)
-    if not isinstance(raw, list):
-        raise ValueError("layer_z_order must be a list")
-    if len(raw) != len(layer_slots):
-        raise ValueError(
-            f"layer_z_order must contain exactly {len(layer_slots)} entries"
-        )
-    if set(raw) != set(layer_slots):
-        raise ValueError(
-            f"layer_z_order must contain each of {', '.join(layer_slots)} exactly once"
-        )
-    return list(raw)
-
-
-def persist_layer_z_order(ctx: PersistCtx) -> list[str]:
-    return list(ctx.session.layer_z_order)
-
-
 def _parse_stem(slot: str, layer_raw: dict[str, Any]) -> StemSource:
     raw = layer_raw.get("stem")
     if raw is None:
@@ -467,101 +461,188 @@ def _persist_colour(colour: LayerColour) -> dict[str, Any] | None:
     }
 
 
-def parse_layers_section(data: dict[str, Any], ctx: ParseCtx) -> dict[str, Any]:
+def _parse_lane(slot: str, layer_raw: dict[str, Any], ctx: ParseCtx) -> TimelineLane:
+    """The clips of a layer that does not follow its stem."""
+    baseline = clamp_level(float(layer_raw.get("baseline", 0.0)))
+    cues_raw = layer_raw.get("cues")
+    if cues_raw is None:
+        cues_raw = []
+    if not isinstance(cues_raw, list):
+        raise ValueError(f"layers.{slot}.cues must be a list")
+    cues = [
+        _parse_cue(item, f"layers.{slot}.cues[{index}]", ctx)
+        for index, item in enumerate(cues_raw)
+    ]
+    return TimelineLane(baseline=baseline, cues=canonicalize(baseline, cues))
+
+
+def _parse_cue(item: Any, where: str, ctx: ParseCtx) -> SlotCue:
+    cue = as_mapping(item, where)
+    if "level" not in cue:
+        raise ValueError(f"{where} missing level")
+    t = float(require_non_negative_number(cue.get("t"), f"{where}.t"))
+    blend, role, cut = cue.get("blend"), cue.get("role"), cue.get("cut")
+    preset = cue.get("preset")
+    return SlotCue(
+        t=t,
+        level=clamp_level(float(cue["level"])),
+        blend=None
+        if blend is None
+        else validate_blend_mode(blend, path=f"{where}.blend"),
+        role=None if role is None else validate_cue_role(role, path=f"{where}.role"),
+        cut=None if cut is None else validate_cut_type(cut, path=f"{where}.cut"),
+        anchor=bool(cue.get("anchor", False)),
+        recast=bool(cue.get("recast", False)),
+        preset=None
+        if preset is None or ctx.cfg_dir is None
+        else parse_preset_list_entry(preset, f"{where}.preset", ctx.cfg_dir),
+    )
+
+
+def _persist_lane(lane: TimelineLane, cfg_dir: Path | None) -> dict[str, Any]:
+    """``baseline:`` and ``cues:`` for a layer with its own clips."""
+    out: dict[str, Any] = {"baseline": lane.baseline}
+    if lane.cues:
+        out["cues"] = [_persist_cue(cue, cfg_dir) for cue in lane.cues]
+    return out
+
+
+def _persist_cue(cue: SlotCue, cfg_dir: Path | None) -> dict[str, Any]:
+    out: dict[str, Any] = {"t": cue.t, "level": cue.level}
+    if cue.blend is not None:
+        out["blend"] = cue.blend
+    if cue.role is not None:
+        out["role"] = cue.role
+    if cue.cut is not None:
+        out["cut"] = cue.cut
+    if cue.anchor:
+        out["anchor"] = True
+    if cue.recast:
+        out["recast"] = True
+    if cue.preset is not None:
+        out["preset"] = persist_preset_list_entry(cue.preset, cfg_dir)
+    return out
+
+
+def parse_layers_section(
+    data: dict[str, Any], ctx: ParseCtx
+) -> tuple[dict[str, Any], tuple[Any, ...]]:
+    """The visualizers by slot, and the text layers, each front to back."""
+    raw = data.get("layers", [])
+    if not isinstance(raw, list):
+        raise ValueError("layers must be a list")
+
+    visualizers: dict[str, Any] = {}
+    text_layers: list[Any] = []
+    seen: set[str] = set()
+    for index, item in enumerate(raw):
+        layer_raw = as_mapping(item, f"layers[{index}]")
+        layer_id = layer_raw.get("id")
+        if not isinstance(layer_id, str) or not layer_id:
+            raise ValueError(f"layers[{index}].id is required")
+        layer_type = layer_raw.get("type")
+        if layer_type not in LAYER_TYPES:
+            allowed = ", ".join(LAYER_TYPES)
+            raise ValueError(f"layers.{layer_id}.type must be one of: {allowed}")
+        if layer_id in seen:
+            raise ValueError(f"layers[{index}].id '{layer_id}' is already in use")
+        seen.add(layer_id)
+        if layer_type == VISUALIZER_TYPE:
+            if _valid_slot(layer_id) is None:
+                raise ValueError(
+                    f"invalid visualizer id '{layer_id}': must be "
+                    f"layer_1 .. layer_{MAX_LAYER_COUNT}"
+                )
+            visualizers[layer_id] = _parse_visualizer(layer_id, layer_raw, ctx)
+            continue
+        if _TEXT_ID_RE.match(layer_id) is None:
+            raise ValueError(
+                f"invalid text layer id '{layer_id}': must be text_1, text_2, ..."
+            )
+        if visualizers:
+            raise ValueError(
+                f"layers.{layer_id}: a text layer must come before the visualizers"
+            )
+        text_layers.append(parse_text_layer(layer_raw, ctx, f"layers.{layer_id}"))
+    if len(visualizers) < MIN_LAYER_COUNT:
+        raise ValueError("layers must contain at least one visualizer")
+    return visualizers, tuple(text_layers)
+
+
+def _parse_visualizer(slot: str, layer_raw: dict[str, Any], ctx: ParseCtx) -> Any:
     from cleave.config import LayerConfig
 
     if ctx.preset_root is None:
         raise ValueError("preset_root required to parse layers")
     preset_root = ctx.preset_root
+    preset_raw = layer_raw.get("preset")
+    if not preset_raw:
+        raise ValueError(f"layers.{slot}.preset is required")
 
-    layers_raw = as_mapping(data.get("layers"), "layers")
-    if not layers_raw:
-        raise ValueError("layers section must contain at least one layer")
-    for key in layers_raw:
-        if _valid_slot(key) is None:
-            raise ValueError(
-                f"invalid layer key '{key}': must be layer_1 .. layer_{MAX_LAYER_COUNT}"
+    stem = _parse_stem(slot, layer_raw)
+    gain_raw = layer_raw.get("audio_gain")
+    preset_switching, preset_switching_trigger = resolve_layer_preset_switching(
+        layer_raw, slot
+    )
+    preset_duration = float(
+        layer_raw.get("preset_duration", DEFAULT_PRESET_DURATION)
+    )
+    soft_cut_duration = float(
+        layer_raw.get("soft_cut_duration", DEFAULT_SOFT_CUT_DURATION)
+    )
+    hard_cut_duration = float(
+        layer_raw.get("hard_cut_duration", DEFAULT_HARD_CUT_DURATION)
+    )
+    hard_cut_sensitivity = float(
+        layer_raw.get("hard_cut_sensitivity", DEFAULT_HARD_CUT_SENSITIVITY)
+    )
+    hard_cut_enabled = bool(
+        layer_raw.get("hard_cut_enabled", DEFAULT_HARD_CUT_ENABLED)
+    )
+    easter_egg = clamp_easter_egg(
+        float(layer_raw.get("easter_egg", DEFAULT_EASTER_EGG))
+    )
+    preset_start_clean = bool(
+        layer_raw.get("preset_start_clean", DEFAULT_PRESET_START_CLEAN)
+    )
+    preset_switching_list = _parse_preset_switching_list(slot, layer_raw, ctx)
+    follow_stem = bool(layer_raw.get("follow_stem", DEFAULT_LAYER_FOLLOW_STEM))
+    placed, placement, edge_softness_pct = _parse_placement(slot, layer_raw)
+    return LayerConfig(
+        preset=_resolve_preset(preset_raw, preset_root),
+        preset_folder=_parse_preset_folder(slot, layer_raw, preset_root),
+        stem=stem,
+        enabled=bool(layer_raw.get("enabled", DEFAULT_LAYER_ENABLED)),
+        opacity=float(layer_raw.get("opacity", DEFAULT_LAYER_OPACITY)),
+        audio_gain=clamp_audio_gain(gain_raw)
+        if gain_raw is not None
+        else None,
+        mix_blend_pct=clamp_mix_blend_pct(
+            require_non_negative_number(
+                layer_raw.get("mix_blend", DEFAULT_MIX_BLEND_PCT),
+                f"layers.{slot}.mix_blend",
             )
-    if len(layers_raw) < MIN_LAYER_COUNT:
-        raise ValueError("layers section must contain at least one layer")
-    if len(layers_raw) > MAX_LAYER_COUNT:
-        raise ValueError(f"layers section must contain at most {MAX_LAYER_COUNT} layers")
-
-    layer_keys = sorted(layers_raw, key=lambda k: _valid_slot(k) or 0)
-    ctx.layer_slots = tuple(layer_keys)
-
-    layers: dict[str, LayerConfig] = {}
-    for slot in layer_keys:
-        layer_raw = as_mapping(layers_raw[slot], f"layers.{slot}")
-        preset_raw = layer_raw.get("preset")
-        if not preset_raw:
-            raise ValueError(f"layers.{slot}.preset is required")
-
-        stem = _parse_stem(slot, layer_raw)
-        gain_raw = layer_raw.get("audio_gain")
-        preset_switching, preset_switching_trigger = resolve_layer_preset_switching(
-            layer_raw, slot
-        )
-        preset_duration = float(
-            layer_raw.get("preset_duration", DEFAULT_PRESET_DURATION)
-        )
-        soft_cut_duration = float(
-            layer_raw.get("soft_cut_duration", DEFAULT_SOFT_CUT_DURATION)
-        )
-        hard_cut_duration = float(
-            layer_raw.get("hard_cut_duration", DEFAULT_HARD_CUT_DURATION)
-        )
-        hard_cut_sensitivity = float(
-            layer_raw.get("hard_cut_sensitivity", DEFAULT_HARD_CUT_SENSITIVITY)
-        )
-        hard_cut_enabled = bool(
-            layer_raw.get("hard_cut_enabled", DEFAULT_HARD_CUT_ENABLED)
-        )
-        easter_egg = clamp_easter_egg(
-            float(layer_raw.get("easter_egg", DEFAULT_EASTER_EGG))
-        )
-        preset_start_clean = bool(
-            layer_raw.get("preset_start_clean", DEFAULT_PRESET_START_CLEAN)
-        )
-        preset_switching_list = _parse_preset_switching_list(slot, layer_raw, ctx)
-        placed, placement, edge_softness_pct = _parse_placement(slot, layer_raw)
-        layers[slot] = LayerConfig(
-            preset=_resolve_preset(preset_raw, preset_root),
-            preset_folder=_parse_preset_folder(slot, layer_raw, preset_root),
-            stem=stem,
-            enabled=bool(layer_raw.get("enabled", DEFAULT_LAYER_ENABLED)),
-            opacity=float(layer_raw.get("opacity", DEFAULT_LAYER_OPACITY)),
-            audio_gain=clamp_audio_gain(gain_raw)
-            if gain_raw is not None
-            else None,
-            mix_blend_pct=clamp_mix_blend_pct(
-                require_non_negative_number(
-                    layer_raw.get("mix_blend", DEFAULT_MIX_BLEND_PCT),
-                    f"layers.{slot}.mix_blend",
-                )
-            ),
-            effects=_parse_effects(slot, stem, layer_raw),
-            colour=_parse_colour(slot, layer_raw),
-            blend_mode=parse_blend_mode(slot, stem, layer_raw),
-            locked=bool(layer_raw.get("locked", DEFAULT_LAYER_LOCKED)),
-            follow_stem=bool(
-                layer_raw.get("follow_stem", DEFAULT_LAYER_FOLLOW_STEM)
-            ),
-            preset_switching=preset_switching,
-            preset_switching_trigger=preset_switching_trigger,
-            preset_duration=preset_duration,
-            soft_cut_duration=soft_cut_duration,
-            hard_cut_duration=hard_cut_duration,
-            hard_cut_sensitivity=hard_cut_sensitivity,
-            hard_cut_enabled=hard_cut_enabled,
-            easter_egg=easter_egg,
-            preset_start_clean=preset_start_clean,
-            preset_switching_list=preset_switching_list,
-            placed=placed,
-            placement=placement,
-            edge_softness_pct=edge_softness_pct,
-        )
-    return layers
+        ),
+        effects=_parse_effects(slot, stem, layer_raw),
+        colour=_parse_colour(slot, layer_raw),
+        blend_mode=parse_blend_mode(slot, stem, layer_raw),
+        locked=bool(layer_raw.get("locked", DEFAULT_LAYER_LOCKED)),
+        follow_stem=follow_stem,
+        lane=None if follow_stem else _parse_lane(slot, layer_raw, ctx),
+        preset_switching=preset_switching,
+        preset_switching_trigger=preset_switching_trigger,
+        preset_duration=preset_duration,
+        soft_cut_duration=soft_cut_duration,
+        hard_cut_duration=hard_cut_duration,
+        hard_cut_sensitivity=hard_cut_sensitivity,
+        hard_cut_enabled=hard_cut_enabled,
+        easter_egg=easter_egg,
+        preset_start_clean=preset_start_clean,
+        preset_switching_list=preset_switching_list,
+        placed=placed,
+        placement=placement,
+        edge_softness_pct=edge_softness_pct,
+    )
 
 
 def persist_preset_list_entry(
@@ -594,12 +675,25 @@ def persist_preset_list(
     return [dict(entry) for entry in _persisted_preset_list(tuple(entries), cfg_dir)]
 
 
-def persist_layers(ctx: PersistCtx) -> dict[str, dict[str, Any]]:
+def persist_layers(
+    ctx: PersistCtx, layer_z_order: Sequence[str]
+) -> list[dict[str, Any]]:
+    """Every layer, front to back: the text layers, then the visualizers in
+    *layer_z_order*."""
+    return [
+        *persist_text_layers(ctx),
+        *_persist_visualizers(ctx, layer_z_order),
+    ]
+
+
+def _persist_visualizers(
+    ctx: PersistCtx, layer_z_order: Sequence[str]
+) -> list[dict[str, Any]]:
     preset_root = ctx.cfg.paths.preset_root
-    layers_out: dict[str, dict[str, Any]] = {}
+    layers_out: list[dict[str, Any]] = []
     project = ctx.session.project
 
-    for slot in ctx.session.layer_z_order:
+    for slot in layer_z_order:
         runtime = ctx.session.layers[slot]
         stem = runtime.stem
         if runtime.preset_switching == "on" and runtime.layer_preset is not None:
@@ -629,6 +723,8 @@ def persist_layers(ctx: PersistCtx) -> dict[str, dict[str, Any]]:
         preset_switching_list = list(runtime.preset_list)
 
         layer_out: dict[str, Any] = {
+            "id": slot,
+            "type": VISUALIZER_TYPE,
             "stem": stem,
             "preset": preset,
             "enabled": enabled,
@@ -677,7 +773,11 @@ def persist_layers(ctx: PersistCtx) -> dict[str, dict[str, Any]]:
             layer_out["preset_switching_list"] = persist_preset_list(
                 preset_switching_list, ctx.cfg_dir
             )
-        layers_out[slot] = layer_out
+        if not runtime.follow_stem:
+            layer_out.update(
+                _persist_lane(ctx.session.timeline.lanes[slot], ctx.cfg_dir)
+            )
+        layers_out.append(layer_out)
 
     return layers_out
 
@@ -686,6 +786,8 @@ def template_layer_entry(
     slot: str, stem: StemSource = DEFAULT_NEW_LAYER_STEM
 ) -> dict[str, Any]:
     return {
+        "id": slot,
+        "type": VISUALIZER_TYPE,
         "stem": stem,
         "preset": f"presets/{stem}/",
         "enabled": DEFAULT_LAYER_ENABLED,

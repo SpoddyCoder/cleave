@@ -173,10 +173,11 @@ def text_layer(
 ) -> RenderTextLayerConfig:
     return RenderTextLayerConfig(
         id=layer_id,
+        type="card" if title else "text",
         name="Lyrics",
         enabled=enabled,
+        locked=False,
         title=RenderTextLayerTitleConfig(
-            enabled=title,
             font="monospace",
             font_size=font_size,
             colour=(255, 255, 255),

@@ -99,10 +99,12 @@ To keep the data folder somewhere else, such as a bigger drive, set the `CLEAVE_
 
 ## Projects from earlier versions
 
-Until version 1.0, a new version of Cleave may not carry everything over from projects made with an older one:
+Until version 1.0, a new version of Cleave may not open projects made with an older one. Projects made before version 0.6 do not open, and Cleave says what it could not read. To make one again:
 
-- A project made before layers could follow their stems opens with every layer [following its stem](timeline.md#layers-that-follow-their-stems), without the clips that were on its timeline. Its opening and closing credits cards are not carried over either; add them again with [**Add text layer**](text-and-credits.md#text-layers).
-- A project saved with one of the old song marker types (begin, sustain, crescendo, diminuendo) does not open. The message names the marker; change its `type` in the project's `project.yaml` to one of the [types](song-markers-and-generate.md#marker-types), or to `standard` for a plain marker.
+1. Rename the old project's folder, or move it out of `projects` (see [Where your files live](#where-your-files-live)). Otherwise Cleave finds it by the song's name and tries to open it again.
+2. Use **File > New project** with the same song. If you no longer have the file, there is a copy in the old project's folder.
+
+Cleave changes nothing in a project it cannot open, so the version that made it still can.
 
 ---
 

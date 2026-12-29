@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 from cleave.config import (
     BloomConfig,
@@ -22,7 +23,6 @@ from cleave.user_config import EditorSettings
 from cleave.config_schema.editor import dump_editor_section
 from cleave.config_schema.layers import (
     DEFAULT_LAYER_SLOTS,
-    DEFAULT_LAYER_Z_ORDER,
     template_layer_entry,
 )
 from cleave.config_schema.render import (
@@ -147,6 +147,11 @@ def layer_runtimes(
     return runtimes
 
 
+def saved_layer(data: dict[str, Any], layer_id: str) -> dict[str, Any]:
+    """The entry for *layer_id* in a project file's ``layers`` list."""
+    return next(layer for layer in data["layers"] if layer["id"] == layer_id)
+
+
 def write_minimal_config(project_dir: Path, preset_root: Path, **overrides) -> Path:
     project_dir.mkdir(parents=True, exist_ok=True)
     preset_root.mkdir(parents=True, exist_ok=True)
@@ -164,16 +169,15 @@ def write_minimal_config(project_dir: Path, preset_root: Path, **overrides) -> P
             "preset_root": str(preset_root),
             "texture_paths": [str(texture_root)],
         },
-        "layer_z_order": list(DEFAULT_LAYER_Z_ORDER),
-        "layers": {
-            slot: {
+        "layers": [
+            {
                 **template_layer_entry(slot, stem=TEST_LAYER_STEMS[slot]),
                 "preset": (
                     f"{TEST_LAYER_STEMS[slot]}/{TEST_LAYER_STEMS[slot]}.milk"
                 ),
             }
             for slot in DEFAULT_LAYER_SLOTS
-        },
+        ],
     }
     data.update(overrides)
 

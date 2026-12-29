@@ -75,7 +75,6 @@ def write_session_snapshot(
     payload = persisted_session_payload(cfg, session)
 
     data: dict[str, Any] = {
-        "layer_z_order": payload["layer_z_order"],
         "layers": payload["layers"],
         "mixer": payload["mixer"],
         "render": _snapshot_render(payload["render"], original),

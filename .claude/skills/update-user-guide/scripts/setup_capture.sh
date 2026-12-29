@@ -73,15 +73,14 @@ import yaml
 project, viz = sys.argv[1:]
 data = yaml.safe_load(open(viz))
 data["render"]["layout"]["mode"] = "stack"
-data["timeline"].pop("lanes", None)
 data.setdefault("mixer", {})["audio_line"] = False
-for slot in [s for s, layer in data["layers"].items() if layer["stem"] == "full_mix"]:
-    del data["layers"][slot]
-    data["layer_z_order"].remove(slot)
-for slot, opacity in zip(data["layer_z_order"], (0.5, 0.6, 0.7, 1.0)):
-    layer = data["layers"][slot]
+data["layers"] = [layer for layer in data["layers"] if layer.get("stem") != "full_mix"]
+visualizers = [layer for layer in data["layers"] if layer["type"] == "visualizer"]
+for layer, opacity in zip(visualizers, (0.5, 0.6, 0.7, 1.0)):
     layer["opacity"] = opacity
     layer["follow_stem"] = True
+    layer.pop("baseline", None)
+    layer.pop("cues", None)
     # A timer plays the list the same way on every run; projectM does not.
     if layer.get("preset_switching") == "on":
         layer["preset_switching_trigger"] = "timer"

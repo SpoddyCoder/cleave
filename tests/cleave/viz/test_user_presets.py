@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
+from unittest.mock import MagicMock
+
+import pytest
 
 from cleave.preset_list_entry import PresetListEntry
 from cleave.project import PROJECT_FILENAME
+from cleave.viz import LaunchError, continue_launch
 from cleave.viz.user_presets import (
     cleanup_unreferenced_user_presets,
     copy_with_dedup,
@@ -18,17 +22,18 @@ from cleave.viz.user_presets import (
     resolve_user_preset_dest,
     user_preset_referenced_on_disk,
 )
+from tests.support.config import write_minimal_config
 from tests.support.preset_list import entries
 
 
 def _write_viz_yaml(path: Path, preset_relpaths: list[str]) -> None:
     if not preset_relpaths:
-        path.write_text("layers:\n  layer_1: {}\n", encoding="utf-8")
+        path.write_text("layers:\n  - id: layer_1\n", encoding="utf-8")
         return
     presets = "\n".join(f"      - path: {rel}" for rel in preset_relpaths)
     path.write_text(
         "layers:\n"
-        "  layer_1:\n"
+        "  - id: layer_1\n"
         "    preset_switching_list:\n"
         f"{presets}\n",
         encoding="utf-8",
@@ -177,15 +182,14 @@ def test_cleanup_keeps_milk_referenced_only_by_a_timeline_clip(tmp_path: Path) -
     kept.write_text("x", encoding="utf-8")
     (tmp_path / "cleave-viz.yaml").write_text(
         "layers:\n"
-        "  layer_1: {}\n"
-        "timeline:\n"
-        "  lanes:\n"
-        "    layer_1:\n"
-        "      cues:\n"
-        "        - t: 0.0\n"
-        "          level: 1.0\n"
-        "          preset:\n"
-        "            path: presets/clip.milk\n",
+        "  - id: text_1\n"
+        "    type: text\n"
+        "  - id: layer_1\n"
+        "    cues:\n"
+        "      - t: 0.0\n"
+        "        level: 1.0\n"
+        "        preset:\n"
+        "          path: presets/clip.milk\n",
         encoding="utf-8",
     )
 
@@ -221,7 +225,7 @@ def test_cleanup_ignores_project_yaml_and_non_viz_yaml(tmp_path: Path) -> None:
         "mix:\n  filename: mix.wav\n"
         "ingest:\n  original: /tmp/a.wav\n  separated_at: t\n  demucs_model: htdemucs\n"
         "layers:\n"
-        "  layer_1:\n"
+        "  - id: layer_1\n"
         "    preset_switching_list:\n"
         "      - path: presets/orphan.milk\n",
         encoding="utf-8",
@@ -317,3 +321,32 @@ def test_preview_anchor_falls_back_to_the_copy_when_the_original_is_gone(
 def test_preview_anchor_without_a_source_is_the_copy() -> None:
     entry = PresetListEntry("/proj/presets/foo.milk")
     assert preview_anchor(entry) == entry.file
+
+
+@pytest.mark.parametrize("loads", [False, True])
+def test_opening_cleans_up_only_once_the_project_has_loaded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, loads: bool
+) -> None:
+    project = tmp_path / "song"
+    config = write_minimal_config(project, tmp_path / "packs")
+    if not loads:
+        config.write_text("layers: 3\n", encoding="utf-8")
+    copy = project / "presets" / "copy.milk"
+    copy.parent.mkdir()
+    copy.write_text("x", encoding="utf-8")
+    monkeypatch.setattr(
+        "cleave.viz.bootstrap.resolve_mix_path", lambda _dir: project / "mix.wav"
+    )
+    monkeypatch.setattr("cleave.paths.library_db_path", lambda: tmp_path / "library.db")
+    monkeypatch.setattr("cleave.viz.app.build_runtime_base", lambda *_args: None)
+    monkeypatch.setattr(
+        "cleave.viz.loading_job.run_loading_job",
+        lambda _window, _title, load, **_kwargs: load(MagicMock(cancelled=False)),
+    )
+
+    if loads:
+        assert continue_launch(MagicMock(), project) is None
+    else:
+        with pytest.raises(LaunchError, match="layers must be a list"):
+            continue_launch(MagicMock(), project)
+    assert copy.exists() is not loads

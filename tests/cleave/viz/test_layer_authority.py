@@ -16,6 +16,7 @@ from cleave.viz.session import (
     session_from_cfg,
 )
 from cleave.viz.wiring import LayerManager
+from tests.support.config import saved_layer
 from tests.support.overlay_cards import CARD_1, add_cards, card
 from tests.support.viz import make_playlist, make_test_cfg
 
@@ -53,13 +54,13 @@ def test_persisted_layers_ignore_poisoned_cfg() -> None:
     cfg.layer_z_order[:] = ["layer_1"]
 
     payload = persisted_session_payload(cfg, session)
-    assert payload["layer_z_order"] == ["layer_2", "layer_1"]
-    layer_1 = payload["layers"]["layer_1"]
+    assert [layer["id"] for layer in payload["layers"]] == ["layer_2", "layer_1"]
+    layer_1 = saved_layer(payload, "layer_1")
     assert layer_1["opacity"] == 0.37
     assert layer_1["blend_mode"] == "add"
     assert layer_1["stem"] == "vocals"
     assert layer_1["audio_gain"] == 0.25
-    layer_2 = payload["layers"]["layer_2"]
+    layer_2 = saved_layer(payload, "layer_2")
     assert layer_2["stem"] == "full_mix"
     assert layer_2["audio_gain"] == 1.5
 
@@ -165,9 +166,8 @@ def test_add_layer_save_round_trip_leaves_cfg_layers_untouched(
     assert cfg.layers == cfg_layers_before
     assert cfg.layer_z_order == cfg_order_before
     payload = persisted_session_payload(cfg, session)
-    assert payload["layer_z_order"] == ["layer_1", "layer_2"]
-    assert "layer_2" in payload["layers"]
-    assert payload["layers"]["layer_2"]["stem"] == "full_mix"
+    assert [layer["id"] for layer in payload["layers"]] == ["layer_1", "layer_2"]
+    assert saved_layer(payload, "layer_2")["stem"] == "full_mix"
 
 
 def test_view_state_reflects_session_mutation_without_block_writes() -> None:
@@ -245,15 +245,15 @@ def test_browsing_with_switching_on_does_not_change_the_saved_preset() -> None:
     cfg = make_test_cfg(("layer_1",))
     session = session_from_cfg(cfg, _playlists_for_cfg(cfg))
     runtime = session.layers["layer_1"]
-    saved = persisted_session_payload(cfg, session)["layers"]["layer_1"]["preset"]
+    saved = saved_layer(persisted_session_payload(cfg, session), "layer_1")["preset"]
 
     runtime.preset_switching = "on"
     runtime.preset_switching_trigger = "timer"
     runtime.playlist.next()
-    assert persisted_session_payload(cfg, session)["layers"]["layer_1"]["preset"] == saved
+    assert saved_layer(persisted_session_payload(cfg, session), "layer_1")["preset"] == saved
 
     runtime.preset_switching = "off"
     runtime.preset_switching_trigger = "off"
-    browsed = persisted_session_payload(cfg, session)["layers"]["layer_1"]["preset"]
+    browsed = saved_layer(persisted_session_payload(cfg, session), "layer_1")["preset"]
     assert browsed != saved
     assert browsed.endswith("preset-1.milk")
