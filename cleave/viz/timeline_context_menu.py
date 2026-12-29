@@ -1,6 +1,6 @@
 """Right-click menu for a timeline strip row.
 
-Arm the row for recording, and solo its layer. Each item calls the same ``TimelineControls``
+Arm the row for recording, solo its layer, and fill or clear the row. Each item calls the same ``TimelineControls``
 path as its key, and a disabled item says why in its hint. With a clip
 selected on the row, the menu opens with that clip's items
 (``clip_context_menu``); a right-click in a gap opens with Add clip here
@@ -28,6 +28,7 @@ from cleave.viz.clip_context_menu import (
     text_clip_menu_entries,
 )
 from cleave.viz.overlay_items import text_layer_id_of
+from cleave.viz.row_fill_controls import RowFillController, whole_song_label
 from cleave.viz.strip_rows import is_text_key
 from cleave.viz.text_layer_controls import TextLayersControls
 from cleave.viz.text_layer_menu import text_layer_items
@@ -46,6 +47,9 @@ class TimelineRowMenuActions(Protocol):
 
     @property
     def text_layers(self) -> TextLayersControls: ...
+
+    @property
+    def row_fill(self) -> RowFillController: ...
 
     def editor_for(self, key: str) -> ClipEditor | TextClipEditor: ...
 
@@ -218,4 +222,46 @@ def timeline_row_menu_entries(
         *lead(clip_entries),
         arm,
         solo,
+        CONTEXT_SEPARATOR,
+        *_fill_entries(actions.row_fill, session, slot),
+    )
+
+
+def _fill_entries(
+    fill: RowFillController, session: TuningSession, slot: str
+) -> tuple[ContextMenuEntry, ...]:
+    """What fills the row, then the same for every row."""
+    state = fill.state(slot)
+    free = state.refusal is None
+    all_refusal = fill.refusal(session.layer_z_order)
+    return (
+        ContextMenuItem(
+            id="timeline.row.follow",
+            label="Follow stem…" if state.follow_asks else "Follow stem",
+            run=lambda: fill.toggle_follow(slot),
+            enabled=free,
+            checked=state.follows,
+            hint=state.refusal,
+        ),
+        ContextMenuItem(
+            id="timeline.row.whole_song",
+            label=whole_song_label(state),
+            run=lambda: fill.prompt_whole_song(slot),
+            enabled=free,
+            hint=state.refusal,
+        ),
+        ContextMenuItem(
+            id="timeline.row.clear",
+            label="Clear row…",
+            run=lambda: fill.prompt_clear(slot),
+            enabled=free and state.has_clips,
+            hint=state.refusal or (None if state.has_clips else "No clips to clear"),
+        ),
+        ContextMenuItem(
+            id="timeline.fill_all_rows",
+            label="Fill all rows…",
+            run=fill.prompt_fill_all,
+            enabled=all_refusal is None,
+            hint=all_refusal,
+        ),
     )

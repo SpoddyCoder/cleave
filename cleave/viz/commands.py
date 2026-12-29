@@ -31,8 +31,18 @@ from cleave.viz.config_pages import CONFIG_PAGES, ConfigPage
 from cleave.viz.context_menu import ContextMenuItem
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.key_repeat import mod_alt, mod_ctrl, mod_shift
-from cleave.viz.navigator import layer_node_id, layer_slot_of, overlay_item_of
+from cleave.viz.navigator import (
+    layer_node_id,
+    layer_slot_of,
+    overlay_item_of,
+    timeline_row_slot_of,
+)
 from cleave.viz.overlay_items import text_layer_id_of
+from cleave.viz.row_fill_controls import (
+    RowFillState,
+    follow_label,
+    whole_song_label,
+)
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.theme import palette
 from cleave.viz.clip_presets import clips_lock_reason
@@ -119,6 +129,10 @@ class CommandContext:
     clip_locked: bool = False
     # The lock is that row's layer's own.
     clip_layer_locked: bool = False
+    # What fills the layer row whose page is open, or None on any other page.
+    row_fill: RowFillState | None = None
+    # That row's layer is locked.
+    row_layer_locked: bool = False
     # Selected clips those act on (the selection, when it touches the row).
     clip_targets: int = 0
     # Why Paste cannot put clips there, or None when it can.
@@ -161,6 +175,11 @@ class Command:
     checked: Callable[[CommandContext], bool] | None = None
     label_role: Callable[[CommandContext], LabelRole] | None = None
     locked: Callable[[CommandContext], bool] = _disabled
+    # For a button whose words follow what it would do now.
+    live_label: Callable[[CommandContext], str] | None = None
+
+    def label_in(self, ctx: CommandContext) -> str:
+        return self.label if self.live_label is None else self.live_label(ctx)
 
 
 class MenuSeparator:
@@ -202,6 +221,9 @@ def command_context(controls: TuningControls) -> CommandContext:
     )
     page_back_id, page_forward_id = controls.navigator.history_targets()
     clip_row = controls.strip_clip_row()
+    filled_slot = timeline_row_slot_of(controls.shell_focus.selected_id)
+    if filled_slot not in session.layers:
+        filled_slot = None
     return CommandContext(
         editor_mode=session.settings.editor_mode,
         solo_slot=session.solo_slot,
@@ -237,6 +259,9 @@ def command_context(controls: TuningControls) -> CommandContext:
         and not controls.clip_editor_for(clip_row).row_allowed(clip_row),
         clip_layer_locked=clip_row in session.layers
         and bool(session.layers[clip_row].locked),
+        row_fill=None if filled_slot is None else controls.row_fill.state(filled_slot),
+        row_layer_locked=filled_slot is not None
+        and bool(session.layers[filled_slot].locked),
         clip_targets=(
             0
             if clip_row is None
@@ -287,7 +312,7 @@ def command_menu_item(
     live = enabled and bool(command.enabled(ctx))
     return ContextMenuItem(
         id=item_id or command.id,
-        label=label or command.label,
+        label=label or command.label_in(ctx),
         run=lambda: command.run(controls),
         enabled=live,
         checked=None if command.checked is None else bool(command.checked(ctx)),
@@ -685,8 +710,36 @@ def _run_generate(controls: TuningControls) -> None:
     controls.prompt_generate_timeline()
 
 
-def _run_reset_timeline(controls: TuningControls) -> None:
-    controls.prompt_reset_timeline()
+def _run_fill_all_rows(controls: TuningControls) -> None:
+    controls.prompt_fill_all_rows()
+
+
+def _row_fill_enabled(ctx: CommandContext) -> bool:
+    return ctx.row_fill is not None and ctx.row_fill.refusal is None
+
+
+def _clear_row_enabled(ctx: CommandContext) -> bool:
+    return _row_fill_enabled(ctx) and ctx.row_fill.has_clips
+
+
+def _row_fill_locked(ctx: CommandContext) -> bool:
+    return ctx.timeline_locked or ctx.row_layer_locked
+
+
+def _strip_row_slot(controls: TuningControls) -> str:
+    return timeline_row_slot_of(controls.shell_focus.selected_id) or ""
+
+
+def _run_row_follow(controls: TuningControls) -> None:
+    controls.row_fill.toggle_follow(_strip_row_slot(controls))
+
+
+def _run_row_whole_song(controls: TuningControls) -> None:
+    controls.row_fill.prompt_whole_song(_strip_row_slot(controls))
+
+
+def _run_row_clear(controls: TuningControls) -> None:
+    controls.row_fill.prompt_clear(_strip_row_slot(controls))
 
 
 def _run_snap_clips(controls: TuningControls) -> None:
@@ -1107,13 +1160,40 @@ _DELETE_TEXT_CLIP = Command(
     run=_when_enabled(_text_clip_edits_enabled, _run_delete_text_clip),
     locked=_overlay_locked,
 )
-_RESET = Command(
-    id="timeline.reset",
-    label="Reset timeline…",
+_FILL_ALL_ROWS = Command(
+    id="timeline.fill_all_rows",
+    label="Fill all rows…",
     kind="command",
     enabled=_timeline_actions_enabled,
-    run=_when_enabled(_timeline_actions_enabled, _run_reset_timeline),
+    run=_when_enabled(_timeline_actions_enabled, _run_fill_all_rows),
     locked=_timeline_locked,
+)
+# On the page of a layer's strip row.
+_ROW_FOLLOW = Command(
+    id="timeline.row.follow",
+    label="Follow stem",
+    kind="command",
+    enabled=_row_fill_enabled,
+    run=_when_enabled(_row_fill_enabled, _run_row_follow),
+    locked=_row_fill_locked,
+    live_label=lambda ctx: follow_label(ctx.row_fill),
+)
+_ROW_WHOLE_SONG = Command(
+    id="timeline.row.whole_song",
+    label="Fill whole song",
+    kind="command",
+    enabled=_row_fill_enabled,
+    run=_when_enabled(_row_fill_enabled, _run_row_whole_song),
+    locked=_row_fill_locked,
+    live_label=lambda ctx: whole_song_label(ctx.row_fill),
+)
+_ROW_CLEAR = Command(
+    id="timeline.row.clear",
+    label="Clear row…",
+    kind="command",
+    enabled=_clear_row_enabled,
+    run=_when_enabled(_clear_row_enabled, _run_row_clear),
+    locked=_row_fill_locked,
 )
 _SNAP = Command(
     id="timeline.snap_clips",
@@ -1773,7 +1853,10 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _ADD_TEXT_CLIP,
     _DELETE_TEXT_CLIP,
     _GENERATE,
-    _RESET,
+    _FILL_ALL_ROWS,
+    _ROW_FOLLOW,
+    _ROW_WHOLE_SONG,
+    _ROW_CLEAR,
     _SNAP,
     _SNAP_SONG_MARKERS,
     _SET_CUT_TYPE,

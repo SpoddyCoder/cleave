@@ -1386,6 +1386,32 @@ TIMELINE_CLIP_GROUP = ConditionalRowsDef(
     ),
 )
 
+# The row itself: how many clips it has, who placed them, and what fills it.
+# Left out while several clips are selected, which may sit on several rows.
+TIMELINE_ROW_FILL = ConditionalRowsDef(
+    name="timeline_row_fill",
+    predicate=lambda state, desc: not _timeline_clip_group(state, desc),
+    children=(
+        SectionNode(
+            subsection=SectionDef(
+                header_kind=RowKind.PAGE_GENERAL_HEADER,
+                context="per_slot",
+                children=(
+                    SectionNode(leaf_kind=RowKind.TIMELINE_ROW_CLIPS),
+                    SectionNode(
+                        commands=(
+                            "timeline.row.follow",
+                            "timeline.row.whole_song",
+                            "timeline.row.clear",
+                        ),
+                        last_right=True,
+                    ),
+                ),
+            )
+        ),
+    ),
+)
+
 # Page of one timeline strip row, shown while that row is selected. The
 # title's second line names the selected clip's span. Cut out stays listed and
 # draws disabled on a clip with no end cue of its own.
@@ -1393,9 +1419,11 @@ TIMELINE_ROW_SECTION = SectionDef(
     header_kind=None,
     context="per_slot",
     children=(
+        SectionNode(conditional=TIMELINE_ROW_FILL),
         SectionNode(conditional=TIMELINE_CLIP_SELECTED),
         SectionNode(conditional=TIMELINE_CLIP_GROUP),
     ),
+    commands_in_place=True,
 )
 
 SONG_MARKERS_SECTION = SectionDef(
@@ -1581,8 +1609,7 @@ TIMELINE_PAGE_SECTION = SectionDef(
         ),
         SectionNode(subsection=TIMELINE_STEM_SECTION),
         SectionNode(
-            commands=("timeline.generate", "timeline.reset"),
-            last_right=True,
+            commands=("timeline.generate", "timeline.fill_all_rows"),
         ),
     ),
 )
@@ -1623,7 +1650,11 @@ TIMELINE_SECTION_KINDS = frozenset(
         RowKind.SONG_MARKERS_HEADER,
         RowKind.SONG_MARKER_ITEM,
         RowKind.TIMELINE_GENERATE,
-        RowKind.TIMELINE_RESET,
+        RowKind.TIMELINE_FILL_ALL_ROWS,
+        RowKind.TIMELINE_ROW_CLIPS,
+        RowKind.TIMELINE_ROW_FOLLOW,
+        RowKind.TIMELINE_ROW_WHOLE_SONG,
+        RowKind.TIMELINE_ROW_CLEAR,
         RowKind.TIMELINE_BEAT_BAR_GRID_HEADER,
         RowKind.TIMELINE_PLACEMENT_SNAP,
         RowKind.TIMELINE_MARKER_SNAP,

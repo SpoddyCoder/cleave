@@ -59,6 +59,7 @@ from cleave.viz.clip_presets import (
 )
 from cleave.viz.edit_history import EditHistory
 from cleave.viz.overlay_items import text_layer_id_of
+from cleave.viz.row_fill_controls import RowFillController
 from cleave.viz.strip_rows import (
     is_text_key,
     strip_row_count,
@@ -129,6 +130,7 @@ class TimelineControls:
         text_layers: TextLayersControls | None = None,
         clip_clipboard: ClipClipboard | None = None,
         layer_mutations: LayerMutations | None = None,
+        row_fill: RowFillController | None = None,
     ) -> None:
         self.session = session
         self._on_browse_clip_preset = on_browse_clip_preset
@@ -154,6 +156,18 @@ class TimelineControls:
                 duration_sec=duration_sec,
                 beat_times=beat_times,
                 bar_times=bar_times,
+            )
+        )
+        self.row_fill = (
+            row_fill
+            if row_fill is not None
+            else RowFillController(
+                session,
+                self.clip_editor.modal,
+                self.clip_editor.history,
+                duration_sec=duration_sec,
+                on_notification=lambda message: self._notify(message),
+                on_rows_change=on_visibility_change,
             )
         )
         self.text_clip_editor = (
@@ -632,6 +646,14 @@ class TimelineControls:
                 slot, tap_sec(self.playback, self.duration_sec)
             )
 
+    def toggle_row_follow(self, row: int) -> None:
+        """Focus *row* and have its layer follow its stem, or keep the stem's
+        clips as its own."""
+        self.focus_row(row)
+        slot = strip_row_layer(self.session, row)
+        if slot is not None:
+            self.row_fill.toggle_follow(slot)
+
     def toggle_row_solo(self, row: int) -> None:
         """Focus *row* and solo its layer, or end the solo if it has it."""
         self.focus_row(row)
@@ -648,7 +670,8 @@ class TimelineControls:
 
         Play and the grid button always do. Record needs the timeline
         unlocked and an armed row, or a take to stop. A row's arm button follows
-        ``row_arm_available``, its solo button always acts, its power button
+        ``row_arm_available``, its Follow stem button needs the row's clips free
+        to change, its solo button always acts, its power button
         needs the layer unlocked and no take running, and its number needs the
         row in a take. A text row's power button needs the Overlay unlocked. A
         row label only selects.
@@ -667,6 +690,8 @@ class TimelineControls:
             return False
         if target == "arm":
             return self.row_arm_available(row)
+        if target == "follow":
+            return self.row_fill.refusal((slot,)) is None
         if target == "solo":
             return True
         if target == "power":

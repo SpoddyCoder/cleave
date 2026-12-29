@@ -5,6 +5,7 @@ from __future__ import annotations
 import inspect
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -33,6 +34,7 @@ from cleave.viz.shell_inspector import (
     inspector_row_stepped,
 )
 from cleave.viz.shell_inspector_values import apply_value_drag
+from cleave.viz.shell_prompts import ShellPrompts
 from cleave.viz.shell_widgets import VALUE_DRAG_THRESHOLD_PX, value_drag_steps
 from cleave.viz.value_nudge import value_parts
 from cleave.config_schema.editor import (
@@ -53,6 +55,7 @@ from cleave.viz.timeline_strip_layout import (
     timeline_band_min_height_px,
 )
 from tests.support.viz import make_controls
+from tests.support.following_strip import MIDDLE, SLOT, SLOTS, FollowingStrip
 from tests.support.preset_list import entries
 from tests.support.shell import closed_placement_grid, no_placement
 
@@ -1251,6 +1254,56 @@ def test_a_song_marker_shows_its_time_and_type_on_hover_and_while_dragged(
         host.strip.pointer.dragged_marker = 1
         _gesture_pointer(host)
         assert shown == ["00:00.00", "01:04.25 chorus"]
+
+
+def test_a_dialog_opened_by_a_strip_press_stays_open() -> None:
+    strip = FollowingStrip()
+    strip.select(MIDDLE)
+    strip.editor.delete_selected(SLOT)
+    modal = strip.controls.modal_host
+    row = SLOTS.index(SLOT)
+    x, y, w, h = strip.overlay.layout.header_button_rect(
+        "follow", strip.overlay.layout.row_y(row)
+    )
+    left, top = strip.overlay.panel_rect[0], strip.overlay.layout.panel_y
+    button = (left + x + w // 2, top + y + h // 2)
+    with _host() as host:
+        host.context.controls = strip.controls
+        host.strip.pointer = strip.pointer
+        host.set_layout(
+            replace(_open_strip_layout(), timeline=strip.overlay.panel_rect)
+        )
+        host.imgui.set_display_size(1280, 720)
+        prompts = ShellPrompts(strip.controls, modal)
+
+        def frame() -> None:
+            host.imgui.begin_frame(1.0 / 60.0)
+            try:
+                prompts.push(host.top_layer)
+                host.top_layer.draw()
+                prompts.apply()
+            finally:
+                host.imgui.end_frame()
+
+        frame()
+        host.process_event(_motion(button))
+        host.process_event(_button(pygame.MOUSEBUTTONDOWN, button))
+        assert modal.active
+        frame()
+        assert modal.active
+        host.process_event(_button(pygame.MOUSEBUTTONUP, button))
+        frame()
+        frame()
+        assert modal.active
+        assert not strip.layer.follow_stem
+
+        # A new press outside the dialog still cancels it.
+        host.process_event(_motion((2, 2)))
+        frame()
+        host.process_event(_button(pygame.MOUSEBUTTONDOWN, (2, 2)))
+        frame()
+        assert not modal.active
+        assert not strip.layer.follow_stem
 
 
 def test_modal_keeps_the_splitter_and_strip_pointers_away() -> None:

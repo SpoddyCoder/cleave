@@ -1,4 +1,4 @@
-"""Generate and Reset timeline dialogs and their clear+apply orchestration."""
+"""The Generate timeline dialog and its clear+apply orchestration."""
 
 from __future__ import annotations
 
@@ -15,7 +15,6 @@ from cleave.timeline import (
     shift_bars_by_beats,
     snap_lane_to_beats,
     snap_time_to_beats,
-    whole_song_lane,
 )
 from cleave.config_schema.layers import (
     SOFT_CUT_DURATION_MAX,
@@ -107,8 +106,6 @@ from cleave.viz.edit_history import EditHistory, EditSnapshot
 from cleave.viz.preset_list_populate import generate_slots
 
 _GENERATE_TITLE = "Generate timeline"
-_RESET_TITLE = "Reset timeline?"
-_RESET_LAYER_OPTIONS = ("off", "on")
 # Generate dialog sections, in order: switching decides whether the presets
 # fields show, and those decide whether frame fill (layer density) does.
 _ARRANGEMENT_SECTION = "Arrangement"
@@ -227,14 +224,6 @@ _PRESET_SWITCHING_OPTION_HELP: dict[TimelinePresetSwitching, str] = {
     "timer": "every layer switches on its own timer, a whole number of bars long, so the layers seldom switch together. Denser timelines get shorter timers.",
     "keep": "each layer keeps its switching and its timer; only layers already set to timeline clip get planned preset changes.",
 }
-_RESET_HELP = (
-    "Removes every clip on the timeline. No row follows its stem afterwards: each layer has its own clips.",
-)
-_RESET_LAYERS_HELP = ("What every layer does for the whole song after the reset.",)
-_RESET_LAYERS_OPTION_HELP = (
-    "every layer stays off.",
-    "every layer stays on.",
-)
 
 
 def _choice_field(
@@ -308,8 +297,6 @@ class TimelinePresetController:
         self._usable_favourites = usable_favourites or (lambda: 0)
         self._new_shipped_favourites = new_shipped_favourites or (lambda: 0)
         self._on_rows_change = on_rows_change
-        # Reset's last "layers after reset" choice, for this session.
-        self._last_reset_layers = 0
 
     def _repopulate_options(self) -> tuple[TimelinePresetRepopulate, ...]:
         """Refill choices: the current list ones only when a layer it
@@ -780,32 +767,6 @@ class TimelinePresetController:
         reason = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
         self._notify(f"Generate timeline failed, timeline unchanged: {reason}")
 
-    def prompt_reset(self, duration_sec: float) -> None:
-        slots = self.session.layer_z_order
-        if self.session.timeline.locked or self._refuse_locked_layers(slots):
-            return
-        count = self._clip_count(slots, duration_sec)
-        self._modal.prompt_form(
-            FormSpec(
-                title=_RESET_TITLE,
-                info=lambda _values: f"Removes {_clips_label(count)}",
-                fields=(
-                    FormField(
-                        "layers",
-                        "layers after reset",
-                        _RESET_LAYER_OPTIONS,
-                        self._last_reset_layers,
-                        help=_RESET_LAYERS_HELP,
-                        option_help=_RESET_LAYERS_OPTION_HELP,
-                    ),
-                ),
-                confirm_label="Reset timeline",
-                on_confirm=self._confirm_reset,
-                destructive=True,
-                help=_RESET_HELP,
-            )
-        )
-
     def _apply(self, duration_sec: float) -> str | None:
         """Build the timeline; returns the message to show once lists are set,
         or None when there was nothing to build (and says why)."""
@@ -968,28 +929,6 @@ class TimelinePresetController:
             apply_cut_to_lanes(
                 lanes, "hard", song_marker_times=markers, scope="all"
             )
-
-    def _confirm_reset(self, values: FormValues) -> None:
-        if self._refuse_locked_layers(self.session.layer_z_order):
-            return
-        self._last_reset_layers = values["layers"]
-        with self._history.recording("Reset timeline"):
-            self._reset(all_on=values["layers"] == 1)
-
-    def _reset(self, *, all_on: bool) -> None:
-        self._clear_take_state()
-        self._write_rows(
-            {
-                slot: whole_song_lane() if all_on else empty_lane()
-                for slot in self.session.layer_z_order
-            }
-        )
-        message = (
-            "Reset timeline: all layers on"
-            if all_on
-            else "Reset timeline: all layers off"
-        )
-        self._notify(message)
 
     def _write_rows(self, lanes: Mapping[str, TimelineLane]) -> None:
         """Make *lanes* those rows' own clips, so none of them follows its stem."""

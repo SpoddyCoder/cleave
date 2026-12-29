@@ -25,6 +25,7 @@ from cleave.song_markers import (
 from cleave.viz.overlay_items import clip_words
 from cleave.viz.preset_schedule import RowPresets, row_labels
 from cleave.viz.material_icons import (
+    FOLLOW_STEM_GLYPH,
     RECORD_GLYPH,
     SOLO_GLYPH,
 )
@@ -46,6 +47,7 @@ from cleave.viz.timeline_ruler import (
 )
 from cleave.viz.timeline_strip_grid import GridLines, grid_lines
 from cleave.viz.timeline_strip_layout import (
+    ROW_HEADER_BUTTONS,
     StripLayout,
     TimeSpan,
     clip_bar_span,
@@ -772,7 +774,7 @@ def build_static_panel(
             )
         # Shell hover washes a header button, but not the label, which only
         # selects.
-        if hover_target in ("arm", "solo", "power"):
+        if hover_target in ROW_HEADER_BUTTONS:
             blit_hover(panel, layout.header_button_rect(hover_target, row_y))
 
         if text_row is not None:
@@ -831,6 +833,22 @@ def build_static_panel(
             ),
             (layout.header_button_x("arm"), icon_y),
         )
+        follows = slot in state.derived_slots
+        blocked = state.locked or state.recording or slot in state.locked_slots
+        panel.blit(
+            render_header_toggle(
+                FOLLOW_STEM_GLYPH,
+                color=palette().on_lit_icon if follows else header_rest_color(
+                    hover_target == "follow", blocked=blocked
+                ),
+                bg=palette().follow_bg if follows else None,
+                line_height=layout.icon_h,
+            ),
+            (layout.header_button_x("follow"), icon_y),
+        )
+        if follows and hover_target == "follow":
+            # The lit square covers the wash drawn under the buttons.
+            blit_hover(panel, layout.header_button_rect("follow", row_y))
         solo = state.solo_slot == slot
         panel.blit(
             render_header_toggle(

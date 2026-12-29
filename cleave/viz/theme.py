@@ -33,7 +33,7 @@ never value, so a light panel can carry dark text and a strong fill light text:
   on_primary - a primary fill: a chosen segment and a dialog's confirm button
   on_danger - a destructive dialog's confirm button
   on_accent - a heading on the accent gradient (title bars, the inspector title)
-  on_lit_icon - a glyph on a lit nav_on_bg, solo_bg, armed_bg, or rec_bg fill
+  on_lit_icon - a glyph on a lit nav_on_bg, solo_bg, follow_bg, armed_bg, or rec_bg fill
   notification_on_fill, nav_lock_glyph, override_glyph, on_notice - glyphs and
     text on the notification, lock, override, and notice fills
 
@@ -77,6 +77,7 @@ vertical gradient, border, and (primary and danger) an outer glow:
   The open combo list is a floating surface (below); its highlighted row is the
     LIT row look and its chosen tick is highlight
   nav_on_bg, solo_bg, nav_lock_bg - lit navigator on, solo, and lock icons
+  follow_bg - the lit Follow stem button on a strip row
     (nav_lock_glyph is the dark lock icon on its amber fill)
   nav_off_bg, nav_off_edge - the neutral box, and its outline, of every navigator
     control icon that is not lit;
@@ -401,6 +402,7 @@ class Palette:
     locked: RGB
     locked_muted: RGB
     solo_bg: RGB
+    follow_bg: RGB
     override_bg: RGB
     nav_on_bg: RGB
     nav_off_bg: RGB
@@ -574,6 +576,7 @@ def _ultraviolet() -> Palette:
         locked=(235, 150, 150),
         locked_muted=(170, 110, 110),
         solo_bg=solo,
+        follow_bg=(0, 112, 176),
         override_bg=(255, 200, 60),
         nav_on_bg=(40, 140, 75),
         nav_off_bg=(62, 68, 84),
@@ -727,6 +730,7 @@ def _chocolate() -> Palette:
         locked=(236, 154, 144),
         locked_muted=(173, 114, 104),
         solo_bg=(196, 42, 40),
+        follow_bg=(0, 112, 160),
         override_bg=(255, 200, 68),
         nav_on_bg=(47, 140, 78),
         nav_off_bg=(82, 61, 46),
@@ -882,6 +886,7 @@ def _mint() -> Palette:
         locked=(235, 150, 150),
         locked_muted=(170, 110, 110),
         solo_bg=(200, 40, 40),
+        follow_bg=(0, 112, 176),
         override_bg=(255, 200, 60),
         nav_on_bg=(74, 132, 20),
         nav_off_bg=(44, 72, 64),
@@ -1046,6 +1051,7 @@ def _daylight() -> Palette:
         locked=(170, 60, 60),
         locked_muted=(160, 95, 95),
         solo_bg=solo,
+        follow_bg=(0, 104, 156),
         override_bg=(240, 180, 40),
         nav_on_bg=(30, 130, 65),
         nav_off_bg=(182, 188, 204),

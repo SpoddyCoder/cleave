@@ -47,10 +47,10 @@ def _press(controls: TuningControls) -> None:
     ("prompt", "button"),
     [
         ("prompt_generate_timeline", "Generate"),
-        ("prompt_reset_timeline", "Reset timeline"),
+        ("prompt_fill_all_rows", "Fill all rows"),
     ],
 )
-def test_generate_and_reset_leave_the_strip_alone(
+def test_generate_and_filling_leave_the_strip_alone(
     prompt: str, button: str, shown: bool
 ) -> None:
     controls = _controls(shown=shown)

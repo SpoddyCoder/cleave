@@ -593,7 +593,7 @@ def _confirm(strip: ComposedStrip, button: str) -> None:
     ("prompt", "button"),
     [
         ("prompt_generate_timeline", "Generate"),
-        ("prompt_reset_timeline", "Reset timeline"),
+        ("prompt_fill_all_rows", "Fill all rows"),
         ("prompt_snap_clips", "Snap clips"),
         ("prompt_snap_clips_to_song_markers", "Snap clips"),
         ("prompt_set_cut_type", "Set cut type"),

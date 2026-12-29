@@ -9,170 +9,84 @@ from unittest.mock import MagicMock
 import pygame
 import pytest
 
-from cleave.timeline import clip_shown_preset, lane_clips, whole_song_lane
+from cleave.timeline import lane_clips, whole_song_lane
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.commands import command_by_id
-from cleave.viz.layer import StemLayer
 from cleave.viz.layer_problems import layer_problems
-from cleave.viz.layer_visibility import apply_layer_visibility
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_lanes import row_lane
 from cleave.viz.row_spec import section_locked
 from cleave.viz.timeline_clip_edits import drop_moved_selection
 from tests.support.confirm import confirm
-from tests.support.preset_list import entries
-from tests.support.stem_signals import BAR_SEC, bar_signals
-from tests.support.timeline_strip import ComposedStrip
+from tests.support.following_strip import (
+    A,
+    B,
+    C,
+    D,
+    BARS,
+    DURATION,
+    FIRST,
+    MIDDLE,
+    SLOT,
+    SLOTS,
+    FollowingStrip,
+)
+from tests.support.stem_signals import BAR_SEC
 from tests.support.viz import choose_modal_option
 
-A, B, C, D = entries("/p/a.milk", "/p/b.milk", "/p/c.milk", "/p/d.milk")
-BARS = [1.0, 1.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0]
-DURATION = len(BARS) * BAR_SEC
-SLOTS = ("layer_1", "layer_2", "layer_3")
-SLOT = "layer_3"
-# The vocals' clips: bars 0 to 2, 3 to 4, and 5 to 7.
-FIRST, MIDDLE, LAST = 0.0, 3 * BAR_SEC, 5 * BAR_SEC
 CTRL = pygame.KMOD_CTRL
 OWN_CLIPS = "3 Vocals now has its own clips"
 
 
-class _Strip(ComposedStrip):
-    """Every layer follows its stem, and the vocals come and go."""
-
-    def __init__(self, *presets, mode: str = "stack") -> None:
-        super().__init__(
-            texts=False,
-            follow_stem=True,
-            duration_sec=DURATION,
-            bar_times=tuple(i * BAR_SEC for i in range(len(BARS))),
-        )
-        session = self.session
-        on = [1.0] * len(BARS)
-        session.signals = bar_signals({"drums": on, "bass": on, "vocals": BARS})
-        session.layout.mode = mode
-        timeline = session.timeline
-        timeline.stem_hold_bars = 1
-        timeline.placement_snap = "off"
-        timeline.marker_snap = False
-        layer = session.layers[SLOT]
-        layer.preset_switching = "on"
-        layer.preset_switching_trigger = "timeline"
-        layer.preset_list = list(presets or (A, B, C))
-        self.strip.focus_row(SLOTS.index(SLOT))
-        self.said()
-        self.compose()
-
-    @property
-    def editor(self):
-        return self.controls.clip_editor
-
-    @property
-    def layer(self):
-        return self.session.layers[SLOT]
-
-    def select(self, *starts: float) -> None:
-        self.session.timeline.clip_selection = ClipSelection.of(
-            (SLOT, start) for start in starts
-        )
-
-    def said(self) -> str | None:
-        message = self.controls.notification_active().message
-        self.controls.dismiss_notification()
-        return message or None
-
-    def lane_clips(self, slot: str = SLOT):
-        return lane_clips(row_lane(self.session, slot), duration_sec=DURATION)
-
-    def spans(self) -> list[tuple[float, float]]:
-        return [(clip.start, clip.end) for clip in self.lane_clips()]
-
-    def state(self) -> tuple:
-        """What Undo has to bring back."""
-        session = self.session
-        return (
-            dict(session.timeline.lanes),
-            {slot: layer.follow_stem for slot, layer in session.layers.items()},
-            {slot: list(layer.preset_list) for slot, layer in session.layers.items()},
-            {slot: self.lane_clips(slot) for slot in SLOTS},
-        )
-
-    def picture(self, t_sec: float) -> dict[str, tuple]:
-        layers = {
-            slot: StemLayer(
-                slot=slot, pm=MagicMock(), fbo=MagicMock(), playlist=MagicMock()
-            )
-            for slot in SLOTS
-        }
-        apply_layer_visibility(self.session, layers, t_sec)
-        found = {}
-        for slot, layer in layers.items():
-            clips = self.lane_clips(slot)
-            clip = next((c for c in clips if c.start <= t_sec < c.end), None)
-            preset = None if clip is None else clip_shown_preset(clips, clip)
-            found[slot] = (
-                layer.fbo.enabled,
-                layer.visibility_level,
-                layer.fbo.blend_mode,
-                preset,
-            )
-        return found
-
-    def pictures(self) -> dict[float, dict[str, tuple]]:
-        steps = int(DURATION * 5)
-        return {
-            t: self.picture(t) for t in (0.05 + i / 5 for i in range(steps))
-        }
-
-
-def _drag(strip: _Strip) -> None:
+def _drag(strip: FollowingStrip) -> None:
     strip.drag(SLOT, MIDDLE + 1.0, MIDDLE + 1.5)
 
 
-def _trim(strip: _Strip) -> None:
+def _trim(strip: FollowingStrip) -> None:
     strip.select(MIDDLE)
     strip.editor.trim_to(SLOT, "end", 4 * BAR_SEC - 0.5)
 
 
-def _add(strip: _Strip) -> None:
+def _add(strip: FollowingStrip) -> None:
     strip.strip.add_clip_at(SLOT, 2 * BAR_SEC + 0.5)
 
 
-def _paste(strip: _Strip) -> None:
+def _paste(strip: FollowingStrip) -> None:
     strip.select(MIDDLE)
     command_by_id("edit.copy").run(strip.controls)
     strip.seek(MIDDLE + 0.5)
     command_by_id("edit.paste").run(strip.controls)
 
 
-def _delete(strip: _Strip) -> None:
+def _delete(strip: FollowingStrip) -> None:
     strip.select(MIDDLE)
     strip.delete()
 
 
-def _cut(strip: _Strip) -> None:
+def _cut(strip: FollowingStrip) -> None:
     strip.select(MIDDLE)
     command_by_id("edit.cut").run(strip.controls)
 
 
-def _split(strip: _Strip) -> None:
+def _split(strip: FollowingStrip) -> None:
     strip.seek(MIDDLE + 1.0)
     strip.key(pygame.K_k, CTRL)
 
 
-def _key(key: int) -> Callable[[_Strip], None]:
-    def press(strip: _Strip) -> None:
+def _key(key: int) -> Callable[[FollowingStrip], None]:
+    def press(strip: FollowingStrip) -> None:
         strip.select(MIDDLE)
         strip.key(key)
 
     return press
 
 
-def _preset(strip: _Strip) -> None:
+def _preset(strip: FollowingStrip) -> None:
     strip.select(MIDDLE)
     strip.editor.set_preset(SLOT, D)
 
 
-def _record(strip: _Strip) -> None:
+def _record(strip: FollowingStrip) -> None:
     timeline = strip.session.timeline
     timeline.armed_slots.add(SLOT)
     strip.seek(MIDDLE + 0.5)
@@ -187,7 +101,7 @@ def _record(strip: _Strip) -> None:
 
 _MID = (MIDDLE, 4 * BAR_SEC)
 # Each edit, and the span of the song it may change, before fades.
-_EDITS: dict[str, tuple[Callable[[_Strip], None], tuple[float, float]]] = {
+_EDITS: dict[str, tuple[Callable[[FollowingStrip], None], tuple[float, float]]] = {
     "drag": (_drag, (MIDDLE, 4 * BAR_SEC + 1.0)),
     "trim": (_trim, _MID),
     "add": (_add, (2 * BAR_SEC, MIDDLE)),
@@ -208,7 +122,7 @@ _each_edit = pytest.mark.parametrize("name", _EDITS)
 @pytest.mark.parametrize("mode", ("stack", "split"))
 def test_an_edit_changes_nothing_at_any_other_moment(name: str, mode: str) -> None:
     edit, (low, high) = _EDITS[name]
-    strip = _Strip(mode=mode)
+    strip = FollowingStrip(mode=mode)
     before = strip.pictures()
     edit(strip)
     assert not strip.layer.follow_stem
@@ -225,7 +139,7 @@ def test_an_edit_changes_nothing_at_any_other_moment(name: str, mode: str) -> No
 
 @_each_edit
 def test_one_undo_puts_the_row_back_and_redo_repeats_it(name: str) -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     before = strip.state()
     _EDITS[name][0](strip)
     after = strip.state()
@@ -239,7 +153,7 @@ def test_one_undo_puts_the_row_back_and_redo_repeats_it(name: str) -> None:
 
 @pytest.mark.parametrize("name", [name for name in _EDITS if name != "record"])
 def test_a_locked_layer_refuses_the_edit(name: str) -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     before = strip.state()
     strip.layer.locked = True
     if name == "delete":
@@ -257,7 +171,7 @@ def test_a_locked_layer_refuses_the_edit(name: str) -> None:
 
 @pytest.mark.parametrize("follow", (True, False))
 def test_a_locked_layer_refuses_arming_and_recording(follow: bool) -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     if not follow:
         _trim(strip)
     before = strip.state()
@@ -275,7 +189,7 @@ def test_a_locked_layer_refuses_arming_and_recording(follow: bool) -> None:
 
 
 def test_a_locked_layer_in_a_selection_holds_all_of_it() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     before = strip.state()
     strip.layer.locked = True
     strip.strip.focus_row(0)
@@ -295,7 +209,7 @@ def test_a_locked_layer_in_a_selection_holds_all_of_it() -> None:
 
 @pytest.mark.parametrize("own", (False, True))
 def test_esc_during_a_drag_changes_nothing_and_says_nothing(own: bool) -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     if own:
         _trim(strip)
         strip.said()
@@ -314,7 +228,7 @@ def test_esc_during_a_drag_changes_nothing_and_says_nothing(own: bool) -> None:
 
 
 def test_a_drag_put_back_where_it_began_leaves_the_row_following() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     before = strip.state()
     strip.drag(SLOT, MIDDLE + 1.0, MIDDLE + 1.8, drop=False)
     strip.pointer.motion(*strip.at(SLOT, MIDDLE + 1.0))
@@ -325,7 +239,7 @@ def test_a_drag_put_back_where_it_began_leaves_the_row_following() -> None:
 
 
 def test_a_trim_handle_works_on_a_stems_clip() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     end = 4 * BAR_SEC
     strip.pointer.motion(*strip.at(SLOT, end - 0.01))
     assert strip.pointer.clip_gesture == "trim_end"
@@ -335,7 +249,7 @@ def test_a_trim_handle_works_on_a_stems_clip() -> None:
 
 
 def test_another_edit_during_a_drag_keeps_the_drag_and_says_so() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     strip.drag(SLOT, MIDDLE + 1.0, MIDDLE + 1.8, drop=False)
     with strip.controls.edit_history.recording("Other"):
         pass
@@ -349,21 +263,21 @@ def test_another_edit_during_a_drag_keeps_the_drag_and_says_so() -> None:
 
 
 def test_the_message_comes_once_and_names_the_rows() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     strip.select(MIDDLE)
     strip.key(pygame.K_COMMA)
     assert strip.said() == OWN_CLIPS
     strip.key(pygame.K_COMMA)
     assert strip.said() is None
 
-    strip = _Strip()
+    strip = FollowingStrip()
     strip.strip.focus_row(0)
     timeline = strip.session.timeline
     timeline.clip_selection = ClipSelection.of(((s, 0.0) for s in SLOTS[:2]))
     strip.key(pygame.K_COMMA)
     assert strip.said() == "1 Drums and 2 Bass now have their own clips"
 
-    strip = _Strip()
+    strip = FollowingStrip()
     strip.session.timeline.clip_selection = ClipSelection.of(((s, 0.0) for s in SLOTS))
     strip.key(pygame.K_COMMA)
     assert strip.said() == "Layers 1, 2 and 3 now have their own clips"
@@ -373,7 +287,7 @@ def test_the_message_comes_once_and_names_the_rows() -> None:
 
 
 def test_a_take_with_no_change_leaves_the_row_following() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     before = strip.state()
     strip.session.timeline.armed_slots.add(SLOT)
     strip.seek(MIDDLE + 0.5)
@@ -385,7 +299,7 @@ def test_a_take_with_no_change_leaves_the_row_following() -> None:
 
 
 def test_a_row_armed_during_a_take_joins_its_undo_step() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     before = strip.state()
     timeline = strip.session.timeline
     timeline.armed_slots.add("layer_1")
@@ -405,7 +319,7 @@ def test_a_row_armed_during_a_take_joins_its_undo_step() -> None:
 
 
 def test_a_layer_cannot_be_locked_in_a_take() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     layer = strip.session.layers["layer_1"]
     strip.session.timeline.armed_slots.add("layer_1")
     strip.key(pygame.K_r)
@@ -418,14 +332,14 @@ def test_a_layer_cannot_be_locked_in_a_take() -> None:
 
 
 def test_a_freed_preset_goes_behind_the_spares() -> None:
-    strip = _Strip(A, B, C, D)
+    strip = FollowingStrip(A, B, C, D)
     _delete(strip)
     assert [clip.preset for clip in strip.lane_clips()] == [A, C]
     assert strip.layer.preset_list == [A, C, D, B]
 
 
 def test_held_clips_become_empty_and_play_on() -> None:
-    strip = _Strip(A, B)
+    strip = FollowingStrip(A, B)
     before = strip.pictures()
     assert not layer_problems(strip.session, SLOT)
     strip.select(FIRST)
@@ -439,7 +353,7 @@ def test_held_clips_become_empty_and_play_on() -> None:
 
 
 def test_a_preset_chosen_in_the_browser_makes_the_row_the_users_own() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     strip.controls.preset_list.adopt = lambda _path: D
     strip.select(MIDDLE)
     opened = MagicMock()
@@ -452,7 +366,7 @@ def test_a_preset_chosen_in_the_browser_makes_the_row_the_users_own() -> None:
 
 
 def test_a_list_edit_leaves_the_row_following() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     strip.controls.preset_list.remove(SLOT, 0)
     assert strip.layer.follow_stem
     assert [clip.preset for clip in strip.lane_clips()] == [B, C, None]
@@ -461,14 +375,14 @@ def test_a_list_edit_leaves_the_row_following() -> None:
 # --- commands across rows
 
 
-def _markers(strip: _Strip, *times: float) -> None:
+def _markers(strip: FollowingStrip, *times: float) -> None:
     from cleave.song_markers import SongMarker
 
     strip.session.song_markers.markers = [SongMarker(t) for t in times]
 
 
 def test_snap_clips_takes_over_only_the_rows_it_moves() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     _markers(strip, MIDDLE + 0.4)
     before = strip.state()
     strip.controls._timeline_snap.prompt_song_markers()
@@ -481,7 +395,7 @@ def test_snap_clips_takes_over_only_the_rows_it_moves() -> None:
 
 
 def test_set_cut_type_takes_over_the_rows_it_changes() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     before = strip.state()
     command_by_id("timeline.set_cut_type").run(strip.controls)
     choose_modal_option(strip.controls, "Set cut type")
@@ -496,7 +410,7 @@ def test_set_cut_type_takes_over_the_rows_it_changes() -> None:
 
 @pytest.mark.parametrize("command", ("timeline.snap_clips", "timeline.set_cut_type"))
 def test_commands_across_rows_leave_out_locked_layers(command: str) -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     for slot in SLOTS:
         strip.session.layers[slot].locked = True
     command_by_id(command).run(strip.controls)
@@ -511,7 +425,7 @@ def test_commands_across_rows_leave_out_locked_layers(command: str) -> None:
 
 @pytest.mark.parametrize("locked", (False, True))
 def test_markers_and_bar_phase_leave_a_locked_layers_own_clips(locked: bool) -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     strip.session.timeline.lanes[SLOT] = row_lane(strip.session, SLOT)
     strip.layer.follow_stem = False
     strip.layer.locked = locked
@@ -529,7 +443,7 @@ def test_markers_and_bar_phase_leave_a_locked_layers_own_clips(locked: bool) -> 
 
 
 def test_a_locked_layer_that_follows_still_moves_with_its_stem_settings() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     strip.layer.locked = True
     before = strip.spans()
     strip.session.timeline.stem_hold_bars = 4
@@ -540,7 +454,7 @@ def test_a_locked_layer_that_follows_still_moves_with_its_stem_settings() -> Non
 
 
 def test_a_selected_clip_that_moves_away_is_deselected() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     strip.select(FIRST, MIDDLE)
     strip.strip.tick(0.016)
     assert strip.selection == {(SLOT, FIRST), (SLOT, MIDDLE)}
@@ -550,7 +464,7 @@ def test_a_selected_clip_that_moves_away_is_deselected() -> None:
 
 
 def test_undo_waits_for_a_locked_layer() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     _trim(strip)
     after = strip.state()
     strip.layer.locked = True
@@ -560,7 +474,7 @@ def test_undo_waits_for_a_locked_layer() -> None:
 
 
 def test_clip_rows_are_held_by_the_layers_lock() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     desc = RowDescriptor(RowKind.TIMELINE_CLIP_OPACITY, slot=SLOT)
     assert not section_locked(strip.session, desc)
     strip.layer.locked = True
@@ -571,7 +485,7 @@ def test_clip_rows_are_held_by_the_layers_lock() -> None:
 
 
 def test_a_layer_with_no_analysis_is_taken_over_whole() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     strip.session.signals = None
     assert row_lane(strip.session, "layer_1") == whole_song_lane()
     strip.strip.focus_row(0)
@@ -584,7 +498,7 @@ def test_a_layer_with_no_analysis_is_taken_over_whole() -> None:
 
 
 def test_delete_asks_before_the_row_changes_hands() -> None:
-    strip = _Strip()
+    strip = FollowingStrip()
     strip.select(MIDDLE)
     strip.key(pygame.K_DELETE)
     assert strip.controls.modal_host.active and strip.layer.follow_stem

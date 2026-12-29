@@ -253,7 +253,7 @@ def test_taking_the_row_over_keeps_its_presets_and_list() -> None:
 def test_replacing_the_rows_clips_puts_the_presets_they_held_behind_the_spares() -> None:
     controls = _controls(A, B, C, D)
     session = controls.session
-    with controls.edit_history.recording("Reset timeline"):
+    with controls.edit_history.recording("Clear rows"):
         give_own_clips(session, SLOT, whole_song_lane())
     assert session.layers[SLOT].preset_list == [D, A, B, C]
     assert _held(session) == [D]

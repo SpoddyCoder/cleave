@@ -666,6 +666,8 @@ class TimelinePointer:
     def _press_row_button(self, target: str, row: int) -> None:
         if target == "arm":
             self._actions.toggle_arm_row(row)
+        elif target == "follow":
+            self._actions.toggle_row_follow(row)
         elif target == "solo":
             self._actions.toggle_row_solo(row)
         elif target == "power":

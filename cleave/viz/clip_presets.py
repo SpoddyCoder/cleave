@@ -280,14 +280,17 @@ def layers_label(session: TuningSession, slots: Sequence[str]) -> str:
     return f"layers {', '.join(numbers[:-1])} and {numbers[-1]}"
 
 
+def layer_label(session: TuningSession, slot: str) -> str:
+    """The layer's number and stem, as the panel names it: ``3 Vocals``."""
+    number = session.layer_z_order.index(slot) + 1
+    return f"{number} {stem_overlay_header(session.layers[slot].stem)}"
+
+
 def own_clips_message(session: TuningSession, slots: Sequence[str]) -> str:
     """Says that *slots* stopped following their stems: "3 Vocals now has its
     own clips"."""
     order = session.layer_z_order
-    names = [
-        f"{order.index(slot) + 1} {stem_overlay_header(session.layers[slot].stem)}"
-        for slot in sorted(slots, key=order.index)
-    ]
+    names = [layer_label(session, slot) for slot in sorted(slots, key=order.index)]
     if len(names) == 1:
         return f"{names[0]} now has its own clips"
     if len(names) == 2:
@@ -363,7 +366,11 @@ def edit_refusal(
 
 
 def sync_each_clip_layers(
-    session: TuningSession, duration_sec: float, before: EditSnapshot
+    session: TuningSession,
+    duration_sec: float,
+    before: EditSnapshot,
+    *,
+    keeps_list_order: bool = False,
 ) -> list[str]:
     """Keep each-clip layers' clips and preset lists in step after an edit.
 
@@ -371,7 +378,8 @@ def sync_each_clip_layers(
     that keeps the list's length changes the clips' presets in place; one
     that adds past the held presets leaves every clip its preset; any other
     deals the list along the clips. A timeline edit leaves the other clips'
-    presets alone, and a preset a clip lost joins the end of the spares.
+    presets alone, and a preset a clip lost joins the end of the spares, unless
+    the edit *keeps_list_order*: it filled the row with the list in order.
     Spares then fill empty clips. A layer the edit did not touch is left
     alone. One that follows its stem has only its list to look at: its clips
     take their presets from that whenever they are worked out. Returns the slots
@@ -414,7 +422,7 @@ def sync_each_clip_layers(
                 )
             else:
                 deal_list_onto_clips(session, slot, duration_sec)
-        else:
+        elif not (keeps_list_order and held == old_list[: len(held)]):
             old_held = _clips_before(session, slot, before, duration_sec)
             spares = _without_entries(
                 old_list[len(old_held) :], _without_entries(held, old_held)

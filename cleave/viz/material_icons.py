@@ -27,6 +27,8 @@ FAST_FORWARD_GLYPH = "\ue01f"
 # priority_high: a bare exclamation mark, for a layer or preset with a problem.
 PROBLEM_GLYPH = "\ue645"
 RECORD_GLYPH = "\ue061"
+# graphic_eq: a waveform, for a row that follows its stem.
+FOLLOW_STEM_GLYPH = "\ue1b8"
 GRID_GLYPH = "\ue3ec"
 # apps: nine squares, for the placement grid.
 PLACEMENT_GRID_GLYPH = "\ue5c3"

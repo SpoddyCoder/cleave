@@ -118,7 +118,7 @@ _OFF_MENU_IDS = (
     "layers.add",
     "layers.delete",
     "timeline.generate",
-    "timeline.reset",
+    "timeline.fill_all_rows",
     "timeline.snap_clips",
     "timeline.snap_song_markers",
     "timeline.set_cut_type",
@@ -926,7 +926,7 @@ def test_undo_and_redo_follow_a_snap_and_their_shortcuts_resolve() -> None:
 
 def test_left_and_right_move_between_paired_buttons() -> None:
     controls = make_controls(("layer_1",))
-    controls.prompt_reset_timeline = MagicMock()
+    controls.prompt_fill_all_rows = MagicMock()
     controls.prompt_generate_timeline = MagicMock()
     view = controls.build_view_state(paused=False)
     row = build_inspector_rows(view, "timeline")[-1]
@@ -938,12 +938,12 @@ def test_left_and_right_move_between_paired_buttons() -> None:
     right = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RIGHT, mod=0)
     left = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_LEFT, mod=0)
     controls.inspector.handle_keydown(right)
-    assert focus.inspector_command_id == "timeline.reset"
+    assert focus.inspector_command_id == "timeline.fill_all_rows"
     controls.inspector.handle_keydown(right)
-    assert focus.inspector_command_id == "timeline.reset"
+    assert focus.inspector_command_id == "timeline.fill_all_rows"
 
     controls.inspector.activate(row)
-    controls.prompt_reset_timeline.assert_called_once_with()
+    controls.prompt_fill_all_rows.assert_called_once_with()
     controls.prompt_generate_timeline.assert_not_called()
 
     controls.inspector.handle_keydown(left)
@@ -953,12 +953,12 @@ def test_left_and_right_move_between_paired_buttons() -> None:
 def test_timeline_actions_share_run_with_the_inspector() -> None:
     controls = make_controls(("layer_1",))
     controls.prompt_generate_timeline = MagicMock()
-    controls.prompt_reset_timeline = MagicMock()
+    controls.prompt_fill_all_rows = MagicMock()
     controls.prompt_snap_clips = MagicMock()
     controls.prompt_snap_song_markers = MagicMock()
     actions = (
         ("timeline.generate", RowKind.TIMELINE_GENERATE, controls.prompt_generate_timeline),
-        ("timeline.reset", RowKind.TIMELINE_RESET, controls.prompt_reset_timeline),
+        ("timeline.fill_all_rows", RowKind.TIMELINE_FILL_ALL_ROWS, controls.prompt_fill_all_rows),
         ("timeline.snap_clips", RowKind.TIMELINE_SNAP_CLIPS, controls.prompt_snap_clips),
         (
             "timeline.snap_song_markers",
@@ -985,7 +985,7 @@ def test_timeline_actions_share_run_with_the_inspector() -> None:
     by_id = {command: row for row in rows for command in row.command_ids}
     assert set(by_id) == {
         "timeline.generate",
-        "timeline.reset",
+        "timeline.fill_all_rows",
         "timeline.snap_clips",
         "timeline.snap_song_markers",
     }
@@ -994,7 +994,7 @@ def test_timeline_actions_share_run_with_the_inspector() -> None:
         row.descriptor.kind for row in rows if row.descriptor is not None
     }
     assert RowKind.TIMELINE_GENERATE not in descriptor_kinds
-    assert RowKind.TIMELINE_RESET not in descriptor_kinds
+    assert RowKind.TIMELINE_FILL_ALL_ROWS not in descriptor_kinds
     assert RowKind.TIMELINE_SNAP_CLIPS not in descriptor_kinds
     assert RowKind.TIMELINE_SNAP_SONG_MARKERS not in descriptor_kinds
 
@@ -1051,7 +1051,7 @@ def test_inspector_only_timeline_actions_are_not_menu_commands() -> None:
     assert "Remove from Cues" not in labels
     for label in (
         "Generate timeline…",
-        "Reset timeline…",
+        "Fill all rows…",
         "Snap clips…",
         "Set cut type on clips…",
         "Snap clips to markers…",

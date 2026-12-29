@@ -123,7 +123,7 @@ def test_row_header_target_at_maps_each_column() -> None:
         if gap and index < len(ROW_HEADER_BUTTONS) - 1:
             assert at(left + slot_w) is None
     assert at(padding + label_w + header_buttons_width(slot_w)) is None
-    assert ROW_HEADER_BUTTONS == ("arm", "solo", "power")
+    assert ROW_HEADER_BUTTONS == ("arm", "follow", "solo", "power")
 
 
 def test_layer_num_width_probe_scales_with_eight_layers() -> None:
@@ -442,7 +442,7 @@ def test_hovered_buttons_draw_a_wash(on: bool) -> None:
 
     plain, overlay = draw()
     _, _, row_y, _, row_h, _ = overlay.row_layout[0]
-    for target in ("arm", "solo", "power"):
+    for target in ("arm", "follow", "solo", "power"):
         hovered, _ = draw(hover_row_target=(target, 0))
         assert _header_bg_pixel(hovered, overlay, target, row_y, row_h) != (
             _header_bg_pixel(plain, overlay, target, row_y, row_h)
@@ -461,7 +461,7 @@ def test_only_the_corner_buttons_are_framed_at_rest() -> None:
         y += panel[1] - layout.badge_reserve
         assert surface.get_at((panel[0] + x, y))[:3] == border
         assert surface.get_at((panel[0] + x + w - 1, y + h - 1))[:3] == border
-    for target in ("arm", "solo", "power"):
+    for target in ("arm", "follow", "solo", "power"):
         x, y, _, _ = layout.header_button_rect(target, layout.row_y(0))
         assert surface.get_at((panel[0] + x, panel[1] + y))[:3] != border
 
@@ -1386,7 +1386,7 @@ def test_hit_at_maps_ruler_rows_prefix_and_gaps() -> None:
     prefix = overlay.hit_at(px + 10, py + rows[0][2] + 1)
     assert prefix is not None and prefix.row == 0 and prefix.t_sec is None
     assert prefix.target == "label"
-    for target in ("arm", "solo", "power"):
+    for target in ("arm", "follow", "solo", "power"):
         hit = overlay.hit_at(px + _header_x(overlay, target) + 1, py + rows[0][2] + 1)
         assert hit is not None and hit.row == 0 and hit.target == target
         assert hit.t_sec is None

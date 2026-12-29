@@ -375,22 +375,25 @@ def test_every_reset_beside_another_button_sits_flush_right() -> None:
         node.commands
         for node in rows
         if len(node.commands) > 1
-        and any(".reset" in command_id for command_id in node.commands)
+        and any(
+            ".reset" in command_id or command_id == "timeline.row.clear"
+            for command_id in node.commands
+        )
     }
     assert shared == {
         ("presets.import_favourites", "presets.reset_favourites"),
         ("presets.import_blacklists", "presets.reset_blacklists"),
         ("presets.screen", "presets.reset_screening"),
-        ("timeline.generate", "timeline.reset"),
+        ("timeline.row.follow", "timeline.row.whole_song", "timeline.row.clear"),
     }
     assert {node.commands for node in rows if node.last_right} == shared
     built = [
         row
-        for page in ("presets.library", "presets.screening", "timeline")
+        for page in ("presets.library", "presets.screening")
         for row in build_inspector_rows(_view_state(), page)
         if len(row.command_ids) > 1
     ]
-    assert len(built) == 4 and all(row.last_right for row in built)
+    assert len(built) == 3 and all(row.last_right for row in built)
 
 
 def test_presets_screening_page_groups_as_you_go_switches_and_thresholds() -> None:
@@ -637,7 +640,7 @@ def test_beat_bar_grid_page() -> None:
 
 def test_timeline_page_ends_with_generate_and_reset() -> None:
     rows = build_inspector_rows(_view_state(), "timeline")
-    assert rows[-1].command_ids == ("timeline.generate", "timeline.reset")
+    assert rows[-1].command_ids == ("timeline.generate", "timeline.fill_all_rows")
     assert all(not row.command_ids for row in rows[:-1])
 
 
@@ -899,10 +902,26 @@ _CLIP_KINDS = [
 ]
 
 
+def _clip_rows(state: TuningViewState, slot: str) -> list[InspectorRow]:
+    """The strip row page past its first group, which is the row's own."""
+    rows = list(build_inspector_rows(state, timeline_row_node_id(slot)))
+    assert [row.descriptor and row.descriptor.kind for row in rows[:3]] == [
+        RowKind.PAGE_GENERAL_HEADER,
+        RowKind.TIMELINE_ROW_CLIPS,
+        None,
+    ]
+    assert rows[2].command_ids == (
+        "timeline.row.follow",
+        "timeline.row.whole_song",
+        "timeline.row.clear",
+    )
+    # A divider rules the clip's groups off.
+    return rows[4:]
+
+
 def _clip_page(state: TuningViewState, slot: str) -> tuple[str, list[RowKind], list[str]]:
     """Title span, shown clip row kinds, and their values."""
-    rows = build_inspector_rows(state, timeline_row_node_id(slot))
-    kinds = _kinds(rows)
+    kinds = _kinds(_clip_rows(state, slot))
     values = [format_row_value(state, RowDescriptor(k, slot=slot)) for k in kinds]
     return selected_clip_span(state, slot), kinds, values
 
@@ -944,7 +963,7 @@ def test_timeline_row_page_shows_every_field_of_a_clip() -> None:
     )
     rows = [
         row
-        for row in build_inspector_rows(state, timeline_row_node_id("layer_1"))
+        for row in _clip_rows(state, "layer_1")
         if row.descriptor is not None
     ]
     assert all(row.descriptor.slot == "layer_1" for row in rows)
@@ -1020,7 +1039,7 @@ def test_timeline_row_page_for_a_missing_layer_is_empty() -> None:
 def _clip_groups(state: TuningViewState, slot: str) -> list[list[RowKind]]:
     """Clip row kinds with their headings, split where a divider rules them off."""
     groups: list[list[RowKind]] = [[]]
-    for row in build_inspector_rows(state, timeline_row_node_id(slot)):
+    for row in _clip_rows(state, slot):
         if row.descriptor is None:
             groups.append([])
         else:

@@ -155,6 +155,7 @@ from cleave.viz.shell_focus import (
     reconcile_nav_id,
 )
 from cleave.viz.overlay_items import find_text_layer, text_layer_id_of, text_layer_key
+from cleave.viz.row_fill_controls import RowFillController
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import section_lock_blocks_mutation
 from cleave.viz.session import TuningSession
@@ -375,6 +376,14 @@ class TuningControls:
             usable_favourites=self.preset_list.usable_favourites,
             new_shipped_favourites=lambda: self.shipped_favourites.new_count(),
             history=self.edit_history,
+            on_rows_change=self._refresh_rows,
+        )
+        self.row_fill = RowFillController(
+            session,
+            self._modal_host,
+            self.edit_history,
+            duration_sec=duration_sec,
+            on_notification=self.show_notification,
             on_rows_change=self._refresh_rows,
         )
         self.timeline_phase = TimelinePhaseController(
@@ -1442,7 +1451,7 @@ class TuningControls:
         timeline.locked = not timeline.locked
 
     def _refresh_rows(self) -> None:
-        """Refresh the layers once Generate or Reset has written their rows."""
+        """Refresh the layers once Generate or a fill has written their rows."""
         if self._layer_bindings is not None:
             self._layer_bindings.on_rows_change()
 
@@ -1533,8 +1542,15 @@ class TuningControls:
         """Cut a timer layer's row into clips and let each hold its preset."""
         self.layer_mutations.set_preset_switching_trigger(slot, "timeline")
 
-    def _sync_each_clip_layers(self, before: EditSnapshot) -> None:
-        for slot in sync_each_clip_layers(self.session, self.duration_sec, before):
+    def _sync_each_clip_layers(
+        self, before: EditSnapshot, keeps_list_order: bool
+    ) -> None:
+        for slot in sync_each_clip_layers(
+            self.session,
+            self.duration_sec,
+            before,
+            keeps_list_order=keeps_list_order,
+        ):
             self.preset_list.refresh_switching(slot)
 
     def do_seek(self, delta_sec: float) -> None:
@@ -1585,8 +1601,8 @@ class TuningControls:
     def prompt_generate_timeline(self) -> None:
         self._timeline_presets.prompt(self.duration_sec)
 
-    def prompt_reset_timeline(self) -> None:
-        self._timeline_presets.prompt_reset(self.duration_sec)
+    def prompt_fill_all_rows(self) -> None:
+        self.row_fill.prompt_fill_all()
 
     def prompt_snap_clips(self) -> None:
         self._timeline_snap.prompt_cues()

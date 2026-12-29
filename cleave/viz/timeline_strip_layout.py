@@ -101,6 +101,7 @@ StripTarget = Literal[
     "label",
     "number",
     "arm",
+    "follow",
     "solo",
     "power",
     "scroll_thumb",
@@ -110,9 +111,9 @@ StripTarget = Literal[
 ]
 
 # A row's header buttons after its label, left to right, each a square icon
-# box (``icon_button``) one nominal row tall: arm for recording, solo, and the
+# box (``icon_button``) one nominal row tall: arm for recording, follow the stem, solo, and the
 # layer's on/off switch. During a take a layer row's number is a button too.
-ROW_HEADER_BUTTONS: tuple[StripTarget, ...] = ("arm", "solo", "power")
+ROW_HEADER_BUTTONS: tuple[StripTarget, ...] = ("arm", "follow", "solo", "power")
 ROW_HEADER_TARGETS: frozenset[str] = frozenset(("label", "number", *ROW_HEADER_BUTTONS))
 
 
@@ -405,7 +406,7 @@ class StripLayout:
     @property
     def text_label_width(self) -> int:
         """Width of a text row's label, which runs up to its power
-        button: it has no arm or solo button."""
+        button: it has no other button."""
         return self.header_button_x("power") - int(icon_gap()) - self.padding
 
     def row_label_width(self, row: int) -> int:

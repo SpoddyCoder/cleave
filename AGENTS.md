@@ -29,7 +29,7 @@ Do not glob `**/*.py`, grep the repo root, or spawn an explore subagent to find 
 - Effect: `cleave/effects/registry.py`, `handlers.py`, handler module
 - Shipped preset lists: `cleave/default_blacklist.py`, `cleave/shipped_favourites.py`, their dialogs in `cleave/viz/default_blacklist_controls.py` and `shipped_favourites_controls.py`, builders in `scripts/build_*.py`
 - Timeline generate: `cleave/timeline_presets/`
-- Row clips: `cleave/viz/row_lanes.py` (every read of a layer's clips, its own or its stem's), `cleave/stem_presence.py` (where a stem plays), `cleave/viz/timeline_stem_controls.py` (the stem settings)
+- Row clips: `cleave/viz/row_lanes.py` (every read of a layer's clips, its own or its stem's), `cleave/stem_presence.py` (where a stem plays), `cleave/viz/timeline_stem_controls.py` (the stem settings), `cleave/viz/row_fill_controls.py` (Follow stem, Fill whole song, Clear row, Fill all rows)
 - Timeline strip UI: `cleave/viz/strip_rows.py` (which row is which layer or text), `timeline_overlay.py` (compose and caches), then `timeline_strip_state.py` (view state, per-row data), `timeline_strip_layout.py` (geometry, row header buttons), `timeline_strip_static.py` (cached panel), `timeline_strip_live.py` (playhead, flashes, transport, role glyphs), `timeline_strip_flash.py` (blink timing), `timeline_strip_hit.py` (hit testing)
 - Context menu: `cleave/viz/context_menu.py` (state), `menu_rows.py` (draw), provider modules (`timeline_context_menu.py`)
 - Runtime / window: `cleave/viz/app.py` (runtime, setup, teardown), `live_frame_loop.py` (per-frame loop), `shell_prompts.py` (modal, picker, tap sync on the top layer), `bootstrap.py`, `loading.py`

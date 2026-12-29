@@ -148,7 +148,7 @@ def test_the_ruler_menu_keeps_generate_and_reset() -> None:
     entries = _flat(
         TimelineTimeMenu(strip.controls, strip.strip).entries(5.0, 0.1, commands=True)
     )
-    assert entries["timeline.generate"].enabled and entries["timeline.reset"].enabled
+    assert entries["timeline.generate"].enabled and entries["timeline.fill_all_rows"].enabled
 
 
 # --- the layer's own switch

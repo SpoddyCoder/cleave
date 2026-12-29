@@ -1513,9 +1513,10 @@ class InspectorPanel:
             if index:
                 imgui.same_line()
             command = command_by_id(command_id)
+            label = command.label_in(ctx)
             if row.last_right and index == len(row.command_ids) - 1:
                 # In a panel too narrow for the gap it follows the others.
-                x = right - button_width(command.label)
+                x = right - button_width(label)
                 imgui.set_cursor_pos_x(max(imgui.get_cursor_pos_x(), x))
             enabled = inspector_command_enabled(ctx, command_id)
             selected = (
@@ -1528,7 +1529,7 @@ class InspectorPanel:
             )
             page_off = self._page_status.off_by is not None
             clicked = draw_button(
-                f"{command.label}##cmd-{command_id}",
+                f"{label}##cmd-{command_id}",
                 text_role=_button_text_role(enabled, locked, page_off=page_off),
                 selected=selected,
                 enabled=enabled,

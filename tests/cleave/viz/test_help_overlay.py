@@ -447,18 +447,14 @@ def test_timeline_generate_help_describes_the_dialog() -> None:
     assert description.title == "Generate Timeline"
     assert _says(description.lines, "replacing the current clips", "intensity")
 
-def test_timeline_reset_help_lists_choices() -> None:
-    from cleave.timeline_presets import TIMELINE_RESET_HELP_ENTRIES
 
-    sections = sections_for(RowKind.TIMELINE_RESET)
+def test_fill_all_rows_help_describes_the_dialog() -> None:
+    sections = sections_for(RowKind.TIMELINE_FILL_ALL_ROWS)
     description = _description_section(sections)
     assert description is not None
-    assert description.title == "Reset Timeline"
-    assert description.entries == TIMELINE_RESET_HELP_ENTRIES
-    assert [name for name, _ in description.entries] == ["Layers off", "Layers on"]
-    keyboard = _keyboard_section(sections)
-    assert keyboard.entries == (("Enter", "open reset dialog"),)
-
+    assert description.title == "Fill All Rows"
+    assert _says(description.lines, "from its stem", "whole song", "stays off")
+    assert _keyboard_section(sections).entries == (("Enter", "open fill dialog"),)
 
 
 def test_preset_switching_trigger_help_lists_options() -> None:

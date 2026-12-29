@@ -437,13 +437,13 @@ def test_an_edit_leaves_layers_it_does_not_touch() -> None:
     assert clip_preset_list(session, "layer_2", 100.0) == []
 
 
-def test_locked_each_clip_layers_block_generate_reset_and_arming() -> None:
+def test_locked_each_clip_layers_block_generate_filling_and_arming() -> None:
     from cleave.viz.timeline_controls import TimelineControls
 
     controls = _controls(A, B)
     session = controls.session
     session.layers["layer_1"].locked = True
-    for prompt in (controls.prompt_generate_timeline, controls.prompt_reset_timeline):
+    for prompt in (controls.prompt_generate_timeline, controls.prompt_fill_all_rows):
         prompt()
         assert not controls.modal_host.active
         assert _last_toast(controls) == "Unlock layer 1 to change its clips"

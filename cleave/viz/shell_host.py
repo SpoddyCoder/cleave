@@ -264,6 +264,11 @@ class ShellHost:
                     self.placement.press(x, y)
                     self._assign_shell_region(x, y)
                     self.strip.press(x, y)
+                    if self.context.modal_has_pointer():
+                        # The press opened a dialog. ImGui must not see it, or
+                        # the dialog reads it as a click outside and cancels.
+                        self.strip.cancel()
+                        return
                 elif button == MIDDLE_BUTTON and not captured:
                     self.strip.press(x, y, button)
                 imgui_host.press_button(button)

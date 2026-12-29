@@ -188,6 +188,7 @@ class _Pending:
     merge_key: Hashable | None
     scope: EditScope
     restores_browse: bool = False
+    keeps_list_order: bool = False
 
 
 def _layout_state(layout: LayoutRuntime) -> tuple[str, str, float, int, float]:
@@ -224,7 +225,7 @@ class EditHistory:
         on_browse_restored: Callable[[str], None] | None = None,
         on_song_markers_restored: Callable[[], None] | None = None,
         scope_locked: Callable[[EditScope], bool] | None = None,
-        before_commit: Callable[[EditSnapshot], None] | None = None,
+        before_commit: Callable[[EditSnapshot, bool], None] | None = None,
         refuse: Callable[[EditSnapshot], str | None] | None = None,
         on_refused: Callable[[str], None] | None = None,
         on_rows_taken: Callable[[tuple[str, ...]], None] | None = None,
@@ -233,6 +234,7 @@ class EditHistory:
         """``before_commit`` runs as each edit finishes, before it is recorded,
         with the state from before the edit. Changes it makes join the
         same undo step (each-clip layers keep their clips and list in step).
+        It also hears whether the edit was begun with ``keeps_list_order``.
         ``refuse`` then says why a lock forbids the edit, if one does: the
         edit is put back and ``on_refused`` told. Undo and redo call
         ``on_trigger_restored`` for a layer whose switching trigger they
@@ -273,10 +275,13 @@ class EditHistory:
         scope: EditScope = TIMELINE_SCOPE,
         restores_browse: bool = False,
         rows: Iterable[str] = (),
+        keeps_list_order: bool = False,
     ) -> Iterator[EditOutcome]:
         """Record the edit in this block. One that changes nothing is skipped.
 
         *rows* are the layers whose clips it edits: see ``take_over_rows``.
+        *keeps_list_order* is for one that fills whole rows, so the presets of
+        the clips it replaces keep their places in the preset lists.
 
         The outcome it gives says, after the block, whether a lock refused it.
         """
@@ -287,6 +292,7 @@ class EditHistory:
                 scope=scope,
                 restores_browse=restores_browse,
                 rows=rows,
+                keeps_list_order=keeps_list_order,
             )
         )
         try:
@@ -315,6 +321,7 @@ class EditHistory:
         scope: EditScope = TIMELINE_SCOPE,
         restores_browse: bool = False,
         rows: Iterable[str] = (),
+        keeps_list_order: bool = False,
     ) -> EditSnapshot:
         """Start an edit that may span frames, such as a drag or a take.
 
@@ -326,7 +333,9 @@ class EditHistory:
         if self._pending is not None:
             self.commit()
         before = self._capture()
-        self._pending = _Pending(label, before, merge_key, scope, restores_browse)
+        self._pending = _Pending(
+            label, before, merge_key, scope, restores_browse, keeps_list_order
+        )
         self._taking = []
         self.take_over_rows(rows)
         return before
@@ -360,7 +369,7 @@ class EditHistory:
         self._taken = ()
         self._release_unchanged_rows(pending.before)
         if self._before_commit is not None:
-            self._before_commit(pending.before)
+            self._before_commit(pending.before, pending.keeps_list_order)
         after = self._capture()
         browse_changed = pending.restores_browse and after.browse != pending.before.browse
         if after.same_content(pending.before) and not browse_changed:

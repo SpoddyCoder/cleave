@@ -878,7 +878,9 @@ Every layer in a new project follows its stem: it comes in while its stem is pla
 
 To change what a stem does, edit its clips like any others: drag or trim one, split it, delete it, or [record a take](#recording-a-take) over it. The layer then keeps all the clips it had as its own, with your change, and stops following its stem. Nothing else in the picture moves, and a message says so, such as **3 Vocals now has its own clips**. Clicking a clip only selects it, and Esc during a drag leaves the layer following. **Snap clips** and **Set cut type on clips** do the same to each layer they change.
 
-[Generate timeline](#generate-a-whole-timeline) also gives clips to every layer it arranges, and **Reset timeline** gives every layer one clip for the whole song, or none. Ctrl+Z puts a layer back to following its stem. One layer can follow its stem beside others with their own clips.
+[Generate timeline](#generate-a-whole-timeline) also gives clips to every layer it arranges, and so can the commands under [Filling and clearing rows](#filling-and-clearing-rows). One layer can follow its stem beside others with their own clips.
+
+To switch a layer yourself, click the **Follow stem** button (the waveform) on its row's header. It is lit blue while the layer follows its stem. Click it while lit and the layer keeps its clips, exactly as they are, as your own. Click it again to go back to following. If that would replace clips you have changed, Cleave asks first. Ctrl+Z undoes either.
 
 In split the regions wipe to make room, over the **transition** on the [Regions](#regions) page, so the frame opens up as parts come in and closes down as they drop out. In stack a layer fades, so the stack thins and fills with the music: it arrives fully at the change, and fades out from it. The fades are those of a hard cut, 1 beat to start with, set under **Hard cuts** on **Timeline > Clip Cuts** (see [Cuts and fades](#cuts-and-fades)); turn **enabled** off there and layers switch at once.
 
@@ -892,6 +894,20 @@ These settings, under **Rows that follow their stems** on the Timeline page, tun
 - **hold:** how long a stem must play, or stay quiet, before its layer changes. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines. It counts in bars (1, 2, 4, or 8) when changing on the bar, and in seconds (0.5 to 8) when changing at any time or when the song has no bars. Song markers need no hold, so the row hides.
 
 A layer driven by the full mix has one clip for the whole song, and a layer whose stem is silent in the song has none. The frame never goes fully dark: when every stem is quiet, the layers that were showing stay, or at the start of the song the one closest to playing. Turning a layer off (its on/off icon, or M on the [Mixer](#mixer)) still takes it out, and solo still shows only one. While a layer is out, its Mixer card dims, and hovering its dimmed name says the stem is quiet.
+
+### Filling and clearing rows
+
+Three commands set all the clips on one layer's row. They are in the row's right-click menu, and on the page that opens in the inspector when you click the row, under a count of its clips and where they come from, such as **3, from the vocals stem** or **5, your own**.
+
+- **Follow stem** has Cleave place the clips where the stem plays. On the page the button reads **Keep as my own** while the layer follows its stem, and in the menu Follow stem has a check. The button on the row's header does the same.
+- **Fill whole song** gives the row one clip from start to end, so the layer plays throughout.
+- **Clear row** removes every clip, to start again by hand or with a take. It always asks first.
+
+Follow stem and Fill whole song ask only when they would replace clips of your own.
+
+**Fill all rows** does the same for every layer in one go. It is on the **Timeline** page, in a layer row's right-click menu, and in the **Timeline** submenu when you right-click the time ruler. Choose what to fill with: **stems**, **whole song**, or **nothing**. The dialog says how many of your own clips go.
+
+None of these turns a layer on or off. When a layer you fill is off, the message says so. Text rows are left alone. The timeline's lock and a layer's lock hold the rows' clips, so unlock them first; Fill all rows needs every layer unlocked. You cannot fill or clear rows while you record. Each command is one step for Ctrl+Z, which brings back the clips, their presets, and whether the layer followed its stem.
 
 ### Generate a whole timeline
 
@@ -946,7 +962,7 @@ In stack mode one layer leads at full opacity and the others sit back, so the pi
 
 The music moves that number too. Away from typed sections, one or two layers usually play, and three or four overlap only where the song is fuller than usual. After about 12 bars of three or more, the layers thin out again. A song that stays much the same all the way through stays at about two. Choruses, drops, and builds keep their layers stacked.
 
-The layers Generate arranges get their own clips and stop [following their stems](#layers-that-follow-their-stems). It arranges layers that are off too, and leaves them off; the message says how many, such as "1 layer still off". Generate replaces the current timeline and, on layers whose presets change on each clip, the whole preset list, including presets you picked by hand and spares. With a new preset list, it replaces the lists of layers set to timer or projectM too. The dialog says which layers' lists it replaces, and Ctrl+Z undoes it all. If one of those layers is locked, unlock it first; the same goes for Reset timeline. If Generate fails, a message says why and the timeline stays as it was.
+The layers Generate arranges get their own clips and stop [following their stems](#layers-that-follow-their-stems). It arranges layers that are off too, and leaves them off; the message says how many, such as "1 layer still off". Generate replaces the current timeline and, on layers whose presets change on each clip, the whole preset list, including presets you picked by hand and spares. With a new preset list, it replaces the lists of layers set to timer or projectM too. The dialog says which layers' lists it replaces, and Ctrl+Z undoes it all. If one of those layers is locked, unlock it first; the same goes for Fill all rows. If Generate fails, a message says why and the timeline stays as it was.
 
 #### Split mode
 
@@ -989,12 +1005,13 @@ Each layer row's header holds:
 
 - the layer **number** and stem; while you [record a take](#recording-a-take), the number of a row in the take becomes a button that shows and hides the layer
 - **arm**, for recording takes (see below)
+- the **waveform** (Follow stem), lit blue while the layer [follows its stem](#layers-that-follow-their-stems); click it to follow the stem, or to keep the stem's clips as your own
 - **S** (solo), to isolate the layer; the other layers' clips turn grey while it lasts
 - the **power** icon, which turns the layer on or off. It is the same switch as the layer's on/off icon in the navigator and **M** on the [Mixer](#mixer)
 
 A layer that is off has grey clips. While the strip has the keys, the number keys open a layer's page, as they do elsewhere in the editor, except during a take.
 
-The clips of a layer that [follows its stem](#layers-that-follow-their-stems) have a muted fill and an outline. They move by themselves when the stem settings, the bar phase, or a song marker near them changes. The first edit to one makes them the layer's own.
+The clips of a layer that [follows its stem](#layers-that-follow-their-stems) have a muted fill and an outline. They move by themselves when the stem settings, the bar phase, or a song marker near them changes. The first edit to one makes them the layer's own, and so does the waveform button.
 
 Play / pause, record, and grid buttons sit in the top-left corner. Play / pause is lit blue while the song plays, and record flashes red while you record. The grid button opens a menu for showing the beat grid and choosing what clips snap to, and is lit blue while snap is on; see [Snapping](#snapping).
 
@@ -1008,7 +1025,7 @@ To move around the strip:
 
 ### Editing clips
 
-A layer's lock and the timeline's lock each hold its clips. With either on you can still select them, but not change them. A locked layer that follows its stem still moves with it; to pin its clips, edit one first, then lock it.
+A layer's lock and the timeline's lock each hold its clips. With either on you can still select them, but not change them. A locked layer that follows its stem still moves with it; to pin its clips, click its waveform button to keep them as your own, then lock it.
 
 Click a clip to select it and edit its details in the inspector. The inspector's title names the layer, such as Timeline > 3  Vocals > Clip, with the clip's start and end under it. Its settings sit under headings: **Preset** (the preset, and what happens to it at the clip's start), **Timing** (start and end), **Cuts** (cut in and cut out), and, while the layout is stack, **Mix** (opacity and blend).
 
@@ -1119,7 +1136,7 @@ When you choose **timeline clip** on a layer set to **timer** (or choose **Conve
 
 When choosing timeline clip would cut clips, or replace presets your clips already hold, Cleave first tells you exactly what will change. Cancel leaves everything as it was, and Ctrl+Z puts it back afterwards.
 
-A right-click on the time ruler offers Drop song marker, Drop section here, Undo, Redo, and a **Timeline** submenu holding Generate timeline, Snap clips, Snap clips to markers, Set cut type on clips, and Reset timeline.
+A right-click on the time ruler offers Drop song marker, Drop section here, Undo, Redo, and a **Timeline** submenu holding Generate timeline, Snap clips, Snap clips to markers, Set cut type on clips, and Fill all rows.
 
 ![Right-click menu on a clip](images/timeline-clip-menu.png)
 

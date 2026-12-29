@@ -40,7 +40,7 @@ class StripHit:
     ``STRIP_HIT_PX`` in song time. ``target`` names a control: the corner
     ``CORNER_BUTTONS``, a row's ``"label"`` (layer number and
     stem abbreviation, or a text's name), its ``"number"`` during a take, one
-    of its ``ROW_HEADER_BUTTONS`` (``"arm"``, ``"solo"``, ``"power"``), or the scrollbar's
+    of its ``ROW_HEADER_BUTTONS`` (``"arm"``, ``"follow"``, ``"solo"``, ``"power"``), or the scrollbar's
     ``"scroll_thumb"`` / ``"scroll_track"``, or ``"rows_thumb"`` /
     ``"rows_track"`` on the one beside the rows. On the scrollbar under the
     rows ``t_sec`` is the song time at that point along the track.

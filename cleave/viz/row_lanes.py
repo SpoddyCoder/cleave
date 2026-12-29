@@ -73,7 +73,14 @@ def _stem_lanes(session: TuningSession, *, enabled: bool) -> dict[str, TimelineL
 
 
 def row_lane(session: TuningSession, slot: str) -> TimelineLane:
-    """*slot*'s clips: its own, or where its stem plays while it follows it.
+    """*slot*'s clips: its own, or where its stem plays while it follows it."""
+    if session.layers[slot].follow_stem:
+        return stem_lane(session, slot)
+    return session.timeline.lanes[slot]
+
+
+def stem_lane(session: TuningSession, slot: str) -> TimelineLane:
+    """The clips Cleave places on *slot* while it follows its stem.
 
     One clip for the whole song when there is no analysis, or when the full
     mix drives the layer. Its switch, solo, and an audition change what is
@@ -82,8 +89,6 @@ def row_lane(session: TuningSession, slot: str) -> TimelineLane:
     play on with the last preset.
     """
     layer = session.layers[slot]
-    if not layer.follow_stem:
-        return session.timeline.lanes[slot]
     lane = _stem_lanes(session, enabled=layer.enabled).get(slot) or whole_song_lane()
     if layer.preset_switching != "on" or layer.preset_switching_trigger != "timeline":
         return lane

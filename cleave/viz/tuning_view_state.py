@@ -151,6 +151,7 @@ from cleave.preset_library import (
     collection_key,
 )
 from cleave.viz.preset_schedule import ClipPresetRow, clip_preset_row, timer_first_times
+from cleave.viz.row_fill_controls import row_clips_text
 from cleave.viz.timeline_clip_edits import row_clips, selected_clip, selected_clips
 from cleave.viz.preset_browser import BrowserCrumb, mark_missing_crumbs
 from cleave.preset_playlist import (
@@ -627,6 +628,8 @@ class TimelineBlock:
     song_marker_times: tuple[float, ...] = ()
     song_marker_types: tuple[str, ...] = ()
     song_marker_intensities: tuple[str, ...] = ()
+    # Each layer row's clip count and where the clips come from.
+    row_clips: dict[str, str] = field(default_factory=dict)
     # Selected strip clip per slot, for the timeline row inspector page.
     selected_clips: dict[str, TimelineClip] = field(default_factory=dict)
     # The selected clip's preset, on layers whose presets change on each clip.
@@ -671,6 +674,10 @@ class TimelineBlock:
             song_marker_times=tuple(session.song_markers.times),
             song_marker_types=tuple(m.marker_type for m in markers),
             song_marker_intensities=tuple(m.intensity for m in markers),
+            row_clips={
+                slot: row_clips_text(session, slot, duration_sec)
+                for slot in session.layer_z_order
+            },
             selected_clips=selected,
             selected_clip_presets={
                 slot: clip_preset_view(session, slot, clip, duration_sec)

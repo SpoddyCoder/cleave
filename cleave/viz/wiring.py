@@ -337,4 +337,5 @@ def make_timeline_controls(
         layer_mutations=(
             tuning_controls.layer_mutations if tuning_controls is not None else None
         ),
+        row_fill=tuning_controls.row_fill if tuning_controls is not None else None,
     )

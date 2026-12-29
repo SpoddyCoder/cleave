@@ -8,6 +8,7 @@ import pytest
 
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.context_menu import CONTEXT_SEPARATOR, ContextMenuItem
+from cleave.viz.row_fill_controls import RowFillState
 from cleave.viz.timeline_strip_hit import StripHit
 from cleave.viz.timeline_pointer import MIDDLE_BUTTON, TimelinePointer
 from cleave.viz.timeline_view import RowsExtent, StripView
@@ -677,6 +678,11 @@ def _row_menu_actions(**kwargs) -> _MenuActions:
     actions.clip_clipboard = SimpleNamespace(  # type: ignore[attr-defined]
         paste_hint=lambda slot: "No clips copied"
     )
+    actions.row_fill = SimpleNamespace(  # type: ignore[attr-defined]
+        state=lambda slot: RowFillState(True, True, False, False, None),
+        refusal=lambda slots: None,
+        prompt_fill_all=lambda: None,
+    )
     return actions
 
 
@@ -741,7 +747,9 @@ def test_row_on_a_cue_has_no_time_items() -> None:
     ).context_menu_at(0, 0)
     assert provider is not None
     assert all(
-        entry is CONTEXT_SEPARATOR or entry.id.startswith("timeline.row")
+        entry is CONTEXT_SEPARATOR
+        or entry.id.startswith("timeline.row")
+        or entry.id == "timeline.fill_all_rows"
         for entry in provider()
     )
     assert time_menu.calls == []

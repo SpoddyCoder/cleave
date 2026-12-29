@@ -109,7 +109,7 @@ def test_a_hand_edit_after_the_command_blocks_undo() -> None:
 def test_adding_a_layer_blocks_undo() -> None:
     session = _session()
     history = EditHistory(session)
-    with history.recording("Reset timeline"):
+    with history.recording("Clear rows"):
         session.timeline.lanes["layer_1"] = _lane()
     session.timeline.lanes["layer_2"] = _lane()
     assert history.can_undo is False

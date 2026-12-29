@@ -6,6 +6,7 @@ import pygame
 from imgui_bundle import imgui
 
 from cleave.song_markers import DEFAULT_SONG_MARKER_TYPE, format_marker_time
+from cleave.stems import StemSource, stem_control_label
 from cleave.config import RenderTextLayerConfig
 from cleave.viz.overlay_items import (
     find_text_layer,
@@ -14,6 +15,7 @@ from cleave.viz.overlay_items import (
 )
 from cleave.viz.layer_mutations import SWITCH_DURING_TAKE_REASON
 from cleave.viz.pointer_cursor import PointerShape
+from cleave.viz.row_fill_controls import RowFillState
 from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_widgets import rect_has_point
@@ -41,6 +43,16 @@ def strip_arm_tooltip(*, armed: bool, locked: bool, layer_locked: bool) -> str:
     if armed:
         return "Disarm"
     return "Locked: unlock the layer to arm" if layer_locked else "Arm for recording"
+
+
+def strip_follow_tooltip(*, state: RowFillState, stem: StemSource) -> str:
+    """Hover text for a strip row's Follow stem button."""
+    if state.refusal is not None:
+        return state.refusal
+    source = "full mix" if stem == "full_mix" else f"{stem_control_label(stem)} stem"
+    if state.follows:
+        return f"Follows the {source}. Click to keep its clips as your own"
+    return f"Follow the {source}"
 
 
 def strip_solo_tooltip(*, solo: bool) -> str:
@@ -210,6 +222,11 @@ class StripPointerRouter:
                 armed=slot in timeline.armed_slots,
                 locked=timeline.locked,
                 layer_locked=session.layers[slot].locked,
+            )
+        elif target == "follow":
+            text = strip_follow_tooltip(
+                state=self._ctx.controls.row_fill.state(slot),
+                stem=session.layers[slot].stem,
             )
         elif target == "solo":
             text = strip_solo_tooltip(solo=session.solo_slot == slot)

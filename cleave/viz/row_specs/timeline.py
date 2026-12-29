@@ -38,7 +38,6 @@ from cleave.stem_presence import (
     STEM_SENSITIVITY_MIN,
     STEM_SNAPS,
 )
-from cleave.timeline_presets import TIMELINE_RESET_HELP_ENTRIES
 from cleave.blend_modes import BLEND_MODE_HELP_ENTRIES, BLEND_MODES, BlendMode
 from cleave.choice import choice_index
 from cleave.cut_types import CUT_TYPES, CutType
@@ -125,6 +124,9 @@ def _format_timeline_bar_grid(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return _show_hide_display(state.timeline.show_bar_grid)
+
+def _format_row_clips(state: TuningViewState, desc: RowDescriptor) -> str:
+    return state.timeline.row_clips.get(desc.slot or "", "")
 
 def _show_hide_display(show: bool) -> str:
     return "show" if show else "hide"
@@ -426,8 +428,10 @@ def _apply_timeline_set_cut_type(
     command_by_id("timeline.set_cut_type").run(controls)
 
 
-def _apply_timeline_reset(controls: TuningControls, _desc: RowDescriptor) -> None:
-    command_by_id("timeline.reset").run(controls)
+def _runs_command(
+    command_id: str,
+) -> Callable[[TuningControls, RowDescriptor], None]:
+    return lambda controls, _desc: command_by_id(command_id).run(controls)
 
 
 def _apply_timeline_snap_clips(controls: TuningControls, _desc: RowDescriptor) -> None:
@@ -1223,18 +1227,64 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         blocked_by_section_lock=True,
     ),
-    RowKind.TIMELINE_RESET: RowSpec(
+    RowKind.TIMELINE_FILL_ALL_ROWS: RowSpec(
         affordance=RowAffordance.COMMAND,
-        panel_label="Reset timeline…",
+        panel_label="Fill all rows…",
         present_style=RowPresentStyle.FULL_LINE,
-        apply_action=_apply_timeline_reset,
+        apply_action=_runs_command("timeline.fill_all_rows"),
         fit_strategy=FitStrategy.NONE,
-        help_title="Reset Timeline",
-        help_entries=(("Enter", "open reset dialog"),),
+        help_title="Fill All Rows",
+        help_entries=(("Enter", "open fill dialog"),),
         help_description=(
-            "Clears every clip, leaving each layer either on or off for the whole song.",
+            "Fills every layer's row at once: with clips from its stem, with one clip for the whole song, or with nothing. A layer that is off stays off, and text layers are left alone.",
         ),
-        help_mode_entries=TIMELINE_RESET_HELP_ENTRIES,
+        blocked_by_section_lock=True,
+    ),
+    RowKind.TIMELINE_ROW_CLIPS: RowSpec(
+        affordance=RowAffordance.DISPLAY,
+        panel_label="clips",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_row_clips,
+        navigable=False,
+    ),
+    RowKind.TIMELINE_ROW_FOLLOW: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Follow stem",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=_runs_command("timeline.row.follow"),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Follow Stem",
+        help_entries=(("Enter", "follow the stem / keep the clips"),),
+        help_description=(
+            "Cleave places the row's clips where the layer's stem plays, and moves them when a stem setting changes. It asks before replacing clips of your own.",
+            "Keep as my own does the reverse: the clips stay where they are and no longer move by themselves.",
+        ),
+        blocked_by_section_lock=True,
+    ),
+    RowKind.TIMELINE_ROW_WHOLE_SONG: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Fill whole song",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=_runs_command("timeline.row.whole_song"),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Fill Whole Song",
+        help_entries=(("Enter", "fill the row with one clip"),),
+        help_description=(
+            "Gives the row one clip for the whole song, so the layer plays throughout. It asks before replacing clips of your own.",
+        ),
+        blocked_by_section_lock=True,
+    ),
+    RowKind.TIMELINE_ROW_CLEAR: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Clear row…",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=_runs_command("timeline.row.clear"),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Clear Row",
+        help_entries=(("Enter", "ask, then remove every clip"),),
+        help_description=(
+            "Removes every clip on the row, so the layer does not show until you add some. A row that followed its stem stops following it.",
+        ),
         blocked_by_section_lock=True,
     ),
     RowKind.TIMELINE_BEAT_BAR_GRID_HEADER: RowSpec(

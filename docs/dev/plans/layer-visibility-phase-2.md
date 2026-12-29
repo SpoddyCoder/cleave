@@ -2,7 +2,7 @@
 
 The plan for phase 2 of the [layers and clips proposal](layer-visibility-proposal.md). A layer shows when it is on and one of its clips is under the playhead. The timeline switch, Automatic layer visibility, and the takeover all go.
 
-Status: steps 1 to 6 are done, 2026-12-29. Step 7 is next.
+Status: steps 1 to 7 are done, 2026-12-29. Step 8 is next.
 
 **Done when** nothing in `cleave/` asks whether the timeline is on, and giving a row its own clips leaves every frame the same.
 
@@ -201,7 +201,7 @@ What the next steps can use:
 - When a layer has fewer presets than clips, an edit can still change a later clip's preset, by the rules rows with their own clips already had: a preset the edit frees goes to the first empty clip, and an empty clip plays on with a preset chosen just before it.
 - In the guide, **Editing clips** and **Layers that follow their stems** describe the handover. Step 7 has to add the Follow stem button there.
 
-### 7. Follow stem and filling rows
+### 7. Follow stem and filling rows (done)
 
 - **Follow stem** goes on each visualizer row's header, with the waveform icon, lit while it follows. It asks before replacing the user's own clips, unless they match the stem's. Pressed on a row that follows, it keeps the clips as the user's own.
 - **Follow stem, Fill whole song, and Clear row** go in the row's menu and on its page, under a count of its clips and where they come from. While the row follows, the page's button reads **Keep as my own**.
@@ -212,6 +212,16 @@ What the next steps can use:
 Header width is tight, so draw the strip to an image at 75% UI scale before settling the button's place.
 
 Tests: each command from each place; when each one asks; Undo restores the clips, presets, and following; filling keeps every layer's on/off, and leaves text alone.
+
+What the next steps can use:
+
+- `row_fill_controls.py` holds all four commands in `RowFillController` (`controls.row_fill`). `state(slot)` says whether the row follows, has clips, would ask, or is refused and why. `row_clips_text` words the count.
+- The header fits four buttons at 75% UI scale: arm, Follow stem, solo, power. It has no room for a fifth.
+- The strip row's page now starts with a General group, `TIMELINE_ROW_FILL`, which shows with no clip selected. A line that says why the layer is on or off screen can go there, first.
+- `Command.live_label` gives a page button words that follow the state.
+- A fill keeps the preset list's order: `recording(..., keeps_list_order=True)`. Other edits still put replaced presets behind the spares.
+- The strip has a new theme colour, `follow_bg`.
+- Not tried in the editor yet: the button, the page, and the dialog. The guide's strip and Timeline page screenshots are out of date; step 9 can retake them.
 
 ### 8. Say why
 

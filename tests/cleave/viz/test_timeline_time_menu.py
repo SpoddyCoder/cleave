@@ -181,7 +181,7 @@ def test_ruler_lists_history_and_timeline_commands() -> None:
         "timeline.snap_clips",
         "timeline.snap_to_markers",
         "timeline.set_cut_type",
-        "timeline.reset",
+        "timeline.fill_all_rows",
     ):
         assert command_id in items
     entries = TimelineTimeMenu(make_controls(), _Transport()).entries(
@@ -199,7 +199,7 @@ def test_ruler_lists_history_and_timeline_commands() -> None:
         "timeline.snap_clips",
         "timeline.snap_to_markers",
         "timeline.set_cut_type",
-        "timeline.reset",
+        "timeline.fill_all_rows",
     ]
     assert items["timeline.generate"].enabled is True
     assert items["edit.undo"].label == "Undo"

@@ -85,7 +85,7 @@ from cleave.viz.controls import (
     TuningControls,
 )
 from cleave.viz.visualiser_resolution import VISUALISER_RESOLUTION_SETTLE_SEC
-from cleave.viz.modal import ButtonRole, ModalKind, ModalLabeledLine
+from cleave.viz.modal import ModalKind, ModalLabeledLine
 from cleave.viz.session import (
     LayerRuntime,
     TimelineRuntime,
@@ -345,7 +345,7 @@ def _expand_settings_preview(controls: TuningControls) -> None:
 
 _INSPECTOR_COMMANDS = {
     RowKind.TIMELINE_GENERATE: "timeline.generate",
-    RowKind.TIMELINE_RESET: "timeline.reset",
+    RowKind.TIMELINE_FILL_ALL_ROWS: "timeline.fill_all_rows",
     RowKind.TIMELINE_SNAP_CLIPS: "timeline.snap_clips",
 }
 _BEAT_INSPECTOR_KINDS = {
@@ -2240,18 +2240,6 @@ def test_generate_leaves_a_placed_layer_following_its_stem() -> None:
     assert set(session.timeline.lanes) == {"layer_1", "layer_3"}
 
 
-def test_reset_gives_rows_that_follow_their_own_clips() -> None:
-    controls = make_controls(("layer_1", "layer_2"), follow_stem=True)
-    session = controls.session
-    _focus_timeline_reset(controls)
-    _press_focused(controls, keydown(pygame.K_RETURN))
-    choose_modal_option(controls, "Reset timeline")
-    assert not any(layer.follow_stem for layer in session.layers.values())
-    assert set(session.timeline.lanes) == {"layer_1", "layer_2"}
-    controls.undo()
-    assert all(layer.follow_stem for layer in session.layers.values())
-
-
 def test_timeline_presets_take_every_row_over() -> None:
     beats = tuple(float(i) for i in range(241))
     bars = tuple(float(i) for i in range(0, 241, 4))
@@ -2360,78 +2348,6 @@ def test_timeline_presets_generate_with_plain_markers() -> None:
     assert not controls.modal_host.active
     view = controls.build_view_state(paused=False)
     assert view.notification_message == "Generated timeline without audio analysis"
-
-
-def _focus_timeline_reset(controls: TuningControls) -> None:
-    _focus_inspector_kind(controls, RowKind.TIMELINE_RESET)
-
-
-def test_timeline_reset_enter_opens_choice_modal() -> None:
-    controls = make_controls(("layer_1", "layer_2"))
-    _focus_timeline_reset(controls)
-    assert _press_focused(controls, keydown(pygame.K_RETURN)) is True
-    modal_view = controls.modal_host.view_state()
-    assert modal_view is not None
-    assert modal_view.kind == ModalKind.FORM
-    assert modal_view.options == ("Reset timeline", "Cancel")
-    assert modal_view.option_roles[0] is ButtonRole.DANGER
-    assert modal_view.focus_index == 1
-    assert "reset" in modal_view.message.lower()
-    assert modal_view.body is None
-    assert modal_view.form_info == "Removes 2 clips"
-
-
-def test_timeline_reset_all_off() -> None:
-    controls = make_controls(("layer_1", "layer_2", "layer_3"))
-    controls.session.timeline.lanes |= {
-        "layer_1": _lane(True, (1.0, False)),
-        "layer_2": _lane(False, (2.0, True)),
-    }
-    controls.session.timeline.recording = True
-    controls.session.timeline.armed_slots.add("layer_1")
-    _focus_timeline_reset(controls)
-    _press_focused(controls, keydown(pygame.K_RETURN))
-    _set_form_field(controls, "layers after reset", "off")
-    choose_modal_option(controls, "Reset timeline")
-    assert not controls.modal_host.active
-    assert controls.session.timeline.recording is False
-    assert not controls.session.timeline.armed_slots
-    lanes = controls.session.timeline.lanes
-    assert set(lanes) == {"layer_1", "layer_2", "layer_3"}
-    assert all(lane.baseline == 0.0 and lane.cues == [] for lane in lanes.values())
-    view = controls.build_view_state(paused=False)
-    assert view.notification_message == "Reset timeline: all layers off"
-
-
-def test_timeline_reset_opens_on_the_last_layers_choice() -> None:
-    controls = make_controls(("layer_1", "layer_2"))
-    _focus_timeline_reset(controls)
-    _press_focused(controls, keydown(pygame.K_RETURN))
-    first = controls.modal_host.view_state().form_rows[0]
-    other = next(o for i, o in enumerate(first.options) if i != first.value)
-    _set_form_field(controls, "layers after reset", other)
-    choose_modal_option(controls, "Reset timeline")
-    _focus_timeline_reset(controls)
-    _press_focused(controls, keydown(pygame.K_RETURN))
-    row = controls.modal_host.view_state().form_rows[0]
-    assert row.options[row.value] == other
-
-
-def test_timeline_reset_all_on() -> None:
-    controls = make_controls(("layer_1", "layer_2"))
-    controls.session.timeline.lanes |= {
-        "layer_1": _lane(False, (3.0, True)),
-    }
-    _focus_timeline_reset(controls)
-    _press_focused(controls, keydown(pygame.K_RETURN))
-    _set_form_field(controls, "layers after reset", "on")
-    choose_modal_option(controls, "Reset timeline")
-    assert not controls.modal_host.active
-    lanes = controls.session.timeline.lanes
-    assert set(lanes) == {"layer_1", "layer_2"}
-    assert all(lane.baseline == 1.0 and lane.cues == [] for lane in lanes.values())
-    view = controls.build_view_state(paused=False)
-    assert view.notification_message == "Reset timeline: all layers on"
 
 
 def test_timeline_presets_refuse_without_bars() -> None:
