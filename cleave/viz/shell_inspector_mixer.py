@@ -118,7 +118,6 @@ GAIN_HANDLE_STEP = 0.05
 MIX_FULL_MIX_TOOLTIP = "Mix blend: a full mix layer already hears the whole mix"
 LIGHT_METER_TOOLTIP = "How much brightness this layer adds to the frame"
 SPLIT_LIGHT_METER_TOOLTIP = "How bright this layer's picture is in its region"
-STEM_OUT_TOOLTIP = "Stem quiet here: the layer comes back when it plays"
 # In capitals, so it reads as a heading over the frame's meters rather than
 # another layer.
 OUTPUT_LABEL = "OUTPUT"
@@ -432,7 +431,7 @@ class MixerCards:
         space = imgui.calc_text_size(" ").x
         blend_x, blend_w, fader_x = self._columns(state, origin_x)
         right = rect_max.x - imgui.get_style().frame_padding.x
-        dimmed = block.muted or not block.visible
+        dimmed = not block.on_screen.showing
         draw = imgui.get_window_draw_list()
 
         # Line 1: the layer's name after its drag handle, which draws the
@@ -451,10 +450,13 @@ class MixerCards:
             imgui.get_color_u32(rgba(name_colour)),
             name,
         )
-        # A layer its stem's silence has hidden says why on its dimmed name.
-        if block.stem_out:
+        # A dimmed name says why the layer is not on screen.
+        if dimmed:
             self._hover_tooltip(
-                name_x, name_x + imgui.calc_text_size(name).x, line1_y, STEM_OUT_TOOLTIP
+                name_x,
+                name_x + imgui.calc_text_size(name).x,
+                line1_y,
+                block.on_screen.tooltip,
             )
 
         # Line 1: the blend mode combo, starred while a clip sets another. It

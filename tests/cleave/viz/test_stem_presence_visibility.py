@@ -38,6 +38,7 @@ from cleave.viz.shell_navigator import (
     navigator_toggle_tooltip,
 )
 from cleave.viz.mixer_controls import mixer_channel_state
+from cleave.viz.on_screen import layer_on_screen
 from cleave.viz.row_lanes import RowLane, give_own_clips, row_lanes
 from cleave.viz.session import LayerRuntime, TimelineRuntime, TuningSession
 from tests.support.config import TEST_LAYER_STEMS
@@ -46,6 +47,7 @@ from tests.support.stem_signals import BAR_SEC, bar_signals
 ON, OFF = 1.0, 0.0
 # layer_1 drums, layer_2 bass, layer_3 vocals, layer_4 other.
 VOCALS_IN_AT = 2 * BAR_SEC
+DURATION = 6 * BAR_SEC
 
 
 def _playlist(name: str) -> PresetPlaylist:
@@ -170,19 +172,21 @@ def test_split_steps_on_the_bar_for_the_regions_wipe() -> None:
     assert vocals.visibility_level == pytest.approx(1.0)
 
 
-def test_effective_enabled_and_mixer_follow_the_stem() -> None:
+def test_effective_enabled_and_on_screen_follow_the_stem() -> None:
     session = _session()
     assert effective_layer_enabled(session, "layer_3", 0.5) is False
     assert effective_layer_enabled(session, "layer_3", VOCALS_IN_AT + 0.5) is True
-    assert mixer_channel_state(session, "layer_3", 0.5).stem_out is True
-    assert mixer_channel_state(session, "layer_1", 0.5).stem_out is False
+    assert layer_on_screen(session, "layer_3", 0.5, DURATION).text == (
+        "no: next clip at 0:04"
+    )
+    assert layer_on_screen(session, "layer_1", 0.5, DURATION).showing
 
 
 def test_a_row_with_its_own_clips_ignores_its_stem() -> None:
     session = _session()
     give_own_clips(session, "layer_3", whole_song_lane())
     assert effective_layer_enabled(session, "layer_3", 0.5) is True
-    assert mixer_channel_state(session, "layer_3", 0.5).stem_out is False
+    assert layer_on_screen(session, "layer_3", 0.5, DURATION).showing
 
 
 def test_mute_and_solo_still_win() -> None:

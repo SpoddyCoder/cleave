@@ -166,6 +166,12 @@ from cleave.stem_presence import StemHoldUnit, StemSnap, stem_hold_unit
 from cleave.timeline import TimelineClip
 from cleave.viz.config_save import ConfigSaveController
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
+from cleave.viz.on_screen import (
+    ON_SCREEN,
+    OnScreen,
+    layer_on_screen,
+    text_on_screen,
+)
 from cleave.viz.playback import PlaybackState, current_sec
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_lanes import any_row_follows
@@ -276,7 +282,8 @@ class TrackBlock:
     # The driving stem has no sound in this project's audio.
     stem_silent: bool = False
     preset_empty: bool = False
-    visible: bool = True
+    # Whether the layer is on screen at the playhead, and why not.
+    on_screen: OnScreen = ON_SCREEN
     # The layer's own switch is off.
     switched_off: bool = False
     # Layout > Mixer, while the clips set the layer's level at the playhead:
@@ -286,8 +293,6 @@ class TrackBlock:
     mixer_clip_blend: str | None = None
     # The mixer's M: the layer is off.
     muted: bool = False
-    # The layer follows its stem, which is quiet at the playhead.
-    stem_out: bool = False
     # Index into runtime.preset_list of the currently playing preset, when present.
     # Baked at structure build (signature includes auto_preset_path / playlist).
     active_preset_list_index: int | None = None
@@ -301,6 +306,7 @@ class TextLayerBlock:
     runtime: TextLayerLook
     clip: TextClip | None
     song_duration: float
+    on_screen: OnScreen = ON_SCREEN
 
     @property
     def config(self) -> RenderOverlayCardConfig:
@@ -335,6 +341,7 @@ class OverlaysBlock:
                     text_layer_look(layer),
                     current_text_clip(ro, layer, position_sec),
                     song_duration,
+                    text_on_screen(layer, position_sec),
                 )
                 for layer in ro.text_layers
             },
@@ -1371,7 +1378,6 @@ class TuningViewStateBuilder:
                 preset_tags=self._preset_tags(display),
                 preset_blacklist=self._preset_blacklist(display),
                 preset_empty=not display.paths,
-                visible=layer.enabled,
                 preset_list_labels=self._preset_list_labels(layer.preset_list),
                 preset_list_markers=list_markers,
                 preset_list_tags=list_tags,
@@ -1400,7 +1406,6 @@ class TuningViewStateBuilder:
         *,
         position_sec: float,
     ) -> dict[str, TrackBlock]:
-        from cleave.viz.layer_visibility import layer_enabled_in_mix
         from cleave.viz.mixer_controls import mixer_channel_state
 
         tracks: dict[str, TrackBlock] = {}
@@ -1408,19 +1413,19 @@ class TuningViewStateBuilder:
             base = structure.tracks[slot]
             layer = self.session.layers[slot]
             display = self._display_playlist(layer)
-            visible = layer_enabled_in_mix(self.session, slot, position_sec)
             channel = mixer_channel_state(self.session, slot, position_sec)
             list_markers, list_tags, list_blacklist = self._preset_list_curation(
                 layer.preset_list
             )
             tracks[slot] = replace(
                 base,
-                visible=visible,
+                on_screen=layer_on_screen(
+                    self.session, slot, position_sec, self.duration_sec
+                ),
                 switched_off=not layer.enabled,
                 mixer_level_pct=channel.level_pct,
                 mixer_clip_blend=channel.clip_blend,
                 muted=channel.muted,
-                stem_out=channel.stem_out,
                 preset_label=preset_filename_display(display),
                 preset_position=preset_position_display(display),
                 preset_markers=self._preset_markers(layer, display),

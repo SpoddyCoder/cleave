@@ -52,6 +52,7 @@ class TimelineStaticSignature:
         ...,
     ]
     derived_slots: frozenset[str]
+    empty_rows: tuple[tuple[str, str], ...]
     locked_slots: frozenset[str]
     dimmed_slots: frozenset[str]
     duration_sec: float
@@ -177,6 +178,7 @@ def timeline_static_signature(
         text_locked=state.text_locked,
         lanes_fingerprint=_lanes_fingerprint(state.lanes),
         derived_slots=state.derived_slots,
+        empty_rows=tuple(sorted(state.empty_rows.items())),
         locked_slots=state.locked_slots,
         dimmed_slots=state.dimmed_slots,
         duration_sec=state.duration_sec,

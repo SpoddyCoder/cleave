@@ -45,6 +45,7 @@ from cleave.viz.session import (
 from cleave.viz.playback import PlaybackState
 from cleave.viz.overlay_primitives import overlay_font as production_overlay_font
 from cleave.viz.theme import TuningUiMetrics, tuning_ui_metrics
+from cleave.viz.on_screen import LAYER_OFF, ON_SCREEN, OnScreen
 from cleave.viz.tuning_view_state import TrackBlock, TuningViewState
 from cleave.user_config import user_config_path
 
@@ -174,7 +175,7 @@ def make_track_block(**kwargs) -> TrackBlock:
         preset_label=derived.get("preset_label", "preset.milk"),
         preset_list_labels=derived.get("preset_list_labels") or [],
         preset_empty=derived.get("preset_empty", False),
-        visible=visible,
+        on_screen=ON_SCREEN if visible else OnScreen(LAYER_OFF),
         switched_off=derived.get("switched_off", not runtime.enabled),
         active_preset_list_index=derived.get("active_preset_list_index"),
     )

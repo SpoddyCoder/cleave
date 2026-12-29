@@ -50,7 +50,11 @@ from cleave.viz.row_specs.common import colour_edit_action, lock_text, noop_hori
 from cleave.viz.tuning_view_state import TrackBlock, TuningViewState
 
 from cleave.config_schema.layers import PRESET_SWITCHING_TRIGGERS
-from cleave.viz.row_specs.common import bool_choice, options_choice
+from cleave.viz.row_specs.common import (
+    bool_choice,
+    on_screen_row_spec,
+    options_choice,
+)
 from cleave.viz.session import active_stem_sources
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
@@ -480,7 +484,7 @@ def _visibility_track(
 ) -> tuple[bool, bool]:
     assert desc.slot is not None
     block = state.tracks[desc.slot]
-    return (block.visible, state.solo_slot == desc.slot)
+    return (block.on_screen.showing, state.solo_slot == desc.slot)
 
 
 def _apply_preset_dir_action(controls: TuningControls, desc: RowDescriptor) -> None:
@@ -971,6 +975,9 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         parent_group="track",
         blocked_by_section_lock=True,
+    ),
+    RowKind.TRACK_ON_SCREEN: on_screen_row_spec(
+        lambda s, d: _track_block(s, d).on_screen, parent_group="track"
     ),
     RowKind.TRACK_SOLO: RowSpec(
         affordance=RowAffordance.VALUE_STEP,

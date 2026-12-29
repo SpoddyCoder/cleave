@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from cleave.blend_modes import BlendMode
 from cleave.viz.layer_mutations import LayerMutations
 from cleave.viz.layer_visibility import (
-    layer_enabled_in_mix,
     timeline_blend_at,
     timeline_drives_level,
     timeline_level_multiplier,
@@ -27,8 +26,6 @@ class MixerChannelState:
     clip_blend: str | None
     # The layer is off.
     muted: bool
-    # The layer follows its stem, which is quiet at the playhead, so it is out.
-    stem_out: bool = False
 
 
 def mixer_channel_state(
@@ -38,17 +35,11 @@ def mixer_channel_state(
     layer = session.layers[slot]
     level_pct: int | None = None
     clip_blend: str | None = None
-    stem_out = False
     if timeline_drives_level(session, slot):
         level = timeline_level_multiplier(session, slot, t_sec)
         level_pct = round(layer.opacity_pct * level)
         clip_blend = timeline_blend_at(session, slot, t_sec)
-        stem_out = layer.follow_stem and not layer_enabled_in_mix(
-            session, slot, t_sec
-        )
-    return MixerChannelState(
-        level_pct, clip_blend, not layer.enabled, stem_out=stem_out
-    )
+    return MixerChannelState(level_pct, clip_blend, not layer.enabled)
 
 
 class MixerControls:

@@ -7,12 +7,14 @@ from collections.abc import Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from cleave.stems import stem_phrase
 from cleave.timeline import (
     LEVEL_EPS,
     SlotCue,
     TimelineLane,
     copy_lane,
     lane_blend_at,
+    lane_clips,
     lane_level_at,
     lane_level_breakpoints,
     lane_level_envelope,
@@ -24,7 +26,13 @@ from cleave.timeline import (
 from cleave.viz.clip_fades import clip_fade_groups, clip_glide_seconds
 from cleave.viz.placement_snap import snap_active
 from cleave.viz.preset_schedule import row_presets
-from cleave.viz.row_lanes import playing_lane, row_lane, row_lanes, take_lane
+from cleave.viz.row_lanes import (
+    RowLane,
+    playing_lane,
+    row_lane,
+    row_lanes,
+    take_lane,
+)
 from cleave.viz.editor_mode_controls import (
     is_preset_curation_mode,
     render_sections_active,
@@ -326,6 +334,39 @@ def _strip_dimmed_slots(session: TuningSession) -> frozenset[str]:
     )
 
 
+def _empty_layer_row_text(session: TuningSession, slot: str) -> str:
+    """What a layer's row with no clips says on the strip."""
+    layer = session.layers[slot]
+    if layer.follow_stem:
+        stem = stem_phrase(layer.stem)
+        if layer.stem in session.silent_stems:
+            return f"The {stem} has no sound in this song"
+        return f"No clips. The {stem} is too quiet for the stem settings on the Timeline page"
+    if session.timeline.locked or layer.locked:
+        return "No clips"
+    return "No clips. Double-click to add one, or arm the row and record with R"
+
+
+def _empty_row_texts(
+    session: TuningSession,
+    rows: dict[str, RowLane],
+    text_rows: Sequence[TextRow],
+    duration_sec: float,
+) -> dict[str, str]:
+    """What each row with no clips says, but for one a take is recording over."""
+    texts = {
+        slot: _empty_layer_row_text(session, slot)
+        for slot, row in rows.items()
+        if not session.timeline.in_take(slot)
+        and not lane_clips(row.lane, duration_sec=duration_sec)
+    }
+    empty_text = (
+        "No clips" if session.overlays.locked else "No clips. Double-click to add one"
+    )
+    texts.update((row.key, empty_text) for row in text_rows if not row.clips)
+    return texts
+
+
 def build_timeline_view_state(
     session: TuningSession,
     position_sec: float,
@@ -382,6 +423,7 @@ def build_timeline_view_state(
         text_locked=session.overlays.locked,
         lanes={slot: copy_lane(rows[slot].lane) for slot in slots},
         derived_slots=derived_slots,
+        empty_rows=_empty_row_texts(session, rows, text_rows, duration_sec),
         locked_slots=frozenset(
             slot for slot in slots if session.layers[slot].locked
         ),

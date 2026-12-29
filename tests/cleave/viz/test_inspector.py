@@ -20,6 +20,7 @@ from cleave.viz.navigator import (
     layer_page_node_id,
     timeline_row_node_id,
 )
+from cleave.viz.on_screen import NO_MORE_CLIPS, ON_SCREEN, OnScreen
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_present_renderers import inspector_field_colors
 from cleave.viz import row_sections
@@ -734,6 +735,7 @@ def test_layer_page_keeps_direct_rows_and_delete() -> None:
         RowKind.TRACK_ENABLED,
         RowKind.TRACK_SOLO,
         RowKind.TRACK_LOCKED,
+        RowKind.TRACK_ON_SCREEN,
         RowKind.TRACK_STEM,
         RowKind.TRACK_AUDIO_GAIN,
         RowKind.TRACK_MIX_BLEND,
@@ -905,18 +907,19 @@ _CLIP_KINDS = [
 def _clip_rows(state: TuningViewState, slot: str) -> list[InspectorRow]:
     """The strip row page past its first group, which is the row's own."""
     rows = list(build_inspector_rows(state, timeline_row_node_id(slot)))
-    assert [row.descriptor and row.descriptor.kind for row in rows[:3]] == [
+    assert [row.descriptor and row.descriptor.kind for row in rows[:4]] == [
         RowKind.PAGE_GENERAL_HEADER,
+        RowKind.TIMELINE_ROW_ON_SCREEN,
         RowKind.TIMELINE_ROW_CLIPS,
         None,
     ]
-    assert rows[2].command_ids == (
+    assert rows[3].command_ids == (
         "timeline.row.follow",
         "timeline.row.whole_song",
         "timeline.row.clear",
     )
     # A divider rules the clip's groups off.
-    return rows[4:]
+    return rows[5:]
 
 
 def _clip_page(state: TuningViewState, slot: str) -> tuple[str, list[RowKind], list[str]]:
@@ -1016,9 +1019,11 @@ def test_timeline_clip_preset_is_lit_wherever_the_playhead_is() -> None:
     desc = RowDescriptor(RowKind.TIMELINE_CLIP_PRESET, slot="layer_1")
     # The clip runs 65-80.5 s: before it, in it, and after it.
     for position in (10.0, 70.0, 90.0):
-        for visible in (True, False):
+        for on_screen in (ON_SCREEN, OnScreen(NO_MORE_CLIPS)):
             state = replace(state, position_sec=position)
-            state.tracks["layer_1"] = replace(state.tracks["layer_1"], visible=visible)
+            state.tracks["layer_1"] = replace(
+                state.tracks["layer_1"], on_screen=on_screen
+            )
             assert inspector_field_colors(state, desc)[1] == palette().value
 
 

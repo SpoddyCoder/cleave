@@ -26,6 +26,7 @@ from cleave.viz.row_spec import (
     section_locked,
 )
 from cleave.viz.row_sections import (
+    ON_SCREEN_KINDS,
     OVERLAY_SECTION_KINDS,
     POST_FX_BLOOM_KINDS,
     POST_FX_FADE_KINDS,
@@ -46,7 +47,7 @@ def track_disabled(state: TuningViewState, slot: str) -> bool:
     its stem, or another layer's solo hides is not disabled: its
     settings still apply when it next shows."""
     track = state.tracks[slot]
-    return track.switched_off and not track.visible
+    return track.switched_off and not track.on_screen.showing
 
 
 def _descriptor_in_move_mode(state: TuningViewState, desc: RowDescriptor) -> bool:
@@ -76,6 +77,10 @@ def row_value_color_for(
 
     if kind in SECTION_SWITCH_KINDS:
         return palette().locked if locked_blocked else palette().value
+
+    if kind in ON_SCREEN_KINDS:
+        # It says why the layer is off, so neither that nor a lock dims it.
+        return palette().value
 
     if kind is RowKind.TIMELINE_CLIP_PRESET:
         # Lit whether or not Left/Right can step it: Enter still picks one.

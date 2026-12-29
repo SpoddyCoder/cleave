@@ -2,7 +2,7 @@
 
 The plan for phase 2 of the [layers and clips proposal](layer-visibility-proposal.md). A layer shows when it is on and one of its clips is under the playhead. The timeline switch, Automatic layer visibility, and the takeover all go.
 
-Status: steps 1 to 7 are done, 2026-12-29. Step 8 is next.
+Status: steps 1 to 8 are done, 2026-12-29. Step 9 is next.
 
 **Done when** nothing in `cleave/` asks whether the timeline is on, and giving a row its own clips leaves every frame the same.
 
@@ -223,7 +223,7 @@ What the next steps can use:
 - The strip has a new theme colour, `follow_bg`.
 - Not tried in the editor yet: the button, the page, and the dialog. The guide's strip and Timeline page screenshots are out of date; step 9 can retake them.
 
-### 8. Say why
+### 8. Say why (done)
 
 - **One function gives the reason** a layer is or is not on screen: yes, layer is off, another layer is solo, next clip at a time, no more clips, row has no clips, or stem has no sound.
 - **On screen now** shows it on the layer's page and its row's page, and on a text layer's page.
@@ -232,6 +232,18 @@ What the next steps can use:
 - **Hovering a stem's clip** says which stem placed it.
 
 Tests: for each reason, the line, the Mixer card, and the picture agree.
+
+What the next step can use:
+
+- `cleave/viz/on_screen.py` has `layer_on_screen` and `text_on_screen`. The answer is on `TrackBlock.on_screen` and `TextLayerBlock.on_screen`, which replace `visible` and `stem_out`.
+- There is one more reason than planned: "hidden in this take". The others would be untrue of a layer a take has out.
+- It goes by the picture's level, so a layer counts as on screen through its fades. Before, the Mixer card dimmed as soon as the clip ended.
+- A soloed layer's Mixer card is lit even when the layer is off, since it shows. M stays lit on it.
+- A layer at 0% opacity still says "yes". The clips and the switch have it on; only its own opacity hides it.
+- The line ignores the preset browser's audition, and a text layer held on the preview while its page is open.
+- A stem that has sound but never enough for a clip gives "row has no clips" on the line. The strip says the stem is too quiet for the stem settings.
+- The guide has a new section, **Is a layer on screen?**, under Reading the strip.
+- Not tried in the editor yet: the lines, the Mixer tooltip, and the clip tooltip. The layer page, text layer page, and timeline row page have a new row, so their screenshots are out of date.
 
 ### 9. Documents
 

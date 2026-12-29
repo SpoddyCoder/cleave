@@ -13,7 +13,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from cleave.stems import stem_control_label
+from cleave.stems import stem_control_label, stem_phrase
 from cleave.timeline import (
     TimelineLane,
     deal_lane_presets,
@@ -87,9 +87,7 @@ def row_clips_text(session: TuningSession, slot: str, duration_sec: float) -> st
         return f"{number}, your own" if count else number
     if session.signals is None:
         return f"{number}, as the song has no analysis"
-    if layer.stem == "full_mix":
-        return f"{number}, from the full mix"
-    return f"{number}, from the {stem_control_label(layer.stem)} stem"
+    return f"{number}, from the {stem_phrase(layer.stem)}"
 
 
 def _clips(count: int) -> str:

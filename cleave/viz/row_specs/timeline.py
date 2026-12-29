@@ -83,6 +83,7 @@ from cleave.viz.row_spec import (
     RowPresentStyle,
     RowSpec,
 )
+from cleave.viz.on_screen import OnScreen
 from cleave.viz.row_specs.common import lock_text, on_off_text
 from cleave.viz.row_specs.track import (
     PRESET_BROWSER_TOOLTIP,
@@ -99,6 +100,7 @@ from cleave.viz.placement_snap import set_marker_snap, set_placement_snap
 from cleave.viz.row_specs.common import (
     bool_choice,
     clip_step_time,
+    on_screen_row_spec,
     options_choice,
     song_length_entry,
 )
@@ -127,6 +129,10 @@ def _format_timeline_bar_grid(
 
 def _format_row_clips(state: TuningViewState, desc: RowDescriptor) -> str:
     return state.timeline.row_clips.get(desc.slot or "", "")
+
+def _row_on_screen(state: TuningViewState, desc: RowDescriptor) -> OnScreen:
+    assert desc.slot is not None
+    return state.tracks[desc.slot].on_screen
 
 def _show_hide_display(show: bool) -> str:
     return "show" if show else "hide"
@@ -1240,6 +1246,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         blocked_by_section_lock=True,
     ),
+    RowKind.TIMELINE_ROW_ON_SCREEN: on_screen_row_spec(_row_on_screen),
     RowKind.TIMELINE_ROW_CLIPS: RowSpec(
         affordance=RowAffordance.DISPLAY,
         panel_label="clips",

@@ -88,6 +88,8 @@ class TimelineViewState:
     )
     # Layer rows whose clips Cleave placed, drawn with a muted fill.
     derived_slots: frozenset[str] = frozenset()
+    # What each row with no clips says in their place, by row key.
+    empty_rows: dict[str, str] = field(default_factory=dict)
     # Layers whose own lock holds their clips.
     locked_slots: frozenset[str] = frozenset()
     # Layer rows drawn grey: off, or hidden by another layer's solo.

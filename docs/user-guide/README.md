@@ -288,7 +288,7 @@ Each layer has these pages in the navigator:
 
 | Page | What it holds |
 | --- | --- |
-| (the layer itself) | On/off, solo, and lock, then, below a divider line, the stem that drives the layer, its audio gain, and its mix blend. |
+| (the layer itself) | On/off, solo, and lock, whether the layer is [on screen now](#is-a-layer-on-screen), then, below a divider line, the stem that drives the layer, its audio gain, and its mix blend. |
 | Milkdrop Preset | The preset the layer renders, then whether and how the layer changes presets automatically. |
 | Preset List | The presets the layer cycles through. |
 | Effects | The audio-reactive effects Cleave adds on top of the preset, under a **mixer** row that shows the layer's blend mode and opacity. |
@@ -893,11 +893,11 @@ These settings, under **Rows that follow their stems** on the Timeline page, tun
   - **any time:** as soon as the stem starts or stops, without waiting for a bar. Use it for music without a steady beat, or when Cleave did not find the song's bars. Pair it with a length set in time: **transition in** on the Regions page in split, or **fade lengths in** for hard cuts on Clip Cuts in stack.
 - **hold:** how long a stem must play, or stay quiet, before its layer changes. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines. It counts in bars (1, 2, 4, or 8) when changing on the bar, and in seconds (0.5 to 8) when changing at any time or when the song has no bars. Song markers need no hold, so the row hides.
 
-A layer driven by the full mix has one clip for the whole song, and a layer whose stem is silent in the song has none. The frame never goes fully dark: when every stem is quiet, the layers that were showing stay, or at the start of the song the one closest to playing. Turning a layer off (its on/off icon, or M on the [Mixer](#mixer)) still takes it out, and solo still shows only one. While a layer is out, its Mixer card dims, and hovering its dimmed name says the stem is quiet.
+A layer driven by the full mix has one clip for the whole song, and a layer whose stem is silent in the song has none. The frame never goes fully dark: when every stem is quiet, the layers that were showing stay, or at the start of the song the one closest to playing. Turning a layer off (its on/off icon, or M on the [Mixer](#mixer)) still takes it out, and solo still shows only one. To see why a layer is out, look at its [on screen now](#is-a-layer-on-screen) line.
 
 ### Filling and clearing rows
 
-Three commands set all the clips on one layer's row. They are in the row's right-click menu, and on the page that opens in the inspector when you click the row, under a count of its clips and where they come from, such as **3, from the vocals stem** or **5, your own**.
+Three commands set all the clips on one layer's row. They are in the row's right-click menu, and on the page that opens in the inspector when you click the row, under whether the layer is [on screen now](#is-a-layer-on-screen) and a count of its clips and where they come from, such as **3, from the vocals stem** or **5, your own**.
 
 - **Follow stem** has Cleave place the clips where the stem plays. On the page the button reads **Keep as my own** while the layer follows its stem, and in the menu Follow stem has a check. The button on the row's header does the same.
 - **Fill whole song** gives the row one clip from start to end, so the layer plays throughout.
@@ -1011,7 +1011,7 @@ Each layer row's header holds:
 
 A layer that is off has grey clips. While the strip has the keys, the number keys open a layer's page, as they do elsewhere in the editor, except during a take.
 
-The clips of a layer that [follows its stem](#layers-that-follow-their-stems) have a muted fill and an outline. They move by themselves when the stem settings, the bar phase, or a song marker near them changes. The first edit to one makes them the layer's own, and so does the waveform button.
+The clips of a layer that [follows its stem](#layers-that-follow-their-stems) have a muted fill and an outline. Hover one to see which stem placed it. They move by themselves when the stem settings, the bar phase, or a song marker near them changes. The first edit to one makes them the layer's own, and so does the waveform button.
 
 Play / pause, record, and grid buttons sit in the top-left corner. Play / pause is lit blue while the song plays, and record flashes red while you record. The grid button opens a menu for showing the beat grid and choosing what clips snap to, and is lit blue while snap is on; see [Snapping](#snapping).
 
@@ -1022,6 +1022,24 @@ To move around the strip:
 - **Drag the strip's top edge** to make it taller or shorter, down to two rows. Double-click the edge to fit it to its rows again, up to half the window.
 - **When some rows are out of view**, scroll with the pointer over the row headers, use Ctrl+wheel anywhere on the strip, or drag the scrollbar at the right. Up/Down on the strip, and choosing a layer or text in the navigator, bring its row into view.
 - **Esc** returns focus to the navigator and leaves the strip open. **Ctrl+T** hides the strip, except while you are recording.
+
+A row with no clips says so. If the layer follows its stem, it says that the stem has no sound in the song, or is too quiet for the [stem settings](#layers-that-follow-their-stems); raise **sensitivity** to bring a quiet one in. Otherwise it says how to add a clip.
+
+#### Is a layer on screen?
+
+The **on screen now** line on a layer's page answers for the playhead: **yes**, or **no** and the reason. The page that opens when you click the layer's row on the strip has it too, and so does each [text layer's](#text-layers) page.
+
+| Reason | What to do |
+| --- | --- |
+| layer is off | Turn it on with its on/off icon. |
+| 1 Drums is solo | End solo on that layer. Solo does not hide text. |
+| next clip at 2:48 | Nothing plays here. Add a clip if you want the layer in now, or move to that time. |
+| no more clips | The layer has played its last clip. |
+| row has no clips | [Fill the row](#filling-and-clearing-rows), or add clips by hand or with a take. |
+| stem has no sound | Give the layer another stem, or clips of its own. |
+| hidden in this take | You took the layer out in the take you are recording. Press its number to bring it back. |
+
+A layer counts as on screen while it fades in or out. The line is about the song: a text layer held on the preview while you edit it can still say no, because it does not play at that moment.
 
 ### Editing clips
 
@@ -1280,7 +1298,7 @@ The Layout page itself holds the mode and the lock.
 
 The **Mixer** page shows every layer on one card, in the same order as the navigator, so you can balance them against each other, then an [Output](#output) card for the finished frame, set off from them by a solid band. The **blend mode** and **opacity** columns are named on a narrow row above the cards, ruled off from them by a line, which stays in view as the cards scroll, with an **audio** button at its right end (see [Audio controls](#audio-controls)), and each layer card has two lines:
 
-- A drag handle and the layer's number and stem (with an icon if it is a [placed layer](#placement)), then its **blend mode** list, then its **opacity** fader, marked with a drop: a thin rail filled in the layer's colour (the same as its row on the timeline) with a handle, also in the layer's colour, at the current opacity. Hover or drag it to see the percentage. The handle is what tells the fader apart from the meters below it.
+- A drag handle and the layer's number and stem (with an icon if it is a [placed layer](#placement)), then its **blend mode** list, then its **opacity** fader, marked with a drop: a thin rail filled in the layer's colour (the same as its row on the timeline) with a handle, also in the layer's colour, at the current opacity. Hover or drag it to see the percentage. The handle is what tells the fader apart from the meters below it. The layer's name dims while the layer is not on screen; hover it to see [why](#is-a-layer-on-screen).
 - **S**, **M**, and **FX**, then two meters: the stem's **audio** level under the blend mode, marked with a speaker, and the **light** the layer adds under the fader, marked with a light bulb.
 
 ![The Mixer with its audio controls showing](images/mixer.png)

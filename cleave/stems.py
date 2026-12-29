@@ -72,6 +72,11 @@ def stem_control_label(stem: StemSource) -> str:
     return stem
 
 
+def stem_phrase(stem: StemSource) -> str:
+    """The stem inside a sentence, after "the": ``vocals stem``, ``full mix``."""
+    return "full mix" if stem == "full_mix" else f"{stem_control_label(stem)} stem"
+
+
 def parse_beat_detection_stem(cli_value: str) -> StemSource:
     """Map a CLI ``--beat-detection-stem`` value to an internal :data:`StemSource`."""
     if cli_value not in BEAT_DETECTION_STEM_CHOICES:

@@ -215,19 +215,19 @@ def test_view_state_reflects_session_mutation_without_block_writes() -> None:
         "preset_list_clip_starts",
         "preset_list_first_times",
         "preset_empty",
-        "visible",
+        "on_screen",
         "switched_off",
         "active_preset_list_index",
         "mixer_level_pct",
         "mixer_clip_blend",
         "muted",
-        "stem_out",
     }
     assert {field.name for field in fields(TextLayerBlock)} == {
         "layer",
         "runtime",
         "clip",
         "song_duration",
+        "on_screen",
     }
     assert format_row_value(
         view, RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")

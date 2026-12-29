@@ -6,7 +6,7 @@ import pygame
 from imgui_bundle import imgui
 
 from cleave.song_markers import DEFAULT_SONG_MARKER_TYPE, format_marker_time
-from cleave.stems import StemSource, stem_control_label
+from cleave.stems import StemSource, stem_phrase
 from cleave.config import RenderTextLayerConfig
 from cleave.viz.overlay_items import (
     find_text_layer,
@@ -49,10 +49,17 @@ def strip_follow_tooltip(*, state: RowFillState, stem: StemSource) -> str:
     """Hover text for a strip row's Follow stem button."""
     if state.refusal is not None:
         return state.refusal
-    source = "full mix" if stem == "full_mix" else f"{stem_control_label(stem)} stem"
+    source = stem_phrase(stem)
     if state.follows:
         return f"Follows the {source}. Click to keep its clips as your own"
     return f"Follow the {source}"
+
+
+def strip_stem_clip_tooltip(*, stem: StemSource, analysed: bool) -> str:
+    """Hover text for a clip Cleave placed on a row that follows its stem."""
+    if not analysed:
+        return "Placed for the whole song, as the song has no analysis"
+    return f"Placed by the {stem_phrase(stem)}"
 
 
 def strip_solo_tooltip(*, solo: bool) -> str:
@@ -157,7 +164,8 @@ class StripPointerRouter:
 
     def show_button_tooltip(self) -> None:
         """Say what a row header button does on click, give a text row's
-        words or name in full, or say how to add a clip in its free time."""
+        words or name in full, name the stem that placed a clip, or say how
+        to add a clip in a text row's free time."""
         pointer = self.pointer
         if pointer is None or pointer.scrubbing or pointer.panning:
             return
@@ -182,6 +190,14 @@ class StripPointerRouter:
                 if clip.start == start:
                     title = clip.title if text.title.enabled else ""
                     show_tooltip("\n".join(part for part in (title, clip.text) if part))
+            slot = strip_row_layer(session, row) if text is None else None
+            if slot is not None and session.layers[slot].follow_stem:
+                show_tooltip(
+                    strip_stem_clip_tooltip(
+                        stem=session.layers[slot].stem,
+                        analysed=session.signals is not None,
+                    )
+                )
             return
         if timeline.strip_hover_gap is not None:
             self._show_gap_tooltip(timeline.strip_hover_gap)

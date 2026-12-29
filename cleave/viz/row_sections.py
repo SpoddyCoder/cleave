@@ -647,7 +647,10 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
         text_layer=item,
         children=(
             _general_section(
-                RowKind.TEXT_LAYER_ENABLED, RowKind.TEXT_LAYER_TYPE, text_layer=item
+                RowKind.TEXT_LAYER_ENABLED,
+                RowKind.TEXT_LAYER_TYPE,
+                RowKind.TEXT_LAYER_ON_SCREEN,
+                text_layer=item,
             ),
             SectionNode(subsection=clip),
             _overlay_item_section(item, RowKind.TEXT_LAYER_SHARED_HEADER),
@@ -1284,6 +1287,7 @@ TRACK_SECTION = SectionDef(
             RowKind.TRACK_ENABLED,
             RowKind.TRACK_SOLO,
             RowKind.TRACK_LOCKED,
+            RowKind.TRACK_ON_SCREEN,
             context="per_slot",
         ),
         SectionNode(subsection=TRACK_AUDIO_SECTION),
@@ -1386,7 +1390,7 @@ TIMELINE_CLIP_GROUP = ConditionalRowsDef(
     ),
 )
 
-# The row itself: how many clips it has, who placed them, and what fills it.
+# The row itself: whether it is on screen, how many clips it has, who placed them, and what fills it.
 # Left out while several clips are selected, which may sit on several rows.
 TIMELINE_ROW_FILL = ConditionalRowsDef(
     name="timeline_row_fill",
@@ -1397,6 +1401,7 @@ TIMELINE_ROW_FILL = ConditionalRowsDef(
                 header_kind=RowKind.PAGE_GENERAL_HEADER,
                 context="per_slot",
                 children=(
+                    SectionNode(leaf_kind=RowKind.TIMELINE_ROW_ON_SCREEN),
                     SectionNode(leaf_kind=RowKind.TIMELINE_ROW_CLIPS),
                     SectionNode(
                         commands=(
@@ -1651,6 +1656,7 @@ TIMELINE_SECTION_KINDS = frozenset(
         RowKind.SONG_MARKER_ITEM,
         RowKind.TIMELINE_GENERATE,
         RowKind.TIMELINE_FILL_ALL_ROWS,
+        RowKind.TIMELINE_ROW_ON_SCREEN,
         RowKind.TIMELINE_ROW_CLIPS,
         RowKind.TIMELINE_ROW_FOLLOW,
         RowKind.TIMELINE_ROW_WHOLE_SONG,
@@ -1685,6 +1691,15 @@ TIMELINE_SECTION_KINDS = frozenset(
         RowKind.TIMELINE_CLIP_CUT_OUT,
         RowKind.TIMELINE_CLIP_PRESET,
         RowKind.TIMELINE_CLIP_STARTS,
+    }
+)
+
+# The on screen now line, on each page that has one.
+ON_SCREEN_KINDS = frozenset(
+    {
+        RowKind.TRACK_ON_SCREEN,
+        RowKind.TEXT_LAYER_ON_SCREEN,
+        RowKind.TIMELINE_ROW_ON_SCREEN,
     }
 )
 

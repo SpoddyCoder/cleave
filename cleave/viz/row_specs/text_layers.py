@@ -39,6 +39,7 @@ from cleave.viz.row_specs.common import (
     clip_step_time,
     colour_edit_action,
     on_off_text,
+    on_screen_row_spec,
     options_choice,
 )
 from cleave.viz.text_layer_controls import TEXT_LAYER_TYPES, TextLayerControls
@@ -860,6 +861,9 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         parent_group="overlay",
         blocked_by_section_lock=True,
+    ),
+    RowKind.TEXT_LAYER_ON_SCREEN: on_screen_row_spec(
+        lambda s, d: _block(s, d).on_screen, parent_group="overlay"
     ),
     RowKind.TEXT_LAYER_ANIMATION_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,

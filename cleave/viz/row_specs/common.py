@@ -14,8 +14,15 @@ from cleave.viz.colour_parse import (
     validate_optional_hex_colour,
 )
 from cleave.viz.numeric_entry import NumericEntry
-from cleave.viz.row_kinds import RowDescriptor
-from cleave.viz.row_spec import ChoiceJump, ColourTargetFn, RowChoice
+from cleave.viz.on_screen import OnScreen
+from cleave.viz.row_kinds import RowAffordance, RowDescriptor
+from cleave.viz.row_spec import (
+    ChoiceJump,
+    ColourTargetFn,
+    RowChoice,
+    RowPresentStyle,
+    RowSpec,
+)
 from cleave.viz.tuning_view_state import TuningViewState
 
 if TYPE_CHECKING:
@@ -30,6 +37,22 @@ def on_off_text(value: bool) -> str:
 
 def lock_text(locked: bool) -> str:
     return "locked" if locked else "unlocked"
+
+
+def on_screen_row_spec(
+    value: Callable[[TuningViewState, RowDescriptor], OnScreen],
+    *,
+    parent_group: str | None = None,
+) -> RowSpec:
+    """The on screen now line of a layer's page, or of its row's."""
+    return RowSpec(
+        affordance=RowAffordance.DISPLAY,
+        panel_label="on screen now",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=lambda state, desc: value(state, desc).text,
+        parent_group=parent_group,
+        navigable=False,
+    )
 
 
 def noop_horizontal(

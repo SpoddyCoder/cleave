@@ -996,8 +996,10 @@ def test_the_overlay_lock_blocks_all_of_it(controls) -> None:
         assert kind in OVERLAY_SECTION_KINDS or kind is RowKind.PAGE_GENERAL_HEADER
         if not kind.name.endswith("_HEADER"):
             blocked = section_lock_blocks_mutation(controls.session, _row(kind))
-            # Stepping to another clip only looks at it.
-            assert blocked == (kind is not RowKind.TEXT_CLIP_INDEX), kind
+            # Stepping to another clip only looks at it, and the on screen now
+            # line only tells.
+            looks = {RowKind.TEXT_CLIP_INDEX, RowKind.TEXT_LAYER_ON_SCREEN}
+            assert blocked == (kind not in looks), kind
     items = _menu(controls, controls.shell_focus.selected_id)
     assert not any(item.enabled for name, item in items.items() if ".text." in name)
     rows = build_navigator(controls.session, {"overlay"})

@@ -3332,17 +3332,17 @@ def test_track_header_visible_follows_timeline_at_position() -> None:
     }
     before = controls.build_view_state(paused=False, position_sec=4.9)
     after = controls.build_view_state(paused=False, position_sec=5.0)
-    assert before.tracks["layer_1"].visible is True
-    assert after.tracks["layer_1"].visible is False
-    assert before.tracks["layer_2"].visible is True
-    assert after.tracks["layer_2"].visible is True
+    assert before.tracks["layer_1"].on_screen.showing is True
+    assert after.tracks["layer_1"].on_screen.showing is False
+    assert before.tracks["layer_2"].on_screen.showing is True
+    assert after.tracks["layer_2"].on_screen.showing is True
 
 
 def test_track_header_visible_uses_layer_enabled_when_timeline_off() -> None:
     controls = make_controls(("layer_1",))
     controls.session.layers["layer_1"].enabled = False
     view = controls.build_view_state(paused=False, position_sec=10.0)
-    assert view.tracks["layer_1"].visible is False
+    assert view.tracks["layer_1"].on_screen.showing is False
     assert view.tracks["layer_1"].runtime.enabled is False
 
 
@@ -3350,8 +3350,8 @@ def test_solo_marks_non_solo_tracks_not_visible_when_timeline_off() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     controls.session.solo_slot = "layer_1"
     view = controls.build_view_state(paused=False)
-    assert view.tracks["layer_1"].visible is True
-    assert view.tracks["layer_2"].visible is False
+    assert view.tracks["layer_1"].on_screen.showing is True
+    assert view.tracks["layer_2"].on_screen.showing is False
 
 
 def test_space_toggles_pause_from_any_focus() -> None:
@@ -4177,7 +4177,7 @@ def test_only_the_layers_own_switch_dims_its_rows() -> None:
         return _row_value_color(view, _row(view, "layer_1", RowKind.TRACK_PRESET_DIR))
 
     session.solo_slot = "layer_2"
-    assert not controls.build_view_state(paused=False).tracks["layer_1"].visible
+    assert not controls.build_view_state(paused=False).tracks["layer_1"].on_screen.showing
     assert dir_color() == palette().value
     session.solo_slot = None
     session.layers["layer_1"].enabled = False

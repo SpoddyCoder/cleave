@@ -475,6 +475,19 @@ def _draw_clip_label(
     panel.blit(surf, (left + CLIP_LABEL_INSET, y))
 
 
+def _draw_empty_row_text(
+    panel: pygame.Surface, text: str, *, bar_rect: pygame.Rect, font_size: int
+) -> None:
+    """Say why a row has no clips, at the left of its bar whatever is in view."""
+    font = overlay_font(max(1, round(font_size * CLIP_LABEL_FONT_RATIO)))
+    fitted = fit_text_to_width(font, text, bar_rect.w - 2 * CLIP_LABEL_INSET)
+    if not fitted:
+        return
+    surf = font.render(fitted, True, palette().label)
+    y = bar_rect.y + (bar_rect.h - surf.get_height()) // 2
+    panel.blit(surf, (bar_rect.x + CLIP_LABEL_INSET, y))
+
+
 def _draw_clip_outlines(
     panel: pygame.Surface,
     state: TimelineViewState,
@@ -638,6 +651,10 @@ def _draw_text_row_clips(
         view_start_sec=view_start,
         view_end_sec=view_end,
     )
+    if row.key in state.empty_rows:
+        _draw_empty_row_text(
+            panel, state.empty_rows[row.key], bar_rect=bar_rect, font_size=font_size
+        )
     for clip in row.clips:
         for edge in (clip.start, clip.end):
             if time_in_view(edge, view_start, view_end):
@@ -906,6 +923,11 @@ def build_static_panel(
             view_start_sec=view_start,
             view_end_sec=view_end,
         )
+
+        if slot in state.empty_rows:
+            _draw_empty_row_text(
+                panel, state.empty_rows[slot], bar_rect=bar_rect, font_size=font_size
+            )
 
         if derived and not dimmed:
             _draw_level_outline(
