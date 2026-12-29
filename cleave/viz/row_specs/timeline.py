@@ -1397,7 +1397,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Move Clips With Markers",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "When you drag a song marker or type a new time for it, clip edges sitting on it move with it, on every visualizer. An edge stops where its clip would get too short or reach the next clip. Off moves only the marker.",
+            "When you drag a song marker, type a new time for it, or use Snap song markers, clip edges sitting on it move with it, on every layer: visualizers, text, and cards. An edge stops where its clip would get too short or reach the next clip, and under Snap song markers it stays where it was instead. Off moves only the markers.",
         ),
         blocked_by_section_lock=True,
     ),
@@ -1423,7 +1423,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Snap Song Markers",
         help_entries=(("Enter", "open snap dialog"),),
         help_description=(
-            "Moves existing song markers to the nearest beat or bar.",
+            "Moves existing song markers to the nearest beat or bar, with the clip edges sitting on them unless move clips with markers is off.",
         ),
         blocked_by_section_lock=True,
     ),

@@ -59,15 +59,17 @@ Set it with the **intensity** dropdown on a marker's row on **Timeline > Song Ma
 
 ### Moving a marker
 
-Drag it left or right on the timeline strip, by its line on the time ruler or in a gap on a row. Where a clip covers the line, a drag moves the clip, so use the ruler. The line thickens under the pointer, and a label shows its time and type as you drag. It lands on the nearest beat or bar while the strip snaps to them (hold **Alt** to place it freely; see [Snapping](timeline.md#snapping)), and stays between the markers either side of it. Clip edges sitting on the marker move with it, on every visualizer (see [Moving clips with markers](#moving-clips-with-markers)). Esc during the drag puts it all back. The playhead stays where it is. Markers do not drag while the timeline is locked or recording.
+Drag it left or right on the timeline strip, by its line on the time ruler or in a gap on a row. Where a clip covers the line, a drag moves the clip, so use the ruler. The line thickens under the pointer, and a label shows its time and type as you drag. It lands on the nearest beat or bar while the strip snaps to them (hold **Alt** to place it freely; see [Snapping](timeline.md#snapping)), and stays between the markers either side of it. Clip edges sitting on the marker move with it, on every layer (see [Moving clips with markers](#moving-clips-with-markers)). Esc during the drag puts it all back. The playhead stays where it is. Markers do not drag while the timeline is locked or recording.
 
 To set an exact time, use **Timeline > Song Markers**, where each row shows a marker's **time**, **type**, and **intensity**. Click the time to move the playhead there. Double-click it to type a new time, as minutes and seconds (`1:04.25`) or plain seconds (`64.25`), then press Enter; Esc keeps the old one. The marker goes exactly where you typed, whatever snap is set to, and stays between the markers either side of it. The marker at 0:00 cannot move, by typing or dragging.
 
 ### Moving clips with markers
 
-Generate timeline starts each section's changes on its marker, so when you correct a marker the cuts on it should usually follow. **Move clips with song markers** does that, for dragging and for typed times. It is on to start with. Turn it off in the menu of the strip's **grid** button, or with **move clips with markers** on **Timeline > Beat / Bar Grid**, to move a marker by itself.
+Generate timeline starts each section's changes on its marker, so when you correct a marker the cuts on it should usually follow. **Move clips with song markers** does that, for dragging, for typed times, and for **Snap song markers**. It covers every layer: visualizers, text, and cards. It is on to start with. Turn it off in the menu of the strip's **grid** button, or with **move clips with markers** on **Timeline > Beat / Bar Grid**, to move markers by themselves.
 
-Only clip edges on the marker move, not ones close to it. An edge stops where its clip would get too short or reach the next clip, and the marker carries on without it. A message says how many edges moved, and Ctrl+Z puts the marker and clips back together. A locked visualizer's own clips stay put. Dropping a new marker near an old one, and **Snap song markers**, never move clips.
+Only clip edges on the marker move, not ones close to it. An edge stops where its clip would get too short or reach the next clip, and the marker carries on without it. A message says how many edges moved, and Ctrl+Z puts the marker and clips back together. A locked layer's own clips stay put. Dropping a new marker near an old one never moves clips.
+
+[Snap song markers](timeline.md#beats-and-bars) moves many markers at once, so an edge without room stays where it was instead of going part of the way. This happens most when two markers land on the same time with a short clip between them: the clip keeps one of its edges, and is never removed. The dialog says how many edges will move, and how many have no room.
 
 ### Deleting a marker
 

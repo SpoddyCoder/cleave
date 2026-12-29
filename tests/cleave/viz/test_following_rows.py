@@ -288,7 +288,8 @@ def test_a_marker_drag_leaves_the_rows_following() -> None:
     assert placed == pytest.approx(30.0, abs=0.2)
     message = strip.said()
     assert message is not None and message.startswith("Song marker moved")
-    assert "clip" not in message
+    # The one edge is a text clip's, which sat on the marker.
+    assert message.endswith(", with 1 clip edge")
     assert strip.untouched()
     strip.controls.undo()
     assert strip.session.song_markers.times[1] == 20.0

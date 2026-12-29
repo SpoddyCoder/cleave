@@ -12,7 +12,7 @@ own to write, so one the edit should change is taken over first
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 
 from cleave.clip_edges import EdgeMoves, move_edges, span_edges
@@ -77,6 +77,17 @@ def plan_row_moves(
     )
 
 
+def count_row_moves(
+    session: TuningSession, rows: RowTargets, duration_sec: float
+) -> EdgeCount:
+    """What ``move_row_edges`` would answer for *rows*, changing nothing."""
+    plans = [plan for _, plan in _plans(session, rows, duration_sec)]
+    return EdgeCount(
+        sum(len(plan.moved) for plan in plans),
+        sum(len(plan.stayed) for plan in plans),
+    )
+
+
 def move_row_edges(
     session: TuningSession,
     rows: RowTargets,
@@ -89,17 +100,27 @@ def move_row_edges(
     An edge without room stays, or with *stop_short* goes as far as it can.
     """
     moved = stayed = 0
-    for key, targets in rows.items():
-        if not _writable(session, key):
-            continue
-        plan = plan_row_moves(
-            session, key, targets, duration_sec, stop_short=stop_short
-        )
+    for key, plan in _plans(session, rows, duration_sec, stop_short=stop_short):
         moved += len(plan.moved)
         stayed += len(plan.stayed)
         if plan.moved:
             _write(session, key, plan.times, duration_sec)
     return EdgeCount(moved, stayed)
+
+
+def _plans(
+    session: TuningSession,
+    rows: RowTargets,
+    duration_sec: float,
+    *,
+    stop_short: bool = False,
+) -> Iterator[tuple[str, EdgeMoves]]:
+    """The move on each of *rows* that can be changed."""
+    for key, targets in rows.items():
+        if _writable(session, key):
+            yield key, plan_row_moves(
+                session, key, targets, duration_sec, stop_short=stop_short
+            )
 
 
 def _spans(

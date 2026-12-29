@@ -2,7 +2,7 @@
 
 The plan for phase 5 of the [layers and clips proposal](layer-visibility-proposal.md). Tools that change time work on the clips of every type of layer, through one shared piece of code. Tools that change the picture stay with visualizers, and are named for them.
 
-Status: planned, 2026-12-29. Step 1 is done. Next is step 2, then the first check in the editor. [Phase 4](layer-visibility-phase-4.md) has its second check in the editor first.
+Status: planned, 2026-12-29. Steps 1 and 2 are done. Next is the first check in the editor, then step 3. [Phase 4](layer-visibility-phase-4.md) has its second check in the editor first.
 
 **Done when** song markers, Snap clips, and the bar phase all move clip edges through the same code, none of them can remove a clip, and text moves only where the user asked for it.
 
@@ -74,7 +74,6 @@ What Snap clips has ticked is kept until the editor closes, and is not saved.
 ## Traps found in the code
 
 - **Two edges landing together lose one.** `canonicalize` in `cleave/timeline.py` keeps the last cue at a time. When a clip's end and the next one's start land together, the start has to win, or the next clip is lost. Where both edges of one clip land together, the clip goes. The shared code has to settle both cases before it builds a lane.
-- **Cancelling a marker drag restores lanes only.** `_restore_clips` in `song_marker_controls.py` needs the text clips and the selected text clip as well. It also runs on every motion, not only on Esc.
 - **`clip_edges_at` looks for a start before an end**, so a shared boundary counts once. The message counts edges, so text has to count the same way.
 - **The end of the undo step does not check text locks.** `edit_refusal` in `clip_presets.py` covers visualizers only. The shared code has to leave out locked text rows itself.
 - **The selection names clips by their start.** Moving a start has to move the selection with it, and `session.text.selected_text_clip` for text (`_keep_selection` in `timeline_text_edits.py`).
@@ -100,12 +99,12 @@ Tests: the rules, run over a visualizer row and a text row with the same times, 
 
 What the next steps can use, all in `cleave/viz/edge_moves.py` and taking row keys of any type:
 
-- `edges_at` finds the edges on a time, by row. It leaves out locked rows and rows that follow their stems. To carry text, step 2 has `_edges_moving_with` in `song_marker_controls.py` pass it every strip row, not only the visualizers.
+- `edges_at` finds the edges on a time, by row. It leaves out locked rows and rows that follow their stems.
 - `move_row_edges` takes the new time of each edge, by its old one, on each row, and returns how many edges moved and stayed. An edge without room stays; with `stop_short` it goes as far as it can, as a dragged marker's does. It skips a row that still follows its stem, so Snap clips has to take its ticked rows over first.
 - `plan_row_moves` gives the same answer for one row without changing it, for the counts in a dialog. It works on a row that follows its stem too. `row_edges` lists a row's edges.
-- `move_row_edges` moves the selection, and `session.text.selected_text_clip`, with the clips. Cancelling a marker drag still puts back lanes and the clip selection only (`_restore_clips`). Step 2 adds the text clips and the selected text clip.
+- `move_row_edges` moves the selection, and `session.text.selected_text_clip`, with the clips.
 
-### 2. Markers carry every type
+### 2. Markers carry every type (done)
 
 - **Dragging and typed times** take text edges. Cancelling puts them back.
 - **Snap song markers** takes the edges on each marker along, in the same undo step. When two markers merge, both sets of edges go to the one time, and a clip between them keeps the edge that has no room.
@@ -113,6 +112,12 @@ What the next steps can use, all in `cleave/viz/edge_moves.py` and taking row ke
 - **Help** for move clips with markers names every layer, and Snap song markers.
 
 Tests: a marker with a visualizer edge and a text edge on it, dragged, typed, cancelled, and undone; a locked card stays; the setting off, for each way of moving a marker; the Timeline lock and a take; two markers merging with a clip between them, for each type; a stem's row is not made the user's own.
+
+What the next steps can use:
+
+- `count_row_moves` in `edge_moves.py` gives the counts `move_row_edges` would, over several rows, without changing them. Like it, it skips a row that still follows its stem, so the Snap clips dialog needs `plan_row_moves` for a ticked row that does.
+- `_with_edges` and `_edge_count` in `song_marker_controls.py` word the counts. The dialog says "Moves 3 clip edges with them" and "No room to move 1 clip edge", each on its own line.
+- The user guide, the changelog, and the marker part of live-tuning-ui are up to date for this step.
 
 ### First check in the editor
 
@@ -155,9 +160,9 @@ Tests: nothing on screen says "Clip Cuts" or "Set cut type on clips", checked as
 
 ### 6. Documents
 
-- **The user guide.** `song-markers-and-generate.md` has moving clips with markers, and Snap song markers. `timeline.md` has the bar phase, Snap clips, and bulk clean-up. `text-and-credits.md` says that Snap clips and moving a marker leave text alone, which stops being true. `clips.md`, `the-editor.md`, `timeline.md`, and `song-markers-and-generate.md` have the renames.
+- **The user guide.** `song-markers-and-generate.md` has moving clips with markers, and Snap song markers. `timeline.md` has the bar phase, Snap clips, and bulk clean-up. `text-and-credits.md` says that Snap clips leaves text alone, which stops being true. `clips.md`, `the-editor.md`, `timeline.md`, and `song-markers-and-generate.md` have the renames.
 - **The changelog and `README.md`,** read through.
-- [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md) says that Snap clips and marker moves must not touch text, and that Snap clips asks for its target before its layers. The new files are already in the file map in [AGENTS.md](../../../AGENTS.md).
+- [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md) says that Snap clips must not touch text, and that Snap clips asks for its target before its layers. The new files are already in the file map in [AGENTS.md](../../../AGENTS.md).
 - **Screenshots** that no longer match. Retake them if asked.
 
 ### Second check in the editor

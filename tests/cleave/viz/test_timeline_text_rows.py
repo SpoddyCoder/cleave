@@ -725,13 +725,13 @@ def test_timeline_commands_leave_text_alone(prompt: str, button: str) -> None:
     assert strip.clips(LOW) == (D,)
 
 
-def test_a_moved_song_marker_carries_clip_edges_and_not_text(strip: ComposedStrip) -> None:
+def test_a_moved_song_marker_carries_layer_and_text_edges(strip: ComposedStrip) -> None:
     markers = strip.controls.song_markers
     markers.drop_at(10.0)
     index = strip.session.song_markers.times.index(10.0)
     markers.set_time(index, 12.0)
     assert strip.session.timeline.lanes["layer_1"].cues[0].t == 12.0
-    assert strip.clips() == (A, B, C)
+    assert strip.clips() == (replace(A, start=12.0), B, C)
 
 
 def test_a_take_leaves_text_alone(strip: ComposedStrip) -> None:

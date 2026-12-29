@@ -7,7 +7,7 @@ or joins a running take's.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 import pygame
@@ -23,20 +23,28 @@ from cleave.song_markers import (
     snap_markers,
 )
 from cleave.timeline import copy_lane, phased_bar_times, snap_placement_time
-from cleave.viz.edge_moves import edges_at, move_row_edges
+from cleave.viz.edge_moves import (
+    RowTargets,
+    count_row_moves,
+    edges_at,
+    move_row_edges,
+)
 from cleave.viz.edit_history import EditHistory, EditSnapshot
 from cleave.viz.modal import FormField, FormSpec, FormValues, ModalHost
 from cleave.viz.playback import PlaybackState, tap_sec
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.session import TuningSession
+from cleave.viz.strip_rows import strip_row_keys
 from cleave.viz.take_waits import waits_for_take
+from cleave.viz.text_items import find_text_layer, swap_text_layer, text_layer_id_of
 from cleave.viz.timeline_clip_edits import snap_for_session
 
 _TARGET_BEATS = "beats"
 _TARGET_BARS = "bars"
 _SNAP_TARGETS = (_TARGET_BEATS, _TARGET_BARS)
 _SNAP_HELP = (
-    "Moves the song markers you have already placed onto the grid. Markers before or after the detected beats stay put, and markers that land on the same time merge. Clips do not move.",
+    "Moves the song markers you have already placed onto the grid. Markers before or after the detected beats stay put, and markers that land on the same time merge.",
+    "Clip edges sitting on a marker move with it, on every layer, unless move clips with markers is off. An edge stays where it is when its clip would get too short or run into the next one.",
 )
 _SNAP_TARGET_HELP = ("Where the song markers move to.",)
 _SNAP_TARGET_OPTION_HELP = {
@@ -53,6 +61,15 @@ def marker_moves_allowed(session: TuningSession) -> bool:
     timeline may be off."""
     tl = session.timeline
     return not tl.locked and not tl.recording
+
+
+def _edge_count(count: int) -> str:
+    return f"{count} clip edge{'' if count == 1 else 's'}"
+
+
+def _with_edges(moved: int) -> str:
+    """How a message about moved markers ends when clip edges went with them."""
+    return f", with {_edge_count(moved)}" if moved else ""
 
 
 @dataclass
@@ -188,7 +205,7 @@ class SongMarkerController:
         ):
             return {}
         return edges_at(
-            self.session, self.session.layer_z_order, t_sec, self._duration_sec
+            self.session, strip_row_keys(self.session), t_sec, self._duration_sec
         )
 
     def _carry_edges(self, edges: dict[str, tuple[float, ...]], t_sec: float) -> int:
@@ -200,11 +217,9 @@ class SongMarkerController:
         ).moved
 
     def _notify_moved(self, origin: float, placed: float, edges_moved: int) -> None:
-        noun = "clip edge" if edges_moved == 1 else "clip edges"
-        carried = f", with {edges_moved} {noun}" if edges_moved else ""
         self._notify(
             f"Song marker moved {format_marker_time(origin)} -> "
-            f"{format_marker_time(placed)}{carried}"
+            f"{format_marker_time(placed)}{_with_edges(edges_moved)}"
         )
 
     # A drag spans frames: begin on the first motion, update per motion, then
@@ -267,11 +282,20 @@ class SongMarkerController:
 
     def _restore_clips(self, drag: _MarkerDrag) -> None:
         """Put the clips the drag moves back as it found them."""
-        timeline = self.session.timeline
-        for slot in drag.edges:
-            timeline.lanes[slot] = copy_lane(drag.before.lanes[slot])
-        if drag.edges:
-            timeline.clip_selection = drag.before.clip_selection
+        if not drag.edges:
+            return
+        timeline, texts = self.session.timeline, self.session.text
+        text_clips = {layer.id: layer.clips for layer in drag.before.text_layers}
+        for key in drag.edges:
+            layer_id = text_layer_id_of(key)
+            if layer_id is None:
+                timeline.lanes[key] = copy_lane(drag.before.lanes[key])
+                continue
+            layer = find_text_layer(texts, layer_id)
+            if layer is not None:
+                swap_text_layer(texts, replace(layer, clips=text_clips[layer_id]))
+        timeline.clip_selection = drag.before.clip_selection
+        texts.selected_text_clip = drag.before.text_clip_selection
 
     def end_drag(self) -> None:
         """Keep the marker where the drag left it, as one undo step."""
@@ -445,8 +469,9 @@ class SongMarkerController:
 
     def _snapped(
         self, target: str
-    ) -> tuple[tuple[SongMarker, ...], tuple[int, ...], int]:
-        """The markers on *target*'s grid, their new indices, and how many move."""
+    ) -> tuple[tuple[SongMarker, ...], tuple[int, ...], dict[float, float]]:
+        """The markers on *target*'s grid, their new indices, and the new time of
+        each one that moves, by its old one."""
         bar_phase = self.session.timeline.bar_phase_offset
         mode = "bar" if target == _TARGET_BARS else "beat"
         markers = self.session.song_markers.markers
@@ -460,26 +485,44 @@ class SongMarkerController:
                 bar_phase=bar_phase,
             ),
         )
-        moved = sum(
-            1
+        moves = {
+            marker.time: snapped[index].time
             for marker, index in zip(markers, new_indices)
             if abs(snapped[index].time - marker.time) > _SNAP_EPS_SEC
-        )
-        return snapped, new_indices, moved
+        }
+        return snapped, new_indices, moves
+
+    def _edge_targets(self, moves: Mapping[float, float]) -> RowTargets:
+        """Where the clip edges on each marker go when the markers make *moves*,
+        their new times by their old ones."""
+        targets: dict[str, dict[float, float]] = {}
+        for origin, t_sec in moves.items():
+            for key, edges in self._edges_moving_with(origin).items():
+                targets.setdefault(key, {}).update(dict.fromkeys(edges, t_sec))
+        return targets
 
     def _snap_info(self, target: str) -> str:
         total = len(self.session.song_markers.markers)
-        snapped, _new_indices, moved = self._snapped(target)
+        snapped, _new_indices, moves = self._snapped(target)
         merged = total - len(snapped)
         merges = f", merges {merged}" if merged else ""
-        return f"Moves {moved} of {total} song markers{merges}"
+        lines = [f"Moves {len(moves)} of {total} song markers{merges}"]
+        edges = count_row_moves(
+            self.session, self._edge_targets(moves), self._duration_sec
+        )
+        if edges.moved:
+            lines.append(f"Moves {_edge_count(edges.moved)} with them")
+        if edges.stayed:
+            lines.append(f"No room to move {_edge_count(edges.stayed)}")
+        return "\n".join(lines)
 
     def _snap(self, target: str) -> None:
         markers = self.session.song_markers
-        snapped, new_indices, moved = self._snapped(target)
-        if moved == 0:
+        snapped, new_indices, moves = self._snapped(target)
+        if not moves:
             self._notify(f"No song markers to move onto {target}")
             return
+        targets = self._edge_targets(moves)
         with self._history.recording("Snap song markers"):
             selected = markers.selected_index
             if selected is not None:
@@ -487,8 +530,11 @@ class SongMarkerController:
                     new_indices[selected] if 0 <= selected < len(new_indices) else None
                 )
             markers.markers = list(snapped)
-        noun = "song marker" if moved == 1 else "song markers"
-        self._notify(f"Snapped {moved} {noun} to {target}")
+            edges = move_row_edges(self.session, targets, self._duration_sec)
+        noun = "song marker" if len(moves) == 1 else "song markers"
+        self._notify(
+            f"Snapped {len(moves)} {noun} to {target}{_with_edges(edges.moved)}"
+        )
 
     def _notify(self, message: str) -> None:
         if self._on_notification is not None:

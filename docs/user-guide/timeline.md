@@ -126,7 +126,7 @@ Cleave detects the beat and bar grid when it first prepares a song. On **Timelin
 
 The first four are also in the menu of the strip's grid button (see [Snapping](#snapping)).
 
-**Snap song markers** on this page moves the markers you have already placed to the nearest beat or bar, which helps when you dropped them with placement snap off. The dialog says how many will move, and how many will merge because they land on the same time. Markers before or after the detected beats stay put.
+**Snap song markers** on this page moves the markers you have already placed to the nearest beat or bar, which helps when you dropped them with placement snap off. The dialog says how many will move, and how many will merge because they land on the same time. Clip edges sitting on a marker go with it, unless **move clips with markers** is off, and the dialog counts those too. Markers before or after the detected beats stay put.
 
 For bulk clean-up of clips, use **Snap clips** on this page, which moves clip edges to the nearest beat or bar, or onto song markers within a distance you set, **Snap clips to markers** at the foot of the Song Markers page, and **Set cut type on clips** on the Clip Cuts page. All three leave out locked visualizers, and the dialog names them.
 
