@@ -825,7 +825,7 @@ def build_static_panel(
                 RECORD_GLYPH,
                 color=header_rest_color(
                     hover_target == "arm",
-                    blocked=state.locked or slot in state.derived_slots,
+                    blocked=state.locked or slot in state.locked_slots,
                 ),
                 line_height=layout.icon_h,
             ),
@@ -939,7 +939,9 @@ def build_static_panel(
             row_clips,
             key=slot,
             row_index=row_index,
-            editable=not state.locked and not state.recording and not derived,
+            editable=not state.locked
+            and not state.recording
+            and slot not in state.locked_slots,
         )
 
         if focused:

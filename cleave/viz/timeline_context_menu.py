@@ -34,8 +34,6 @@ from cleave.viz.text_layer_menu import text_layer_items
 from cleave.viz.timeline_text_edits import TextClipEditor
 from cleave.viz.session import TuningSession
 from cleave.viz.timeline_clip_edits import (
-    FOLLOWS_STEM_REASON,
-    follows_stem,
     ClipEditor,
 )
 
@@ -188,13 +186,11 @@ def timeline_row_menu_entries(
         shortcut="A",
         hint=None
         if can_arm
-        else FOLLOWS_STEM_REASON
-        if follows_stem(session, slot)
         else "Unlock the timeline to arm"
         if tl.locked
-        else "Turn the layer on to arm"
-        if not session.layers[slot].enabled
-        else "Unlock the layer to arm",
+        else "Unlock the layer to arm"
+        if session.layers[slot].locked
+        else "Turn the layer on to arm",
     )
     solo = ContextMenuItem(
         id="timeline.row.solo",

@@ -3,7 +3,8 @@
 A clip is one visible span of a layer's lane: an on cue up to the next cue
 or the song end (``cleave.timeline.lane_clips``). Clips are read from the
 lane each time; nothing is cached on the session. The clips of a row that
-follows its stem are Cleave's, so they are never selected or edited. The selection
+follows its stem are selected like any others, and the first edit to one makes
+the row the user's own (``EditHistory.take_over_rows``). The selection
 (``ClipSelection``) names clips by slot and start time, on any rows.
 
 Selection helpers are plain functions on the session. Every clip edit goes
@@ -16,7 +17,7 @@ row it opened on.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -58,7 +59,7 @@ from cleave.preset_list_entry import PresetListEntry
 from cleave.song_markers import format_marker_time
 from cleave.viz.clip_presets import (
     ClipPresetPick,
-    clip_preset_lock_reason,
+    clips_lock_reason,
     first_spare,
     is_each_clip,
     set_clip_preset_and_list,
@@ -79,9 +80,6 @@ from cleave.viz.strip_rows import is_text_key, rows_like
 DEFAULT_BAR_SEC = 2.0
 # Trim step of the inspector's Start and End rows with placement snap off.
 FREE_TRIM_STEP_SEC = 0.1
-
-# Why a row refuses clip edits, recording, and arming: Cleave places its clips.
-FOLLOWS_STEM_REASON = "This row follows its stem"
 
 
 def follows_stem(session: TuningSession, key: str) -> bool:
@@ -144,11 +142,9 @@ def strip_clips(
     session: TuningSession, key: str, duration_sec: float
 ) -> Sequence[TimelineClip] | Sequence[TextClip]:
     """The clips that can be selected on the strip row *key*, a layer's or a
-    text's, in time order. A row that follows its stem has none."""
+    text's, in time order."""
     layer_id = text_layer_id_of(key)
     if layer_id is None:
-        if follows_stem(session, key):
-            return ()
         return row_clips(session, key, duration_sec)
     text_layer = find_text_layer(session.overlays, layer_id)
     return () if text_layer is None else text_layer.clips
@@ -164,11 +160,11 @@ def clip_edges_at(
 
     A boundary two clips share is one edge, the later clip's start. A clip
     that runs to the song end has no edge there. Rows that follow their stems
-    are left out: their clips move by themselves.
+    are left out: their clips move by themselves. So are locked layers.
     """
     edges: list[ClipEdgeRef] = []
     for slot in session.layer_z_order:
-        if follows_stem(session, slot):
+        if follows_stem(session, slot) or session.layers[slot].locked:
             continue
         clips = row_clips(session, slot, duration_sec)
         for clip in clips:
@@ -225,10 +221,7 @@ def move_clip_edges(
 def selected_clip(
     session: TuningSession, slot: str, duration_sec: float
 ) -> TimelineClip | None:
-    """The selected clip when it is the only one and sits on *slot*, else None.
-    None on a row that follows its stem."""
-    if follows_stem(session, slot):
-        return None
+    """The selected clip when it is the only one and sits on *slot*, else None."""
     start = session.timeline.clip_selection.sole_start(slot)
     if start is None:
         return None
@@ -243,7 +236,7 @@ def selected_clips(
     found: list[tuple[str, TimelineClip]] = []
     selection = session.timeline.clip_selection
     for slot in selection.slots():
-        if slot not in session.layers or follows_stem(session, slot):
+        if slot not in session.layers:
             continue
         clips = row_clips(session, slot, duration_sec)
         for start in selection.on_slot(slot):
@@ -365,6 +358,23 @@ def prune_clip_selection(session: TuningSession, duration_sec: float) -> None:
         tl.clip_selection = ClipSelection.of(keys, tl.clip_selection.anchor)
 
 
+def drop_moved_selection(session: TuningSession, duration_sec: float) -> None:
+    """Deselect clips on rows that follow their stems once they have moved
+    away, as when a stem setting changes."""
+    tl = session.timeline
+    selection = tl.clip_selection
+    gone = {
+        (slot, start)
+        for slot in selection.slots()
+        if follows_stem(session, slot)
+        for start in set(selection.on_slot(slot)).difference(
+            clip.start for clip in row_clips(session, slot, duration_sec)
+        )
+    }
+    if gone:
+        tl.clip_selection = ClipSelection.of(selection.clips - gone, selection.anchor)
+
+
 def step_clip_selection(
     session: TuningSession,
     slot: str,
@@ -472,8 +482,15 @@ class ClipEditor:
         return clip_edits_allowed(self.session)
 
     def row_allowed(self, slot: str) -> bool:
-        """Whether *slot*'s own clips can be edited now."""
-        return self.allowed and not follows_stem(self.session, slot)
+        """Whether the clips on *slot*'s row can be edited now."""
+        return self.allowed and not self.session.layers[slot].locked
+
+    def _refused(self, slots: Iterable[str]) -> bool:
+        """Whether a layer's lock keeps the clips on *slots*; says which when one does."""
+        reason = clips_lock_reason(self.session, slots)
+        if reason is not None:
+            self.history.report_refused(reason)
+        return reason is not None
 
     def clips(self, slot: str) -> list[TimelineClip]:
         return row_clips(self.session, slot, self.duration_sec)
@@ -517,8 +534,8 @@ class ClipEditor:
         )
         if end - start < MIN_CLIP_SEC or clip_at(clips, start) is not None:
             return False
-        lane = session.timeline.lanes[slot]
-        with self.history.recording("Add clip") as edit:
+        with self.history.recording("Add clip", rows=(slot,)) as edit:
+            lane = session.timeline.lanes[slot]
             session.timeline.lanes[slot] = add_clip(
                 lane,
                 start,
@@ -561,17 +578,10 @@ class ClipEditor:
                 return clip
         return targets[0][1]
 
-    def delete_lock_reason(self, slot: str) -> str | None:
-        """Which lock keeps the selected clips, as deleting one frees its preset."""
-        return next(
-            (
-                reason
-                for target_slot, clip in self.targets(slot)
-                if clip.preset is not None
-                and (reason := clip_preset_lock_reason(self.session, target_slot))
-                is not None
-            ),
-            None,
+    def targets_lock_reason(self, slot: str) -> str | None:
+        """Which layers' locks keep the clips an edit from *slot*'s row acts on."""
+        return clips_lock_reason(
+            self.session, [target_slot for target_slot, _ in self.targets(slot)]
         )
 
     def prompt_delete_selected(self, slot: str) -> None:
@@ -579,9 +589,7 @@ class ClipEditor:
         targets = self.targets(slot)
         if not self.allowed or not targets:
             return
-        reason = self.delete_lock_reason(slot)
-        if reason is not None:
-            self.history.report_refused(reason)
+        if self._refused(target_slot for target_slot, _ in targets):
             return
         ask_delete_clips(
             self.modal,
@@ -599,11 +607,12 @@ class ClipEditor:
         if not clip_edits_allowed(session):
             return
         targets = self.targets(slot)
-        if not targets:
+        rows = {target_slot for target_slot, _ in targets}
+        if not targets or self._refused(rows):
             return
         if label is None:
             label = "Delete clip" if len(targets) == 1 else "Delete clips"
-        with self.history.recording(label):
+        with self.history.recording(label, rows=rows):
             for target_slot, clip in sorted(
                 targets, key=lambda item: item[1].start, reverse=True
             ):
@@ -644,7 +653,7 @@ class ClipEditor:
             or t_sec > clip.end - MIN_CLIP_SEC
         ):
             return False
-        with self.history.recording("Split clip") as edit:
+        with self.history.recording("Split clip", rows=(slot,)) as edit:
             session.timeline.lanes[slot] = split_clip(
                 session.timeline.lanes[slot],
                 clip,
@@ -668,9 +677,10 @@ class ClipEditor:
             for target_slot, clip in self.targets(slot)
             if clip.start + MIN_CLIP_SEC <= t_sec <= clip.end - MIN_CLIP_SEC
         ]
-        if not crossed:
+        rows = {target_slot for target_slot, _ in crossed}
+        if not crossed or self._refused(rows):
             return False
-        with self.history.recording("Split clips") as edit:
+        with self.history.recording("Split clips", rows=rows) as edit:
             for target_slot, clip in crossed:
                 session.timeline.lanes[target_slot] = split_clip(
                     session.timeline.lanes[target_slot],
@@ -708,8 +718,11 @@ class ClipEditor:
         self._set_levels(slot, lambda _clip: int(pct))
 
     def _set_levels(self, slot: str, pct_for: Callable[[TimelineClip], int]) -> None:
+        targets = self.targets(slot)
+        if self._refused(target_slot for target_slot, _ in targets):
+            return
         changes = []
-        for target_slot, clip in self.targets(slot):
+        for target_slot, clip in targets:
             new_pct = max(clip_level_min_pct(), min(100, pct_for(clip)))
             new_level = new_pct / 100.0
             if not levels_equal(new_level, clip.level):
@@ -745,8 +758,11 @@ class ClipEditor:
     ) -> None:
         if not clip_edits_allowed(self.session):
             return
+        targets = self.targets(slot)
+        if self._refused(target_slot for target_slot, _ in targets):
+            return
         changes = []
-        for target_slot, clip in self.targets(slot):
+        for target_slot, clip in targets:
             changed = change(clip)
             if changed is not None:
                 changes.append((target_slot, changed))
@@ -761,22 +777,20 @@ class ClipEditor:
         clip = self._editable(slot)
         if clip is None:
             return
-        if self._presets_locked(slot):
-            return
         clips = self.clips(slot)
         if not clip_butts_previous(clips, clip):
             return
         if clip_starts_preset(clips, clip) == starts:
             return
         if not starts:
-            with self.history.recording("Clip continues preset"):
+            with self.history.recording("Clip continues preset", rows=(slot,)):
                 self._write_preset(slot, clip, None)
             return
         label = "Clip starts new preset"
         spare = first_spare(self.session, slot, self.duration_sec)
         if spare is not None:
             # Only the clip changes: the spare is already in the list.
-            with self.history.recording(label):
+            with self.history.recording(label, rows=(slot,)):
                 self._write_preset(slot, clip, spare)
             return
         preset = None if self._pick_preset is None else self._pick_preset(slot)
@@ -787,9 +801,6 @@ class ClipEditor:
         """Give the selected clip another preset from the layer's folder."""
         clip = self._editable(slot)
         if clip is None or self._pick_preset is None:
-            return
-        # Before a preset file is copied in.
-        if self._presets_locked(slot):
             return
         if not clip_starts_preset(self.clips(slot), clip):
             return
@@ -806,7 +817,7 @@ class ClipEditor:
         if spare not in spare_presets(self.session, slot, self.duration_sec):
             return
         # Only the clip changes: the list follows as the edit is recorded.
-        with self.history.recording("Use spare preset"):
+        with self.history.recording("Use spare preset", rows=(slot,)):
             self._write_preset(slot, clip, spare)
 
     def set_preset(self, slot: str, preset: PresetListEntry) -> None:
@@ -819,7 +830,7 @@ class ClipEditor:
     def _set_preset(
         self, slot: str, clip: TimelineClip, preset: PresetListEntry, label: str
     ) -> None:
-        with self.history.recording(label):
+        with self.history.recording(label, rows=(slot,)):
             set_clip_preset_and_list(
                 self.session, slot, clip.start, preset, self.duration_sec
             )
@@ -843,7 +854,9 @@ class ClipEditor:
             return
         current = clip.start if edge == "start" else clip.end
         target = self.step_time(current, forward=forward, large=large)
-        with self.history.recording("Trim clip", merge_key=("trim", slot, edge)):
+        with self.history.recording(
+            "Trim clip", merge_key=("trim", slot, edge), rows=(slot,)
+        ):
             self._trim(slot, clip, edge, target)
 
     def trim_to(self, slot: str, edge: ClipEdge, t_sec: float) -> None:
@@ -851,13 +864,15 @@ class ClipEditor:
         clip = self._editable(slot)
         if clip is None:
             return
-        with self.history.recording("Trim clip", merge_key=("trim", slot, edge)):
+        with self.history.recording(
+            "Trim clip", merge_key=("trim", slot, edge), rows=(slot,)
+        ):
             self._trim(slot, clip, edge, t_sec)
 
     def trim_limits(self, slot: str, edge: ClipEdge) -> tuple[float, float] | None:
         """Where the selected clip's *edge* can go, or None with no clip to trim."""
-        clip = self._editable(slot)
-        if clip is None:
+        clip = self.selected(slot)
+        if clip is None or not self.row_allowed(slot):
             return None
         return clip_trim_bounds(
             self.clips(slot), clip, edge, MIN_CLIP_SEC, self.duration_sec, roll=True
@@ -892,7 +907,8 @@ class ClipEditor:
         A move carries every selected clip when the grabbed one is selected.
         A ``"start"`` or ``"end"`` grip trims only the grabbed clip, opening a
         gap at a boundary it shares with a neighbour; ``"roll"`` moves the
-        clip's end and the next clip's start together.
+        clip's end and the next clip's start together. A row that follows its
+        stem becomes the user's own here, until ``cancel_drag``.
         """
         self.cancel_drag()
         session = self.session
@@ -908,10 +924,12 @@ class ClipEditor:
             for target_slot, target in selected_clips(session, self.duration_sec):
                 grouped.setdefault(target_slot, []).append(target)
             moving = {key: tuple(value) for key, value in grouped.items()}
+        if self._refused(moving):
+            return False
         label = {None: "Move clip", "roll": "Roll clips"}.get(grip, "Trim clip")
         if grip is None and sum(len(group) for group in moving.values()) > 1:
             label = "Move clips"
-        before = self.history.begin(label)
+        before = self.history.begin(label, rows=moving)
         lanes = session.timeline.lanes
         self._drag = _ClipDrag(
             slot=slot,
@@ -979,7 +997,8 @@ class ClipEditor:
         self.history.commit()
 
     def cancel_drag(self) -> None:
-        """Put the clips back where the drag began; nothing is recorded."""
+        """Put the clips back where the drag began; nothing is recorded, and a
+        row the drag took over follows its stem again."""
         drag = self._live_drag()
         if drag is None:
             return
@@ -1020,17 +1039,13 @@ class ClipEditor:
             selection = ClipSelection.only(drag.slot, drag.clip.start + shift)
         session.timeline.clip_selection = selection
 
-    def _presets_locked(self, slot: str) -> bool:
-        """Whether a lock keeps the layer's clip presets; says which when one does."""
-        reason = clip_preset_lock_reason(self.session, slot)
-        if reason is not None:
-            self.history.report_refused(reason)
-        return reason is not None
-
     def _editable(self, slot: str) -> TimelineClip | None:
+        """*slot*'s selected clip when it can be edited now. Says why when the
+        layer's lock keeps it."""
         if not clip_edits_allowed(self.session):
             return None
-        return self.selected(slot)
+        clip = self.selected(slot)
+        return None if clip is None or self._refused((slot,)) else clip
 
     def step_time(self, t_sec: float, *, forward: bool, large: bool) -> float:
         """The next grid time from *t_sec*: the snap grid, or bars when *large*."""
@@ -1102,7 +1117,8 @@ class ClipEditor:
             return
         session = self.session
         merge_key = (kind, session.timeline.clip_selection.clips)
-        with self.history.recording(label, merge_key=merge_key):
+        rows = {target_slot for target_slot, _ in changes}
+        with self.history.recording(label, merge_key=merge_key, rows=rows):
             for target_slot, clip in changes:
                 session.timeline.lanes[target_slot] = update_clip(
                     session.timeline.lanes[target_slot],

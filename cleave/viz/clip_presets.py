@@ -17,11 +17,12 @@ row alone.
 from __future__ import annotations
 
 import random
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from cleave.preset_list_entry import PresetListEntry
+from cleave.stems import stem_overlay_header
 from cleave.timeline import (
     TimelineClip,
     clear_clip_preset,
@@ -279,6 +280,22 @@ def layers_label(session: TuningSession, slots: Sequence[str]) -> str:
     return f"layers {', '.join(numbers[:-1])} and {numbers[-1]}"
 
 
+def own_clips_message(session: TuningSession, slots: Sequence[str]) -> str:
+    """Says that *slots* stopped following their stems: "3 Vocals now has its
+    own clips"."""
+    order = session.layer_z_order
+    names = [
+        f"{order.index(slot) + 1} {stem_overlay_header(session.layers[slot].stem)}"
+        for slot in sorted(slots, key=order.index)
+    ]
+    if len(names) == 1:
+        return f"{names[0]} now has its own clips"
+    if len(names) == 2:
+        return f"{names[0]} and {names[1]} now have their own clips"
+    label = layers_label(session, slots)
+    return f"{label[0].upper()}{label[1:]} now have their own clips"
+
+
 TIMELINE_LOCK_REASON = "Unlock the timeline to change clips"
 
 
@@ -288,17 +305,14 @@ def layer_lock_reason(session: TuningSession, slots: Sequence[str]) -> str:
     return f"Unlock {layers_label(session, slots)} to change {whose} presets"
 
 
-def locked_each_clip_reason(
-    session: TuningSession, rows: Sequence[str]
-) -> str | None:
-    """Why an edit that replaces *rows* cannot run: the locked each-clip
-    layers it would take presets from. None when there are none."""
-    slots = [
-        slot
-        for slot in rows
-        if session.layers[slot].locked and is_each_clip(session, slot)
-    ]
-    return layer_lock_reason(session, slots) if slots else None
+def clips_lock_reason(session: TuningSession, slots: Iterable[str]) -> str | None:
+    """Why an edit to the clips on *slots* is refused: the locked layers among
+    them. None when there are none."""
+    locked = [slot for slot in slots if session.layers[slot].locked]
+    if not locked:
+        return None
+    whose = "its" if len(set(locked)) == 1 else "their"
+    return f"Unlock {layers_label(session, locked)} to change {whose} clips"
 
 
 def clip_preset_lock_reason(session: TuningSession, slot: str) -> str | None:
@@ -316,10 +330,9 @@ def edit_refusal(
     """Why a lock forbids the edit just made, or None when it may stand.
 
     A locked timeline keeps each-clip layers' clips as they are. A locked
-    layer keeps its preset list, when its presets change, and, with each
-    clip, which presets its clips hold. The clips of a row that follows its
-    stem still move with what places them, taking presets in turn, so there
-    only a change to the list can be refused.
+    layer keeps its clips, its preset list, and when its presets change. The
+    clips of a row that follows its stem still move with what places them,
+    taking presets in turn, so there only a change to the list can be refused.
     """
     for slot in session.layer_z_order:
         each_clip = is_each_clip(session, slot)
@@ -339,14 +352,13 @@ def edit_refusal(
         if layer.locked and (
             list_changed
             or layer.preset_switching_trigger != before.triggers.get(slot)
-            or (
-                each_clip
-                and not follows
-                and clip_preset_list(session, slot, duration_sec)
-                != _clips_before(session, slot, before, duration_sec)
-            )
         ):
             return layer_lock_reason(session, (slot,))
+        if layer.locked and (
+            layer.follow_stem != before.follow_stem.get(slot, True)
+            or session.timeline.lanes.get(slot) != before.lanes.get(slot)
+        ):
+            return clips_lock_reason(session, (slot,))
     return None
 
 

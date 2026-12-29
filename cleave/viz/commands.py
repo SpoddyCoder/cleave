@@ -35,7 +35,7 @@ from cleave.viz.navigator import layer_node_id, layer_slot_of, overlay_item_of
 from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.theme import palette
-from cleave.viz.timeline_clip_edits import FOLLOWS_STEM_REASON, follows_stem
+from cleave.viz.clip_presets import clips_lock_reason
 
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
@@ -117,8 +117,8 @@ class CommandContext:
     # Whether that row's lock holds its clips: the timeline's, or the Overlay's
     # on a text row.
     clip_locked: bool = False
-    # That row follows its stem, so Cleave placed its clips.
-    clip_follows_stem: bool = False
+    # The lock is that row's layer's own.
+    clip_layer_locked: bool = False
     # Selected clips those act on (the selection, when it touches the row).
     clip_targets: int = 0
     # Why Paste cannot put clips there, or None when it can.
@@ -235,7 +235,8 @@ def command_context(controls: TuningControls) -> CommandContext:
         clip_row=clip_row,
         clip_locked=clip_row is not None
         and not controls.clip_editor_for(clip_row).row_allowed(clip_row),
-        clip_follows_stem=clip_row is not None and follows_stem(session, clip_row),
+        clip_layer_locked=clip_row in session.layers
+        and bool(session.layers[clip_row].locked),
         clip_targets=(
             0
             if clip_row is None
@@ -769,20 +770,23 @@ def _paste_enabled(ctx: CommandContext) -> bool:
 
 
 def _cut_runs(ctx: CommandContext) -> bool:
-    """On a row that follows its stem the keys run too: they say why."""
-    return ctx.clip_follows_stem or _cut_enabled(ctx)
+    """On a locked layer's row the keys run too: they say why."""
+    return ctx.clip_layer_locked or _cut_enabled(ctx)
 
 
 def _paste_runs(ctx: CommandContext) -> bool:
     """As ``_cut_runs``, for Paste."""
-    return ctx.clip_follows_stem or _paste_enabled(ctx)
+    return ctx.clip_layer_locked or _paste_enabled(ctx)
 
 
-def _refuse_following_row(controls: TuningControls) -> bool:
-    """Say why and return True when Cleave placed the focused row's clips."""
-    if not command_context(controls).clip_follows_stem:
+def _refuse_locked_row(controls: TuningControls) -> bool:
+    """Say why and return True when the focused row's layer is locked."""
+    clip_row = controls.strip_clip_row()
+    if clip_row is None or not command_context(controls).clip_layer_locked:
         return False
-    controls.show_notification(FOLLOWS_STEM_REASON)
+    reason = clips_lock_reason(controls.session, (clip_row,))
+    if reason is not None:
+        controls.show_notification(reason)
     return True
 
 
@@ -793,7 +797,7 @@ def _paste_after_enabled(ctx: CommandContext) -> bool:
 
 
 def _run_cut(controls: TuningControls) -> None:
-    if _refuse_following_row(controls):
+    if _refuse_locked_row(controls):
         return
     clip_row = controls.strip_clip_row()
     if clip_row is not None:
@@ -823,7 +827,7 @@ def _run_copy(controls: TuningControls) -> None:
 
 
 def _run_paste(controls: TuningControls) -> None:
-    if _refuse_following_row(controls):
+    if _refuse_locked_row(controls):
         return
     if controls.strip_clip_row() is not None:
         controls.paste_clips_at_playhead()
@@ -844,7 +848,7 @@ def _run_paste_after(controls: TuningControls) -> None:
 
 
 def _run_duplicate(controls: TuningControls) -> None:
-    if _refuse_following_row(controls):
+    if _refuse_locked_row(controls):
         return
     clip_row = controls.strip_clip_row()
     if clip_row is not None:

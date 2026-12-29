@@ -43,8 +43,6 @@ from cleave.viz.context_menu import (
 from cleave.viz.preset_schedule import label_at, row_labels, row_presets
 from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.timeline_clip_edits import (
-    FOLLOWS_STEM_REASON,
-    follows_stem,
     ClipEditor,
     cut_out_unavailable_hint,
 )
@@ -94,7 +92,6 @@ def clip_menu_entries(
             if split_t is None
             else "Too close to the clip's edge"
         )
-    delete_hint = edit_hint or editor.delete_lock_reason(slot)
     start = clip.start
     preset_entries: tuple[ContextMenuEntry, ...] = ()
     if is_each_clip(session, slot):
@@ -185,9 +182,9 @@ def clip_menu_entries(
             id="timeline.clip.delete",
             label="Delete clip…",
             run=lambda: editor.prompt_delete_selected(slot),
-            enabled=delete_hint is None,
+            enabled=editable,
             shortcut="Delete",
-            hint=delete_hint,
+            hint=edit_hint,
         ),
     )
 
@@ -206,8 +203,8 @@ def clip_group_menu_entries(
     lead = editor.lead(slot)
     if len(targets) < 2 or lead is None:
         return ()
-    session = editor.session
-    edit_hint = clip_edit_hint(editor, slot)
+    # A lock on any of their layers holds the whole selection.
+    edit_hint = clip_edit_hint(editor, slot) or editor.targets_lock_reason(slot)
     editable = edit_hint is None
     playhead = playhead_sec()
     can_split = any(_inside(clip.start, clip.end, playhead) for _, clip in targets)
@@ -218,7 +215,6 @@ def clip_group_menu_entries(
     cut_out_hint = edit_hint
     if editable and not any_end_cue:
         cut_out_hint = "None of these clips has an end of its own"
-    delete_hint = edit_hint or editor.delete_lock_reason(slot)
     return (
         ContextMenuItem(
             id="timeline.clip.split",
@@ -260,9 +256,9 @@ def clip_group_menu_entries(
             id="timeline.clip.delete",
             label="Delete clips…",
             run=lambda: editor.prompt_delete_selected(slot),
-            enabled=delete_hint is None,
+            enabled=editable,
             shortcut="Delete",
-            hint=delete_hint,
+            hint=edit_hint,
         ),
     )
 
@@ -537,6 +533,9 @@ def clipboard_entries(
     """
     edit_hint = clip_edit_hint(editor, slot)
     has_targets = clip and bool(editor.targets(slot))
+    selection_hint = edit_hint
+    if selection_hint is None and isinstance(editor, ClipEditor):
+        selection_hint = editor.targets_lock_reason(slot)
     items: list[ContextMenuEntry] = []
     if has_targets:
         items += [
@@ -544,9 +543,9 @@ def clipboard_entries(
                 id="timeline.clip.cut",
                 label="Cut",
                 run=lambda: clipboard.cut(slot),
-                enabled=edit_hint is None,
+                enabled=selection_hint is None,
                 shortcut="Ctrl+X",
-                hint=edit_hint,
+                hint=selection_hint,
             ),
             ContextMenuItem(
                 id="timeline.clip.copy",
@@ -558,9 +557,9 @@ def clipboard_entries(
                 id="timeline.clip.duplicate",
                 label="Duplicate",
                 run=lambda: clipboard.duplicate(slot),
-                enabled=edit_hint is None,
+                enabled=selection_hint is None,
                 shortcut="Ctrl+D",
-                hint=edit_hint,
+                hint=selection_hint,
             ),
         ]
     paste_hint = edit_hint or clipboard.paste_hint(slot)
@@ -619,9 +618,9 @@ def clip_edit_hint(editor: ClipEditor | TextClipEditor, key: str) -> str | None:
         return "Stop recording to edit clips"
     if isinstance(editor, TextClipEditor):
         return "Unlock the Overlay to edit text"
-    if follows_stem(editor.session, key):
-        return FOLLOWS_STEM_REASON
-    return "Unlock the timeline to edit clips"
+    if editor.session.timeline.locked:
+        return "Unlock the timeline to edit clips"
+    return "Unlock the layer to edit its clips"
 
 
 def _options(

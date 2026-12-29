@@ -198,20 +198,21 @@ def test_navigator_toggle_presentation() -> None:
 
 
 def test_strip_arm_and_solo_tooltips() -> None:
-    assert strip_arm_tooltip(armed=False, locked=False, follows=False) == "Arm for recording"
-    assert strip_arm_tooltip(armed=True, locked=False, follows=False) == "Disarm"
-    assert strip_arm_tooltip(armed=False, locked=True, follows=False) == (
+    assert strip_arm_tooltip(armed=False, locked=False, layer_locked=False) == "Arm for recording"
+    assert strip_arm_tooltip(armed=True, locked=False, layer_locked=False) == "Disarm"
+    assert strip_arm_tooltip(armed=False, locked=True, layer_locked=False) == (
         "Locked: unlock the timeline to arm"
     )
     assert strip_solo_tooltip(solo=False) == "Solo this layer"
     assert strip_solo_tooltip(solo=True) == "End solo"
 
 
-def test_arm_tooltip_on_a_row_that_follows_its_stem() -> None:
-    for locked in (False, True):
-        assert strip_arm_tooltip(armed=False, locked=locked, follows=True) == (
-            "This row follows its stem"
-        )
+def test_arm_tooltip_on_a_locked_layer() -> None:
+    assert strip_arm_tooltip(armed=False, locked=False, layer_locked=True) == (
+        "Locked: unlock the layer to arm"
+    )
+    # Armed before the lock, it can still be disarmed.
+    assert strip_arm_tooltip(armed=True, locked=False, layer_locked=True) == "Disarm"
 
 
 def test_strip_power_and_number_tooltips() -> None:

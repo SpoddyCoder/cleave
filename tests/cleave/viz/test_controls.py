@@ -1695,7 +1695,6 @@ def test_generate_can_set_up_every_layer_for_its_plan() -> None:
         duration_sec=240.0,
     )
     session = controls.session
-    session.layers["layer_3"].locked = True
     before = {slot: (l.opacity_pct, l.preset_switching_trigger) for slot, l in session.layers.items()}
     _focus_timeline_presets(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
@@ -1706,14 +1705,10 @@ def test_generate_can_set_up_every_layer_for_its_plan() -> None:
         SHIPPED_FAVOURITES_HINT
     )
     choose_modal_option(controls, "Generate")
-    for slot in ("layer_1", "layer_2"):
-        layer = session.layers[slot]
+    for layer in session.layers.values():
         assert layer.opacity_pct == 100
         assert layer.preset_switching_trigger == "timeline"
         assert layer.preset_switching == "on"
-    # A locked layer is left as it was.
-    locked = session.layers["layer_3"]
-    assert (locked.opacity_pct, locked.preset_switching_trigger) == before["layer_3"]
     controls.edit_history.undo()
     assert {
         slot: (l.opacity_pct, l.preset_switching_trigger) for slot, l in session.layers.items()

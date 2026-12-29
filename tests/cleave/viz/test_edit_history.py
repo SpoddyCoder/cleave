@@ -14,6 +14,7 @@ from cleave.viz.edit_history import (
     TIMELINE_SCOPE,
     EditHistory,
     placement_scope,
+    clips_scope,
     preset_list_scope,
 )
 from cleave.viz.session import SongMarkerRuntime
@@ -307,7 +308,7 @@ def test_a_locked_scope_blocks_only_its_own_entries() -> None:
     assert history.undo_locked is True
     with history.recording("Snap clips"):
         session.timeline.lanes["layer_1"] = _lane(2.0)
-    assert history.undo_scopes == {TIMELINE_SCOPE}
+    assert history.undo_scopes == {TIMELINE_SCOPE, clips_scope("layer_1")}
     assert history.undo_locked is False
 
 

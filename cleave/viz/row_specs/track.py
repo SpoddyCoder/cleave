@@ -995,7 +995,7 @@ SPECS: dict[RowKind, RowSpec] = {
         choice=bool_choice(lambda s, d: _track_block(s, d).runtime.locked, lock_text),
         help_title="Layer Lock",
         help_description=(
-            "Protects the layer's settings from accidental edits while you work elsewhere.",
+            "Protects the layer's settings, and its clips on the timeline, from accidental edits while you work elsewhere.",
         ),
         parent_group="track",
         blocked_by_section_lock=False,

@@ -32,7 +32,9 @@ from cleave.viz.modal import (
     ModalHost,
 )
 from cleave.viz.session import TimelineFadeGroupRuntime, TuningSession
+from cleave.viz.clip_presets import clips_lock_reason, own_clips_message
 from cleave.viz.edit_history import EditHistory
+from cleave.viz.timeline_snap_controls import locked_rows_info, unlocked_lanes
 
 # The cut types that fade, and the ends of a clip they fade.
 FadeCut = Literal["hard", "soft"]
@@ -258,8 +260,14 @@ class TimelineCutController:
             return
         if tl.recording:
             return
-        if not any(lane.cues for lane in tl.lanes.values()):
-            self._notify("No timeline clips to update")
+        lanes = unlocked_lanes(self.session)
+        if not any(lane.cues for lane in lanes.values()):
+            self._notify(
+                "No timeline clips to update"
+                if lanes
+                else clips_lock_reason(self.session, self.session.layer_z_order)
+                or "No timeline clips to update"
+            )
             return
         self._modal.prompt_form(
             FormSpec(
@@ -292,10 +300,10 @@ class TimelineCutController:
 
     def _change_info(self, values: FormValues) -> str:
         """How many cues the draft would change, from a dry run on a copy."""
-        tl = self.session.timeline
-        total = sum(len(lane.cues) for lane in tl.lanes.values())
+        lanes = unlocked_lanes(self.session)
+        total = sum(len(lane.cues) for lane in lanes.values())
         changed = apply_cut_to_lanes(
-            dict(tl.lanes),
+            lanes,
             _CUT_OPTIONS[values["cut"]],
             song_marker_times=self.session.song_markers.times,
             scope=_SCOPE_OPTIONS[values["scope"]],
@@ -304,29 +312,42 @@ class TimelineCutController:
         fades = cut_fades_info(self.session, (_CUT_OPTIONS[values["cut"]],))
         if changed and fades is not None:
             lines.append(fades)
+        left_out = locked_rows_info(self.session)
+        if left_out is not None:
+            lines.append(left_out)
         return "\n".join(lines)
 
     def _confirm(self, values: FormValues) -> None:
         self._last_values = values
-        with self._history.recording("Set cut type"):
-            self._apply(_CUT_OPTIONS[values["cut"]], _SCOPE_OPTIONS[values["scope"]])
-
-    def _apply(self, cut: CutType, scope: ApplyCutScope) -> None:
         tl = self.session.timeline
         if tl.locked or tl.recording:
             return
+        rows = tuple(unlocked_lanes(self.session))
+        with self._history.recording("Set cut type", rows=rows) as edit:
+            message = self._apply(
+                _CUT_OPTIONS[values["cut"]], _SCOPE_OPTIONS[values["scope"]]
+            )
+        if edit.refused is not None:
+            return
+        if edit.taken:
+            message += f". {own_clips_message(self.session, edit.taken)}"
+        self._notify(message)
+
+    def _apply(self, cut: CutType, scope: ApplyCutScope) -> str:
+        """Set the cuts, and say how many."""
+        lanes = unlocked_lanes(self.session)
         count = apply_cut_to_lanes(
-            tl.lanes,
+            lanes,
             cut,
             song_marker_times=self.session.song_markers.times,
             scope=scope,
         )
         if count == 0:
-            self._notify("No matching clip edges to update")
-            return
+            return "No matching clip edges to update"
+        self.session.timeline.lanes.update(lanes)
         turn_on_cut_fades(self.session, (cut,))
         noun = "clip edge" if count == 1 else "clip edges"
-        self._notify(f"{_applied_prefix(cut)} {count} {noun}")
+        return f"{_applied_prefix(cut)} {count} {noun}"
 
     def _notify(self, message: str) -> None:
         if self._on_notification is not None:

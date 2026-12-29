@@ -27,6 +27,7 @@ from cleave.viz.clip_presets import (
     edit_refusal,
     is_each_clip,
     layers_label,
+    own_clips_message,
     sync_each_clip_layers,
 )
 from cleave.viz.preset_schedule import clip_preset_row, each_clip_change, enter_each_clip
@@ -301,6 +302,9 @@ class TuningControls:
             before_commit=self._sync_each_clip_layers,
             refuse=lambda before: edit_refusal(session, duration_sec, before),
             on_refused=self.show_notification,
+            on_rows_taken=lambda slots: self.show_notification(
+                own_clips_message(session, slots)
+            ),
         )
         self.song_markers = SongMarkerController(
             session,
@@ -1413,9 +1417,8 @@ class TuningControls:
             not layer.locked
             and timeline.recording
             and slot in timeline.armed_slots
-            and is_each_clip(session, slot)
         ):
-            # A take gives clips presets, so it could not end on a locked layer.
+            # A take changes the clips, so it could not end on a locked layer.
             self.show_notification(
                 f"Stop recording to lock {layers_label(session, (slot,))}"
             )
@@ -1495,6 +1498,13 @@ class TuningControls:
         if reason is not None:
             self.show_notification(reason)
             return
+        # The clip on a row that follows its stem holds what its list deals it:
+        # a preset chosen for it makes the row the user's own.
+        choose = (
+            (lambda path: self._choose_clip_preset(slot, path))
+            if self.session.layers[slot].follow_stem
+            else None
+        )
         view = clip_preset_view(self.session, slot, clip, self.duration_sec)
         if view.empty:
             self.preset_browser.open(
@@ -1504,7 +1514,10 @@ class TuningControls:
             )
         elif view.list_index is not None:
             self.preset_browser.open(
-                slot, replace_index=view.list_index, for_clip=True
+                slot,
+                replace_index=view.list_index,
+                on_choose=choose,
+                for_clip=True,
             )
 
     def _choose_clip_preset(self, slot: str, path: Path) -> None:

@@ -12,8 +12,14 @@ slot.
 
 Each entry names its scopes, so the Undo command can refuse one that changes
 a locked section: :data:`TIMELINE_SCOPE`, :data:`OVERLAY_SCOPE`, and
-:func:`preset_list_scope` and :func:`placement_scope` for each layer. They are
+:func:`preset_list_scope`, :func:`placement_scope`, and :func:`clips_scope`
+for each layer. They are
 the scope the edit was begun with plus whatever it changed. An edit a lock forbids is put back as it finishes, unrecorded.
+
+An edit to a row that follows its stem names the row (``rows``, or
+:meth:`EditHistory.take_over_rows` part way through). It takes the stem's
+clips as its own first, inside the edit, so Undo puts it back to following. A
+row whose clips the edit leaves as they were goes on following.
 
 Edits that share a merge key and follow each other closely fold into one
 entry, so a held nudge key or a whole drag undoes as one step. The clip
@@ -28,8 +34,9 @@ and puts them back on every layer.
 
 from __future__ import annotations
 
+import math
 import time
-from collections.abc import Callable, Hashable, Iterator, Sequence
+from collections.abc import Callable, Hashable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -40,9 +47,9 @@ from cleave.placement import CardPlacement, Placement
 from cleave.preset_list_entry import PresetListEntry
 from cleave.song_markers import SongMarker
 from cleave.text_layers import TextClips
-from cleave.timeline import TimelineLane, copy_lane, whole_song_lane
+from cleave.timeline import TimelineLane, copy_lane, lane_clips, whole_song_lane
 from cleave.viz.clip_selection import ClipSelection
-from cleave.viz.row_lanes import row_lane
+from cleave.viz.row_lanes import follow_again, give_own_clips, row_lane
 from cleave.viz.session import (
     BrowseSnapshot,
     LayerRuntime,
@@ -71,9 +78,14 @@ def placement_scope(slot: str) -> EditScope:
     return ("placement", slot)
 
 
+def clips_scope(slot: str) -> EditScope:
+    """Scope of an edit to the clips on *slot*'s row."""
+    return ("clips", slot)
+
+
 def layer_scope_slot(scope: EditScope) -> str | None:
-    """The layer a preset list or placement scope names, or None for any other."""
-    if len(scope) == 2 and scope[0] in ("preset_list", "placement"):
+    """The layer a preset list, placement, or clips scope names, or None for any other."""
+    if len(scope) == 2 and scope[0] in ("preset_list", "placement", "clips"):
         return scope[1]
     return None
 
@@ -148,11 +160,13 @@ class EditOutcome:
     """How a recorded edit ended, filled in as its block finishes.
 
     ``refused`` says which lock forbade it, when one did: the edit has been
-    put back. ``before`` is the state from before the edit.
+    put back. ``before`` is the state from before the edit. ``taken`` names the
+    layers that followed their stems and now have their own clips.
     """
 
     before: EditSnapshot
     refused: str | None = None
+    taken: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -213,6 +227,7 @@ class EditHistory:
         before_commit: Callable[[EditSnapshot], None] | None = None,
         refuse: Callable[[EditSnapshot], str | None] | None = None,
         on_refused: Callable[[str], None] | None = None,
+        on_rows_taken: Callable[[tuple[str, ...]], None] | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         """``before_commit`` runs as each edit finishes, before it is recorded,
@@ -224,7 +239,8 @@ class EditHistory:
         change, else ``on_preset_list_change`` for one whose list they do,
         and ``on_browse_restored`` for one whose own preset or browse folder
         a ``restores_browse`` edit puts back. ``on_song_markers_restored`` runs
-        when they change the song markers.
+        when they change the song markers. ``on_rows_taken`` hears which layers
+        an edit gave their own clips, once it is recorded.
         """
         self.session = session
         self._on_preset_list_change = on_preset_list_change
@@ -234,11 +250,16 @@ class EditHistory:
         self._before_commit = before_commit
         self._refuse = refuse
         self._on_refused = on_refused
+        self._on_rows_taken = on_rows_taken
         self._scope_locked = scope_locked
         self._clock = clock
         self._undo: list[_Entry] = []
         self._redo: list[_Entry] = []
         self._pending: _Pending | None = None
+        # The rows the pending edit took over from their stems, then the ones
+        # the last recorded edit kept.
+        self._taking: list[str] = []
+        self._taken: tuple[str, ...] = ()
         # Text layers an undo or redo took away, as they last looked. Their
         # look is not part of a step, so it is kept here for their return.
         self._removed_text_layers: dict[str, RenderTextLayerConfig] = {}
@@ -251,20 +272,28 @@ class EditHistory:
         merge_key: Hashable | None = None,
         scope: EditScope = TIMELINE_SCOPE,
         restores_browse: bool = False,
+        rows: Iterable[str] = (),
     ) -> Iterator[EditOutcome]:
         """Record the edit in this block. One that changes nothing is skipped.
+
+        *rows* are the layers whose clips it edits: see ``take_over_rows``.
 
         The outcome it gives says, after the block, whether a lock refused it.
         """
         outcome = EditOutcome(
             self.begin(
-                label, merge_key=merge_key, scope=scope, restores_browse=restores_browse
+                label,
+                merge_key=merge_key,
+                scope=scope,
+                restores_browse=restores_browse,
+                rows=rows,
             )
         )
         try:
             yield outcome
         finally:
             outcome.refused = self.commit()
+            outcome.taken = self._taken
 
     @property
     def pending(self) -> bool:
@@ -285,8 +314,11 @@ class EditHistory:
         merge_key: Hashable | None = None,
         scope: EditScope = TIMELINE_SCOPE,
         restores_browse: bool = False,
+        rows: Iterable[str] = (),
     ) -> EditSnapshot:
         """Start an edit that may span frames, such as a drag or a take.
+
+        *rows* are the layers whose clips it edits: see ``take_over_rows``.
 
         A ``begin`` while another edit is pending commits that one first.
         Returns the state the edit starts from.
@@ -295,7 +327,26 @@ class EditHistory:
             self.commit()
         before = self._capture()
         self._pending = _Pending(label, before, merge_key, scope, restores_browse)
+        self._taking = []
+        self.take_over_rows(rows)
         return before
+
+    def take_over_rows(self, slots: Iterable[str]) -> None:
+        """Give each of *slots* that follows its stem the stem's clips as its
+        own: the same edges, cuts, and presets. For the pending edit, before it
+        writes to those rows. A row it then leaves unchanged goes back to
+        following as the edit finishes."""
+        for slot in slots:
+            if self.session.layers[slot].follow_stem:
+                give_own_clips(self.session, slot, row_lane(self.session, slot))
+                self._taking.append(slot)
+
+    def _release_unchanged_rows(self, before: EditSnapshot) -> None:
+        """Let the rows taken over follow again where the edit changed no clip."""
+        for slot in self._taking:
+            now = lane_clips(row_lane(self.session, slot), duration_sec=math.inf)
+            if now == lane_clips(before.row_lane(slot), duration_sec=math.inf):
+                follow_again(self.session, slot)
 
     def commit(self) -> str | None:
         """Record the pending edit, folding it into the last one when it merges.
@@ -306,6 +357,8 @@ class EditHistory:
         if pending is None:
             return None
         self._pending = None
+        self._taken = ()
+        self._release_unchanged_rows(pending.before)
         if self._before_commit is not None:
             self._before_commit(pending.before)
         after = self._capture()
@@ -356,6 +409,11 @@ class EditHistory:
             )
             del self._undo[:-_MAX_ENTRIES]
         self._redo.clear()
+        self._taken = tuple(
+            slot for slot in self._taking if not self.session.layers[slot].follow_stem
+        )
+        if self._taken and self._on_rows_taken is not None:
+            self._on_rows_taken(self._taken)
         return None
 
     def report_refused(self, reason: str) -> None:
@@ -364,8 +422,13 @@ class EditHistory:
             self._on_refused(reason)
 
     def cancel(self) -> None:
-        """Drop the pending edit without recording it. The caller restores state."""
+        """Drop the pending edit without recording it. The caller restores
+        state, except that the rows taken over follow their stems again."""
+        if self._pending is None:
+            return
         self._pending = None
+        for slot in self._taking:
+            follow_again(self.session, slot)
 
     def rollback(self, before: EditSnapshot) -> None:
         """Put a failed edit back to *before*, its ``begin`` state, unrecorded."""
@@ -679,6 +742,9 @@ def _changed_scopes(
         or before.cut_fades != after.cut_fades
     ):
         scopes.add(TIMELINE_SCOPE)
+    for slot in after.follow_stem:
+        if before.lanes.get(slot) != after.lanes.get(slot):
+            scopes.add(clips_scope(slot))
     for slot, preset_list in after.preset_lists.items():
         if preset_list != before.preset_lists.get(slot) or after.triggers.get(
             slot

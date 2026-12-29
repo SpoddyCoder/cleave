@@ -347,7 +347,7 @@ class PresetBrowserControls:
 
         With *replace_index*, start at that preset list entry's folder, and
         Enter replaces the entry with the chosen preset. *on_choose* runs with
-        the preset Enter keeps. *collection* starts in that collection instead.
+        the preset Enter keeps, and then no entry is replaced. *collection* starts in that collection instead.
         *for_clip* words the browser for the selected timeline clip.
         """
         if slot not in self._session.layers:
@@ -508,15 +508,16 @@ class PresetBrowserControls:
         ):
             self._show(path)
         self._close()
-        if (
-            path is not None
-            and slot is not None
+        if path is None:
+            return
+        if on_choose is not None:
+            on_choose(path)
+        elif (
+            slot is not None
             and replace_index is not None
             and self._preset_list is not None
         ):
             self._preset_list.replace(slot, replace_index, path)
-        elif path is not None and on_choose is not None:
-            on_choose(path)
 
     def _close(self, *, reload: bool = True) -> None:
         """Close. A borrowed layer goes back as it was; without *reload* it

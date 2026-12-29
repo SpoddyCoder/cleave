@@ -1,5 +1,5 @@
-"""Rows that follow their stems are read-only and say why, while text clips,
-song markers, and each layer's own switch still work."""
+"""The strip while its rows follow their stems: selecting, locks, text clips,
+song markers, and each layer's own switch. ``test_row_takeover`` has the edits."""
 
 from __future__ import annotations
 
@@ -7,20 +7,16 @@ import pygame
 import pytest
 
 from cleave.song_markers import SongMarker
-from cleave.viz.clip_selection import ClipSelection
-from cleave.viz.commands import command_by_id, command_context
+from cleave.viz.commands import command_by_id
 from cleave.viz.context_menu import ContextMenuEntry, ContextMenuItem, ContextSubmenu
-from cleave.viz.row_lanes import give_own_clips
 from cleave.viz.navigator import timeline_row_node_id
-from cleave.viz.timeline_clip_edits import FOLLOWS_STEM_REASON
 from cleave.viz.timeline_pointer import TimelinePointer
 from cleave.viz.timeline_time_menu import TimelineTimeMenu
 from tests.support.confirm import confirm
-from tests.support.timeline_strip import A, B, C, LANE, TOP, ComposedStrip
+from tests.support.timeline_strip import A, B, C, TOP, ComposedStrip
 
 LAYERS = ("layer_1", "layer_2", "layer_3")
 CTRL = pygame.KMOD_CTRL
-SHIFT = pygame.KMOD_SHIFT
 
 
 class _FollowingStrip(ComposedStrip):
@@ -51,10 +47,6 @@ class _FollowingStrip(ComposedStrip):
         return not self.session.timeline.lanes and all(
             layer.follow_stem for layer in layers
         )
-
-    def take_over(self, slot: str) -> None:
-        give_own_clips(self.session, slot, LANE)
-        self.compose()
 
     def focus(self, key: str) -> None:
         self.strip.focus_row(self.row(key))
@@ -92,111 +84,63 @@ def strip(request: pytest.FixtureRequest) -> _FollowingStrip:
 # --- layer rows
 
 
-_EDIT_KEYS = (
-    (pygame.K_COMMA, 0),
-    (pygame.K_PERIOD, CTRL),
-    (pygame.K_b, 0),
-    (pygame.K_c, 0),
-    (pygame.K_c, SHIFT),
-    (pygame.K_k, CTRL),
-    (pygame.K_DELETE, 0),
-)
-_RECORD_KEYS = ((pygame.K_a, 0),)
-
-
-def test_keys_on_a_layer_row_say_why_and_change_nothing(
-    strip: _FollowingStrip,
-) -> None:
-    timeline = strip.session.timeline
-    timeline.clip_selection = ClipSelection.only("layer_1", 10.0)
-    strip.focus("layer_1")
-    strip.seek(15.0)
-    for key, mod in (*_EDIT_KEYS, *_RECORD_KEYS):
-        strip.said()
-        strip.key(key, mod)
-        assert strip.said() == FOLLOWS_STEM_REASON, pygame.key.name(key)
-    assert strip.untouched()
-    assert not strip.controls.modal_host.active
-    assert not timeline.recording
-    assert not timeline.armed_slots
-    assert not strip.controls.edit_history.can_undo
-
-
-@pytest.mark.parametrize("command", ("edit.cut", "edit.paste", "edit.duplicate"))
-def test_clipboard_keys_on_a_layer_row_say_why(strip: _FollowingStrip, command: str) -> None:
-    timeline = strip.session.timeline
-    locked, timeline.locked = timeline.locked, False
-    strip.take_over("layer_2")
-    timeline.clip_selection = ClipSelection.only("layer_2", 10.0)
-    strip.focus("layer_2")
-    command_by_id("edit.copy").run(strip.controls)
-    del timeline.lanes["layer_2"]
-    strip.session.layers["layer_2"].follow_stem = True
-    timeline.locked = locked
-    timeline.clip_selection = ClipSelection.only("layer_1", 0.0)
-    strip.focus("layer_1")
-    strip.said()
-
-    entry = command_by_id(command)
-    assert not entry.enabled(command_context(strip.controls))
-    entry.run(strip.controls)
-    assert strip.said() == FOLLOWS_STEM_REASON
-    assert strip.untouched()
-
-
-def test_pointer_gestures_leave_the_stored_clips_alone(strip: _FollowingStrip) -> None:
-    for key in LAYERS:
-        for t_sec in (10.0, 15.0, 20.0, 40.0, 60.0):
-            strip.pointer.motion(*strip.at(key, t_sec))
-            assert strip.pointer.clip_gesture is None
-            strip.click(key, t_sec)
-            strip.click(key, t_sec, ctrl=True)
-            strip.click(key, t_sec, shift=True)
-            strip.double_click(key, t_sec)
-            assert strip.selection == set()
-    # Clear of the markers, which do move.
-    strip.drag("layer_1", 15.0, 35.0)
-    strip.drag("layer_2", 60.0, 50.0)
-    assert strip.untouched()
-    assert not strip.controls.edit_history.can_undo
-
-
-def test_select_all_and_arrows_find_no_layer_clips(strip: _FollowingStrip) -> None:
+def test_a_click_selects_and_changes_nothing(strip: _FollowingStrip) -> None:
+    """These rows have one clip each, for the whole song."""
+    strip.click("layer_1", 15.0)
+    assert strip.selection == {("layer_1", 0.0)}
+    strip.click("layer_2", 15.0, ctrl=True)
+    assert strip.selection == {("layer_1", 0.0), ("layer_2", 0.0)}
+    # From the anchor, the clip pressed last.
+    strip.click("layer_3", 15.0, shift=True)
+    assert strip.selection == {("layer_2", 0.0), ("layer_3", 0.0)}
+    strip.double_click("layer_1", 15.0)
     strip.focus("layer_1")
     command_by_id("edit.select_all").run(strip.controls)
-    strip.key(pygame.K_RIGHT)
-    strip.key(pygame.K_LEFT)
-    strip.key(pygame.K_RETURN)
-    assert strip.selection == set()
-    assert strip.controls.playhead_sec() == 0.0
-
-
-def test_a_row_that_follows_shows_no_selected_clip(strip: _FollowingStrip) -> None:
-    timeline = strip.session.timeline
-    timeline.clip_selection = ClipSelection.only("layer_1", 0.0)
-    strip.controls.shell_focus.selected_id = timeline_row_node_id("layer_1")
-    editor = strip.strip.clip_editor
-    view = strip.controls.build_view_state(paused=True)
-    assert "layer_1" not in view.timeline.selected_clips
-    assert editor.selected("layer_1") is None and editor.targets("layer_1") == []
-
-
-def test_the_row_menu_disables_what_needs_own_clips(strip: _FollowingStrip) -> None:
-    menu = strip.menu("layer_1", 15.0)
-    for item_id, reason in (
-        ("timeline.clip.add", FOLLOWS_STEM_REASON),
-        ("timeline.clip.paste_here", FOLLOWS_STEM_REASON),
-        ("timeline.row.arm", FOLLOWS_STEM_REASON),
-    ):
-        assert (menu[item_id].enabled, menu[item_id].hint) == (False, reason)
-    assert not menu["timeline.row.arm"].checked
-    assert "timeline.clip.delete" not in menu
-    # What a disabled item would run changes nothing either.
-    for entry in menu.values():
-        if isinstance(entry, ContextMenuItem) and entry.id.startswith("timeline.clip"):
-            entry.run()
+    assert strip.selection == {(key, 0.0) for key in LAYERS}
     assert strip.untouched()
-    assert menu["timeline.row.solo"].enabled
+    assert not strip.controls.edit_history.can_undo
+
+
+def test_the_pointer_offers_what_the_lock_allows() -> None:
+    for locked, layer_locked, gesture in (
+        (False, False, "move"),
+        (True, False, None),
+        (False, True, None),
+    ):
+        strip = _FollowingStrip(locked=locked)
+        strip.session.layers["layer_1"].locked = layer_locked
+        strip.pointer.motion(*strip.at("layer_1", 15.0))
+        assert strip.pointer.clip_gesture == gesture
+
+
+def test_a_locked_timeline_refuses_every_edit() -> None:
+    strip = _FollowingStrip(locked=True)
+    strip.click("layer_1", 15.0)
+    strip.seek(15.0)
+    for key, mod in (
+        (pygame.K_COMMA, 0),
+        (pygame.K_b, 0),
+        (pygame.K_c, 0),
+        (pygame.K_k, CTRL),
+        (pygame.K_DELETE, 0),
+        (pygame.K_a, 0),
+    ):
+        strip.key(key, mod)
+    strip.drag("layer_1", 119.9, 60.0)
+    for command in ("edit.cut", "edit.duplicate"):
+        command_by_id(command).run(strip.controls)
+    menu = strip.menu("layer_1", 15.0)
+    assert menu["timeline.clip.delete"].hint == "Unlock the timeline to edit clips"
+    assert menu["timeline.row.arm"].hint == "Unlock the timeline to arm"
+    assert strip.untouched()
+    assert not strip.controls.modal_host.active
+
+
+def test_the_row_page_shows_the_selected_clip(strip: _FollowingStrip) -> None:
+    strip.click("layer_1", 15.0)
+    strip.controls.shell_focus.selected_id = timeline_row_node_id("layer_1")
+    view = strip.controls.build_view_state(paused=True)
+    assert view.timeline.selected_clips["layer_1"].start == 0.0
 
 
 def test_the_ruler_menu_keeps_generate_and_reset() -> None:
@@ -205,33 +149,6 @@ def test_the_ruler_menu_keeps_generate_and_reset() -> None:
         TimelineTimeMenu(strip.controls, strip.strip).entries(5.0, 0.1, commands=True)
     )
     assert entries["timeline.generate"].enabled and entries["timeline.reset"].enabled
-
-
-@pytest.mark.parametrize("command", ("snap_clips", "set_cut_type"))
-def test_whole_strip_edits_find_no_clips(command: str) -> None:
-    strip = _FollowingStrip()
-    strip.said()
-    command_by_id(f"timeline.{command}").run(strip.controls)
-    assert not strip.controls.modal_host.active
-    message = strip.said()
-    assert message is not None and message.startswith("No timeline clips")
-
-
-def test_a_row_with_its_own_clips_beside_them_is_edited_as_usual() -> None:
-    strip = _FollowingStrip()
-    strip.take_over("layer_2")
-    strip.click("layer_2", 15.0)
-    assert strip.selection == {("layer_2", 10.0)}
-    strip.drag("layer_2", 15.0, 45.0)
-    moved = strip.session.timeline.lanes["layer_2"]
-    assert moved.cues[0].t == pytest.approx(40.0, abs=0.2)
-    assert set(strip.session.timeline.lanes) == {"layer_2"}
-    # A click there and on a row that follows its stem says which can be armed.
-    strip.focus("layer_1")
-    strip.key(pygame.K_a)
-    strip.focus("layer_2")
-    strip.key(pygame.K_a)
-    assert strip.session.timeline.armed_slots == {"layer_2"}
 
 
 # --- the layer's own switch
@@ -275,12 +192,14 @@ def test_what_a_press_would_do_agrees_with_the_press(strip: _FollowingStrip) -> 
     assert not pressable("record", None)
     for key in LAYERS:
         row = strip.row(key)
-        assert not pressable("arm", row) and not pressable("number", row)
+        assert pressable("arm", row) is not timeline.locked
+        assert not pressable("number", row)
         assert pressable("power", row) and pressable("solo", row)
 
     _press_header(strip, "arm", "layer_3")
-    assert strip.said() == FOLLOWS_STEM_REASON
-    assert not timeline.armed_slots
+    assert timeline.armed_slots == (set() if timeline.locked else {"layer_3"})
+    # Arming is not an edit.
+    assert strip.untouched()
 
 
 # --- text rows
@@ -348,12 +267,9 @@ def _ruler_y(strip: _FollowingStrip) -> float:
     )
 
 
-@pytest.mark.parametrize("over_clip", (False, True))
-def test_a_marker_drags_over_a_placed_clip(over_clip: bool) -> None:
+def test_a_marker_drag_leaves_the_rows_following() -> None:
     strip = _FollowingStrip()
-    x, row_y = strip.at("layer_3", 20.0)
-    # A clip Cleave placed runs through the marker's line; it takes no press.
-    y = row_y if over_clip else _ruler_y(strip)
+    x, y = strip.at("layer_3", 20.0)[0], _ruler_y(strip)
     strip.pointer.motion(x, y)
     assert strip.pointer.marker_grabbable
     strip.said()

@@ -11,7 +11,11 @@ from cleave.viz.session import TuningSession
 
 
 class TimelinePhaseController:
-    """Nudge the session phase offset, and any committed cues with it, by ±1 beat."""
+    """Nudge the session phase offset by ±1 beat, and the rows' own clips with it.
+
+    Rows that follow their stems move by themselves, and a locked layer's own
+    clips stay put.
+    """
 
     def __init__(
         self,
@@ -38,6 +42,8 @@ class TimelinePhaseController:
         delta = 1 if forward else -1
         with self._history.recording("Bar phase", merge_key="bar_phase") as edit:
             for slot in list(tl.lanes):
+                if self.session.layers[slot].locked:
+                    continue
                 tl.lanes[slot] = shift_lane_cues_by_beats(
                     tl.lanes[slot],
                     self._beat_times,

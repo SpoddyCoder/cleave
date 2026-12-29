@@ -145,6 +145,12 @@ def give_own_clips(session: TuningSession, slot: str, lane: TimelineLane) -> Non
     session.layers[slot].follow_stem = False
 
 
+def follow_again(session: TuningSession, slot: str) -> None:
+    """Drop the row's own clips, so it follows its stem."""
+    session.timeline.lanes.pop(slot, None)
+    session.layers[slot].follow_stem = True
+
+
 def any_row_follows(session: TuningSession) -> bool:
     """Whether the stem settings place any row's clips."""
     return any(layer.follow_stem for layer in session.layers.values())

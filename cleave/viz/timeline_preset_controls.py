@@ -102,7 +102,7 @@ from cleave.viz.timeline_cut_controls import (
     soft_fades_off_centre,
     turn_on_cut_fades,
 )
-from cleave.viz.clip_presets import layers_label, locked_each_clip_reason
+from cleave.viz.clip_presets import clips_lock_reason, layers_label
 from cleave.viz.edit_history import EditHistory, EditSnapshot
 from cleave.viz.preset_list_populate import generate_slots
 
@@ -121,7 +121,7 @@ _GENERATE_HELP = (
     "Builds a new timeline from these settings, replacing the current clips. Each layer it arranges then has its own clips, so it no longer follows its stem. Arrangement decides which layers play when, Layer density how many play, how much of the frame they cover, and how bright, Presets which presets the layers play, Switching what happens at each clip edge, and Timing lines the clip edges up with the grid and song markers. Each layer whose presets change on each clip gets a preset for every new clip, dealt from its preset list.",
     "Each section is arranged to suit its song marker's type and intensity: how many layers play, which one leads, how bright each is, and how often presets change. Back-to-back markers of one type make one longer section, such as a build that rises across all of them. Settings are kept for the rest of the session.",
     "In split mode every change of layers is a wipe. Two or more layers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
-    "opacity, preset switching, preset folder, and preset list change the same settings on each layer's own pages, so the plan shows as planned. keep current leaves them as they are. Locked layers are always left as they are, and Ctrl+Z undoes the changes with the rest of Generate.",
+    "opacity, preset switching, preset folder, and preset list change the same settings on each layer's own pages, so the plan shows as planned. keep current leaves them as they are. Ctrl+Z undoes the changes with the rest of Generate. A locked layer keeps its clips, so unlock every layer it arranges first.",
     "Placed layers are left out: the arrangement treats every layer as a full picture, so a placed layer keeps its clips, presets, and settings, and one that follows its stem goes on following it.",
 )
 _ALL_PLACED = "Every layer is a placed layer, so Generate has no layer to arrange"
@@ -312,12 +312,9 @@ class TimelinePresetController:
         self._last_reset_layers = 0
 
     def _repopulate_options(self) -> tuple[TimelinePresetRepopulate, ...]:
-        """Refill choices: the current list ones only when an unlocked layer
-        has a list."""
-        has_list = any(
-            layer.preset_list and not layer.locked
-            for layer in self._planned_layers()
-        )
+        """Refill choices: the current list ones only when a layer it
+        plans has a list."""
+        has_list = any(layer.preset_list for layer in self._planned_layers())
         return tuple(
             option
             for option in TIMELINE_PRESET_REPOPULATE_OPTIONS
@@ -516,9 +513,9 @@ class TimelinePresetController:
         return self._refuse_locked_layers(slots)
 
     def _refuse_locked_layers(self, rows: Sequence[str]) -> bool:
-        """Name the locked layers in *rows* whose clips hold presets. True when
+        """Name the locked layers in *rows*, which keep their clips. True when
         there are any."""
-        reason = locked_each_clip_reason(self.session, rows)
+        reason = clips_lock_reason(self.session, rows)
         if reason is None:
             return False
         self._notify(reason)
@@ -565,8 +562,7 @@ class TimelinePresetController:
         switching = {
             slot: trigger
             for slot in generate_slots(self.session)
-            if not self.session.layers[slot].locked
-            and (trigger := self._trigger_after(slot, choice)) != "off"
+            if (trigger := self._trigger_after(slot, choice)) != "off"
         }
         if not switching:
             return False
@@ -601,7 +597,7 @@ class TimelinePresetController:
     def _trigger_after(self, slot: str, choice: TimelinePresetSwitching) -> str:
         """The layer's switching trigger once Generate has set it up."""
         layer = self.session.layers[slot]
-        if choice == KEEP_SWITCHING or layer.locked:
+        if choice == KEEP_SWITCHING:
             return (
                 layer.preset_switching_trigger
                 if layer.preset_switching == "on"
@@ -622,29 +618,27 @@ class TimelinePresetController:
         """Apply the dialog's layer opacity, preset switching, and cut type choices."""
         session = self.session
         tl = session.timeline
-        unlocked = [
-            slot for slot in generate_slots(session) if not session.layers[slot].locked
-        ]
-        for slot in unlocked:
+        slots = generate_slots(session)
+        for slot in slots:
             # Opacity applies only to stacked layers, so only stack mode sets it.
             if tl.timeline_preset_full_opacity and tl.timeline_preset_mode == "stack":
                 session.layers[slot].opacity_pct = FULL_OPACITY_PCT
         choice = tl.timeline_preset_switching
         if choice != KEEP_SWITCHING:
-            self._set_up_switching(unlocked, choice, bar_grid, rng)
-        self._set_up_cuts(unlocked)
+            self._set_up_switching(slots, choice, bar_grid, rng)
+        self._set_up_cuts(slots)
 
     def _set_up_switching(
         self,
-        unlocked: Sequence[str],
+        slots: Sequence[str],
         choice: TimelinePresetSwitching,
         bar_grid: Sequence[float],
         rng: random.Random,
     ) -> None:
-        """Give every unlocked layer the dialog's preset switching."""
+        """Give every layer it plans the dialog's preset switching."""
         session = self.session
         tl = session.timeline
-        for slot in unlocked:
+        for slot in slots:
             layer = session.layers[slot]
             if layer.preset_switching == "off" or layer.preset_switching_trigger == "off":
                 # The preset chosen with switching off stays the layer's own.
@@ -653,7 +647,7 @@ class TimelinePresetController:
             layer.preset_switching = preset_switching_mode_for_trigger(choice)
         if choice == "timer":
             durations = timer_durations(
-                unlocked,
+                slots,
                 bar_grid,
                 density_bias_for(tl.timeline_preset_density),
                 rng,
@@ -661,7 +655,7 @@ class TimelinePresetController:
             for slot, seconds in durations.items():
                 session.layers[slot].preset_duration = seconds
 
-    def _set_up_cuts(self, unlocked: Sequence[str]) -> None:
+    def _set_up_cuts(self, slots: Sequence[str]) -> None:
         """Make the layers' own preset changes follow the dialog's cut type.
 
         all soft and by song marker turn projectM's beat hard cuts off and
@@ -675,7 +669,7 @@ class TimelinePresetController:
         cuts = session.timeline.timeline_preset_timeline_cuts
         if cuts == "none":
             return
-        for slot in unlocked:
+        for slot in slots:
             layer = session.layers[slot]
             trigger = (
                 layer.preset_switching_trigger

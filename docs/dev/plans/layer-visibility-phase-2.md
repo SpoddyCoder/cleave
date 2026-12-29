@@ -2,7 +2,7 @@
 
 The plan for phase 2 of the [layers and clips proposal](layer-visibility-proposal.md). A layer shows when it is on and one of its clips is under the playhead. The timeline switch, Automatic layer visibility, and the takeover all go.
 
-Status: steps 1 to 5 are done, 2026-12-29. The first check in the editor is next, before step 6.
+Status: steps 1 to 6 are done, 2026-12-29. Step 7 is next.
 
 **Done when** nothing in `cleave/` asks whether the timeline is on, and giving a row its own clips leaves every frame the same.
 
@@ -177,7 +177,7 @@ What the next steps can use:
 
 ## Second half: the controls
 
-### 6. Edits make a row the user's own
+### 6. Edits make a row the user's own (done)
 
 - **One way in.** A single function turns a row's stem clips into its own, with the same edges, hard cuts, and presets. Every edit calls it first, inside its own undo step: drag, trim, roll, split, add, paste, delete, opacity, blend, cuts, preset, and recording.
 - **Commands that change clips across rows** also make the rows they change the user's own. These are Snap clips and Set cut type. Song marker and bar phase moves do not: those clips move by themselves.
@@ -188,6 +188,18 @@ What the next steps can use:
 - **Selection and the pointer** work on clips placed by Cleave, with trim handles.
 
 Tests: for each kind of edit and for recording, every layer has the same level and preset at every other moment, in stack and split; one Undo restores the clips, presets, and following; a drag ended with Esc changes nothing and shows no message; each edit refuses on a locked layer.
+
+What the next steps can use:
+
+- `EditHistory` hands rows over, so every way an edit can end is covered. Pass `rows=` to `recording` or `begin`, or call `take_over_rows(slots)` part way through, before writing to `timeline.lanes`. `cancel` and Undo put the rows back to following.
+- A row whose clips the edit leaves as they were goes back to following, with no message. **Keep as my own** in step 7 changes no clips, so it cannot use `rows=`: call `give_own_clips` inside a `recording`. `follow_again(session, slot)` in `row_lanes.py` is the way back, for Follow stem.
+- `own_clips_message(session, slots)` in `clip_presets.py` gives the message. `EditOutcome.taken` names the rows, for a command that has a message of its own.
+- `clips_lock_reason(session, slots)` names the locked layers in an edit, and replaces `locked_each_clip_reason`. `ClipEditor.row_allowed(slot)` includes the layer's lock. `edit_refusal` puts back any edit that got past these checks, and a step that changed a layer's clips has `clips_scope(slot)`, so Undo waits for that lock.
+- Generate and Reset refuse when any layer they would write to is locked, whatever its presets do. Snap clips and Set cut type leave locked layers out, and their dialogs say so.
+- Moving a marker or the bar phase leaves a locked layer's own clips where they are, so locking pins them.
+- `drop_moved_selection` runs each frame, and deselects a stem's clip that has moved away.
+- When a layer has fewer presets than clips, an edit can still change a later clip's preset, by the rules rows with their own clips already had: a preset the edit frees goes to the first empty clip, and an empty clip plays on with a preset chosen just before it.
+- In the guide, **Editing clips** and **Layers that follow their stems** describe the handover. Step 7 has to add the Follow stem button there.
 
 ### 7. Follow stem and filling rows
 

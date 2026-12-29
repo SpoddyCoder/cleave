@@ -39,11 +39,10 @@ from cleave.viz.playback import (
     toggle_pause,
 )
 from cleave.viz.timeline_clip_edits import (
-    FOLLOWS_STEM_REASON,
-    follows_stem,
     ClipEditor,
     clear_clip_selection,
     clip_selection_allowed,
+    drop_moved_selection,
     extend_clip_selection,
     select_clip,
     set_clip_selection,
@@ -54,7 +53,7 @@ from cleave.viz.timeline_clip_edits import (
 )
 from cleave.viz.clip_clipboard import ClipClipboard
 from cleave.viz.clip_presets import (
-    clip_preset_lock_reason,
+    clips_lock_reason,
     layers_label,
     start_new_clips,
 )
@@ -238,10 +237,6 @@ class TimelineControls:
         if is_text_key(self._focused_row()) and self._handle_text_row_key(event):
             return True
 
-        # Before the lock, which swallows keys: a row that follows its stem says so.
-        if self._handle_following_row_key(event):
-            return True
-
         if self.session.timeline.locked:
             # Locked: strip stays viewable; Left/Right select clips, Enter seeks
             # to the selected clip, and Space still toggles transport. Clip and
@@ -374,22 +369,6 @@ class TimelineControls:
             return True
         return event.key in _LAYER_ROW_KEYS
 
-    def _handle_following_row_key(self, event: pygame.event.Event) -> bool:
-        """Clip and arm keys on a row that follows its stem, whatever the lock
-        says: they say why they do nothing. In a take they pass as usual."""
-        if self.session.timeline.recording or not follows_stem(
-            self.session, self._focused_row()
-        ):
-            return False
-        if (
-            event.key in _LAYER_ROW_KEYS
-            or (event.key == pygame.K_k and mod_ctrl(event.mod))
-            or delete_key_pressed(event)
-        ):
-            self._notify(FOLLOWS_STEM_REASON)
-            return True
-        return False
-
     def handle_keyup(self, event: pygame.event.Event) -> None:
         if event.type == pygame.KEYUP:
             self._key_repeat.on_keyup(event.key)
@@ -410,6 +389,7 @@ class TimelineControls:
 
     def tick(self, dt_sec: float) -> None:
         self._key_repeat.tick(dt_sec)
+        drop_moved_selection(self.session, self.duration_sec)
 
     def stop_recording(self) -> None:
         """Stop an in-progress timeline take without closing the panel."""
@@ -524,11 +504,8 @@ class TimelineControls:
         if is_text_key(slot):
             self.open_text_at(slot, t_sec)
             return
-        if follows_stem(self.session, slot):
-            self._notify(FOLLOWS_STEM_REASON)
-            return
         editor = self.clip_editor
-        if editor.allowed and not editor.add_clip_at(slot, t_sec):
+        if editor.allowed and not self._clips_locked(slot) and not editor.add_clip_at(slot, t_sec):
             self._notify("No room for a clip there")
 
     def editor_for(self, key: str) -> ClipEditor | TextClipEditor:
@@ -579,11 +556,8 @@ class TimelineControls:
         crosses instead.
         """
         slot = self._focused_row()
-        if follows_stem(self.session, slot):
-            self._notify(FOLLOWS_STEM_REASON)
-            return
         editor = self.editor_for(slot)
-        if not editor.allowed:
+        if not editor.allowed or self._clips_locked(slot):
             return
         playhead = current_sec(self.playback, self.duration_sec)
         if self.session.timeline.clip_selection.multiple and editor.targets(slot):
@@ -592,6 +566,18 @@ class TimelineControls:
             return
         if not editor.split_at(slot, playhead):
             self._notify("No clip to split at the playhead")
+
+    def _clips_locked(self, key: str) -> bool:
+        """Whether a layer's lock keeps the clips on the row *key*, or a selection
+        it is part of. Says which when one does."""
+        if is_text_key(key):
+            return False
+        reason = clips_lock_reason(
+            self.session, [key, *(slot for slot, _ in self.clip_editor.targets(key))]
+        )
+        if reason is not None:
+            self._notify(reason)
+        return reason is not None
 
     @property
     def paused(self) -> bool:
@@ -620,7 +606,7 @@ class TimelineControls:
         slot = strip_row_layer(self.session, row)
         if slot is None:
             return
-        if self.session.timeline.locked and not follows_stem(self.session, slot):
+        if self.session.timeline.locked:
             return
         self._toggle_arm(slot)
 
@@ -780,13 +766,13 @@ class TimelineControls:
             self.clip_editor.set_cut_in(slot, choice)
 
     def _arm_refusal(self, slot: str) -> str | None:
-        """Why *slot* cannot be armed, or None when it can: Cleave places its
-        clips, it is off, or a take would give its clips presets, which a locked layer keeps."""
-        if follows_stem(self.session, slot):
-            return FOLLOWS_STEM_REASON
-        if not self.session.layers[slot].enabled:
+        """Why *slot* cannot be armed, or None when it can: it is locked or off."""
+        layer = self.session.layers[slot]
+        if layer.locked:
+            return f"Unlock {layers_label(self.session, (slot,))} to record it"
+        if not layer.enabled:
             return f"Turn {layers_label(self.session, (slot,))} on to record it"
-        return clip_preset_lock_reason(self.session, slot)
+        return None
 
     def _toggle_arm(self, slot: str) -> None:
         tl = self.session.timeline
@@ -802,6 +788,7 @@ class TimelineControls:
                 return
             armed.add(slot)
             if tl.recording:
+                self.clip_editor.history.take_over_rows((slot,))
                 t_sec = tap_sec(self.playback, self.duration_sec)
                 tl.record_baseline[slot] = timeline_committed_level(
                     self.session, slot, t_sec
@@ -877,6 +864,9 @@ class TimelineControls:
             self.layer_mutations.exit_solo(soloed)
             self._notify("Solo ended so the take shows")
 
+        # The take records as one undo step, from these lanes to the stop. The
+        # rows in it have their own clips from here on.
+        self.clip_editor.history.begin("Record take", rows=tuple(tl.armed_slots))
         t_sec = tap_sec(self.playback, self.duration_sec)
         snapped = self._snap_placement(t_sec)
         tl.record_baseline = {
@@ -888,8 +878,6 @@ class TimelineControls:
         if self.playback.paused:
             toggle_pause(self.playback, self.duration_sec)
 
-        # The take records as one undo step, from these lanes to the stop.
-        self.clip_editor.history.begin("Record take")
         tl.recording = True
         tl.record_start_sec = snapped
         tl.record_buffer = {}

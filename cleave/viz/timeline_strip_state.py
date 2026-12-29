@@ -86,8 +86,10 @@ class TimelineViewState:
     cut_fades: dict[str, tuple[TimelineFadeGroup, TimelineFadeGroup]] = field(
         default_factory=dict
     )
-    # Layer rows whose clips Cleave placed, so they cannot be edited here.
+    # Layer rows whose clips Cleave placed, drawn with a muted fill.
     derived_slots: frozenset[str] = frozenset()
+    # Layers whose own lock holds their clips.
+    locked_slots: frozenset[str] = frozenset()
     # Layer rows drawn grey: off, or hidden by another layer's solo.
     dimmed_slots: frozenset[str] = frozenset()
     clip_selection: ClipSelection = EMPTY_SELECTION

@@ -6,6 +6,7 @@ from collections.abc import Callable, Sequence
 
 from cleave.timeline import (
     SongMarkerSnapMode,
+    TimelineLane,
     phased_bar_times,
     snap_lane_to_beats,
     snap_lanes_to_song_markers,
@@ -16,6 +17,12 @@ from cleave.viz.modal import (
     FormValues,
     ModalHost,
 )
+from cleave.viz.clip_presets import (
+    clips_lock_reason,
+    layers_label,
+    own_clips_message,
+)
+from cleave.viz.row_lanes import row_lane
 from cleave.viz.session import TuningSession
 from cleave.viz.edit_history import EditHistory
 
@@ -104,6 +111,22 @@ def resolve_song_marker_snap(
     return tuple(layer_z_order), "each_layer"
 
 
+def unlocked_lanes(session: TuningSession) -> dict[str, TimelineLane]:
+    """The clips of every layer that is not locked, whoever placed them: what a
+    command across rows edits."""
+    return {
+        slot: row_lane(session, slot)
+        for slot in session.layer_z_order
+        if not session.layers[slot].locked
+    }
+
+
+def locked_rows_info(session: TuningSession) -> str | None:
+    """The dialog line naming the locked layers a command across rows leaves out."""
+    locked = [slot for slot in session.layer_z_order if session.layers[slot].locked]
+    return f"Leaves out locked {layers_label(session, locked)}" if locked else None
+
+
 class TimelineSnapController:
     """Prompt for and apply beat/bar/song-marker snapping to committed cues."""
 
@@ -146,8 +169,14 @@ class TimelineSnapController:
         tl = self.session.timeline
         if tl.locked or tl.recording:
             return True
-        if not any(lane.cues for lane in tl.lanes.values()):
-            self._notify("No timeline clips to snap")
+        lanes = unlocked_lanes(self.session)
+        if not any(lane.cues for lane in lanes.values()):
+            self._notify(
+                "No timeline clips to snap"
+                if lanes
+                else clips_lock_reason(self.session, self.session.layer_z_order)
+                or "No timeline clips to snap"
+            )
             return True
         return False
 
@@ -179,13 +208,21 @@ class TimelineSnapController:
             self._last_target = chosen
             self._last_proximity = proximity
             self._last_scope = chosen_scope
-            with self._history.recording("Snap clips"):
+            rows = tuple(unlocked_lanes(self.session))
+            with self._history.recording("Snap clips", rows=rows) as edit:
                 if chosen == _TARGET_SONG_MARKERS:
-                    self._snap_song_markers(proximity=proximity, scope=chosen_scope)
+                    message = self._snap_song_markers(
+                        proximity=proximity, scope=chosen_scope
+                    )
                 elif chosen == _TARGET_BARS:
-                    self._snap_to_bars()
+                    message = self._snap_to_bars()
                 else:
-                    self._snap_to_beats()
+                    message = self._snap_to_beats()
+            if edit.refused is not None:
+                return
+            if edit.taken:
+                message += f". {own_clips_message(self.session, edit.taken)}"
+            self._notify(message)
 
         self._modal.prompt_form(
             FormSpec(
@@ -230,20 +267,28 @@ class TimelineSnapController:
                 ),
                 confirm_label="Snap clips",
                 on_confirm=confirm,
-                info=lambda values: self._move_info(*resolved(values)),
+                info=lambda values: "\n".join(
+                    line
+                    for line in (
+                        self._move_info(*resolved(values)),
+                        locked_rows_info(self.session),
+                    )
+                    if line is not None
+                )
+                or None,
                 help=_SNAP_HELP,
             )
         )
 
     def _move_info(self, target: str, proximity: float, scope: str) -> str | None:
         """How many cues the draft would move, from a dry run."""
-        tl = self.session.timeline
-        total = sum(len(lane.cues) for lane in tl.lanes.values())
+        lanes = unlocked_lanes(self.session)
+        total = sum(len(lane.cues) for lane in lanes.values())
         if target == _TARGET_SONG_MARKERS:
             layer_z_order = tuple(self.session.layer_z_order)
             slots, mode = resolve_song_marker_snap(scope, layer_z_order)
             _updated, moved = snap_lanes_to_song_markers(
-                tl.lanes,
+                lanes,
                 self.session.song_markers.times,
                 proximity=proximity,
                 layer_z_order=layer_z_order,
@@ -255,7 +300,7 @@ class TimelineSnapController:
         if not grid:
             return None
         moved = 0
-        for lane in tl.lanes.values():
+        for lane in lanes.values():
             snapped = {cue.t for cue in snap_lane_to_beats(lane, grid).cues}
             moved += sum(1 for cue in lane.cues if cue.t not in snapped)
         return f"Moves {moved} of {total} clip edges"
@@ -265,15 +310,20 @@ class TimelineSnapController:
         *,
         proximity: float,
         scope: str,
-    ) -> None:
+    ) -> str:
+        """Move the edges, and say how that went."""
         tl = self.session.timeline
         layer_z_order = tuple(self.session.layer_z_order)
         slots, mode = resolve_song_marker_snap(scope, layer_z_order)
-        if not any(slot in tl.lanes and tl.lanes[slot].cues for slot in slots):
-            self._notify("No timeline clips to snap")
-            return
+        lanes = unlocked_lanes(self.session)
+        if scope in layer_z_order and scope not in lanes:
+            reason = clips_lock_reason(self.session, (scope,))
+            assert reason is not None
+            return reason
+        if not any(slot in lanes and lanes[slot].cues for slot in slots):
+            return "No timeline clips to snap"
         updated, moved = snap_lanes_to_song_markers(
-            tl.lanes,
+            lanes,
             self.session.song_markers.times,
             proximity=proximity,
             layer_z_order=layer_z_order,
@@ -284,20 +334,19 @@ class TimelineSnapController:
             if slot in updated:
                 tl.lanes[slot] = updated[slot]
         if moved == 0:
-            self._notify("No clip edges within snap proximity")
-            return
+            return "No clip edges within snap proximity"
         noun = "clip edge" if moved == 1 else "clip edges"
-        self._notify(f"Snapped {moved} {noun} to song markers")
+        return f"Snapped {moved} {noun} to song markers"
 
-    def _snap_to_beats(self) -> None:
-        self._snap_to(
+    def _snap_to_beats(self) -> str:
+        return self._snap_to(
             self._beat_times,
             empty_grid_msg="No beats available; re-run separate",
             done_msg="Snapped timeline clips to beats",
         )
 
-    def _snap_to_bars(self) -> None:
-        self._snap_to(
+    def _snap_to_bars(self) -> str:
+        return self._snap_to(
             self._bar_grid(),
             empty_grid_msg="No bars available; re-run separate",
             done_msg="Snapped timeline clips to bars",
@@ -317,17 +366,13 @@ class TimelineSnapController:
         *,
         empty_grid_msg: str,
         done_msg: str,
-    ) -> None:
+    ) -> str:
         if not grid:
-            self._notify(empty_grid_msg)
-            return
+            return empty_grid_msg
         tl = self.session.timeline
-        for slot in list(tl.lanes):
-            tl.lanes[slot] = snap_lane_to_beats(
-                tl.lanes[slot],
-                grid,
-            )
-        self._notify(done_msg)
+        for slot, lane in unlocked_lanes(self.session).items():
+            tl.lanes[slot] = snap_lane_to_beats(lane, grid)
+        return done_msg
 
     def _notify(self, message: str) -> None:
         if self._on_notification is not None:

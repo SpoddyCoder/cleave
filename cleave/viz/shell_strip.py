@@ -19,8 +19,6 @@ from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_widgets import rect_has_point
 from cleave.viz.strip_rows import strip_row_key, strip_row_layer
 from cleave.viz.timeline_clip_edits import (
-    FOLLOWS_STEM_REASON,
-    follows_stem,
     text_edits_allowed,
 )
 from cleave.viz.timeline_pointer import TimelinePointer
@@ -36,13 +34,13 @@ def strip_record_tooltip(*, recording: bool, armed: bool, locked: bool) -> str:
     return "Record the armed layers" if armed else "Arm a layer to record it"
 
 
-def strip_arm_tooltip(*, armed: bool, locked: bool, follows: bool) -> str:
-    """Hover text for a strip row's arm button."""
-    if follows:
-        return FOLLOWS_STEM_REASON
+def strip_arm_tooltip(*, armed: bool, locked: bool, layer_locked: bool) -> str:
+    """Hover text for a strip row's arm button. ``locked`` is the timeline's lock."""
     if locked:
         return "Locked: unlock the timeline to arm"
-    return "Disarm" if armed else "Arm for recording"
+    if armed:
+        return "Disarm"
+    return "Locked: unlock the layer to arm" if layer_locked else "Arm for recording"
 
 
 def strip_solo_tooltip(*, solo: bool) -> str:
@@ -211,7 +209,7 @@ class StripPointerRouter:
             text = strip_arm_tooltip(
                 armed=slot in timeline.armed_slots,
                 locked=timeline.locked,
-                follows=follows_stem(session, slot),
+                layer_locked=session.layers[slot].locked,
             )
         elif target == "solo":
             text = strip_solo_tooltip(solo=session.solo_slot == slot)

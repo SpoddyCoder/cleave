@@ -405,7 +405,10 @@ def section_locked(state: object, desc: RowDescriptor) -> bool:
     if section == "layout":
         return bool(state.layout.locked)
     if section == "timeline":
-        return bool(state.timeline.locked)
+        # The clip rows edit one layer's clips: either lock holds them.
+        if bool(state.timeline.locked):
+            return True
+        return desc.slot is not None and _state_track_locked(state, desc.slot)
     return False
 
 

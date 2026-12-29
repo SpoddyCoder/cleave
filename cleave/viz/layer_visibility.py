@@ -363,10 +363,6 @@ def build_timeline_view_state(
     rows = row_lanes(session)
     derived_slots = frozenset(slot for slot in slots if rows[slot].derived)
     cut_fades = {slot: clip_fade_groups(session, slot) for slot in slots}
-    # A selection made on stored clips says nothing about derived ones.
-    selection = tl.clip_selection
-    for slot in derived_slots.intersection(selection.slots()):
-        selection = selection.without_slot(slot)
     view_start_sec, view_end_sec = tl.strip_view.window(duration_sec)
     shown = text_row_keys(session)
     text_rows = tuple(
@@ -386,6 +382,9 @@ def build_timeline_view_state(
         text_locked=session.overlays.locked,
         lanes={slot: copy_lane(rows[slot].lane) for slot in slots},
         derived_slots=derived_slots,
+        locked_slots=frozenset(
+            slot for slot in slots if session.layers[slot].locked
+        ),
         dimmed_slots=_strip_dimmed_slots(session),
         position_sec=position_sec,
         duration_sec=duration_sec,
@@ -443,7 +442,7 @@ def build_timeline_view_state(
             markers.selected_flash_start_ms if selected_marker is not None else None
         ),
         cut_fades=cut_fades,
-        clip_selection=selection,
+        clip_selection=tl.clip_selection,
         selected_clip_flash_start_ms=tl.selected_clip_flash_start_ms,
         hover_clip=tl.strip_hover_clip,
         hover_song_marker_index=tl.strip_hover_marker,

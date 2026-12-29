@@ -389,10 +389,10 @@ def test_a_locked_layer_refuses_freeing_a_preset(start) -> None:
     controls.session.timeline.clip_selection = ClipSelection.only("layer_1", start)
     controls.clip_editor.delete_selected("layer_1")
     assert _held(controls) == _list(controls) == [A, B, C]
-    assert _last_toast(controls) == "Unlock layer 1 to change its presets"
+    assert _last_toast(controls) == "Unlock layer 1 to change its clips"
 
 
-def test_a_locked_layer_refuses_taking_a_spare_but_moves_clips() -> None:
+def test_a_locked_layer_refuses_a_split_and_a_trim() -> None:
     controls = _controls(A, B, spares=(C,))
     controls.session.layers["layer_1"].locked = True
     editor = controls.clip_editor
@@ -400,7 +400,7 @@ def test_a_locked_layer_refuses_taking_a_spare_but_moves_clips() -> None:
     assert _held(controls) == [A, B]
     controls.session.timeline.clip_selection = ClipSelection.only("layer_1", 20.0)
     editor.trim_step("layer_1", "end", forward=True, large=False)
-    assert controls.edit_history.undo_label == "Trim clip"
+    assert not controls.edit_history.can_undo
     assert _list(controls) == [A, B, C]
 
 
@@ -446,7 +446,7 @@ def test_locked_each_clip_layers_block_generate_reset_and_arming() -> None:
     for prompt in (controls.prompt_generate_timeline, controls.prompt_reset_timeline):
         prompt()
         assert not controls.modal_host.active
-        assert _last_toast(controls) == "Unlock layer 1 to change its presets"
+        assert _last_toast(controls) == "Unlock layer 1 to change its clips"
     timeline = TimelineControls(
         session, controls.playback, 100.0, clip_editor=controls.clip_editor
     )
@@ -539,7 +539,7 @@ def test_a_locked_layer_refuses_a_delete_before_asking() -> None:
     controls.session.timeline.clip_selection = ClipSelection.only("layer_1", 0.0)
     controls.clip_editor.prompt_delete_selected("layer_1")
     assert not controls.modal_host.active
-    assert _last_toast(controls) == "Unlock layer 1 to change its presets"
+    assert _last_toast(controls) == "Unlock layer 1 to change its clips"
     controls.preset_list.prompt_remove("layer_1", 0)
     assert not controls.modal_host.active
     assert _last_toast(controls) == "Unlock layer 1 to change its presets"
