@@ -714,7 +714,7 @@ def _begin_inspector_rows() -> None:
 
 # The headings that carry the placement grid's button.
 _PLACEMENT_HEADINGS = frozenset(
-    (RowKind.TRACK_PLACEMENT_BOX_HEADER, RowKind.TEXT_LAYER_PLACEMENT_HEADER)
+    (RowKind.TRACK_PLACEMENT_BOX_HEADER, RowKind.TEXT_LAYER_PLACEMENT_BOX_HEADER)
 )
 
 

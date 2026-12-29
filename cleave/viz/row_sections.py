@@ -523,67 +523,14 @@ def _text_item_section(item: str, header: RowKind, *rows: RowKind) -> SectionNod
     )
 
 
-def _text_place_sections(item: str) -> tuple[SectionNode, ...]:
-    """Where a text layer sits."""
-    return (
-        _text_item_section(
-            item,
-            RowKind.TEXT_LAYER_PLACEMENT_HEADER,
-            RowKind.TEXT_LAYER_X,
-            RowKind.TEXT_LAYER_Y,
-            RowKind.TEXT_LAYER_SCALE,
-        ),
-        _text_item_section(
-            item,
-            RowKind.TEXT_LAYER_WRAP_HEADER,
-            RowKind.TEXT_LAYER_WRAP,
-            RowKind.TEXT_LAYER_WRAP_WIDTH,
-        ),
-    )
-
-
-def _text_animation_section(item: str) -> SectionNode:
-    slides = ConditionalRowsDef(
-        name=f"text_{item}_animation_slide_direction",
-        predicate=(
-            lambda state, _desc: state.text.text_layer(item).runtime.animation.type
-            != "fade"
-        ),
-        children=(
-            SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION),
-        ),
-    )
-    return SectionNode(
-        subsection=SectionDef(
-            header_kind=RowKind.TEXT_LAYER_ANIMATION_HEADER,
-            context="global",
-            text_layer=item,
-            children=(
-                SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_TYPE),
-                SectionNode(conditional=slides),
-                SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_DURATION),
-                SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_EASING),
-            ),
-        )
-    )
-
-
-def _text_panel_sections(item: str) -> tuple[SectionNode, ...]:
-    """The panel behind a text layer's words."""
-    return (
-        _text_item_section(
-            item,
-            RowKind.TEXT_LAYER_BACKGROUND_HEADER,
-            RowKind.TEXT_LAYER_BACKGROUND_COLOUR,
-            RowKind.TEXT_LAYER_OPACITY,
-            RowKind.TEXT_LAYER_BACKGROUND_PADDING,
-        ),
-        _text_item_section(
-            item,
-            RowKind.TEXT_LAYER_BORDER_HEADER,
-            RowKind.TEXT_LAYER_BORDER_WIDTH,
-            RowKind.TEXT_LAYER_BORDER_COLOUR,
-        ),
+def _text_page(item: str, header: RowKind, *groups: SectionNode) -> SectionDef:
+    """A page of the text layer with the row key *item*."""
+    return SectionDef(
+        header_kind=header,
+        context="global",
+        text_layer=item,
+        children=groups,
+        commands_in_place=True,
     )
 
 
@@ -612,10 +559,10 @@ def _text_title_section(item: str) -> SectionNode:
 
 @lru_cache(maxsize=64)
 def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
-    """The page of the text layer with the row key *item*.
+    """The own page of the text layer with the row key *item*.
 
-    The layer's switch, then one clip's own settings, then a heading over the
-    groups every clip shares. The clip rows show while there is a clip.
+    The layer's switch, then one clip's own settings. What every clip shares
+    is on the pages under it. The clip rows show while there is a clip.
     """
     clip_rows = (
         *(
@@ -638,37 +585,105 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
         if has_clips
         else (SectionNode(commands=("text_layer.add_clip",)),),
     )
-    return SectionDef(
-        header_kind=RowKind.TEXT_LAYER_HEADER,
-        context="global",
-        text_layer=item,
-        children=(
-            _general_section(
-                RowKind.TEXT_LAYER_ENABLED,
-                RowKind.TEXT_LAYER_LOCKED,
-                RowKind.TEXT_LAYER_HOLD,
-                RowKind.TEXT_LAYER_ON_SCREEN,
-                text_layer=item,
-            ),
-            SectionNode(subsection=clip),
-            _text_item_section(item, RowKind.TEXT_LAYER_SHARED_HEADER),
-            *_text_place_sections(item),
-            _text_animation_section(item),
-            _text_title_section(item),
-            _text_item_section(
-                item,
-                RowKind.TEXT_LAYER_TEXT_HEADER,
-                RowKind.TEXT_LAYER_BODY_COLOUR,
-                RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR,
-                RowKind.TEXT_LAYER_BODY_FONT,
-                RowKind.TEXT_LAYER_BODY_FONT_SIZE,
-                RowKind.TEXT_LAYER_ALIGN,
-            ),
-            *_text_panel_sections(item),
-            SectionNode(divider=True),
-            SectionNode(commands=("text_layer.delete",)),
+    return _text_page(
+        item,
+        RowKind.TEXT_LAYER_HEADER,
+        _general_section(
+            RowKind.TEXT_LAYER_ENABLED,
+            RowKind.TEXT_LAYER_LOCKED,
+            RowKind.TEXT_LAYER_HOLD,
+            RowKind.TEXT_LAYER_ON_SCREEN,
+            text_layer=item,
         ),
-        commands_in_place=True,
+        SectionNode(subsection=clip),
+        SectionNode(divider=True),
+        SectionNode(commands=("text_layer.delete",)),
+    )
+
+
+@lru_cache(maxsize=64)
+def text_style_section(item: str) -> SectionDef:
+    """How a text layer's words, titles, and the panel behind them look."""
+    return _text_page(
+        item,
+        RowKind.TEXT_LAYER_STYLE_HEADER,
+        _text_title_section(item),
+        _text_item_section(
+            item,
+            RowKind.TEXT_LAYER_TEXT_HEADER,
+            RowKind.TEXT_LAYER_BODY_COLOUR,
+            RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR,
+            RowKind.TEXT_LAYER_BODY_FONT,
+            RowKind.TEXT_LAYER_BODY_FONT_SIZE,
+            RowKind.TEXT_LAYER_ALIGN,
+        ),
+        _text_item_section(
+            item,
+            RowKind.TEXT_LAYER_BACKGROUND_HEADER,
+            RowKind.TEXT_LAYER_BACKGROUND_COLOUR,
+            RowKind.TEXT_LAYER_OPACITY,
+            RowKind.TEXT_LAYER_BACKGROUND_PADDING,
+        ),
+        _text_item_section(
+            item,
+            RowKind.TEXT_LAYER_BORDER_HEADER,
+            RowKind.TEXT_LAYER_BORDER_WIDTH,
+            RowKind.TEXT_LAYER_BORDER_COLOUR,
+        ),
+    )
+
+
+@lru_cache(maxsize=64)
+def text_placement_section(item: str) -> SectionDef:
+    """Where a text layer sits, and where its lines break."""
+    return _text_page(
+        item,
+        RowKind.TEXT_LAYER_PLACEMENT_HEADER,
+        _text_item_section(
+            item,
+            RowKind.TEXT_LAYER_PLACEMENT_BOX_HEADER,
+            RowKind.TEXT_LAYER_X,
+            RowKind.TEXT_LAYER_Y,
+            RowKind.TEXT_LAYER_SCALE,
+        ),
+        _text_item_section(
+            item,
+            RowKind.TEXT_LAYER_WRAP_HEADER,
+            RowKind.TEXT_LAYER_WRAP,
+            RowKind.TEXT_LAYER_WRAP_WIDTH,
+        ),
+    )
+
+
+@lru_cache(maxsize=64)
+def text_animation_section(item: str) -> SectionDef:
+    """How a text layer's clips come on and go off."""
+    slides = ConditionalRowsDef(
+        name=f"text_{item}_animation_slide_direction",
+        predicate=(
+            lambda state, _desc: state.text.text_layer(item).runtime.animation.type
+            != "fade"
+        ),
+        children=(
+            SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION),
+        ),
+    )
+    return _text_page(
+        item,
+        RowKind.TEXT_LAYER_ANIMATION_HEADER,
+        SectionNode(
+            subsection=SectionDef(
+                header_kind=RowKind.TEXT_LAYER_ENTER_EXIT_HEADER,
+                context="global",
+                text_layer=item,
+                children=(
+                    SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_TYPE),
+                    SectionNode(conditional=slides),
+                    SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_DURATION),
+                    SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_EASING),
+                ),
+            )
+        ),
     )
 
 
@@ -1596,6 +1611,9 @@ TIMELINE_PAGE_SECTION = SectionDef(
 
 TEXT_LAYER_SECTION_KINDS = (
     kinds_in_section(text_layer_section("", has_clips=True))
+    | kinds_in_section(text_style_section(""))
+    | kinds_in_section(text_placement_section(""))
+    | kinds_in_section(text_animation_section(""))
     | {
         RowKind.TEXT_LAYER_DELETE,
         RowKind.TEXT_CLIP_ADD,

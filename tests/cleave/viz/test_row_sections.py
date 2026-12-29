@@ -9,7 +9,7 @@ from cleave.viz.navigator import layer_node_id, layer_page_node_id
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_sections import TEXT_LAYER_SECTION_KINDS
 from cleave.viz.tuning_view_state import TrackBlock
-from tests.support.text_cards import text_layer
+from tests.support.text_cards import text_layer, text_page_ids
 from tests.support.viz import (
     make_controls,
     make_track_block,
@@ -285,24 +285,27 @@ def test_text_section_kinds_from_tree() -> None:
     assert RowKind.TEXT_LAYER_BORDER_COLOUR in TEXT_LAYER_SECTION_KINDS
 
 
-def _text_page(title: str) -> list[RowKind]:
+def _text_pages(title: str) -> list[RowKind]:
     controls = make_controls(("layer_1",))
     clip = TextClip(1.0, 2.0, "Words", title)
     controls.session.text.text_layers = [text_layer(clip)]
-    rows = build_inspector_rows(
-        controls.build_view_state(paused=True), "layers.text_layer:text_1"
-    )
-    return [row.descriptor.kind for row in rows if row.descriptor is not None]
+    state = controls.build_view_state(paused=True)
+    return [
+        row.descriptor.kind
+        for page in text_page_ids("text_layer:text_1")
+        for row in build_inspector_rows(state, page)
+        if row.descriptor is not None
+    ]
 
 
-def test_a_text_layers_page_styles_titles_while_a_clip_has_one() -> None:
+def test_a_text_layers_pages_style_titles_while_a_clip_has_one() -> None:
     words = [
         RowKind.TEXT_CLIP_INDEX,
         RowKind.TEXT_CLIP_TITLE,
         RowKind.TEXT_CLIP_TEXT,
         RowKind.TEXT_CLIP_START,
     ]
-    off, on = _text_page(""), _text_page("Name")
+    off, on = _text_pages(""), _text_pages("Name")
     start = off.index(RowKind.TEXT_CLIP_INDEX)
     assert off[start : start + 4] == words
     style = [

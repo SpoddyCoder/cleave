@@ -63,8 +63,9 @@ def opened(node_id):
     Ids: layout, layout.mixer, layout.washout_guards, layers, layer:<slot>,
     layer:<slot>:milkdrop_preset / preset_list / effects, timeline,
     timeline.grid / visualizer_cuts / song_markers, post_fx.<mirror|bloom|colour|fade>,
-    layers.text_layer:<id> (text_1 is a new project's credits). Slots are layer_1.. in the project
-    YAML, not the stack order shown in the navigator.
+    layers.text_layer:<id> (text_1 is a new project's credits),
+    layers.text_layer:<id>:style / placement / animation. Slots are layer_1.. in the project YAML,
+    not the stack order shown in the navigator.
     """
     return [("call", nav(node_id, enter=True)), ("wait", 12)]
 

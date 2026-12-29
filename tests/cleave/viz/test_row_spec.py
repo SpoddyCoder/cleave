@@ -73,6 +73,7 @@ from tests.support.text_cards import (
     add_cards,
     card,
     card_layer,
+    text_page_ids,
 )
 from tests.support.viz import (
     keydown,
@@ -882,7 +883,7 @@ def test_text_cards_share_kinds_and_isolate_runtime() -> None:
     assert first_desc != second_desc
     cards = {
         row.descriptor.text_layer
-        for node_id in (f"layers.{CARD_1}", f"layers.{CARD_2}")
+        for node_id in (*text_page_ids(CARD_1), *text_page_ids(CARD_2))
         for row in build_inspector_rows(view, node_id)
         if row.descriptor is not None
         and row.descriptor.kind is RowKind.TEXT_LAYER_SCALE

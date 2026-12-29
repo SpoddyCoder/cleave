@@ -113,6 +113,27 @@ def test_compact_lights_the_layer_for_a_page_it_does_not_list() -> None:
     assert focus.selected_id == layer_node_id("layer_1")
 
 
+@pytest.mark.parametrize("mode", ["keep-open", "one-at-a-time", "compact"])
+def test_text_rows_open_close_and_light_as_visualizers_do(mode: str) -> None:
+    controls = _controls(mode)
+    style, placement = f"layers.{CARD_1}:style", f"layers.{CARD_2}:placement"
+
+    def listed(page: str) -> bool:
+        return page in _rows(controls)
+
+    _go(controls, style)
+    assert controls.shell_focus.selected_id == style
+    lit = f"layers.{CARD_1}" if mode == "compact" else style
+    assert controls.navigator.lit_row_id() == lit
+    assert listed(style) is (mode != "compact")
+    # The next text layer's page closes it, unless sections stay open.
+    _go(controls, placement)
+    assert listed(style) is (mode == "keep-open")
+    assert listed(placement) is (mode != "compact")
+    _go(controls, "timeline")
+    assert listed(placement) is (mode == "keep-open")
+
+
 def test_arrow_keys_wait_for_a_pause_before_the_tree_moves() -> None:
     controls = _controls("one-at-a-time")
     focus = controls.shell_focus
@@ -343,7 +364,7 @@ def test_every_page_has_the_same_title_in_every_mode(split: bool) -> None:
     assert drawn["compact"] == drawn["keep-open"]
     for page_id, title in drawn["compact"].items():
         assert ":" not in title and "_" not in title, page_id
-        assert title.count(" > ") >= page_id.startswith("layer:")
+        assert title.count(" > ") >= page_id.startswith(("layer:", "layers."))
 
 
 @pytest.mark.parametrize("mode", ["keep-open", "one-at-a-time", "compact"])

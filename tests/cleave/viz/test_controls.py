@@ -13,7 +13,14 @@ from unittest.mock import MagicMock, patch
 
 import pygame
 import pytest
-from tests.support.text_cards import CARD_1, CARD_2, add_cards, card, lock_text
+from tests.support.text_cards import (
+    CARD_1,
+    CARD_2,
+    add_cards,
+    card,
+    lock_text,
+    text_page_ids,
+)
 from tests.support.viz import (
     choose_modal_option,
     keydown,
@@ -291,15 +298,17 @@ def _row_value_color(
     return row_value_color_for(state, index)
 
 
-def _page_kinds(state: TuningViewState, node_id: str) -> list[RowKind]:
-    rows = build_inspector_rows(state, node_id)
+def _page_kinds(state: TuningViewState, *node_ids: str) -> list[RowKind]:
     return [
-        row.descriptor.kind for row in rows if row.descriptor is not None
+        row.descriptor.kind
+        for node_id in node_ids
+        for row in build_inspector_rows(state, node_id)
+        if row.descriptor is not None
     ]
 
 
 def _assert_card_order(state: TuningViewState, card: str, *kinds: RowKind) -> None:
-    page = _page_kinds(state, f"layers.{card}")
+    page = _page_kinds(state, *text_page_ids(card))
     indexes = [page.index(kind) for kind in kinds]
     assert indexes == sorted(indexes)
     assert len(set(indexes)) == len(indexes)
@@ -4047,7 +4056,7 @@ def test_a_locked_cards_rows_draw_locked() -> None:
     )
     assert _row_value_color(view, scale_row) == palette().locked
     assert RowKind.TEXT_LAYER_SCALE in _page_kinds(
-        view, f"layers.{CARD_1}"
+        view, *text_page_ids(CARD_1)
     )
 
 

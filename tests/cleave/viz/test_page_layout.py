@@ -8,11 +8,12 @@ import pytest
 
 from cleave.viz import inspector
 from cleave.viz.config_pages import CONFIG_PAGES
-from cleave.viz.navigator import LAYER_PAGES, NAV_ROOTS
-from cleave.viz.row_kinds import RowKind
+from cleave.viz.navigator import LAYER_PAGES, NAV_ROOTS, TEXT_PAGES
+from cleave.viz.row_kinds import RowAffordance, RowKind
 from cleave.viz.row_sections import (
     CURATION_LAYER_SECTION,
     SECTION_SWITCH_KINDS,
+    TEXT_LAYER_SECTION_KINDS,
     TIMELINE_CLIP_GROUP,
     TIMELINE_CLIP_SELECTED,
     TRACK_SECTION,
@@ -27,6 +28,10 @@ _PAGES: dict[str, SectionDef] = {
     **inspector._LAYER_PAGE_SECTIONS,
     "layer": TRACK_SECTION,
     "text layer": text_layer_section("text_layer:text_1", has_clips=True),
+    **{
+        f"text {page}": build("text_layer:text_1")
+        for page, build in inspector._TEXT_PAGE_SECTIONS.items()
+    },
     "layer (curation)": CURATION_LAYER_SECTION,
     # One clip selected, or several: the strip row page shows one or the other.
     "clip": SectionDef(
@@ -44,13 +49,18 @@ _LIST_PAGES = frozenset(
 
 # Headings that repeat their page's name, each with its reason in the rules.
 _NAMED_AS_PAGE = frozenset(
-    {RowKind.POST_FX_COLOUR_COLOUR_HEADER, RowKind.TRACK_PLACEMENT_BOX_HEADER}
+    {
+        RowKind.POST_FX_COLOUR_COLOUR_HEADER,
+        RowKind.TRACK_PLACEMENT_BOX_HEADER,
+        RowKind.TEXT_LAYER_PLACEMENT_BOX_HEADER,
+    }
 )
 
 _PAGE_NAMES: dict[str, str] = {
     **{page.id: page.label for root in NAV_ROOTS for page in (root, *root.children)},
     **{page.id: page.label for page in CONFIG_PAGES},
     **{page.id: page.label for page in LAYER_PAGES},
+    **{f"text {page.id}": page.label for page in TEXT_PAGES},
 }
 
 
@@ -124,8 +134,6 @@ def test_only_general_may_hold_one_row(page: str, group: SectionDef) -> None:
         return
     if group.header_kind not in {
         RowKind.PAGE_GENERAL_HEADER,
-        # A label over the groups after it, with no rows of its own.
-        RowKind.TEXT_LAYER_SHARED_HEADER,
         *_ONE_COUNT_GROUPS,
     }:
         assert len(_leaves(group)) >= 2
@@ -146,3 +154,21 @@ def test_heading_does_not_repeat_the_page_name(page: str, group: SectionDef) -> 
     if group.header_kind not in _NAMED_AS_PAGE:
         label = row_spec(group.header_kind).panel_label
         assert label.casefold() != _PAGE_NAMES.get(page, "").casefold()
+
+
+def test_each_text_setting_is_on_one_page() -> None:
+    assert inspector._TEXT_PAGE_SECTIONS.keys() == {page.id for page in TEXT_PAGES}
+    rows = [
+        kind
+        for name, page in _PAGES.items()
+        if name.startswith("text ")
+        for group in _groups(page)
+        for kind in _leaves(group)
+    ]
+    assert len(rows) == len(set(rows))
+    headers_and_buttons = {
+        kind
+        for kind in TEXT_LAYER_SECTION_KINDS
+        if row_spec(kind).affordance in (RowAffordance.HEADING, RowAffordance.COMMAND)
+    }
+    assert set(rows) == TEXT_LAYER_SECTION_KINDS - headers_and_buttons

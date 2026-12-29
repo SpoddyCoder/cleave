@@ -18,6 +18,9 @@ from cleave.viz.navigator import (
     LAYER_PAGE_PLACEMENT,
     LAYER_PAGE_PRESET_LIST,
     SWITCHED_CHILD_IDS,
+    TEXT_PAGE_ANIMATION,
+    TEXT_PAGE_PLACEMENT,
+    TEXT_PAGE_STYLE,
     TOGGLE_ENABLED,
     TOGGLE_HOLD,
     TOGGLE_LAYOUT_MODE,
@@ -29,8 +32,9 @@ from cleave.viz.navigator import (
     layer_page_node_id,
     layer_page_of,
     layer_slot_of,
-    text_key_of,
     root_id,
+    text_key_of,
+    text_page_of,
 )
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.shell_focus import ShellRegion
@@ -98,6 +102,12 @@ _LAYER_PAGE_HEADER_KINDS: dict[str, RowKind] = {
     LAYER_PAGE_PLACEMENT: RowKind.TRACK_PLACEMENT_HEADER,
 }
 
+_TEXT_PAGE_HEADER_KINDS: dict[str, RowKind] = {
+    TEXT_PAGE_STYLE: RowKind.TEXT_LAYER_STYLE_HEADER,
+    TEXT_PAGE_PLACEMENT: RowKind.TEXT_LAYER_PLACEMENT_HEADER,
+    TEXT_PAGE_ANIMATION: RowKind.TEXT_LAYER_ANIMATION_HEADER,
+}
+
 
 def node_header_descriptor(node_id: str) -> RowDescriptor | None:
     """Header row for a navigator page, or None when that node has no header."""
@@ -108,7 +118,9 @@ def node_header_descriptor(node_id: str) -> RowDescriptor | None:
         return RowDescriptor(kind, slot=slot)
     item = text_key_of(node_id)
     if item is not None:
-        return RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=item)
+        page = text_page_of(node_id)
+        kind = RowKind.TEXT_LAYER_HEADER if page is None else _TEXT_PAGE_HEADER_KINDS[page]
+        return RowDescriptor(kind, text_layer=item)
     kind = _NODE_HEADER_KINDS.get(node_id)
     return None if kind is None else RowDescriptor(kind)
 
@@ -116,14 +128,17 @@ def node_header_descriptor(node_id: str) -> RowDescriptor | None:
 def node_control_descriptor(node_id: str) -> RowDescriptor | None:
     """Header that owns the navigator icons and E/S/L keys for a page.
 
-    A layer, a root, and a child page with its own switch (a text layer,
-    a Post-FX effect) own their controls. Any other page uses the
-    controls of its root.
+    A layer of any type owns the controls of every page under it. A root and
+    a child page with its own switch (a Post-FX effect) own theirs. Any other
+    page uses the controls of its root.
     """
     slot = layer_slot_of(node_id)
     if slot is not None:
         return RowDescriptor(RowKind.TRACK_HEADER, slot=slot)
-    if node_id in SWITCHED_CHILD_IDS or text_key_of(node_id) is not None:
+    item = text_key_of(node_id)
+    if item is not None:
+        return RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=item)
+    if node_id in SWITCHED_CHILD_IDS:
         return node_header_descriptor(node_id)
     return node_header_descriptor(root_id(node_id))
 
@@ -230,8 +245,8 @@ def _hotkey_for_descriptor(
                 controls.preset_list.prompt_remove(slot, desc.preset_index)
             return True
         if kind == RowKind.TEXT_LAYER_HEADER:
-            # Only on its navigator row: from a settings row it would not be
-            # clear what goes.
+            # Only in the navigator: from a settings row it would not be clear
+            # what goes.
             if controls.shell_focus.region is not ShellRegion.NAVIGATOR:
                 return False
             controls.layer_rows.prompt_delete(desc.text_layer or "")

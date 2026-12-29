@@ -20,6 +20,7 @@ from cleave.viz.navigator import (
 from cleave.viz.navigator_context_menu import navigator_node_menu_entries
 from cleave.viz.placement_grid import FILL
 from cleave.viz.shell_host import ShellHost
+from cleave.viz.shell_layout import ShellLayout
 from cleave.viz.shell_placement_grid import cell_rects, grid_origin, grid_size
 from cleave.viz.timeline_strip_layout import grid_button_width
 from tests.support.shell import (
@@ -172,7 +173,10 @@ def test_the_navigator_menu_opens_it(controls: TuningControls) -> None:
     page = layer_page_node_id("layer_1", LAYER_PAGE_PLACEMENT)
     item(page).run()
     assert controls.placement_grid.is_open
-    assert item(f"layers.{CARD_1}") is not None
+    # A text layer's is on its Placement page, where the grid's button is.
+    controls.shell_focus.nav_expanded.add(f"layers.{CARD_1}")
+    assert item(f"layers.{CARD_1}") is None
+    assert item(f"layers.{CARD_1}:placement") is not None
     controls.session.layers["layer_1"].placed = False
     assert item(page) is None
 
@@ -269,7 +273,7 @@ def test_losing_the_window_closes_it(host: ShellHost, controls: TuningControls) 
 
 
 @pytest.mark.parametrize(
-    "page", [layer_page_node_id("layer_1", LAYER_PAGE_PLACEMENT), f"layers.{CARD_1}"]
+    "page", [layer_page_node_id("layer_1", LAYER_PAGE_PLACEMENT), f"layers.{CARD_1}:placement"]
 )
 def test_the_heading_button_opens_it(
     host: ShellHost, controls: TuningControls, page: str
@@ -321,7 +325,10 @@ def test_opening_from_the_menu_scrolls_the_heading_into_view(
 ) -> None:
     del host.inspector.draw
     card(controls.session).enabled = True
-    controls.navigator.select(f"layers.{CARD_1}")
+    controls.navigator.select(f"layers.{CARD_1}:placement")
+    # Too short a window to show the whole page.
+    host.imgui.display_size = (1280, 200)
+    host.set_layout(ShellLayout.compute(1280, 200, host.menu_bar_height_px, 0))
     draw_shell(host)
     child_end = imgui.end_child
 

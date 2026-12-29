@@ -45,7 +45,14 @@ from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.viz.theme import palette
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.strip_rows import layer_rows, strip_row_keys
-from tests.support.text_cards import CARD_1, CARD_2, add_cards, card, lock_text
+from tests.support.text_cards import (
+    CARD_1,
+    CARD_2,
+    add_cards,
+    card,
+    lock_text,
+    text_page_ids,
+)
 from tests.support.viz import (
     keydown,
     make_controls,
@@ -856,8 +863,15 @@ def test_layers_tabs_name_every_layer_text_first() -> None:
         PageTab(layer_node_id("layer_1"), "2 Bass", False),
     )
     assert page_tabs_wrap("layers") and not page_tabs_wrap("layout")
-    # A text layer is one page.
-    assert page_tabs(session, f"layers.{CARD_1}") == ()
+    page = f"layers.{CARD_1}"
+    for open_id in text_page_ids(CARD_1):
+        assert _tabs(session, open_id) == [
+            (page, "Main", open_id == page),
+            (f"{page}:style", "Style", open_id == f"{page}:style"),
+            (f"{page}:placement", "Placement", open_id == f"{page}:placement"),
+            (f"{page}:animation", "Animation", open_id == f"{page}:animation"),
+        ]
+    assert page_tabs(session, "layers.text_layer:gone:style") == ()
 
     session.settings.editor_mode = "preset_curation"
     assert _tabs(session, "layers") == []

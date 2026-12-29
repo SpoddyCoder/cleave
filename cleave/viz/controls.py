@@ -1179,7 +1179,7 @@ class TuningControls:
 
     def _select_timeline_row_page(self, row: int) -> None:
         """Show the strip row at *row* in the inspector: a layer row's clip page,
-        or a text row's own page."""
+        or a text row's own page, where the clip's words and times are."""
         key = strip_row_key(self.session, row)
         if key is None:
             return
@@ -1322,8 +1322,8 @@ class TuningControls:
         )
 
     def _leave_text_layer(self, layer_id: str, nearest: str | None) -> None:
-        """Move off the page of a text layer that is gone."""
-        if self.shell_focus.selected_id != row_node_id(text_layer_key(layer_id)):
+        """Move off any page of a text layer that is gone."""
+        if text_key_of(self.shell_focus.selected_id) != text_layer_key(layer_id):
             return
         page = "layers"
         if nearest is not None:
@@ -1331,7 +1331,7 @@ class TuningControls:
         self.navigator.show_in_place(page)
 
     def _leave_undone_text_layer(self) -> None:
-        """Move off a text layer's page when Undo or Redo took the layer away,
+        """Move off a text layer's pages when Undo or Redo took the layer away,
         and stop holding text once none is left on."""
         end_empty_hold(self.session)
         layer_id = text_layer_id_of(text_key_of(self.shell_focus.selected_id))

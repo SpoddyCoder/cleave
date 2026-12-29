@@ -19,6 +19,8 @@ from cleave.viz.navigator import (
     layer_node_id,
     layer_page_of,
     layer_slot_of,
+    row_node_id,
+    text_key_of,
     timeline_row_slot_of,
 )
 from cleave.viz.row_kinds import RowDescriptor
@@ -180,9 +182,9 @@ def reconcile_nav_id(
     Project pages the menu can open, and the open strip's timeline rows.
     A timeline row page that is not one of *pages* lands on ``timeline``.
 
-    A text layer that is gone lands on ``layers``.
+    A text layer that is gone, or a page under it, lands on ``layers``.
 
-    A missing page under a visible layer lands on that layer. A missing
+    A missing page under a visible layer of any type lands on that layer. A missing
     ``layer:<slot>`` or a page under a removed layer lands on the nearest
     remaining layer sibling by z-order index, then ``layers`` when that id is
     visible, then the first visible id. An empty *visible_ids* returns
@@ -202,6 +204,9 @@ def reconcile_nav_id(
         sibling = _nearest_layer_id(ids, layer_z_order, slot, prior_index)
         if sibling is not None:
             return sibling
+    text_key = text_key_of(selected_id)
+    if text_key is not None and row_node_id(text_key) in ids:
+        return row_node_id(text_key)
     if "layers" in ids:
         return "layers"
     return ids[0]

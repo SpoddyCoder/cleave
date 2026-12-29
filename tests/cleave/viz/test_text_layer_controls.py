@@ -28,16 +28,14 @@ from cleave.viz.menu_bar import MenuBarState
 from cleave.viz.navigator import (
     build_navigator,
     page_tabs,
+    page_toggles,
     parent_id_of,
     row_node_id,
+    text_key_of,
 )
 from cleave.viz.navigator_context_menu import navigator_node_menu_entries
 from cleave.viz.row_kinds import RowDescriptor, RowKind
-from cleave.viz.row_sections import (
-    TEXT_LAYER_SECTION_KINDS,
-    kinds_in_section,
-    text_layer_section,
-)
+from cleave.viz.row_sections import TEXT_LAYER_SECTION_KINDS
 from cleave.viz.row_spec import (
     apply_field_choice,
     apply_field_horizontal,
@@ -50,12 +48,18 @@ from cleave.viz.row_spec import (
 from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import CycleStop, ShellRegion
 from cleave.viz.shell_host import draw_shell_frame
-from cleave.viz.shell_inspector_title import title_crumb_targets
+from cleave.viz.shell_inspector_title import page_title, title_crumb_targets
 from cleave.viz.shell_navigator import NavigatorPanel
 from cleave.viz.shell_widgets import RowDrag
 from cleave.viz.text_items import text_layer_key, text_layer_label
 from tests.support.confirm import confirm
-from tests.support.text_cards import card, card_layer, lock_text, text_layer
+from tests.support.text_cards import (
+    card,
+    card_layer,
+    lock_text,
+    text_layer,
+    text_page_ids,
+)
 from tests.support.viz import keydown, make_controls
 
 ONE = TextClip(1.0, 3.0, "one")
@@ -104,8 +108,15 @@ def _view(controls: TuningControls):
 
 
 def _kinds(controls: TuningControls) -> list[RowKind]:
-    rows = build_inspector_rows(_view(controls), controls.shell_focus.selected_id)
-    return [row.descriptor.kind for row in rows if row.descriptor is not None]
+    """Every row on the open text layer's pages, in page order."""
+    key = text_key_of(controls.shell_focus.selected_id) or ""
+    view = _view(controls)
+    return [
+        row.descriptor.kind
+        for page in text_page_ids(key)
+        for row in build_inspector_rows(view, page)
+        if row.descriptor is not None
+    ]
 
 
 def _confirm(controls: TuningControls) -> None:
@@ -398,14 +409,13 @@ def test_the_page_groups_run_in_order(controls) -> None:
     assert [row_spec(kind).panel_label for kind in headings] == [
         "General",
         "Clip",
-        "Shared by every clip on this text layer",
-        "Placement",
-        "Text wrapping",
-        "Animation",
         "Title",
         "Text",
         "Background",
         "Border",
+        "Placement",
+        "Text wrapping",
+        "Enter and exit",
     ]
     kinds = _kinds(controls)
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION not in kinds
@@ -451,8 +461,7 @@ def test_align_and_colours_reach_the_layer(controls) -> None:
 
 
 def test_the_pages_help_does_not_speak_of_cards() -> None:
-    section = text_layer_section("text_layer:text_1", has_clips=True)
-    for kind in kinds_in_section(section):
+    for kind in TEXT_LAYER_SECTION_KINDS:
         lines: list[str] = []
         for part in sections_for(kind):
             lines.append(part.title)
@@ -605,7 +614,14 @@ def test_a_texts_page_is_under_layers(controls) -> None:
     page = "layers.text_layer:text_1"
     assert title_crumb_targets(page, "Layers > Lyrics") == ("layers", page)
     assert parent_id_of(page) == "layers"
-    assert page_tabs(controls.session, page) == ()
+    style = f"{page}:style"
+    assert title_crumb_targets(style, "Layers > Lyrics > Style") == (
+        "layers",
+        page,
+        style,
+    )
+    assert parent_id_of(style) == page
+    assert page_title(controls.session, set(), style) == "Layers > Lyrics > Style"
 
 
 def test_a_press_on_a_layers_tab_opens_that_layer(
@@ -653,8 +669,9 @@ def test_a_texts_menu_edits_it(controls) -> None:
     header = _open(controls)
     items = _menu(controls, controls.shell_focus.selected_id)
     assert [item for item in items if not item.startswith("navigator.toggle")] == [
+        "navigator.expand",
+        "navigator.go_to",
         "navigator.text.hold",
-        "navigator.placement_grid",
         "navigator.page.text_layer.add_clip",
         "navigator.text.rename",
         "navigator.text.duplicate",
@@ -673,6 +690,156 @@ def test_a_texts_menu_edits_it(controls) -> None:
     assert replace(copy, id=original.id, name=original.name) == original
     assert controls.shell_focus.selected_id == f"layers.{text_layer_key(copy.id)}"
     assert header.text_layer == text_layer_key(original.id)
+
+
+# --- the pages under a text layer
+
+SUB_PAGES = ("style", "placement", "animation")
+EVERY_PAGE = pytest.mark.parametrize("page", ("", *(f":{name}" for name in SUB_PAGES)))
+PAGE = "layers.text_layer:text_1"
+
+
+def test_a_text_row_opens_onto_its_pages(controls) -> None:
+    _layers(controls).append(text_layer(ONE, FAR))
+    session = controls.session
+    rows = build_navigator(session, {"layers"})
+    row = next(node for node in rows if node.is_text_row)
+    assert row.expandable and row.label_value == "2 clips"
+    assert not any(node.parent_id == row.id for node in rows)
+
+    rows = build_navigator(session, {"layers", row.id})
+    pages = [node for node in rows if node.parent_id == row.id]
+    assert [(node.id, node.label, node.depth) for node in pages] == [
+        (f"{PAGE}:style", "Style", 2),
+        (f"{PAGE}:placement", "Placement", 2),
+        (f"{PAGE}:animation", "Animation", 2),
+    ]
+    # The layer's own row carries the icons and the drag handle.
+    assert not any(node.toggles or node.draggable for node in pages)
+    assert next(node for node in rows if node.id == row.id).label_value == "2 clips"
+    # The rule stays above the first visualizer.
+    assert [node.id for node in rows if node.rule_above] == ["layer:layer_1"]
+
+
+def test_right_and_left_open_and_close_a_text_row(controls) -> None:
+    _layers(controls).append(text_layer(ONE))
+    _open(controls)
+    focus = controls.shell_focus
+    for key, selected in (
+        (pygame.K_RIGHT, PAGE),
+        (pygame.K_RIGHT, f"{PAGE}:style"),
+        (pygame.K_LEFT, PAGE),
+        (pygame.K_LEFT, PAGE),
+    ):
+        controls.navigator.handle_keydown(keydown(key))
+        assert focus.selected_id == selected
+    assert PAGE not in focus.nav_expanded
+
+
+def test_a_page_of_a_closed_text_row_falls_back_to_the_row(controls) -> None:
+    _layers(controls).append(text_layer(ONE))
+    controls.navigator.select(f"{PAGE}:style")
+    controls.shell_focus.nav_expanded.discard(PAGE)
+    controls.navigator.reconcile()
+    assert controls.shell_focus.selected_id == PAGE
+
+
+@EVERY_PAGE
+def test_keys_act_on_the_layer_from_every_page(controls, page: str) -> None:
+    _layers(controls).append(text_layer(ONE))
+    controls.navigator.select(PAGE + page)
+    assert {
+        (owned.toggle.id, owned.owner_id)
+        for owned in page_toggles(controls.session, PAGE + page)
+    } == {("enabled", PAGE), ("lock", PAGE)}
+    for region in (ShellRegion.NAVIGATOR, ShellRegion.INSPECTOR):
+        if region is ShellRegion.INSPECTOR:
+            controls.navigator.activate()
+        assert controls.shell_focus.region is region
+        panel = (
+            controls.navigator
+            if region is ShellRegion.NAVIGATOR
+            else controls.inspector
+        )
+        for key, read in (
+            (pygame.K_v, lambda: controls.session.hold_text),
+            (pygame.K_e, lambda: _layers(controls)[0].enabled),
+            (pygame.K_l, lambda: _layers(controls)[0].locked),
+        ):
+            before = read()
+            assert panel.handle_hotkey(keydown(key))
+            assert read() is not before
+            assert panel.handle_hotkey(keydown(key))
+            assert read() is before
+
+
+@EVERY_PAGE
+def test_the_text_moves_and_stays_on_screen_from_every_page(controls, page: str) -> None:
+    _layers(controls).append(text_layer(ONE, FAR))
+    controls.navigator.select(PAGE + page)
+    placement = controls.placement
+    assert placement.held_text_layer(paused=True) == "text_1"
+
+    def moved(edit) -> bool:
+        before = _layers(controls)[0].placement
+        edit()
+        return _layers(controls)[0].placement != before
+
+    assert moved(lambda: placement.nudge(0.1, 0.0))
+    assert moved(lambda: placement.pick_spot("top-left"))
+    placement.end_pick()
+    placement.begin_drag(None)
+    assert placement.dragging
+    placement.end_drag()
+
+
+def test_changing_page_keeps_the_clip(controls) -> None:
+    _layers(controls).append(text_layer(ONE, TWO, FAR))
+    _open(controls)
+    controls.step_text_clip("text_layer:text_1", 1)
+    clip = controls.text_layers.layer("text_1").clip()
+    assert clip == TWO
+    for name in (*SUB_PAGES, ""):
+        controls.navigator.follow_link(f"{PAGE}:{name}" if name else PAGE)
+        assert controls.text_layers.layer("text_1").clip() == clip
+
+
+@EVERY_PAGE
+def test_losing_the_layer_leaves_any_of_its_pages(controls, page: str) -> None:
+    controls.text_layers.add()
+    controls.modal_host.dismiss()
+    (layer_id,) = _ids(controls)
+    controls.navigator.select(f"layers.{text_layer_key(layer_id)}{page}")
+    controls.undo()
+    assert _ids(controls) == []
+    assert controls.shell_focus.selected_id == "layers"
+
+    _layers(controls).extend(text_layer(ONE, layer_id=name) for name in "ab")
+    controls.navigator.select(f"layers.text_layer:b{page}")
+    controls.text_layers.delete("b")
+    assert controls.shell_focus.selected_id == "layers.text_layer:a"
+
+
+def test_the_strip_opens_a_texts_own_page(controls) -> None:
+    _layers(controls).append(text_layer(ONE))
+    controls.show_timeline_strip(True)
+    controls.navigator.select(f"{PAGE}:style")
+    controls.set_shell_region(ShellRegion.TIMELINE)
+    controls.set_timeline_focus_row(0)
+    assert controls.shell_focus.selected_id == PAGE
+
+
+def test_help_on_each_page_says_it_is_for_every_clip(controls) -> None:
+    _layers(controls).append(text_layer(ONE))
+    for name in SUB_PAGES:
+        controls.navigator.select(f"{PAGE}:{name}")
+        section = help_sections_for_stop(
+            CycleStop.NAVIGATOR,
+            controls.focus_descriptor,
+            shell_focus=controls.shell_focus,
+        )[0]
+        assert section.title == f"Text {name.title()}"
+        assert "every clip" in " ".join(section.lines)
 
 
 def test_delete_moves_to_the_nearest_text_and_then_layers(controls) -> None:
@@ -1045,6 +1212,8 @@ def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
     items = _menu(controls, controls.shell_focus.selected_id)
     enabled = [name for name, item in items.items() if ".text." in name and item.enabled]
     assert enabled == ["navigator.text.hold", "navigator.text.duplicate"]
+    controls.navigator.select(f"{PAGE}:placement")
+    items = _menu(controls, f"{PAGE}:placement")
     assert items["navigator.placement_grid"].hint == "Unlock Words to move it"
     rows = build_navigator(controls.session, {"layers"})
     texts = [row for row in rows if "text_layer:" in row.id]

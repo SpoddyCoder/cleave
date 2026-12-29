@@ -582,6 +582,14 @@ def _edge_entry(edge: ClipEdge) -> NumericEntry:
     )
 
 
+def _toggle_hold(controls: TuningControls, _desc: RowDescriptor) -> None:
+    controls.text_layers.toggle_hold()
+
+
+_EVERY_CLIP_HELP = (
+    "Everything here applies to every clip on this text layer. For words with another look, place, or animation, add another text layer."
+)
+
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.TEXT_LAYER_DELETE: RowSpec(
         affordance=RowAffordance.COMMAND,
@@ -605,12 +613,12 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Layer",
         help_entries=(("E", "enable/disable"), ("L", "lock/unlock")),
         help_description=(
-            "Words on the picture, in one or more clips that share a look and a place. A clip can have a title above its words. Text always draws in front of the visualizers, and a text layer higher in the list draws in front of those below it.",
+            "Words on the picture, in one or more clips. This page has the settings of one clip; the Style, Placement, and Animation pages have what every clip shares. A clip can have a title above its words. Text always draws in front of the visualizers, and a text layer higher in the list draws in front of those below it.",
             "Add a clip for more words in the same look and place. Add a text layer for another look or place, or for words on screen at the same time as others.",
             "Drag the row to reorder it. Right-click it to rename, duplicate, or delete it.",
         ),
         toggle_enabled=_toggle_enabled,
-        toggle_hold_text=lambda c, _d: c.text_layers.toggle_hold(),
+        toggle_hold_text=_toggle_hold,
         parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_LOCKED: RowSpec(
@@ -705,15 +713,46 @@ SPECS: dict[RowKind, RowSpec] = {
         parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
-    RowKind.TEXT_LAYER_SHARED_HEADER: RowSpec(
+    RowKind.TEXT_LAYER_STYLE_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Shared by every clip on this text layer",
+        panel_label="Style",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Shared Settings",
+        help_title="Text Style",
         help_description=(
-            "Everything from here down applies to every clip in this text layer. For words with another look or place, add another text layer.",
+            "How the words and titles look, and the panel and border behind them.",
+            _EVERY_CLIP_HELP,
         ),
+        toggle_enabled=_toggle_enabled,
+        toggle_hold_text=_toggle_hold,
+        parent_group="text_layer",
+    ),
+    RowKind.TEXT_LAYER_PLACEMENT_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Placement",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Text Placement",
+        help_description=(
+            "Where the text sits on the frame, how big it is, and where its lines break.",
+            _EVERY_CLIP_HELP,
+        ),
+        toggle_enabled=_toggle_enabled,
+        toggle_hold_text=_toggle_hold,
+        parent_group="text_layer",
+    ),
+    RowKind.TEXT_LAYER_ANIMATION_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Animation",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Text Animation",
+        help_description=(
+            "How the text comes on screen and goes off again.",
+            _EVERY_CLIP_HELP,
+        ),
+        toggle_enabled=_toggle_enabled,
+        toggle_hold_text=_toggle_hold,
         parent_group="text_layer",
     ),
     RowKind.TEXT_CLIP_TEXT: RowSpec(
@@ -816,14 +855,14 @@ SPECS: dict[RowKind, RowSpec] = {
     RowKind.TEXT_LAYER_ON_SCREEN: on_screen_row_spec(
         lambda s, d: _block(s, d).on_screen, parent_group="text_layer"
     ),
-    RowKind.TEXT_LAYER_ANIMATION_HEADER: RowSpec(
+    RowKind.TEXT_LAYER_ENTER_EXIT_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Animation",
+        panel_label="Enter and exit",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Text Animation",
+        help_title="Enter And Exit",
         help_description=(
-            "How the text enters and leaves the screen.",
+            "The transition each clip comes on with and goes off with, how long it takes, and how it speeds up and slows down.",
         ),
         parent_group="text_layer",
     ),
@@ -889,18 +928,18 @@ SPECS: dict[RowKind, RowSpec] = {
         repeatable=True,
         parent_group="text_layer_animation",
     ),
-    RowKind.TEXT_LAYER_PLACEMENT_HEADER: RowSpec(
+    RowKind.TEXT_LAYER_PLACEMENT_BOX_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="Placement",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Text Placement",
+        help_title="Text Position And Size",
         help_description=(
             "Where the text sits on the frame and how big it is. It covers the same share of the frame in the preview and at any render size.",
             "You can also drag the text on the preview: inside it to move it, a corner to scale it, or its left or right side to set its width. Hold Alt to ignore snap.",
             "The grid button on this heading moves the text to a corner, an edge, or the centre.",
             "When its words or scale change, the text grows away from the edges it is near, so text in the bottom right grows up and to the left.",
-            "The text stays on screen while this page is open. When the song plays through its own time, you see its animation instead.",
+            "The text stays on screen while any page of its layer is open. When the song plays through its own time, you see its animation instead.",
         ),
         parent_group="text_layer",
     ),
@@ -941,7 +980,7 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_SCALE_ENTRY,
         help_title="Scale",
         help_description=(
-            "The size of the words, padding, and border together. At 100% the sizes on this page are pixels on a 1080p frame, and they grow with the render size.",
+            "The size of the words, padding, and border together. At 100% the sizes on the Style page are pixels on a 1080p frame, and they grow with the render size.",
         ),
         repeatable=True,
         parent_group="text_layer",
@@ -996,7 +1035,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Title",
         help_description=(
             "A line above the words, in a style of its own. These settings show while any clip on the layer has a title, and are kept when none does.",
-            "Each clip has its own title text, set under Clip.",
+            "Each clip has its own title text, set on the text layer's own page.",
         ),
         parent_group="text_layer",
     ),

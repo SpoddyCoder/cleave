@@ -7,7 +7,8 @@ PAGES = [
     "layer:layer_1", "layer:layer_1:milkdrop_preset", "layer:layer_1:preset_list", "layer:layer_1:effects",
     "timeline", "timeline.grid", "timeline.visualizer_cuts", "timeline.song_markers",
     "post_fx.mirror", "post_fx.bloom", "post_fx.colour", "post_fx.fade",
-    "layers.text_layer:text_1",
+    "layers.text_layer:text_1", "layers.text_layer:text_1:style",
+    "layers.text_layer:text_1:placement", "layers.text_layer:text_1:animation",
 ]
 CONFIG = ["page.project.settings", "page.presets.library", "page.presets.screening",
           "page.settings.general", "page.settings.ui", "page.settings.latency", "page.settings.dev_tools"]

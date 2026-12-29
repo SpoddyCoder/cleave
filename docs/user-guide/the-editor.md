@@ -24,9 +24,9 @@ The whole editor works with the mouse:
 
 - **Click** a row to select it, and click a setting's options or arrows to change it.
 - **Drag** a number sideways for quick, coarse changes. A clip's start and end, and those of [text](text-and-credits.md#text-layers), move further the faster you drag, so slow down to land on an exact time. Holding their arrows, or Left/Right, also speeds up the longer you hold. Over any setting you can drag, its value lights up and the pointer turns into a left-right arrow. **Double-click** the setting (or select it and press Enter) to type a value instead. You can leave the unit off or type it (`75` or `75%`), and times also take minutes and seconds (`1:30`). A value outside the setting's range turns the field red and says what it accepts; fix it and press Enter, or press Esc to keep the old value.
-- **Drag** a [placed visualizer](layers.md#placement)'s box, or the [text](text-and-credits.md#placing-text) whose page is open, on the preview to move or resize it.
+- **Drag** a [placed visualizer](layers.md#placement)'s box, or the [text](text-and-credits.md#placing-text) with one of its pages open, on the preview to move or resize it.
 - **Right-click** a navigator row, a preset, the preview, or anything on the timeline strip for a context menu.
-  On a sub-row (a text layer, a Post-FX effect, a visualizer's page, or a Timeline or Layout page), the menu has the switches that act for that page, such as Solo and Locked for its visualizer, with the owner's name in brackets when it belongs to the row above, then the page's own buttons: the list's Paste, Populate list, and Clear list on Preset List, Snap clips and Snap song markers on Beat / Bar Grid, Set visualizer cuts on Visualizer Cuts, Drop song marker at playhead and Snap clips to markers on Song Markers, and Position on frame, which opens the [placement grid](layers.md#placement-grid), on a text layer or a placed visualizer's Placement page. The menu of any layer has Move up, Move down, Add layer, and Delete, and that of text also has Rename and Duplicate.
+  On a sub-row (a Post-FX effect, a page under a layer, or a Timeline or Layout page), the menu has the switches that act for that page, such as Solo and Locked for a visualizer, with the owner's name in brackets when it belongs to the row above, then the page's own buttons: the list's Paste, Populate list, and Clear list on Preset List, Snap clips and Snap song markers on Beat / Bar Grid, Set visualizer cuts on Visualizer Cuts, Drop song marker at playhead and Snap clips to markers on Song Markers, and Position on frame, which opens the [placement grid](layers.md#placement-grid), on the Placement page of a text layer or a placed visualizer. The menu of any layer has Move up, Move down, Add layer, and Delete, and that of text also has Rename and Duplicate.
 - **Drag** the borders between panels to resize them, including the divider between the navigator and the inspector. A small rounded handle sits at the middle of each border you can drag, and lights up when the pointer is over it. **Double-click** a border to reset it, or use **View > Reset panel layout** to reset them all. Help resets to the same width as the navigator and inspector column. Above 100% UI scale, both reset to a wider width so the larger text fits. Each border stops before the layout becomes unusable: the navigator and inspector column is at least 390 pixels wide and help at least 240, the navigator and the inspector are each at least 100 pixels tall, the preview is at least 100 pixels wide, and the timeline can take up to half the window. Above 100% UI scale the column and panel minimums grow with the text.
 - **Scroll** long lists with the mouse wheel.
 
@@ -71,7 +71,7 @@ A project with everything open fills a long list, which leaves less room for the
 |---|---|
 | Keep open | Sections stay as you leave them. This is the default. |
 | One at a time | Only the section you are working on, and only the selected layer in Layers. Going to another page, by any route, closes the rest. |
-| Compact | The same, and a visualizer's own pages are never listed: its row stays lit while you switch between them with the [page tabs](#page-tabs). |
+| Compact | The same, and the pages under a layer are never listed: its row stays lit while you switch between them with the [page tabs](#page-tabs). |
 
 With One at a time or Compact, a click on a row opens it. Selecting a timeline clip or a Settings, Project, or Presets page closes every section. To look inside another section without leaving your page, click the arrow beside it; it stays open until you next go to another page. When you move with Up/Down, the list waits for you to pause before it opens and closes anything. If you have dragged the divider under the navigator, that height becomes the most it takes, and any room it does not need goes to the inspector.
 
@@ -79,15 +79,14 @@ In every mode, a closed section still shows what matters inside it. Layers shows
 
 ## Page tabs
 
-Layout, Layers, Timeline, Post-FX, and each visualizer have a row of tabs at the left of the line under the inspector title, so you can move between their pages without going back to the navigator. **Main**, the first tab, is the parent's own page, with its main settings; the rest are the pages under it. When the inspector is too narrow for every tab, **Main** is left out; use the [title link](#title-links) above it instead. The tabs show on the parent's own page and on every page under it. The open page's tab is filled in the colour of the Back and Forward buttons; the others are outlined in it. Click one to open its page:
+Layout, Layers, Timeline, Post-FX, and each layer have a row of tabs at the left of the line under the inspector title, so you can move between their pages without going back to the navigator. **Main**, the first tab, is the parent's own page, with its main settings; the rest are the pages under it. When the inspector is too narrow for every tab, **Main** is left out; use the [title link](#title-links) above it instead. The tabs show on the parent's own page and on every page under it. The open page's tab is filled in the colour of the Back and Forward buttons; the others are outlined in it. Click one to open its page:
 
 - **Layout**: **Mixer**, then **Guards** (Washout Guards) while the layout is stack, or **Regions** while it is split.
 - **Layers**: one tab for each layer in the project, in the order of the Layers list: [text](text-and-credits.md#text-layers) by name, then visualizers by number and stem (**1 Drums**, **2 Bass**, and so on). They run onto as many lines as they need, and scroll once they would crowd out the settings below. A long name is cut short. These show on the Layers page only, which has no **Main** tab.
 - **Visualizer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, **Effects**, and **Placement**.
+- **Text**: **Style**, **Placement**, and **Animation**. **Main** has the settings of one clip; [the other three](text-and-credits.md#text-layers) apply to every clip on the layer.
 - **Timeline**: **Grid** (Beat / Bar Grid), **Cuts** (Visualizer Cuts), and **Markers** (Song Markers).
 - **Post-FX**: **Mirror**, **Bloom**, **Colour**, and **Fade**.
-
-A text layer has one page, so it has no tabs. Go from one to another with their rows in the navigator, or the tabs on the Layers page.
 
 ## Title links
 

@@ -13,6 +13,7 @@ from cleave.viz.navigator import (
     NAV_ROOTS,
     SPECIAL_TOGGLES,
     SWITCHED_CHILD_IDS,
+    TEXT_PAGES,
     TOGGLE_ENABLED,
     TOGGLE_LOCK,
     NavPage,
@@ -24,7 +25,7 @@ from tests.support.text_cards import text_layer
 from tests.support.viz import make_controls
 
 _CHILDREN = [(root, page) for root in NAV_ROOTS for page in root.children]
-_PAGES = [*NAV_ROOTS, *(page for _root, page in _CHILDREN), *LAYER_PAGES]
+_PAGES = [*NAV_ROOTS, *(page for _root, page in _CHILDREN), *LAYER_PAGES, *TEXT_PAGES]
 # Words that stay lower case in a title, and signs.
 _SMALL_WORDS = {"/", "and", "of", "the"}
 

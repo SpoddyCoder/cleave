@@ -29,7 +29,7 @@ from cleave.viz.strip_rows import (
     row_name,
     strip_row_keys,
 )
-from cleave.viz.text_items import find_text_layer, text_layer_id_of
+from cleave.viz.text_items import find_text_layer, text_layer_id_of, text_layer_key
 from cleave.viz.theme import palette
 
 if TYPE_CHECKING:
@@ -37,7 +37,8 @@ if TYPE_CHECKING:
 
 
 LAYER_ID_PREFIX = "layer:"
-# A text layer's page, before its key. Its parent is Layers, as for any dotted id.
+# A text layer's page, before its key: ``layers.text_layer:<id>``, then
+# ``:<page>`` for a page under it.
 TEXT_ID_PREFIX = "layers."
 # Inspector page of one timeline strip row. It has no navigator row.
 TIMELINE_ROW_ID_PREFIX = "timeline.row:"
@@ -69,6 +70,10 @@ LAYER_PAGE_MILKDROP_PRESET = "milkdrop_preset"
 LAYER_PAGE_PRESET_LIST = "preset_list"
 LAYER_PAGE_EFFECTS = "effects"
 LAYER_PAGE_PLACEMENT = "placement"
+
+TEXT_PAGE_STYLE = "style"
+TEXT_PAGE_PLACEMENT = "placement"
+TEXT_PAGE_ANIMATION = "animation"
 
 
 @dataclass(frozen=True)
@@ -144,7 +149,7 @@ NAV_ROOTS: tuple[NavPage, ...] = (
     ),
 )
 
-# Pages under each layer. The layer's own row carries their controls.
+# Pages under each visualizer. Its own row carries their controls.
 LAYER_PAGES: tuple[NavPage, ...] = (
     NavPage(LAYER_PAGE_MILKDROP_PRESET, "Milkdrop Preset", tab="Preset"),
     NavPage(
@@ -155,6 +160,14 @@ LAYER_PAGES: tuple[NavPage, ...] = (
     ),
     NavPage(LAYER_PAGE_EFFECTS, "Effects"),
     NavPage(LAYER_PAGE_PLACEMENT, "Placement"),
+)
+
+# Pages under each text layer, for what all its clips share. Its own page has
+# the settings of one clip.
+TEXT_PAGES: tuple[NavPage, ...] = (
+    NavPage(TEXT_PAGE_STYLE, "Style"),
+    NavPage(TEXT_PAGE_PLACEMENT, "Placement"),
+    NavPage(TEXT_PAGE_ANIMATION, "Animation"),
 )
 
 _ROOTS_BY_ID = {root.id: root for root in NAV_ROOTS}
@@ -291,11 +304,33 @@ def layer_slot_of(node_id: str) -> str | None:
 
 
 def text_key_of(node_id: str) -> str | None:
-    """The key of the text layer whose page *node_id* is, or None."""
+    """The key of the text layer that owns *node_id*: its own page or one
+    under it. None for any other id."""
+    return _split_text_id(node_id)[0]
+
+
+def text_page_of(node_id: str) -> str | None:
+    """Text page name in *node_id*, or None for a text layer itself or any
+    other id."""
+    return _split_text_id(node_id)[1]
+
+
+def text_page_node_id(key: str, page: str) -> str:
+    """Navigator id for one page nested under the text layer *key* names."""
+    return f"{row_node_id(key)}:{page}"
+
+
+def _split_text_id(node_id: str) -> tuple[str | None, str | None]:
+    """The text layer's key and the page name in *node_id*, each None when it
+    has none."""
     if not node_id.startswith(TEXT_ID_PREFIX):
-        return None
-    key = node_id[len(TEXT_ID_PREFIX) :]
-    return key if is_text_key(key) else None
+        return None, None
+    owner = text_layer_id_of(node_id[len(TEXT_ID_PREFIX) :])
+    if owner is None:
+        return None, None
+    # A text layer's id holds no colon.
+    parts = owner.partition(":")
+    return text_layer_key(parts[0]), parts[2] or None
 
 
 def row_node_id(key: str) -> str:
@@ -327,6 +362,9 @@ def parent_id_of(node_id: str) -> str | None:
         if parent_page is None:
             return layer_node_id(slot)
         return layer_page_node_id(slot, parent_page)
+    text_key = text_key_of(node_id)
+    if text_key is not None and text_page_of(node_id) is not None:
+        return row_node_id(text_key)
     root, separator, _child = node_id.partition(".")
     return root if separator else None
 
@@ -731,8 +769,9 @@ def clip_count_text(count: int) -> str:
     return "1 clip" if count == 1 else f"{count} clips"
 
 
-def _text_node(session: TuningSession, row: LayerRow) -> NavNode:
-    """The row of the text layer *row*."""
+def _text_node(session: TuningSession, row: LayerRow, *, expandable: bool) -> NavNode:
+    """The row of the text layer *row*. It says how many clips it holds open or
+    closed, since no page under it does."""
     layer = find_text_layer(session.text, text_layer_id_of(row.key) or "")
     assert layer is not None
     return NavNode(
@@ -741,6 +780,7 @@ def _text_node(session: TuningSession, row: LayerRow) -> NavNode:
         label_value=clip_count_text(len(layer.clips)),
         depth=1,
         parent_id="layers",
+        expandable=expandable,
         row_key=row.key,
         toggles=(
             NavToggle(TOGGLE_ENABLED, row.enabled, row.locked),
@@ -765,15 +805,21 @@ def _layer_children(
     """A row for each layer, text first, and the pages of each open one."""
     curation = is_preset_curation_mode(session.settings.editor_mode)
     nodes: list[NavNode] = []
+    after_text = False
     for row in _child_rows(session):
         if is_text_key(row.key):
-            nodes.append(_text_node(session, row))
+            after_text = True
+            node = _text_node(session, row, expandable=layer_pages)
+            nodes.append(node)
+            if node.expandable and node.id in expanded:
+                nodes.extend(text_page_nodes(row.key))
             continue
         slot = row.key
         node = replace(
             _layer_node(session, row, expandable=not curation and layer_pages),
-            rule_above=bool(nodes) and nodes[-1].is_text_row,
+            rule_above=after_text,
         )
+        after_text = False
         if node.expandable and node.id in expanded:
             nodes.append(node)
             nodes.extend(layer_page_nodes(session, slot))
@@ -968,6 +1014,20 @@ def layer_page_nodes(session: TuningSession, slot: str) -> tuple[NavNode, ...]:
     )
 
 
+def text_page_nodes(key: str) -> tuple[NavNode, ...]:
+    """Page rows under the text layer *key* names, as the navigator shows them
+    while it is open."""
+    return tuple(
+        NavNode(
+            id=text_page_node_id(key, page.id),
+            label=page.label,
+            depth=2,
+            parent_id=row_node_id(key),
+        )
+        for page in TEXT_PAGES
+    )
+
+
 @dataclass(frozen=True)
 class PageTab:
     """One tab on the inspector title's icon line: a page in the open page's
@@ -991,13 +1051,14 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     by number and stem (1 Drums). They wrap onto as many lines as they need
     (``page_tabs_wrap``). A visualizer lists its Milkdrop Preset
     page, its Preset List while preset switching is on, then its Effects and
-    Placement pages. The open page's tab is active. A text layer's page, timeline
-    strip rows, Settings, Project, and Presets pages, and every page in preset
+    Placement pages. A text layer lists its Style, Placement, and Animation
+    pages. The open page's tab is active. Timeline strip rows, Settings, Project, and Presets pages, and every page in preset
     curation, have none.
     """
     if is_preset_curation_mode(session.settings.editor_mode):
         return ()
     slot = layer_slot_of(node_id)
+    text_key = text_key_of(node_id)
     if slot is not None:
         if slot not in session.layers:
             return ()
@@ -1007,7 +1068,15 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
             for page in LAYER_PAGES
             if _layer_page_visible(session, slot, page.id)
         )
-    elif timeline_row_slot_of(node_id) is not None or text_key_of(node_id) is not None:
+    elif text_key is not None:
+        if find_text_layer(session.text, text_layer_id_of(text_key) or "") is None:
+            return ()
+        main_id = row_node_id(text_key)
+        pages = tuple(
+            (text_page_node_id(text_key, page.id), page.tab_label)
+            for page in TEXT_PAGES
+        )
+    elif timeline_row_slot_of(node_id) is not None:
         return ()
     elif node_id == "layers":
         return _layers_tabs(session)

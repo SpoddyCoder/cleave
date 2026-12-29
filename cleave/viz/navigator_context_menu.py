@@ -39,6 +39,7 @@ from cleave.viz.layer_problems import is_problem, issue_menu_label, layer_issues
 from cleave.viz.navigator import (
     LAYER_PAGE_PLACEMENT,
     LAYER_PAGE_PRESET_LIST,
+    TEXT_PAGE_PLACEMENT,
     TOGGLE_ADD,
     TOGGLE_ENABLED,
     TOGGLE_LOCK,
@@ -48,6 +49,8 @@ from cleave.viz.navigator import (
     layer_page_nodes,
     layer_page_of,
     page_toggles,
+    text_page_nodes,
+    text_page_of,
 )
 from cleave.viz.preset_context_menu import preset_list_page_menu
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
@@ -100,6 +103,7 @@ def navigator_node_menu_entries(
     if node.is_text_row:
         return join_groups(
             [
+                _tree_items(controls, node, toggle_expanded),
                 (*_toggle_items(controls, node), _hold_text_item(controls)),
                 _page_action_items(controls, node),
                 text_layer_items(
@@ -124,7 +128,7 @@ def navigator_node_menu_entries(
 
 
 def _is_sub_row(node: NavNode) -> bool:
-    """A Post-FX effect, another root's child page, or a page under a visualizer."""
+    """A Post-FX effect, another root's child page, or a page under a layer."""
     return node.parent_id is not None and node.row_key is None
 
 
@@ -172,7 +176,10 @@ def _page_action_items(
     items: list[ContextMenuEntry] = []
     if node.id == "timeline.song_markers":
         items.append(_drop_marker_item(controls))
-    if node.is_text_row or layer_page_of(node.id) == LAYER_PAGE_PLACEMENT:
+    if (
+        layer_page_of(node.id) == LAYER_PAGE_PLACEMENT
+        or text_page_of(node.id) == TEXT_PAGE_PLACEMENT
+    ):
         items.extend(_placement_grid_items(controls))
     view = controls.build_view_state(paused=controls.playback.paused)
     items.extend(
@@ -257,8 +264,12 @@ def _tree_items(
                 shortcut="Left" if expanded else "Right",
             )
         )
-    if node.slot is not None and _is_visualizer_row(controls, node):
+    pages: tuple[NavNode, ...] = ()
+    if node.is_text_row and node.row_key is not None:
+        pages = text_page_nodes(node.row_key)
+    elif node.slot is not None and _is_visualizer_row(controls, node):
         pages = layer_page_nodes(controls.session, node.slot)
+    if pages:
         items.append(
             ContextSubmenu(
                 id="navigator.go_to",

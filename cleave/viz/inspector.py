@@ -5,6 +5,7 @@ Rows are a pure function of view state and node id. This module does not draw.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
@@ -14,9 +15,13 @@ from cleave.viz.navigator import (
     LAYER_PAGE_MILKDROP_PRESET,
     LAYER_PAGE_PLACEMENT,
     LAYER_PAGE_PRESET_LIST,
+    TEXT_PAGE_ANIMATION,
+    TEXT_PAGE_PLACEMENT,
+    TEXT_PAGE_STYLE,
     layer_page_of,
     layer_slot_of,
     text_key_of,
+    text_page_of,
     timeline_row_slot_of,
 )
 from cleave.viz.row_kinds import RowDescriptor, RowKind
@@ -51,7 +56,10 @@ from cleave.viz.row_sections import (
     TRACK_SECTION,
     SectionDef,
     SectionNode,
+    text_animation_section,
     text_layer_section,
+    text_placement_section,
+    text_style_section,
 )
 from cleave.viz.row_spec import row_spec
 
@@ -128,6 +136,13 @@ _LAYER_PAGE_SECTIONS: dict[str, SectionDef] = {
     LAYER_PAGE_PLACEMENT: TRACK_PLACEMENT_SECTION,
 }
 
+# Built for each text layer, from its row key.
+_TEXT_PAGE_SECTIONS: dict[str, Callable[[str], SectionDef]] = {
+    TEXT_PAGE_STYLE: text_style_section,
+    TEXT_PAGE_PLACEMENT: text_placement_section,
+    TEXT_PAGE_ANIMATION: text_animation_section,
+}
+
 
 def page_section(state: TuningViewState, node_id: str) -> SectionDef | None:
     """Section behind a navigator page, or None for a page with no rows."""
@@ -138,6 +153,10 @@ def page_section(state: TuningViewState, node_id: str) -> SectionDef | None:
         track = state.text.text_layers.get(item)
         if track is None:
             return None
+        text_page = text_page_of(node_id)
+        if text_page is not None:
+            build = _TEXT_PAGE_SECTIONS.get(text_page)
+            return None if build is None else build(item)
         return text_layer_section(item, has_clips=track.clip is not None)
     if layer_slot_of(node_id) is None:
         return _PAGE_SECTIONS.get(node_id)

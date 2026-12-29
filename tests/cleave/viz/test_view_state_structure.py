@@ -9,6 +9,11 @@ from pathlib import Path
 from cleave.text_layers import TextClip
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.inspector import build_inspector_rows
+from cleave.viz.navigator import (
+    TEXT_PAGE_ANIMATION,
+    TEXT_PAGE_PLACEMENT,
+    text_page_node_id,
+)
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_present_renderers import row_value_color_for
 from cleave.viz.row_spec import row_available
@@ -229,7 +234,7 @@ def test_wrap_width_row_stays_and_dims_while_wrap_is_off() -> None:
     for on, colour in ((False, palette().disabled), (True, palette().value)):
         controls.text_layers.layer("card_1").set_wrap(on)
         state = controls.build_view_state(paused=False)
-        assert desc.kind in _inspector_kinds(state, f"layers.{CARD_1}")
+        assert desc.kind in _inspector_kinds(state, text_page_node_id(CARD_1, TEXT_PAGE_PLACEMENT))
         assert row_available(state, desc) is on
         assert row_value_color_for(state, desc) == colour
 
@@ -245,7 +250,7 @@ def test_builder_rebuilds_layout_when_animation_type_changes() -> None:
     session = controls.session
     card(session).animation_type = "fade"
     view_fade = controls.build_view_state(paused=False)
-    node = f"layers.{CARD_1}"
+    node = text_page_node_id(CARD_1, TEXT_PAGE_ANIMATION)
     fade_page = _inspector_kinds(view_fade, node)
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION not in fade_page
     fade_structure = controls._view_state._structure

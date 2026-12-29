@@ -16,8 +16,11 @@ from cleave.viz.clip_presets import ClipPresetView
 from cleave.viz.preset_schedule import PROJECTM_LABEL, ClipPresetRow
 from cleave.viz.navigator import (
     LAYER_PAGE_MILKDROP_PRESET,
+    TEXT_PAGE_ANIMATION,
+    TEXT_PAGE_PLACEMENT,
     layer_node_id,
     layer_page_node_id,
+    text_page_node_id,
     timeline_row_node_id,
 )
 from cleave.viz.on_screen import NO_MORE_CLIPS, ON_SCREEN, OnScreen
@@ -36,7 +39,13 @@ from cleave.viz.tuning_view_state import (
     TuningViewState,
 )
 from tests.support.config import TEST_LAYER_STEMS
-from tests.support.text_cards import CARD_2, CARD_1, add_cards, text_layer
+from tests.support.text_cards import (
+    CARD_1,
+    CARD_2,
+    add_cards,
+    text_layer,
+    text_page_ids,
+)
 from tests.support.viz import make_track_block
 
 
@@ -513,6 +522,9 @@ def test_page_header_is_never_a_row() -> None:
         ("post_fx.fade", RowKind.POST_FX_FADE_HEADER),
         ("layout", RowKind.LAYOUT_HEADER),
         (f"layers.{CARD_1}", RowKind.TEXT_LAYER_HEADER),
+        (f"layers.{CARD_1}:style", RowKind.TEXT_LAYER_STYLE_HEADER),
+        (f"layers.{CARD_1}:placement", RowKind.TEXT_LAYER_PLACEMENT_HEADER),
+        (f"layers.{CARD_1}:animation", RowKind.TEXT_LAYER_ANIMATION_HEADER),
         (layer_node_id("layer_1"), RowKind.TRACK_HEADER),
     ):
         assert header not in _kinds(build_inspector_rows(state, node_id))
@@ -543,8 +555,8 @@ def test_headings_are_static_and_show_their_rows() -> None:
         "presets.screening",
         "settings.dev_tools",
         "post_fx.fade",
-        f"layers.{CARD_1}",
-        f"layers.{CARD_2}",
+        *text_page_ids(CARD_1),
+        *text_page_ids(CARD_2),
     ],
 )
 def test_every_heading_after_other_rows_sits_under_a_divider(node_id: str) -> None:
@@ -557,33 +569,25 @@ def test_every_heading_after_other_rows_sits_under_a_divider(node_id: str) -> No
     assert not any(a.divider and b.divider for a, b in zip(rows, rows[1:]))
 
 
-def test_card_page_has_headings_and_card_identity() -> None:
+def test_text_pages_have_headings_and_text_identity() -> None:
     state = _view_state()
-    rows = build_inspector_rows(state, f"layers.{CARD_1}")
+    pages = [build_inspector_rows(state, page) for page in text_page_ids(CARD_1)]
 
-    assert _headings(rows) == [
-        RowKind.PAGE_GENERAL_HEADER,
-        RowKind.TEXT_CLIP_HEADER,
-        RowKind.TEXT_LAYER_SHARED_HEADER,
-        RowKind.TEXT_LAYER_PLACEMENT_HEADER,
-        RowKind.TEXT_LAYER_WRAP_HEADER,
-        RowKind.TEXT_LAYER_ANIMATION_HEADER,
-        RowKind.TEXT_LAYER_TITLE_HEADER,
-        RowKind.TEXT_LAYER_TEXT_HEADER,
-        RowKind.TEXT_LAYER_BACKGROUND_HEADER,
-        RowKind.TEXT_LAYER_BORDER_HEADER,
+    assert [_headings(rows) for rows in pages] == [
+        [RowKind.PAGE_GENERAL_HEADER, RowKind.TEXT_CLIP_HEADER],
+        [
+            RowKind.TEXT_LAYER_TITLE_HEADER,
+            RowKind.TEXT_LAYER_TEXT_HEADER,
+            RowKind.TEXT_LAYER_BACKGROUND_HEADER,
+            RowKind.TEXT_LAYER_BORDER_HEADER,
+        ],
+        [RowKind.TEXT_LAYER_PLACEMENT_BOX_HEADER, RowKind.TEXT_LAYER_WRAP_HEADER],
+        [RowKind.TEXT_LAYER_ENTER_EXIT_HEADER],
     ]
-    for kind in (
-        RowKind.TEXT_LAYER_SCALE,
-        RowKind.TEXT_LAYER_OPACITY,
-        RowKind.TEXT_LAYER_BORDER_COLOUR,
-        RowKind.TEXT_LAYER_TITLE_FONT,
-        RowKind.TEXT_CLIP_TEXT,
-    ):
-        assert kind in _kinds(rows)
-    assert all(row.descriptor.text_layer == CARD_1 for row in rows if row.descriptor is not None)
-    second = build_inspector_rows(state, f"layers.{CARD_2}")
-    assert all(row.descriptor.text_layer == CARD_2 for row in second if row.descriptor is not None)
+    for key in (CARD_1, CARD_2):
+        for page in text_page_ids(key):
+            for row in build_inspector_rows(state, page):
+                assert row.descriptor is None or row.descriptor.text_layer == key
 
 
 def test_conditional_rows_follow_predicates() -> None:
@@ -597,14 +601,16 @@ def test_conditional_rows_follow_predicates() -> None:
         build_inspector_rows(state, "layout.regions")
     )
 
-    card = _kinds(build_inspector_rows(state, f"layers.{CARD_1}"))
+    card = _kinds(
+        build_inspector_rows(state, text_page_node_id(CARD_1, TEXT_PAGE_ANIMATION))
+    )
     assert state.text.text_layer(CARD_1).runtime.animation.type == "cascade"
     assert RowKind.TEXT_LAYER_ANIMATION_TYPE in card
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION in card
     session = TuningSession(layer_z_order=[])
     session.text.text_layers = [text_layer()]
     state.text = TextLayersBlock.from_session(session, 100.0, 0.0)
-    fades = _kinds(build_inspector_rows(state, "layers.text_layer:text_1"))
+    fades = _kinds(build_inspector_rows(state, "layers.text_layer:text_1:animation"))
     assert RowKind.TEXT_LAYER_ANIMATION_TYPE in fades
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION not in fades
 
@@ -712,7 +718,9 @@ def test_locked_blocks_still_build() -> None:
 
     anchor = next(
         row.descriptor
-        for row in build_inspector_rows(state, f"layers.{CARD_1}")
+        for row in build_inspector_rows(
+            state, text_page_node_id(CARD_1, TEXT_PAGE_PLACEMENT)
+        )
         if row.descriptor is not None
         and row.descriptor.kind is RowKind.TEXT_LAYER_SCALE
     )
