@@ -2,7 +2,7 @@
 
 One rule for when anything shows, one list of layers, and a timeline strip that is always there. It replaces the timeline switch, Automatic layer visibility, and the Overlay section.
 
-Status: agreed, 2026-12-28. Phases 0, 1, and 2 are done: see the plans for [phase 1](layer-visibility-phase-1.md) and [phase 2](layer-visibility-phase-2.md). Phase 3 is built, and waits for its last check in the editor: see [its plan](layer-visibility-phase-3.md).
+Status: agreed, 2026-12-28. Phases 0, 1, and 2 are done: see the plans for [phase 1](layer-visibility-phase-1.md) and [phase 2](layer-visibility-phase-2.md). Phase 3 is built, and waits for its last check in the editor: see [its plan](layer-visibility-phase-3.md). Phase 4 is planned: see [its plan](layer-visibility-phase-4.md).
 
 This is a clean break. Old project files are not converted, and old keys, switches, and code paths are removed rather than kept alongside.
 
@@ -130,7 +130,7 @@ Rows outside the take look the same as when it is not running. Rows in it play a
 ### One list of layers
 
 - **Layers** in the navigator lists text first, then a rule, then visualizers: the same order as the strip, front to back.
-- **+** asks for the type: **visualizer**, **text**, or **card**. A visualizer goes on to ask nothing more; text and cards ask for their words.
+- **+** opens a menu of the types: **visualizer**, **text**, or **card**. A visualizer is added at once; text and cards ask for their words.
 - Rows can be dragged within their own group. Text cannot go between visualizers, because it is drawn after Post-FX. Under it, mirror, bloom, and the Washout Guards would change the words, and the split layout has no region for them.
 - Visualizers keep their numbers, 1 to 8. Text layers keep their names.
 - The **Overlay** section goes. Each text layer gets its own lock, like a visualizer. Holding text on screen while styling it moves to **View > Hold text on screen**, with V on any text layer's page.
@@ -172,7 +172,7 @@ The stem settings are for the whole project, and dim with a reason while no row 
 
 ### Locks
 
-- A **layer's** lock covers its settings and its clips, for every type, so a locked layer cannot be armed. Clips placed by Cleave still move when a stem setting, the bar phase, a marker, or another layer's switch changes.
+- A **layer's** lock covers its settings and its clips, for every type, so a locked layer cannot be armed. It cannot be deleted either. Clips placed by Cleave still move when a stem setting, the bar phase, a marker, or another layer's switch changes.
 - The **Timeline** lock covers every clip and marker on the strip, text included, and the stem settings.
 
 ---
@@ -265,6 +265,8 @@ Plan: [layer-visibility-phase-3.md](layer-visibility-phase-3.md).
 ### Phase 4: One list of layers
 
 The merged navigator list, + with a type, a lock per text layer, Hold text on screen, the new project file, and the new words throughout.
+
+Plan: [layer-visibility-phase-4.md](layer-visibility-phase-4.md).
 
 **Done when** the Overlay section is gone, and a project saves and opens with every type of layer.
 

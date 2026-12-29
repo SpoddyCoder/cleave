@@ -21,3 +21,10 @@ Outstanding bugs and issues.
   - **Presets > Screening**: says **Screen presets** is at the foot of the page; it is at the top. In `cleave/viz/row_specs/settings.py`.
   - **Import Cleave favourites**: lists the packs the favourites come from but leaves out Cleave Presets. In `cleave/viz/row_specs/settings.py` (`PRESETS_IMPORT_FAVOURITES`).
   - **Overlay**: says a new project starts with a card near the start and another near the end; it starts with one card that has two clips. In `cleave/viz/row_specs/overlays.py`.
+
+## Backlog
+
+Agreed, but not part of the work in hand. Both come after [phase 4 of layers and clips](plans/layer-visibility-phase-4.md).
+
+- **Split a text layer's page into several.** It is one long page, with the clip, placement, wrapping, animation, title, text, background, and border all on it, while a visualizer has separate Preset, Effects, and Placement pages. Decide which groups go together, and keep one clip's settings clearly apart from those every clip shares.
+- **Undo for adding, deleting, and reordering visualizers.** Undo covers all three for text layers but none for visualizers, which stands out once they share a list. `EditSnapshot` in `cleave/viz/edit_history.py` holds neither the order nor which visualizers there are. Reordering is the easy part. Bringing back a deleted one also means rebuilding its live projectM layer (`LayerManager` in `cleave/viz/wiring.py`), its preset list, and its clips.
