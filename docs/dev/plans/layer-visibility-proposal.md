@@ -44,7 +44,7 @@ This holds for every type of layer. There are no modes. What used to be modes ar
 2. On/off means the same thing everywhere, and nothing overrides it. Only a take makes it wait.
 3. Every choice can be undone from the spot where it was made.
 4. Nothing sits hidden behind something else.
-5. A new user can put together a reasonable video in one play through, with the number keys.
+5. A new user can put together a reasonable video in one play through, by arming rows and using the number keys.
 
 ## Words
 
@@ -66,7 +66,7 @@ Each part of the navigator answers one question: **Layers** is what, **Layout** 
 
 A visualizer row either follows its stem or has its own clips. It never has both, so there is no second set of clips waiting out of sight.
 
-- **New projects and new layers follow their stems.** A layer driven by the full mix gets one clip for the whole song, and so does every layer when the song has no analysis. A stem with no sound leaves the row empty, and the row says why: "The guitar stem has no sound in this song". An empty row of the user's own says "No clips. Double-click to add one, or record with R".
+- **New projects and new layers follow their stems.** A layer driven by the full mix gets one clip for the whole song, and so does every layer when the song has no analysis. A stem with no sound leaves the row empty, and the row says why: "The guitar stem has no sound in this song". An empty row of the user's own says "No clips. Double-click to add one, or arm the row and record with R".
 - **Clips placed by Cleave look different:** a solid, darker shade of the layer's colour with a brighter outline. A see-through fill would take on the colours of the song sections behind it. A layer that is off is grey, so the two do not look alike. The row's header has a **Follow stem** button with the waveform icon, lit while it follows. Hovering a stem's clip says which stem placed it. It takes the place of today's back-to-timeline button.
 - **They redraw** when a stem setting, the bar phase, or a song marker changes, so tuning those settings is visual.
 - **Any edit makes the row the user's own.** Dragging, trimming, splitting, adding, pasting, deleting, or changing a clip's opacity, blend, cut, or preset first turns the stem's clips into ordinary ones, then makes the edit, all as one undo step. A message says so once the edit is made: "3 Vocals now has its own clips". A drag shows it on release, so a drag ended with Esc shows nothing. Nothing else on screen changes. Deleting still asks first, as every delete does.
@@ -96,25 +96,28 @@ Each says how many of the user's own clips it replaces before it does so. Clear 
 
 Playing layers in and out as the song runs is the quickest way to a decent video, so it has to be easy to start and hard to get wrong.
 
-1. Press **R**, or the record button. The song plays.
-2. Press a layer's number to take it out or bring it in.
-3. Press **R** again to stop. Undo removes the whole take.
+1. **Arm** the rows to record, with their arm buttons.
+2. Press **R**, or the record button. The song plays.
+3. Press an armed layer's number to take it out or bring it in.
+4. Press **R** again to stop. Undo removes the whole take.
 
 | Question | Answer |
 | --- | --- |
-| Must rows be armed first? | No. A row joins the take the first time its number is pressed, on the keyboard or on the strip. Rows that are never touched keep their clips and go on playing. Today R refuses until a row is armed. |
-| What is arming for, then? | An armed row is in the take from its start, which replaces its old clips even where no key is pressed. |
-| What if the row follows its stem? | It becomes the user's own as it joins, inside the take's undo step. Before the join and after the stop, its clips are where the stem had them. |
-| What if the layer is off? | It cannot join. A message says the layer is off, and the take goes on. |
+| Must rows be armed first? | Yes, always. Only armed rows record, so a stray key cannot change a row the user did not choose. The others keep their clips and go on playing. R says so when no row is armed. |
+| What does an armed row record? | Everything from the start of the take, which replaces its old clips even where no key is pressed. A row armed during a take records from that moment. |
+| What does the number of a row that is not armed do? | Nothing, and a message says to arm it. |
+| What if the row follows its stem? | It becomes the user's own as its recording starts, inside the take's undo step. Before that and after the stop, its clips are where the stem had them. |
+| What if the layer is off? | It cannot be armed. A message says the layer is off, and a take that is running goes on. |
 | Where do the keys work? | During a take the number keys belong to the take, whichever panel has the focus. Text fields and dialogs come first. |
-| What about the mouse? | During a take, the number at the left of each visualizer row is a button that does what its key does. It is lit while the layer shows. |
+| What about the mouse? | During a take, the number at the left of each armed row is a button that does what its key does. It is lit while the layer shows. |
 | And outside a take? | They jump to the layer, on the strip as everywhere else, so a press just after stopping changes nothing. |
-| Can a row leave early? | Yes, with its arm button. What it recorded is kept, its later clips survive, and its number brings it back. |
-| What does rewinding do? | It means "redo from here": later presses are dropped, and the old clips return there. |
+| Can a row leave early? | Yes, by disarming it. What it recorded is kept, even after rewinding, and its later clips survive. Disarming the last row ends the take. |
+| What does rewinding do? | It means "redo from here" for the armed rows: later presses are dropped, and the old clips return there. |
+| What does skipping forward do? | It fills. Each armed row holds what it is showing, on or off, over the part skipped, so a whole section can be set without playing through it. |
 | Where does a take start? | At the playhead, or at the start of the song when the playhead is at the end. |
 | What else works during a take? | Esc stops it, as R does. Undo, clip edits, switches, and filling rows wait until it stops, each with a message. |
-| What shows on the strip? | Rows in the take light their arm button and tint from where they joined to the playhead. Stopping disarms every row. |
-| How do I start from an empty song? | Fill all rows, with nothing. |
+| What shows on the strip? | Armed rows light their arm button, and tint from where their recording started to the playhead. They stay armed after the stop. |
+| How do I start from an empty song? | Fill all rows with nothing, then arm them. |
 
 Rows outside the take look the same as when it is not running. Rows in it play at their clip's opacity, without fades, until it stops. Snapping, tap latency, Ctrl+number (split the clip at this moment), and the clip's last opacity on return work as they do now. Text rows are not recorded.
 
@@ -169,7 +172,7 @@ The stem settings are for the whole project, and dim with a reason while no row 
 
 ### Locks
 
-- A **layer's** lock covers its settings and its clips, for every type, so a locked layer cannot join a take. Clips placed by Cleave still move when a stem setting, the bar phase, a marker, or another layer's switch changes.
+- A **layer's** lock covers its settings and its clips, for every type, so a locked layer cannot be armed. Clips placed by Cleave still move when a stem setting, the bar phase, a marker, or another layer's switch changes.
 - The **Timeline** lock covers every clip and marker on the strip, text included, and the stem settings.
 
 ---
@@ -198,7 +201,7 @@ Projects from earlier versions are not supported. There is no conversion and no 
 - **Redrawing during a take** must not lose a mouse press on a row's number. Redraw the clips without rebuilding the row headers.
 - **Undo** has to restore whether a row follows its stem along with its clips. `EditSnapshot` holds neither that nor Automatic layer visibility today.
 - **A drag on a stem's clip** changes the row on the first motion past the drag threshold, not on the press, so a click only selects. Esc puts it back to following.
-- **Recording** already lets a row be armed part way through a take (`record_slot_start_sec`), which is what joining needs.
+- **Recording** already lets a row be armed part way through a take (`record_slot_start_sec`), and phase 3 keeps that.
 
 ### Where the code is
 
@@ -251,13 +254,13 @@ Plan: [layer-visibility-phase-2.md](layer-visibility-phase-2.md).
 
 **Done when** nothing in `cleave/` asks whether the timeline is on, and giving a row its own clips leaves every frame the same.
 
-### Phase 3: Recording without arming
+### Phase 3: Recording from any panel
 
-Rows join on the first press, R starts a take from any panel, and during a take the keys work whichever panel has the focus.
+R starts a take of the armed rows from any panel, and during a take the keys work whichever panel has the focus. Rewinding means "redo from here", and skipping forward still fills. The take stops at the end of the song, and whatever has to wait for it says so.
 
 Plan: [layer-visibility-phase-3.md](layer-visibility-phase-3.md).
 
-**Done when** a new project can go from opening to a finished take with R and the number keys alone, and one Undo restores every row.
+**Done when** a new project can go from opening to a finished take by arming rows, then using R and the number keys from any panel, and one Undo restores every row.
 
 ### Phase 4: One list of layers
 
@@ -274,7 +277,7 @@ Pasting lyrics and tap timing, phases 5 and 6 of the [text layers plan](text-lay
 ## Settled questions
 
 1. **A layer set to change presets on each timeline clip, while it follows its stem,** plays its preset list in order, one entry for each clip. When the list runs out, the last preset holds. Stem clips move as settings change, so they cannot hold a preset each: the presets are worked out as the timer's are and never stored. "A new preset every time the vocals come in" then needs only a list long enough. Turning the row into the user's own writes those presets onto the clips.
-2. **Arming keeps its column on the strip** through phase 3. Joining on the first press covers most takes, so remove it afterwards if nobody uses it.
+2. **Arming stays, and is always needed to record.** An earlier version of this design let any row join a take when its number was pressed. That lost the protection arming gives a finished timeline, and having it both ways, depending on whether a row was armed, would be harder to explain than one rule.
 3. **The Timeline lock covers text clips.** The text layers plan kept them apart so that lyrics could be timed with the timeline off or locked. The switch is going, and one lock for the whole strip is easier to explain.
 4. **The strip may be tall in a small window.** A new project has five or seven rows, and the strip stops at half the window and scrolls. Ctrl+T hides it.
 
@@ -311,7 +314,7 @@ Pasting lyrics and tap timing, phases 5 and 6 of the [text layers plan](text-lay
 - Off hides a layer whatever its clips say, live and in a render, and every on/off control agrees.
 - Follow stem asks before replacing clips, and Undo restores the row, its presets, and whether it followed.
 - Changing one row leaves the others' stem clips where they were.
-- A take changes only the rows that joined, from the moment they joined.
+- A take changes only the armed rows, from the moment their recording started.
 - Number keys act on the take from every panel, and change nothing outside one.
 - Text can be timed with every visualizer row following, filled, or empty.
 - Hiding the strip marks nothing as unsaved.
@@ -328,4 +331,4 @@ Pasting lyrics and tap timing, phases 5 and 6 of the [text layers plan](text-lay
 - A new user can say why any layer is or is not showing by looking at its row.
 - No control is overridden by one somewhere else.
 - Text can be timed without touching a visualizer.
-- A first video takes one pass with the number keys.
+- A first video takes one pass with armed rows and the number keys.

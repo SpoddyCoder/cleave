@@ -1,47 +1,48 @@
-# Layers and clips, phase 3: recording without arming
+# Layers and clips, phase 3: recording from any panel
 
-The plan for phase 3 of the [layers and clips proposal](layer-visibility-proposal.md). A row joins a take the first time its number is pressed, and during a take the keys work whichever panel has the focus.
+The plan for phase 3 of the [layers and clips proposal](layer-visibility-proposal.md). A take records the armed rows and nothing else, rewinding means "redo from here", and during a take the keys work whichever panel has the focus.
 
 Status: agreed, 2026-12-29. Not started.
 
-**Done when** a new project can go from opening to a finished take with R and the number keys alone, and one Undo restores every row.
+**Done when** a new project can go from opening to a finished take by arming rows, then using R and the number keys from any panel, and one Undo restores every row.
 
 ## Picking this up
 
 - Work through the steps in order. Each one passes the tests and leaves the editor working.
-- Stop after step 3 for the first check in the editor. Do not start step 4 until it has been tried.
+- Stop after step 2 for the first check in the editor. Do not start step 3 until it has been tried.
 - As each step finishes, mark it done here and note what the next one can use, as [phase 2](layer-visibility-phase-2.md) does.
-- `CHANGELOG.md`, `README.md`, and the guide change in the step that makes them wrong. Step 5 is a read through.
+- `CHANGELOG.md`, `README.md`, and the guide change in the step that makes them wrong. Step 4 is a read through.
 - To run the full test suite, use the two parts described at the top of the [phase 1 plan](layer-visibility-phase-1.md).
 
 ## What changes for the user
 
-- R starts a take from any panel, with no row armed.
-- Pressing a layer's number brings its row into the take. Rows that are never touched keep their clips.
+- R starts and stops a take from any panel. As now, at least one row has to be armed.
 - The number keys, R, and Esc work on the take from every panel.
-- Rewinding during a take means "redo from here".
+- Rewinding during a take means "redo from here". Skipping forward still fills the part skipped over.
+- Pressing the number of a row that is not armed says why nothing happened.
 - The take stops by itself at the end of the song.
 
 ## Decisions
 
 These were settled on 2026-12-29, on top of what the proposal says.
 
-1. **R starts a take from any panel** and leaves the focus where it is. Text fields, dialogs, and open menus come first. In preset curation, Play full screen, and the latency calibrations it does nothing.
-2. **Rewinding means "redo from here".**
-   - Presses before the new position stay. Later ones are dropped, and the rows' old clips return there.
-   - A row that joined after the new position leaves the take. If it followed its stem, it follows it again.
-   - Rewinding to before the take began moves its start back. Rows armed from the start are in it from the new position.
-   - Skipping forward holds each row's level across the gap.
-3. **A row can leave a take early**, with its lit arm button or A. What it recorded is kept, and its later clips survive. Its number brings it back in. The take goes on even with no rows in it.
-4. **Ctrl+number joins too.** The row joins at that moment, with a split there.
+1. **Only armed rows record.** This is one rule with no exceptions, as on a mixing desk or in a DAW, and it keeps a stray number key from changing a row the user did not choose.
+   - An armed row is recorded from the start of the take, or from the moment it is armed during one.
+   - Disarming a row during a take keeps what it recorded, and its later clips survive. As now, disarming the last one ends the take.
+   - A number, or Ctrl+number, on a row that is not armed changes nothing, and says "Arm 5 Bass to record it". For a layer that is locked or off, the message says that instead.
+   - Stopping leaves the rows armed, as now, ready for another try.
+2. **Rewinding means "redo from here"**, for the armed rows.
+   - Presses before the new position stay. Later ones are dropped, and the rows' old clips return there until they are recorded over again.
+   - Each row goes on from the level it had in the take at the new position.
+   - Rewinding to before a row's recording began moves its start back to the new position. It opens there at the level of its old clips. This is the same whether the row was armed before the take or during it.
+   - A row disarmed earlier in the take is left alone, so it keeps all it recorded.
+3. **Skipping forward fills**, as now. Each armed row holds what it is showing, on or off, over the part skipped. This is a quick way to bring a layer in or keep it out for a whole section without playing through it.
+4. **R starts a take from any panel** and leaves the focus where it is. Text fields, dialogs, and open menus come first. In preset curation, Play full screen, and the latency calibrations it does nothing.
 5. **Play full screen has no recording keys.** A take that is running goes on, and Space, seeking, and Esc work there as now. Recording from full screen is on the [roadmap](../roadmap.md).
 
 Smaller choices:
 
-- **The first press** flips what the layer is showing at that moment.
-- **Arming a row during a take** joins it without a press.
-- **A layer that is locked or off** cannot join. A message says which, and the take goes on.
-- **Starting** says "Recording. Press a layer's number to take it out or bring it in". If it also ended solo, one message says both. A hidden strip is shown, as if by Ctrl+T, and stays open afterwards.
+- **Starting** says what will be recorded, so that a row left armed by mistake is noticed: "Recording 3 Vocals", or "Recording 3 layers", then "Press a layer's number to take it out or bring it in". If it also ended solo, one message says both. A hidden strip is shown, as if by Ctrl+T, and stays open afterwards.
 - **A take that changes nothing** leaves no undo step, and says "Nothing recorded".
 - **Solo** is refused during a take, because it would hide what is being recorded.
 - **Text layers** can still be turned on and off, as phase 2 decided.
@@ -53,64 +54,50 @@ Smaller choices:
 
 ## Traps found in the code
 
-- **Rewinding damages rows.** `_fill_record_at_seek` drops the presses in the stretch and holds one level over it. `record_high_water_mark` is one time for every row, so a row that joins after a rewind would be overwritten as far as the playhead once reached.
+- **Rewinding paints backwards today.** `_fill_record_at_seek` drops the presses in the stretch and holds the current level over it, in either direction. Only the forward half stays.
+- **`record_high_water_mark` is one time for every row,** so a row armed after a rewind is overwritten as far as the playhead once reached. With "redo from here" a take always ends at the playhead, so the mark goes.
+- **Rewinding only moves some starts back.** A row armed part way through a take keeps its own start in `record_slot_start_sec` when the playhead goes before it.
 - **Some seeks miss the take.** Only `TimelineControls.seek_step` and `seek_to` tell it. `TuningControls.seek_to`, used by the transport's time readout and the Song Markers page, goes straight to the player.
 - **Another edit ends the take's undo step.** `EditHistory.begin` commits whatever is pending, so a text setting changed mid-take commits the take half way, and what follows is never recorded. Only song markers avoid this, in `SongMarkerControls._recording`.
-- **A row that leaves is written to its lane at once,** in `_commit_recording_slot`. A later rewind could not take that back.
-- **The last row to leave ends the take,** in the same function.
 - **The tap position is behind the song's end.** `tap_sec` takes off the tap latency, so a take stopped at the end would leave a sliver of the old clips there. `MixPlayer.finished()` exists and nothing calls it.
-- **Snapping can move a join or a stop.** A row that rejoins can snap to before it left, and a stop can snap to before the join.
-- **Only R, Ctrl+Space, Esc, Space, and the record button stop a take.** Saving mid-take would write a row that has changed hands without its presses.
+- **Snapping can move a stop** to before the row's start. Such a recording is dropped.
+- **Only R, Ctrl+Space, Esc, Space, the record button, and disarming the last row stop a take.** Saving mid-take would write a row that has changed hands without its presses.
 - **Undo during a take is silent.** `_undo_runs` is false, so Ctrl+Z does nothing.
-- **Mouse presses can be lost** if the row headers are rebuilt while the clips redraw. Rows now change state mid-take, so this matters more.
 
 ## Steps
 
 ### 1. A take that can be rewound
 
-Rows still have to be armed after this step.
-
-- **One object for the take.** A new light module, `cleave/viz/take.py`, holds the start and each row's passes. A pass has its start, its stop once the row has left, its opening level, and its presses. This replaces `record_buffer`, `record_baseline`, `record_start_sec`, `record_slot_start_sec`, and `record_high_water_mark`, and all their readers move to it.
-- **Nothing is written to a lane until the take stops.** A row that leaves only closes its pass. The picture and the strip read the passes, through `playing_lane` and the strip's view state.
-- **Passes never overlap.** One that rejoins starts no earlier than the last one stopped. One that ends no later than it starts is dropped.
-- **Rewinding** follows decision 2. It cuts every pass at the new position, reopens one that was still running there, and drops those that began later.
-- **`EditHistory` can hand a row back** part way through an edit, for a row that a rewind takes out of the take. `follow_again` does the work.
+- **Split the seek.** Forward keeps the fill. Backward follows decision 2: for each armed row, drop its presses from the new position on, and if its start is later than that, move the start there and take the opening level from the row's clips.
+- **Remove `record_high_water_mark`** and its readers, in the strip as well. The strip shows the old clips again after the playhead.
+- **A row that is disarmed** is still written to its lane at once, in `_commit_recording_slot`. Rewinding does not touch it, and arming it again starts a new recording over its clips.
 - **Every seek goes through the take.** Route `TuningControls.seek_to` and `do_seek` the same way as the strip's.
 - **Edits during a take join its undo step.** Move what `SongMarkerControls._recording` does into `EditHistory`, so that text layer edits get it too. Preset list edits are refused.
 
-Tests: rewinding into, before, and across a pass, for a row armed from the start, one that joined, and one that left; skipping forward; the same from the time readout and a marker; a text setting changed mid-take, then more presses, then one Undo; clips after the stop are always the old ones.
+Tests: rewinding past presses, and past the start, for a row armed before the take and one armed during it; a row disarmed before the rewind keeps its recording; arming a row after a rewind changes nothing past the stop; skipping forward with a layer on and with it off, and again after a rewind; the same from the time readout and a marker; a text setting changed mid-take, then more presses, then one Undo; clips after the stop are always the old ones. The tests that expect a backward seek to fill change to match.
 
-### 2. Rows join on the first press
+### 2. The keys work everywhere
 
-- **Number and Ctrl+number** join the row if it is not in the take, then act. Joining hands the row over with `take_over_rows`, inside the take's undo step.
-- **R needs no armed row.** Remove "Arm at least one layer to record", and the same condition on the record button.
-- **Leaving** follows decision 3. The last row to leave no longer ends the take.
-- **Stopping disarms every row.**
-- **The strip.** Every visualizer row's number is a button during a take, lit while the layer shows. A press on one that is locked or off gives the message. Rows in the take light their arm button, and tint from where they joined to the playhead.
-- **Words.** The empty row's hint becomes "No clips. Double-click to add one, or record with R". `SWITCH_DURING_TAKE_REASON` no longer says "armed layers".
-
-Tests: a take changes only the rows that joined, from the moment they joined, in stack and split; a first press on a layer that shows and on one in a gap; joining a row that follows its stem moves no other row's clips; leave and rejoin; a mouse press on a number held across a redraw; one Undo restores clips, presets, and following.
-
-### 3. The keys work everywhere
-
-- **R** starts a take from the navigator, inspector, preview, strip, and preset browser. It is handled in `input_dispatch.py`, before the region handlers. Bare R is used nowhere else today; check this again.
+- **R** starts a take from the navigator, inspector, preview, strip, and preset browser. It is handled in `input_dispatch.py`, before the region handlers. Bare R is used nowhere else today; check this again. With no row armed it says "Arm at least one layer to record", as now.
 - **During a take,** R, the number keys, Ctrl+number, and Esc go to it from every panel. `layers.focus.*` already stops resolving then.
+- **A number on a row that is not armed** gives the message in decision 1.
 - **The order for keys** is dialog, open menu or popover, text being typed, preset browser (Esc only), take, then the focused panel.
 - **The number pad** works as the number row does.
-- **Outside a take** the number keys only jump to the layer.
+- **Outside a take** the number keys only jump to the layer, armed or not.
 
-Tests: R and a number from every panel, with the focus unchanged; a digit typed in a text field, dialog, or the browser's filter stays there; Esc with a menu, the browser, and a clip drag; nothing in curation, full screen, or calibration.
+Tests: R and a number from every panel, with the focus unchanged; R with nothing armed; a number on a row that is not armed, and on one that is locked or off, changes no clips and says why; a digit typed in a text field, dialog, or the browser's filter stays there; Esc with a menu, the browser, and a clip drag; nothing in curation, full screen, or calibration.
 
 ### First check in the editor
 
-1. Open a new project. Press R, then numbers, then R, with the navigator focused throughout. Undo it.
-2. Join a row whose stem is playing and one whose stem is quiet.
-3. Rewind past a few presses and play them again. Rewind past a row's join.
-4. Take a row out with its arm button, let its old clips play, and bring it back.
-5. Use the mouse on the row numbers, at speed.
-6. Change a text layer's colour during a take, go on recording, then undo.
+1. Open a new project and arm two rows. With the navigator focused throughout, press R, then numbers, then R. Undo it.
+2. Press the number of a row that is not armed during a take.
+3. Bring a layer in, skip forward a minute, take it out, and skip again. The strip should show both sections filled.
+4. Rewind past a few presses and play them again. Rewind to before the take began.
+5. Drag the playhead back and forth during a take, and hold the rewind button. Is what was dropped what you expected?
+6. Disarm a row, rewind, arm another, and record that one over the same part of the song.
+7. Change a text layer's colour during a take, go on recording, then undo.
 
-### 4. Starting, stopping, and waiting
+### 3. Starting, stopping, and waiting
 
 - **The end of the song** stops the take and records to the end exactly.
 - **Starting with the playhead at the end** starts from the beginning of the song.
@@ -120,19 +107,18 @@ Tests: R and a number from every panel, with the focus unchanged; a digit typed 
 
 Tests: a take that reaches the end, with tap latency set; starting at the end; a save during a take opens again with the take in it; each thing that waits, from its key and its button, changes nothing and says why.
 
-### 5. Documents
+### 4. Documents
 
-- The user guide's **Recording a take**, the shortcut table, **Is a layer on screen?**, and the parts on the strip's number and arm buttons. Lead with R and the numbers. Arming is the extra for replacing a row from the start.
+- The user guide's **Recording a take**, the shortcut table, **Is a layer on screen?**, and the parts on the strip's number and arm buttons. Explain skipping forward to fill a section, and rewinding to redo one. Update the row for Left / Right in its table of keys, which says that skipping either way fills.
 - The changelog and `README.md`, read through.
-- [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md): keys during a take, row headers, and what waits.
-- [AGENTS.md](../../../AGENTS.md): `take.py` in the file map.
-- The help column's text for recording, and any place that says a row must be armed.
+- [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md): keys during a take, and what waits.
+- The help column's text for recording, and any place that says the strip needs the focus.
 - Screenshots of a take are out of date. Retake them if asked.
 
 ### Second check in the editor
 
 1. Make a first video from a new project in one pass, as a new user would.
-2. Fill all rows with nothing, then build the song from the number keys.
+2. Fill all rows with nothing, arm them, then build the song from the number keys.
 3. Let a take run to the end of the song. Start another from there.
 4. During a take, try undo, solo, a layer switch, Fill all rows, and a clip drag. Each should say why it waits.
 5. Save during a take, then close and open the project.
@@ -140,6 +126,5 @@ Tests: a take that reaches the end, with tap latency set; starting at the end; a
 
 ## Left for later
 
-- Whether to remove arming: the proposal keeps it through this phase. Decide after the second check.
 - Recording from Play full screen: on the [roadmap](../roadmap.md).
 - Phase 4: the single list of layers, and a lock on each text layer.

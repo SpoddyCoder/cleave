@@ -271,6 +271,6 @@ Walk through the proposal's five tasks, under "Phase 0". Then:
 
 ## Left for later phases
 
-- Phase 3: rows that join a take on the first press, and number keys that work on the take from every panel.
+- Phase 3: number keys that work on the take from every panel, and rewinding a take to redo part of it.
 - Phase 4: the single `layers` list in the project file and navigator, and a lock on each text layer.
 - Phase 5: song markers that move text clips.

@@ -19,7 +19,7 @@ Contents:
 
 ### Layers and clips
 
-One rule for every layer, visualizer or text: it shows when it is on and one of its clips is under the playhead. Each visualizer's row either follows its stem or has its own clips. Still to come: a take recorded with the number keys without arming rows, and text in the Layers list. Phases 1 and 2 are done, and phase 3, the recording, is next. Plan: [plans/layer-visibility-proposal.md](plans/layer-visibility-proposal.md) and [plans/layer-visibility-phase-3.md](plans/layer-visibility-phase-3.md).
+One rule for every layer, visualizer or text: it shows when it is on and one of its clips is under the playhead. Each visualizer's row either follows its stem or has its own clips. Still to come: recording a take from any panel, with rewinding to redo part of it, and text in the Layers list. Phases 1 and 2 are done, and phase 3, the recording, is next. Plan: [plans/layer-visibility-proposal.md](plans/layer-visibility-proposal.md) and [plans/layer-visibility-phase-3.md](plans/layer-visibility-phase-3.md).
 
 ### Text layers
 
