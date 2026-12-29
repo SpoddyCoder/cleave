@@ -456,6 +456,12 @@ def test_snap_clips_takes_over_only_the_rows_it_moves() -> None:
     _markers(strip, MIDDLE + 0.4)
     before = strip.state()
     strip.controls._timeline_snap.prompt_song_markers()
+    modal = strip.controls.modal_host
+    for row in range(len(SLOTS)):
+        modal.set_form_value(row, 1)
+    assert modal.view_state().form_info == (
+        "Moves 1 of 5 clip edges\n3 Vocals will stop following its stem"
+    )
     choose_modal_option(strip.controls, "Snap clips")
     assert strip.spans()[1][0] == MIDDLE + 0.4
     assert strip.session.layers["layer_1"].follow_stem
@@ -489,8 +495,11 @@ def test_commands_across_rows_leave_out_locked_layers(command: str) -> None:
 
     strip.session.layers[SLOT].locked = False
     command_by_id(command).run(strip.controls)
-    info = strip.controls.modal_host.view_state().form_info
-    assert "Leaves out locked visualizers 1 and 2" in info
+    view = strip.controls.modal_host.view_state()
+    if command == "timeline.set_cut_type":
+        assert "Leaves out locked visualizers 1 and 2" in view.form_info
+    else:
+        assert [row.locked for row in view.form_rows] == [True, True, False, False]
 
 
 @pytest.mark.parametrize("locked", (False, True))

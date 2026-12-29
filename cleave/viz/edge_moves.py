@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 
-from cleave.clip_edges import EdgeMoves, move_edges, span_edges
+from cleave.clip_edges import EdgeMoves, Span, move_edges, span_edges
 from cleave.timeline import matches_song_marker, retime_lane
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import row_locked
@@ -34,11 +34,15 @@ class EdgeCount:
     stayed: int = 0
 
 
+def edge_count_text(count: int) -> str:
+    return f"{count} clip edge{'' if count == 1 else 's'}"
+
+
 def row_edges(
     session: TuningSession, key: str, duration_sec: float
 ) -> tuple[float, ...]:
     """The times of the edges on the row *key*, whoever placed its clips."""
-    return span_edges(_spans(session, key, duration_sec), duration_sec)
+    return span_edges(row_spans(session, key, duration_sec), duration_sec)
 
 
 def edges_at(
@@ -70,7 +74,7 @@ def plan_row_moves(
 ) -> EdgeMoves:
     """What moving the edges *targets* names would do to the row *key*."""
     return move_edges(
-        _spans(session, key, duration_sec),
+        row_spans(session, key, duration_sec),
         targets,
         duration_sec,
         stop_short=stop_short,
@@ -123,9 +127,8 @@ def _plans(
             )
 
 
-def _spans(
-    session: TuningSession, key: str, duration_sec: float
-) -> list[tuple[float, float]]:
+def row_spans(session: TuningSession, key: str, duration_sec: float) -> list[Span]:
+    """When each clip on the row *key* starts and ends, whoever placed them."""
     return [(clip.start, clip.end) for clip in strip_clips(session, key, duration_sec)]
 
 

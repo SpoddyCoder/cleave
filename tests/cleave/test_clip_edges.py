@@ -6,7 +6,7 @@ import random
 
 import pytest
 
-from cleave.clip_edges import move_edges, span_edges
+from cleave.clip_edges import closest_to_markers, move_edges, span_edges
 from cleave.timeline import MIN_CLIP_SEC
 
 _DURATION = 100.0
@@ -126,3 +126,59 @@ def test_any_move_keeps_every_clip_in_order_and_long_enough(stop_short) -> None:
         assert after == spans or moved
         assert not set(moved) & set(stayed)
         assert all(0.0 <= t <= _DURATION for span in after for t in span)
+
+
+def test_spans_that_overlap_by_a_rounding_error_still_finish() -> None:
+    spans = [(10.0, 20.0 + 1e-15 * 8), (20.0, 30.0)]
+    assert spans[0][1] > spans[1][0]
+    after, moved, stayed = _move(spans, {10.0: 12.0})
+    assert after == [(12.0, spans[0][1]), spans[1]]
+    assert (moved, stayed) == ((10.0,), ())
+
+
+def _closest(rows, markers, proximity=5.0, **kwargs):
+    if isinstance(rows, list):
+        rows = {"a": rows}
+    return closest_to_markers(
+        rows, markers, _DURATION, proximity=proximity, **kwargs
+    )
+
+
+@pytest.mark.parametrize(
+    ("spans", "markers", "expected"),
+    [
+        # Too far away, and exactly far enough.
+        ([(20.0, 40.0)], (10.0,), {}),
+        ([(20.0, 40.0)], (15.0,), {20.0: 15.0}),
+        # The closest edge goes, or the earlier of two as close.
+        ([(3.0, 8.0)], (5.0,), {3.0: 5.0}),
+        ([(4.0, 6.0)], (5.0,), {4.0: 5.0}),
+        # An edge goes to one marker, and the next marker takes the next edge.
+        ([(5.0, 12.0)], (5.5, 6.0), {5.0: 5.5}),
+        ([(5.0, 11.0)], (5.5, 10.0), {5.0: 5.5, 11.0: 10.0}),
+        # The marker at 0:00 has the clip that opens the song.
+        ([(0.0, 4.0)], (0.0,), {}),
+        # An edge on one marker is not pulled onto another.
+        ([(4.0, 40.0)], (1.0, 4.0), {}),
+        # The ends of the song never move, even for a marker close by.
+        ([(0.0, _DURATION)], (2.0, 98.0), {}),
+        ([], (5.0,), {}),
+        ([(4.0, 6.0)], (), {}),
+    ],
+)
+def test_which_edges_go_to_the_markers(spans, markers, expected) -> None:
+    assert _closest(spans, markers) == {"a": expected}
+
+
+def test_closest_on_each_row_or_of_them_all() -> None:
+    rows = {"a": [(4.5, 40.0)], "b": [(4.8, 50.0)]}
+    assert _closest(rows, (5.0,)) == {"a": {4.5: 5.0}, "b": {4.8: 5.0}}
+    assert _closest(rows, (5.0,), of_all=True) == {"a": {}, "b": {4.8: 5.0}}
+    # As close: the earlier time, then the earlier row.
+    rows = {"a": [(6.0, 40.0)], "b": [(4.0, 50.0)]}
+    assert _closest(rows, (5.0,), of_all=True) == {"a": {}, "b": {4.0: 5.0}}
+    rows = {"b": [(4.0, 40.0)], "a": [(4.0, 50.0)]}
+    assert _closest(rows, (5.0,), of_all=True) == {"b": {4.0: 5.0}, "a": {}}
+    # One on the marker already is the closest of all.
+    rows = {"a": [(5.0, 40.0)], "b": [(4.8, 50.0)]}
+    assert _closest(rows, (5.0,), of_all=True) == {"a": {}, "b": {}}

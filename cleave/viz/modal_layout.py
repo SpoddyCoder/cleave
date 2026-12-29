@@ -382,7 +382,16 @@ def measure_form(
 
 
 def form_scrolls(state: ModalViewState) -> bool:
-    return state.form_count > len(state.form_rows)
+    return state.form_count > state.form_shown
+
+
+def form_row_index(state: ModalViewState, offset: int) -> int:
+    """The place among the form's rows of the one drawn *offset* rows down."""
+    if offset < state.form_first:
+        return offset
+    if offset < state.form_first + state.form_shown:
+        return offset + state.form_top
+    return offset + state.form_count - state.form_shown
 
 
 def list_scrollbar_width() -> int:

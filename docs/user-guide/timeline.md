@@ -68,7 +68,7 @@ Text rows have no opacity, blend, cuts, or arm button, so those keys do nothing 
 
 Every visualizer in a new project follows its stem: it comes in while its stem is playing and goes out while it is quiet, with no timeline to build. A vocal visualizer waits for the singer, and a bass visualizer drops out with the bass. Cleave works out where each stem plays from the song's analysis when the project opens, and places the clips for you. They have a muted fill and an outline on the strip.
 
-To change what a stem does, edit its clips like any others: drag or trim one, split it, delete it, or [record a take](#recording-a-take) over it. The visualizer then keeps all the clips it had as its own, with your change, and stops following its stem. Nothing else in the picture moves, and a message says so, such as **3 Vocals now has its own clips**. Clicking a clip only selects it, and Esc during a drag leaves the visualizer following. **Snap clips** and **Set cut type on clips** do the same to each visualizer they change.
+To change what a stem does, edit its clips like any others: drag or trim one, split it, delete it, or [record a take](#recording-a-take) over it. The visualizer then keeps all the clips it had as its own, with your change, and stops following its stem. Nothing else in the picture moves, and a message says so, such as **3 Vocals now has its own clips**. Clicking a clip only selects it, and Esc during a drag leaves the visualizer following. **Snap clips** and **Set cut type on clips** do the same to each visualizer they change, though Snap clips leaves it unticked until you choose it.
 
 [Generate timeline](song-markers-and-generate.md#generate-a-whole-timeline) also gives clips to every visualizer it arranges, and so can the commands under [Filling and clearing rows](#filling-and-clearing-rows). One visualizer can follow its stem beside others with their own clips.
 
@@ -128,7 +128,18 @@ The first four are also in the menu of the strip's grid button (see [Snapping](#
 
 **Snap song markers** on this page moves the markers you have already placed to the nearest beat or bar, which helps when you dropped them with placement snap off. The dialog says how many will move, and how many will merge because they land on the same time. Clip edges sitting on a marker go with it, unless **move clips with markers** is off, and the dialog counts those too. Markers before or after the detected beats stay put.
 
-For bulk clean-up of clips, use **Snap clips** on this page, which moves clip edges to the nearest beat or bar, or onto song markers within a distance you set, **Snap clips to markers** at the foot of the Song Markers page, and **Set cut type on clips** on the Clip Cuts page. All three leave out locked visualizers, and the dialog names them.
+### Snapping clips in bulk
+
+**Snap clips** on this page moves clip edges you have already placed to the nearest beat or bar, or onto song markers. **Snap clips to markers** on the Song Markers page opens the same dialog with song markers chosen.
+
+- **Layers** has a tickbox for each layer, front to back, and only the ticked ones change. Visualizers with their own clips start ticked. [Text and cards](text-and-credits.md) start unticked, since words usually follow the singing. So does a visualizer that [follows its stem](#visualizers-that-follow-their-stems), because snapping its clips makes them its own. A locked layer cannot be ticked. After that, the dialog opens as you last confirmed it, until you close Cleave.
+- **snap to** chooses beats, bars, or song markers.
+- **per marker**, for song markers, chooses which edges move onto each one: the **closest on each layer**, or only the **closest of all**. An edge already on a marker stays there, and that marker takes no other.
+- **proximity**, for song markers, is how far away an edge can be and still move.
+
+No clip is ever removed. When a clip is shorter than the gap between beats or bars, both its edges can want the same place, so one of them stays where it was. The dialog says how many edges will move, how many have no room, and which visualizers will stop following their stems. One Undo puts every layer back.
+
+To change how clips start and end in bulk, use **Set cut type on clips** on the Clip Cuts page. It leaves out locked visualizers, and the dialog names them.
 
 ## Recording a take
 

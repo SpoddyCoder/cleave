@@ -1410,7 +1410,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Snap Clips",
         help_entries=(("Enter", "open snap dialog"),),
         help_description=(
-            "Quantises existing clips to the beat or bar grid, or pulls them onto nearby song markers.",
+            "Moves the clip edges of the layers you tick, visualizers and text alike, to the nearest beat or bar, or onto nearby song markers. No clip is ever removed.",
         ),
         blocked_by_section_lock=True,
     ),

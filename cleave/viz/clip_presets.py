@@ -301,14 +301,26 @@ def rows_label(session: TuningSession, keys: Iterable[str]) -> str:
 def own_clips_message(session: TuningSession, slots: Sequence[str]) -> str:
     """Says that *slots* stopped following their stems: "3 Vocals now has its
     own clips"."""
-    order = session.layer_z_order
-    names = [row_name(session, slot) for slot in sorted(slots, key=order.index)]
-    if len(names) == 1:
-        return f"{names[0]} now has its own clips"
-    if len(names) == 2:
-        return f"{names[0]} and {names[1]} now have their own clips"
+    has = "has its" if len(slots) == 1 else "have their"
+    return f"{_visualizer_names(session, slots)} now {has} own clips"
+
+
+def stops_following_message(session: TuningSession, slots: Sequence[str]) -> str:
+    """Says what an edit to *slots* will do: "3 Vocals will stop following its
+    stem"."""
+    stems = "its stem" if len(slots) == 1 else "their stems"
+    return f"{_visualizer_names(session, slots)} will stop following {stems}"
+
+
+def _visualizer_names(session: TuningSession, slots: Sequence[str]) -> str:
+    """One or two visualizers by name, more by number, to start a sentence."""
+    if len(slots) < 3:
+        order = session.layer_z_order
+        return " and ".join(
+            row_name(session, slot) for slot in sorted(slots, key=order.index)
+        )
     label = layers_label(session, slots)
-    return f"{label[0].upper()}{label[1:]} now have their own clips"
+    return f"{label[0].upper()}{label[1:]}"
 
 
 TIMELINE_LOCK_REASON = "Unlock the timeline to change clips"

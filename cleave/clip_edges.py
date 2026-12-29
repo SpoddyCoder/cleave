@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from cleave.timeline import MIN_CLIP_SEC
+from cleave.timeline import MIN_CLIP_SEC, matches_song_marker
 
 Span = tuple[float, float]
 
@@ -81,6 +81,53 @@ def move_edges(
     )
 
 
+def closest_to_markers(
+    rows: Mapping[str, Sequence[Span]],
+    marker_times: Sequence[float],
+    duration_sec: float,
+    *,
+    proximity: float,
+    of_all: bool = False,
+) -> dict[str, dict[float, float]]:
+    """The edges that move onto song markers, on each of *rows*, by its key:
+    the marker each one goes to, by its old time.
+
+    Each marker takes the closest edge within *proximity* on each row, or with
+    *of_all* the closest on any of them. The earlier of two as close goes, then
+    the one on the earlier row. Markers choose in time order, and no edge moves
+    twice. A marker that has a start or end on it already takes no other, and
+    that one stays with it.
+    """
+    targets: dict[str, dict[float, float]] = {key: {} for key in rows}
+    markers = sorted(set(marker_times))
+    order = {key: place for place, key in enumerate(rows)}
+    for group in [list(rows)] if of_all else [[key] for key in rows]:
+        met = [
+            marker
+            for marker in markers
+            if any(
+                matches_song_marker(t, (marker,))
+                for key in group
+                for span in rows[key]
+                for t in span
+            )
+        ]
+        free = [
+            (t, order[key], key)
+            for key in group
+            for t in span_edges(rows[key], duration_sec)
+            if not matches_song_marker(t, met)
+        ]
+        for marker in markers:
+            near = [edge for edge in free if abs(edge[0] - marker) <= proximity]
+            if marker in met or not near:
+                continue
+            closest = min(near, key=lambda edge: (abs(edge[0] - marker), *edge))
+            free.remove(closest)
+            targets[closest[2]][closest[0]] = marker
+    return targets
+
+
 def _all_or_nothing(
     old: Sequence[float],
     wanted: Sequence[float],
@@ -103,6 +150,10 @@ def _all_or_nothing(
             continue
         earlier = abs(new[index] - old[index])
         later = abs(new[index + 1] - old[index + 1])
+        if earlier == later == 0.0:
+            # Spans that overlapped by a rounding error before the move.
+            index += 1
+            continue
         back = (
             index + 1
             if later > 0.0 and later >= earlier - _SAME_DISTANCE_SEC

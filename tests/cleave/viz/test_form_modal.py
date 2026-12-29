@@ -17,6 +17,7 @@ from cleave.viz.modal_layout import (
     form_control_width,
     form_heading_height,
     form_row_height,
+    form_row_index,
     measure_panel,
 )
 from cleave.choice import ChoiceKind
@@ -749,3 +750,48 @@ def test_each_dialog_opened_gets_a_new_serial() -> None:
     modal.handle_keydown(keydown(pygame.K_ESCAPE))
     _form(modal, [])
     assert modal.view_state().serial == first + 1
+
+
+def test_one_section_scrolls_and_the_rest_of_the_form_stays() -> None:
+    modal = ModalHost()
+    layers = tuple(
+        FormField(f"l{i}", f"layer {i}", ("off", "on"), section="Layers", checkbox=True)
+        for i in range(6)
+    )
+    rest = tuple(
+        FormField(name, name, ("x", "y"), section="Options") for name in ("to", "how")
+    )
+    modal.prompt_form(
+        FormSpec(
+            title="Snap",
+            fields=(*layers, *rest),
+            confirm_label="Go",
+            on_confirm=lambda _values: None,
+            visible_rows=3,
+            scroll_section="Layers",
+        )
+    )
+
+    def labels() -> list[str]:
+        return [row.label for row in modal.view_state().form_rows]
+
+    def size() -> tuple[int, int]:
+        view = modal.view_state()
+        return measure_panel(_Measure(), view, line_gap=4, screen_w=800)
+
+    before = size()
+    assert labels() == ["layer 0", "layer 1", "layer 2", "to", "how"]
+    modal.scroll_rows(9)
+    assert labels() == ["layer 3", "layer 4", "layer 5", "to", "how"]
+    view = modal.view_state()
+    assert [row.heading for row in view.form_rows] == ["Layers", None, None, "Options", None]
+    assert size() == before
+    # The rows drawn are the fields a click there changes.
+    assert [form_row_index(view, offset) for offset in range(5)] == [3, 4, 5, 6, 7]
+    # The keys reach every field and bring it into view.
+    modal.scroll_rows(-9)
+    focused = []
+    for _ in range(len(layers) + len(rest)):
+        focused += [row.label for row in modal.view_state().form_rows if row.focused]
+        modal.handle_keydown(keydown(pygame.K_DOWN))
+    assert focused == [*(f"layer {i}" for i in range(6)), "to", "how"]

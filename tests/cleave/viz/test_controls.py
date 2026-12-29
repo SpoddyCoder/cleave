@@ -1482,10 +1482,10 @@ def _confirm_snap_song_markers(
     controls: TuningControls,
     *,
     proximity_label: str = "5.0s",
-    scope_label: str = "All Visualizers",
+    per_marker: str = "closest on each layer",
 ) -> None:
     _set_form_field(controls, "proximity", proximity_label)
-    _set_form_field(controls, "visualizers", scope_label)
+    _set_form_field(controls, "per marker", per_marker)
     choose_modal_option(controls, "Snap clips")
 
 
@@ -2476,9 +2476,10 @@ def test_timeline_snap_clips_opens_a_form() -> None:
     assert modal_view.kind == ModalKind.FORM
     assert modal_view.options == ("Snap clips", "Cancel")
     assert modal_view.message == "Snap clips"
-    assert [row.label for row in modal_view.form_rows] == ["snap to"]
-    assert modal_view.form_rows[0].options == ("beats", "bars")
-    assert modal_view.form_info == "Moves 1 of 1 clip edges"
+    assert [row.label for row in modal_view.form_rows] == ["1 Drums", "snap to"]
+    assert [row.heading for row in modal_view.form_rows] == ["Layers", "Options"]
+    assert modal_view.form_rows[1].options == ("beats", "bars")
+    assert modal_view.form_info == "Moves 1 of 1 clip edge"
 
 
 def test_timeline_snap_beats_mutates_cues() -> None:
@@ -2498,10 +2499,11 @@ def test_timeline_snap_beats_mutates_cues() -> None:
         SlotCue(t=0.0, level=1.0),
     ]
     assert controls.session.timeline.lanes["layer_2"].cues == [
+        SlotCue(t=0.0, level=1.0),
         SlotCue(t=2.0, level=0.0),
     ]
     view = controls.build_view_state(paused=False)
-    assert view.notification_message == "Snapped timeline clips to beats"
+    assert view.notification_message == "Snapped 2 clip edges to beats"
 
 
 def test_timeline_snap_bars_mutates_cues() -> None:
@@ -2522,10 +2524,11 @@ def test_timeline_snap_bars_mutates_cues() -> None:
         SlotCue(t=0.0, level=1.0),
     ]
     assert controls.session.timeline.lanes["layer_2"].cues == [
+        SlotCue(t=0.0, level=1.0),
         SlotCue(t=4.0, level=0.0),
     ]
     view = controls.build_view_state(paused=False)
-    assert view.notification_message == "Snapped timeline clips to bars"
+    assert view.notification_message == "Snapped 2 clip edges to bars"
 
 
 def test_timeline_snap_bars_follows_bar_phase() -> None:
@@ -2855,17 +2858,18 @@ def test_snap_to_markers_opens_one_form_with_proximity_and_layers() -> None:
     assert modal_view is not None
     assert modal_view.kind == ModalKind.FORM
     assert [row.label for row in modal_view.form_rows] == [
+        "1 Drums",
+        "2 Bass",
         "snap to",
-        "visualizers",
+        "per marker",
         "proximity",
     ]
-    target, layers, proximity = modal_view.form_rows
+    target, per_marker, proximity = modal_view.form_rows[2:]
     assert target.options[target.value] == "song markers"
     assert proximity.options[proximity.value] == "5.0s"
-    assert layers.options[layers.value] == "All Visualizers"
-    assert "Closest Wins" in layers.options
-    assert "Visualizer 1" in layers.options
-    assert modal_view.form_info == "Moves 1 of 1 clip edges"
+    assert per_marker.options == ("closest on each layer", "closest of all")
+    assert per_marker.value == 0
+    assert modal_view.form_info == "Moves 1 of 1 clip edge"
 
 
 def test_snap_form_hides_marker_fields_for_beats() -> None:
@@ -2875,7 +2879,7 @@ def test_snap_form_hides_marker_fields_for_beats() -> None:
     _open_timeline_snap_song_markers(controls)
     _set_form_field(controls, "snap to", "beats")
     modal_view = controls.modal_host.view_state()
-    assert [row.label for row in modal_view.form_rows] == ["snap to"]
+    assert [row.label for row in modal_view.form_rows] == ["1 Drums", "snap to"]
 
 
 def test_timeline_snap_song_markers_layer_mutates_only_that_lane() -> None:
@@ -2886,7 +2890,8 @@ def test_timeline_snap_song_markers_layer_mutates_only_that_lane() -> None:
         "layer_2": _lane(1.0, (4.2, False)),
     }
     _open_timeline_snap_song_markers(controls)
-    _confirm_snap_song_markers(controls, scope_label="Visualizer 1")
+    _set_form_field(controls, "2 Bass", "off")
+    _confirm_snap_song_markers(controls)
     assert not controls.modal_host.active
     assert controls.session.timeline.lanes["layer_1"].cues == [
         SlotCue(t=5.0, level=1.0),
@@ -2898,7 +2903,7 @@ def test_timeline_snap_song_markers_layer_mutates_only_that_lane() -> None:
     assert view.notification_message == "Snapped 1 clip edge to song markers"
 
 
-def test_timeline_snap_song_markers_each_layer_vs_closest_wins() -> None:
+def test_timeline_snap_song_markers_each_layer_vs_closest_of_all() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     controls.session.song_markers.times = [5.0]
     controls.session.timeline.lanes = {
@@ -2906,11 +2911,12 @@ def test_timeline_snap_song_markers_each_layer_vs_closest_wins() -> None:
         "layer_2": _lane(1.0, (4.8, False)),
     }
     _open_timeline_snap_song_markers(controls)
-    _confirm_snap_song_markers(controls, scope_label="All Visualizers")
+    _confirm_snap_song_markers(controls)
     assert controls.session.timeline.lanes["layer_1"].cues == [
         SlotCue(t=5.0, level=1.0),
     ]
     assert controls.session.timeline.lanes["layer_2"].cues == [
+        SlotCue(t=0.0, level=1.0),
         SlotCue(t=5.0, level=0.0),
     ]
     view = controls.build_view_state(paused=False)
@@ -2921,11 +2927,12 @@ def test_timeline_snap_song_markers_each_layer_vs_closest_wins() -> None:
         "layer_2": _lane(1.0, (4.8, False)),
     }
     _open_timeline_snap_song_markers(controls)
-    _confirm_snap_song_markers(controls, scope_label="Closest Wins")
+    _confirm_snap_song_markers(controls, per_marker="closest of all")
     assert controls.session.timeline.lanes["layer_1"].cues == [
         SlotCue(t=4.5, level=1.0),
     ]
     assert controls.session.timeline.lanes["layer_2"].cues == [
+        SlotCue(t=0.0, level=1.0),
         SlotCue(t=5.0, level=0.0),
     ]
     view = controls.build_view_state(paused=False)
@@ -2979,7 +2986,7 @@ def test_timeline_snap_song_markers_uses_proximity() -> None:
         SlotCue(t=3.0, level=1.0),
     ]
     view = controls.build_view_state(paused=False)
-    assert view.notification_message == "No clip edges within snap proximity"
+    assert view.notification_message == "No clip edges to move onto song markers"
 
 
 def test_set_cut_type_opens_one_form_with_a_live_count() -> None:

@@ -65,6 +65,7 @@ from cleave.viz.modal_layout import (
     form_section_indent,
     list_scrollbar_width,
     scrollbar_room,
+    form_row_index,
     form_scrolls,
     lines_block_height,
     measure_button_row,
@@ -656,19 +657,23 @@ def _draw_form_rows(
     held_row, held_step = view.form_step_held or (None, None)
     left = ox + panel_pad_x()
     right = ox + panel_w - panel_pad_x()
-    top = y
+    scroll_top = scroll_bottom = y
     track_right = right
     if form_scrolls(view):
         right -= scrollbar_room()
     value_x = left + form_value_x(measure, form_measure_rows(view), right - left)
     for offset, row in enumerate(view.form_rows):
-        index = view.form_top + offset
+        index = form_row_index(view, offset)
         if row.heading is not None:
             heading_h = form_heading_height(line_h, first=offset == 0)
             heading_y = y + heading_h - form_row_height(line_h) + form_row_pad_y()
             _text(draw, left, heading_y, row.heading, palette().subheading)
             y += heading_h
+        if offset == view.form_first:
+            scroll_top = y
         height = form_field_height(line_h, row)
+        if offset == view.form_first + view.form_shown - 1:
+            scroll_bottom = y + height
         row_left = left + (form_section_indent(measure) if row.indented else 0)
         rect = (row_left, y, right - row_left, height)
         hits.append(_FormHit(rect, ModalPointerKind.FOCUS_FORM_ROW, index))
@@ -719,9 +724,9 @@ def _draw_form_rows(
         bar_w = list_scrollbar_width()
         _draw_scrollbar(
             draw,
-            (track_right - bar_w, top, bar_w, y - top),
+            (track_right - bar_w, scroll_top, bar_w, scroll_bottom - scroll_top),
             top=view.form_top,
-            shown=len(view.form_rows),
+            shown=view.form_shown,
             count=view.form_count,
         )
     return y, tuple(hits), controls

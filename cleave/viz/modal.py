@@ -131,7 +131,9 @@ class FormSpec:
     ``help`` describes the whole dialog in the help column.
     ``banner`` draws a logo under the title.
     ``visible_rows`` is how many fields show at once, more scrolling; None
-    shows them all. The fields of a scrolling form take one line each.
+    shows them all. With ``scroll_section`` it counts that section's fields,
+    and only they scroll: the rest of the form always shows. The fields that
+    scroll take one line each.
     """
 
     title: str
@@ -148,6 +150,7 @@ class FormSpec:
     on_change: Callable[[str, FormValues], None] | None = None
     banner: Logo | None = None
     visible_rows: int | None = None
+    scroll_section: str | None = None
 
 
 @dataclass(frozen=True)
@@ -191,25 +194,41 @@ class FormState:
     field_index: int | None
     info: str | None = None
     table: InfoTable | None = None
-    # The first field shown in a form that scrolls.
+    # The first field shown of the ones that scroll.
     top: int = 0
 
     @property
+    def scrolling(self) -> range:
+        """The visible fields that scroll: a section's, or all of them."""
+        section = self.spec.scroll_section
+        fields = self.visible_fields()
+        if section is None:
+            return range(len(fields))
+        inside = [i for i, field in enumerate(fields) if field.section == section]
+        return range(inside[0], inside[-1] + 1) if inside else range(0)
+
+    @property
     def shown_rows(self) -> int:
-        """How many fields show at once."""
-        count = len(self.visible_fields())
+        """How many of the fields that scroll show at once."""
+        count = len(self.scrolling)
         limit = self.spec.visible_rows
         return count if limit is None else min(count, limit)
 
+    def shown_indices(self) -> tuple[int, ...]:
+        """The visible fields on screen, by their place among them."""
+        scrolling = self.scrolling
+        hidden = set(scrolling) - set(scrolling[self.top : self.top + self.shown_rows])
+        return tuple(i for i in range(len(self.visible_fields())) if i not in hidden)
+
     def scroll(self, delta: int) -> None:
-        limit = len(self.visible_fields()) - self.shown_rows
+        limit = len(self.scrolling) - self.shown_rows
         self.top = max(0, min(self.top + delta, limit))
 
     def scroll_to_field(self) -> None:
-        if self.field_index is not None:
-            self.top = max(
-                self.field_index - self.shown_rows + 1, min(self.top, self.field_index)
-            )
+        scrolling = self.scrolling
+        if self.field_index is not None and self.field_index in scrolling:
+            row = self.field_index - scrolling.start
+            self.top = max(row - self.shown_rows + 1, min(self.top, row))
         self.scroll(0)
 
     def visible_fields(self) -> tuple[FormField, ...]:
@@ -235,11 +254,14 @@ def _form_field_kind(field: FormField) -> ChoiceKind | None:
 
 
 def _form_row_views(
-    form: FormState, fields: tuple[FormField, ...]
+    form: FormState, fields: tuple[FormField, ...], shown: Sequence[int]
 ) -> tuple[FormRowView, ...]:
+    """The rows of *fields* at the places *shown*. The first one shown of a
+    section has its heading."""
     rows: list[FormRowView] = []
     previous: str | None = None
-    for index, field in enumerate(fields):
+    for index in shown:
+        field = fields[index]
         section = field.section
         rows.append(
             FormRowView(
@@ -538,9 +560,12 @@ class ModalViewState:
     selection: tuple[int, int] | None = None
     body: str | None = None
     option_roles: tuple[ButtonRole, ...] = ()
-    # A form's shown rows, from row ``form_top`` of ``form_count``.
+    # A form's shown rows. ``form_count`` of its rows scroll, starting at row
+    # ``form_first``: ``form_shown`` of them show, from the ``form_top``th.
     form_rows: tuple[FormRowView, ...] = ()
+    form_first: int = 0
     form_top: int = 0
+    form_shown: int = 0
     form_count: int = 0
     # Every field, shown or hidden: the form is measured across all of them
     # so it keeps one width, and one value column, as fields show and hide.
@@ -670,10 +695,12 @@ class ModalHost:
         form_rows: tuple[FormRowView, ...] = ()
         form_width_rows: tuple[FormRowView, ...] = ()
         if form is not None:
-            form_rows = _form_row_views(form, form.visible_fields())[
-                form.top : form.top + form.shown_rows
-            ]
-            form_width_rows = _form_row_views(form, form.spec.fields)
+            form_rows = _form_row_views(
+                form, form.visible_fields(), form.shown_indices()
+            )
+            form_width_rows = _form_row_views(
+                form, form.spec.fields, range(len(form.spec.fields))
+            )
         listing = self._list_state
         list_rows: tuple[ListRowView, ...] = ()
         if listing is not None:
@@ -700,8 +727,10 @@ class ModalHost:
             option_roles=tuple(option.role for option in self._request.options),
             form_rows=form_rows,
             form_width_rows=form_width_rows,
+            form_first=0 if form is None else form.scrolling.start,
             form_top=0 if form is None else form.top,
-            form_count=0 if form is None else len(form.visible_fields()),
+            form_shown=0 if form is None else form.shown_rows,
+            form_count=0 if form is None else len(form.scrolling),
             form_info=None if form is None else form.info,
             form_table=None if form is None else form.table,
             form_buttons_focused=form is not None and form.field_index is None,
@@ -1088,7 +1117,7 @@ class ModalHost:
         run(row)
 
     def scroll_rows(self, delta: int) -> None:
-        """Scroll the open list, or a form with more fields than it shows."""
+        """Scroll the open list, or the fields of a form that scroll."""
         if self._form_state is not None:
             self._form_state.scroll(delta)
         if self._list_state is not None:

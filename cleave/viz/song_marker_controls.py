@@ -26,6 +26,7 @@ from cleave.timeline import copy_lane, phased_bar_times, snap_placement_time
 from cleave.viz.edge_moves import (
     RowTargets,
     count_row_moves,
+    edge_count_text,
     edges_at,
     move_row_edges,
 )
@@ -63,13 +64,9 @@ def marker_moves_allowed(session: TuningSession) -> bool:
     return not tl.locked and not tl.recording
 
 
-def _edge_count(count: int) -> str:
-    return f"{count} clip edge{'' if count == 1 else 's'}"
-
-
 def _with_edges(moved: int) -> str:
     """How a message about moved markers ends when clip edges went with them."""
-    return f", with {_edge_count(moved)}" if moved else ""
+    return f", with {edge_count_text(moved)}" if moved else ""
 
 
 @dataclass
@@ -511,9 +508,9 @@ class SongMarkerController:
             self.session, self._edge_targets(moves), self._duration_sec
         )
         if edges.moved:
-            lines.append(f"Moves {_edge_count(edges.moved)} with them")
+            lines.append(f"Moves {edge_count_text(edges.moved)} with them")
         if edges.stayed:
-            lines.append(f"No room to move {_edge_count(edges.stayed)}")
+            lines.append(f"No room to move {edge_count_text(edges.stayed)}")
         return "\n".join(lines)
 
     def _snap(self, target: str) -> None:

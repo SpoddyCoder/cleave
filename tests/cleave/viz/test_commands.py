@@ -905,7 +905,7 @@ def test_undo_and_redo_follow_a_snap_and_their_shortcuts_resolve() -> None:
 
     controls.prompt_snap_clips()
     view = controls.modal_host.view_state()
-    controls.modal_host.set_form_value(0, view.form_rows[0].options.index("beats"))
+    controls.modal_host.set_form_value(1, view.form_rows[1].options.index("beats"))
     controls.modal_host.activate_option(0)
     assert controls.session.timeline.lanes["layer_1"].cues[0].t == 0.0
     assert undo.enabled(command_context(controls)) is True

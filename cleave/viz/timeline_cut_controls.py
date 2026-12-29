@@ -32,10 +32,14 @@ from cleave.viz.modal import (
     ModalHost,
 )
 from cleave.viz.session import TimelineFadeGroupRuntime, TuningSession
-from cleave.viz.clip_presets import clips_lock_reason, own_clips_message
+from cleave.viz.clip_presets import (
+    clips_lock_reason,
+    layers_label,
+    own_clips_message,
+)
 from cleave.viz.edit_history import EditHistory
+from cleave.viz.row_lanes import row_lane
 from cleave.viz.take_waits import EDIT_CLIPS, waits_for_take
-from cleave.viz.timeline_snap_controls import locked_rows_info, unlocked_lanes
 
 # The cut types that fade, and the ends of a clip they fade.
 FadeCut = Literal["hard", "soft"]
@@ -233,6 +237,22 @@ def cut_fades_info(session: TuningSession, cuts: Iterable[CutType]) -> str | Non
         return None
     names = " and ".join(f"{cut} cuts" for cut in off)
     return f"Turns on {names} in Timeline > Clip Cuts"
+
+
+def unlocked_lanes(session: TuningSession) -> dict[str, TimelineLane]:
+    """The clips of every visualizer that is not locked, whoever placed them:
+    what Set cut type edits."""
+    return {
+        slot: row_lane(session, slot)
+        for slot in session.layer_z_order
+        if not session.layers[slot].locked
+    }
+
+
+def locked_rows_info(session: TuningSession) -> str | None:
+    """The dialog line naming the locked visualizers Set cut type leaves out."""
+    locked = [slot for slot in session.layer_z_order if session.layers[slot].locked]
+    return f"Leaves out locked {layers_label(session, locked)}" if locked else None
 
 
 class TimelineCutController:

@@ -2,7 +2,7 @@
 
 The plan for phase 5 of the [layers and clips proposal](layer-visibility-proposal.md). Tools that change time work on the clips of every type of layer, through one shared piece of code. Tools that change the picture stay with visualizers, and are named for them.
 
-Status: planned, 2026-12-29. Steps 1 and 2 are done. Next is the first check in the editor, then step 3. [Phase 4](layer-visibility-phase-4.md) has its second check in the editor first.
+Status: planned, 2026-12-29. Steps 1 to 3 are done. Next is step 4. The first check in the editor is still to be marked done here. [Phase 4](layer-visibility-phase-4.md) has its second check in the editor first.
 
 **Done when** song markers, Snap clips, and the bar phase all move clip edges through the same code, none of them can remove a clip, and text moves only where the user asked for it.
 
@@ -128,7 +128,7 @@ What the next steps can use:
 
 ## Second half: the grid
 
-### 3. Snap clips
+### 3. Snap clips (done)
 
 - **Layers first.** A **Layers** section has a tickbox for each layer, in strip order, whatever the target. A locked layer shows as locked, as in Randomize presets. The section scrolls when there are many.
 - **What starts ticked.** Unlocked visualizers with their own clips. After that, the dialog opens as it was last confirmed, except that a row following its stem always starts unticked.
@@ -139,6 +139,15 @@ What the next steps can use:
 - **Snap clips to markers** opens the same dialog, on song markers.
 
 Tests: what starts ticked, and what is ticked the second time; a project with text only; only ticked rows change, and only they stop following; each target on a text row; closest of all across a visualizer and a text row; dense lyrics snapped to bars keep every clip and every word; a short visualizer clip survives; the counts in the dialog match what happens; a locked layer cannot be ticked; one Undo restores every row.
+
+What the next steps can use:
+
+- `edge_count_text` in `edge_moves.py` words a count of edges, for step 4's message. `row_spans` gives a row's clips as times.
+- `closest_to_markers` in `clip_edges.py` chooses the edges that go onto song markers. An edge already on a marker stays with it, and that marker takes no other. So the marker at 0:00 does not pull in the end of the clip that opens the song.
+- `unlocked_lanes` and `locked_rows_info` are now in `timeline_cut_controls.py`, for visualizers only.
+- A form can scroll one section and keep the rest on screen, with `visible_rows` and `scroll_section`. Snap clips shows eight layers at once.
+- `move_edges` used to loop for ever on clips that overlap by a rounding error. It now leaves them as they are.
+- The user guide, the changelog, and live-tuning-ui are up to date for this step.
 
 ### 4. Bar phase
 
@@ -160,9 +169,9 @@ Tests: nothing on screen says "Clip Cuts" or "Set cut type on clips", checked as
 
 ### 6. Documents
 
-- **The user guide.** `song-markers-and-generate.md` has moving clips with markers, and Snap song markers. `timeline.md` has the bar phase, Snap clips, and bulk clean-up. `text-and-credits.md` says that Snap clips leaves text alone, which stops being true. `clips.md`, `the-editor.md`, `timeline.md`, and `song-markers-and-generate.md` have the renames.
+- **The user guide.** `song-markers-and-generate.md` has moving clips with markers, and Snap song markers. `timeline.md` has the bar phase, Snap clips, and bulk clean-up. `text-and-credits.md` has what Snap clips does with text. `clips.md`, `the-editor.md`, `timeline.md`, and `song-markers-and-generate.md` have the renames.
 - **The changelog and `README.md`,** read through.
-- [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md) says that Snap clips must not touch text, and that Snap clips asks for its target before its layers. The new files are already in the file map in [AGENTS.md](../../../AGENTS.md).
+- [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md) needs the bar phase added to the tools that move edges on any type of row. The new files are already in the file map in [AGENTS.md](../../../AGENTS.md).
 - **Screenshots** that no longer match. Retake them if asked.
 
 ### Second check in the editor
