@@ -21,7 +21,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from cleave.config_schema.render import LAYOUT_MODES
-from cleave.viz.clip_presets import row_lock_reason
+from cleave.viz.clip_presets import row_lock_reason, text_clips_lock_reason
 from cleave.viz.commands import command_by_id, command_menu_item
 from cleave.viz.context_menu import (
     CONTEXT_SEPARATOR,
@@ -46,6 +46,7 @@ from cleave.viz.navigator import (
     TOGGLE_SOLO,
     NavNode,
     NavToggle,
+    build_navigator,
     layer_page_nodes,
     layer_page_of,
     page_toggles,
@@ -54,7 +55,7 @@ from cleave.viz.navigator import (
 )
 from cleave.viz.preset_context_menu import preset_list_page_menu
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
-from cleave.viz.take_waits import DELETE_LAYERS, take_hint
+from cleave.viz.take_waits import DELETE_LAYERS, EDIT_CLIPS, take_hint
 from cleave.viz.text_layer_menu import text_layer_items
 
 if TYPE_CHECKING:
@@ -92,6 +93,15 @@ def navigator_node_menu_entries(
     node = next((candidate for candidate in nodes if candidate.id == node_id), None)
     if node is None or node.is_line:
         return ()
+    return _node_entries(controls, node, nodes, toggle_expanded)
+
+
+def _node_entries(
+    controls: TuningControls,
+    node: NavNode,
+    nodes: tuple[NavNode, ...],
+    toggle_expanded: Callable[[str], None] | None,
+) -> tuple[ContextMenuEntry, ...]:
     if _is_sub_row(node):
         return join_groups(
             [
@@ -105,7 +115,7 @@ def navigator_node_menu_entries(
             [
                 _tree_items(controls, node, toggle_expanded),
                 (*_toggle_items(controls, node), _hold_text_item(controls)),
-                _page_action_items(controls, node),
+                (_add_clip_item(controls, node.row_key or ""),),
                 text_layer_items(
                     controls.text_layers,
                     controls.layer_rows,
@@ -126,6 +136,18 @@ def navigator_node_menu_entries(
     if layer_row:
         groups.append(_layer_items(controls, node))
     return join_groups(groups)
+
+
+def layer_list_menu(controls: TuningControls, key: str) -> ContextMenuProvider:
+    """The menu of a layer in the Layers page's list: its navigator row's, but
+    for opening and closing that row, which may not be in view."""
+
+    def entries() -> tuple[ContextMenuEntry, ...]:
+        nodes = build_navigator(controls.session, {"layers"})
+        node = next((node for node in nodes if node.row_key == key), None)
+        return () if node is None else _node_entries(controls, node, nodes, None)
+
+    return entries
 
 
 def _is_sub_row(node: NavNode) -> bool:
@@ -188,8 +210,6 @@ def _page_action_items(
             command_by_id(command_id), controls, item_id=f"navigator.page.{command_id}"
         )
         for command_id in page_command_ids(view, node.id)
-        # A text layer's own items end with Delete.
-        if command_id != "text_layer.delete"
     )
     return tuple(items)
 
@@ -251,10 +271,10 @@ def _issue_items(
 def _tree_items(
     controls: TuningControls,
     node: NavNode,
-    toggle_expanded: Callable[[str], None],
+    toggle_expanded: Callable[[str], None] | None,
 ) -> tuple[ContextMenuEntry, ...]:
     items: list[ContextMenuEntry] = []
-    if node.expandable:
+    if node.expandable and toggle_expanded is not None:
         expanded = node.id in controls.shell_focus.nav_expanded
         items.append(
             ContextMenuItem(
@@ -357,6 +377,19 @@ def _hold_text_item(controls: TuningControls) -> ContextMenuItem:
             disabled_hint="No text layer is on",
         ),
         shortcut="V",
+    )
+
+
+def _add_clip_item(controls: TuningControls, key: str) -> ContextMenuItem:
+    """Add clip, for the text layer *key* names, whichever page is open."""
+    session = controls.session
+    hint = take_hint(session, EDIT_CLIPS) or text_clips_lock_reason(session, (key,))
+    return ContextMenuItem(
+        id="navigator.page.text_layer.add_clip",
+        label="Add clip\u2026",
+        run=lambda: controls.add_text_clip(key),
+        enabled=hint is None,
+        hint=hint,
     )
 
 

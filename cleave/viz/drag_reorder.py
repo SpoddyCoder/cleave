@@ -34,6 +34,7 @@ def drop_index(
 
 DRAG_PRESET = "preset"
 DRAG_LAYER = "layer"
+DRAG_LAYER_LIST = "layer_list"
 DRAG_MIXER = "mixer"
 
 
@@ -41,11 +42,12 @@ DRAG_MIXER = "mixer"
 class RowDragGesture:
     """One held drag handle and the row spans drawn this frame.
 
-    *kind* is ``DRAG_PRESET`` (a row in *slot*'s preset list), or ``DRAG_LAYER``
-    (a layer's row in the navigator, or the Post-FX line) or ``DRAG_MIXER`` (a
-    Layout > Mixer card), both moving what the row key *slot* names. *index* is
-    where the dragged row is now: in the whole order, or among the visualizers
-    for a card.
+    *kind* is ``DRAG_PRESET`` (a row in *slot*'s preset list), or one that moves
+    what the row key *slot* names: ``DRAG_LAYER`` (a layer's row in the
+    navigator, or the Post-FX line), ``DRAG_LAYER_LIST`` (the same on the Layers
+    page, which has row spans of its own), or ``DRAG_MIXER`` (a Layout > Mixer
+    card). *index* is where the dragged row is now: in the whole order, or among
+    the visualizers for a card.
 
     The press lands partway through drawing the list, so that frame has spans
     only for the rows from the dragged one down. No target is given until the

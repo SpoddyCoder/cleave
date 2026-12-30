@@ -836,14 +836,15 @@ def test_layers_root_holds_add_and_curation_omits_it() -> None:
     state = _layer_view(("layer_1", "layer_2"))
     rows = build_inspector_rows(state, "layers")
     assert _kinds(rows) == []
-    assert [row.command_ids for row in rows] == [
-        ("layers.add", "layers.randomize_presets")
+    assert [row.command_ids for row in rows if row.command_ids] == [
+        ("layers.add",),
+        ("layers.randomize_presets", "layers.mixer"),
     ]
     assert rows[0].navigable is True
 
     state.settings.editor_mode = "preset_curation"
     curation_rows = build_inspector_rows(state, "layers")
-    assert all("layers.add" not in row.command_ids for row in curation_rows)
+    assert curation_rows == ()
     layer_rows = build_inspector_rows(state, layer_node_id("layer_1"))
     assert [
         "divider" if row.divider else row.descriptor.kind for row in layer_rows

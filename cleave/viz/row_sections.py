@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Literal
 
 from cleave.config_schema.project_render import render_format_is_hdr
 from cleave.effects.registry import effect_roster
+from cleave.layer_order import POST_FX_LINE, text_layer_id_of
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 
@@ -37,8 +38,9 @@ class ConditionalRowsDef:
 
 @dataclass(frozen=True)
 class SectionNode:
-    """Tree node: leaf row, headed subsection, conditional group, buttons, or divider.
+    """Tree node: leaf row, headed subsection, conditional group, buttons, list, or divider.
 
+    ``rows`` appends a list of rows found at run time, where the node is.
     ``commands`` is one row of buttons, as ids in the command registry.
     ``status`` is a line of text at the start of that row.
     ``last_right`` sets the row's last button flush right, apart from the rest:
@@ -52,6 +54,7 @@ class SectionNode:
     subsection: SectionDef | None = None
     conditional: ConditionalRowsDef | None = None
     commands: tuple[str, ...] | None = None
+    rows: AppendDynamicChildrenFn | None = None
     status: str | None = None
     last_right: bool = False
     divider: bool = False
@@ -60,7 +63,13 @@ class SectionNode:
     def __post_init__(self) -> None:
         set_count = self.divider + sum(
             x is not None
-            for x in (self.leaf_kind, self.subsection, self.conditional, self.commands)
+            for x in (
+                self.leaf_kind,
+                self.subsection,
+                self.conditional,
+                self.commands,
+                self.rows,
+            )
         )
         if set_count != 1:
             raise ValueError("SectionNode requires exactly one child type")
@@ -472,22 +481,45 @@ PROJECT_SETTINGS_SECTION = SectionDef(
 )
 
 
-def _layers_show_add(state: TuningViewState, _desc: RowDescriptor) -> bool:
-    return not is_preset_curation_mode(state.settings.editor_mode)
+def _append_layer_rows(
+    row_list: list[RowDescriptor],
+    state: TuningViewState,
+    _slot: str | None,
+) -> None:
+    for key in state.layer_order:
+        if key == POST_FX_LINE:
+            row_list.append(RowDescriptor(RowKind.LAYERS_POST_FX_LINE))
+        elif text_layer_id_of(key) is not None:
+            row_list.append(RowDescriptor(RowKind.LAYERS_ITEM, text_layer=key))
+        else:
+            row_list.append(RowDescriptor(RowKind.LAYERS_ITEM, slot=key))
 
 
-LAYERS_SHOW_ADD = ConditionalRowsDef(
-    name="layers_show_add",
-    predicate=_layers_show_add,
-    children=(SectionNode(commands=("layers.add", "layers.randomize_presets")),),
+LAYERS_VISUALIZERS_SECTION = SectionDef(
+    header_kind=RowKind.LAYERS_VISUALIZERS_HEADER,
+    context="global",
+    children=(SectionNode(commands=("layers.randomize_presets", "layers.mixer")),),
 )
 
+# Preset curation works on one visualizer, so its page is empty.
+LAYERS_IN_EDITOR = ConditionalRowsDef(
+    name="layers_in_editor",
+    predicate=lambda state, _desc: not is_preset_curation_mode(
+        state.settings.editor_mode
+    ),
+    children=(
+        SectionNode(commands=("layers.add",)),
+        SectionNode(rows=_append_layer_rows),
+        SectionNode(subsection=LAYERS_VISUALIZERS_SECTION),
+    ),
+)
+
+# The Layers page: every layer, front to back, with the Post-FX line among them.
 LAYERS_SECTION = SectionDef(
     header_kind=None,
     context="global",
-    children=(
-        SectionNode(conditional=LAYERS_SHOW_ADD),
-    ),
+    children=(SectionNode(conditional=LAYERS_IN_EDITOR),),
+    commands_in_place=True,
 )
 
 TRACK_PRESET_SECTION = SectionDef(

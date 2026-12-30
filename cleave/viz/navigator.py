@@ -283,8 +283,6 @@ POST_FX_LINE_LABEL = "Post-FX applies below"
 
 # The first page tab: the root or layer page the other tabs sit under.
 _MAIN_TAB_LABEL = "Main"
-# Characters of a layer's label its tab shows.
-_LAYER_TAB_LENGTH = 24
 
 TOP_LEVEL_IDS: tuple[str, ...] = tuple(root.id for root in NAV_ROOTS)
 
@@ -1172,14 +1170,12 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     that root or layer page and on every page under it.
 
     The first tab, Main, is the root or layer page itself. A root then lists its child pages the navigator shows (Layout's Mixer, then
-    Guards in stack or Regions in split). Layers has no Main and lists one tab
-    per layer, in the navigator's order (TXT 1: Credits, VIZ 1: Drums). They wrap onto as many lines as they need
-    (``page_tabs_wrap``). A visualizer lists its Milkdrop Preset
+    Guards in stack or Regions in split). A visualizer lists its Milkdrop Preset
     page, its Preset List while preset switching is on, then its Effects and
     Placement pages. A text layer lists its Style, Placement, and Animation
     pages, and so does its clip page, whose Main is the clip. The open page's
-    tab is active. Timeline strip rows, Settings, Project, and Presets pages, and every page in preset
-    curation, have none.
+    tab is active. Timeline strip rows, Settings, Project, and Presets pages, every page in preset
+    curation, and Layers, whose page lists the layers itself, have none.
     """
     if is_preset_curation_mode(session.settings.editor_mode):
         return ()
@@ -1206,8 +1202,6 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
         )
     elif timeline_row_slot_of(node_id) is not None:
         return ()
-    elif node_id == "layers":
-        return _layers_tabs(session)
     else:
         main_id = root_id(node_id)
         root = _ROOTS_BY_ID.get(main_id)
@@ -1223,25 +1217,4 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
         *(
             PageTab(page_id, label, page_id == node_id) for page_id, label in pages
         ),
-    )
-
-
-def page_tabs_wrap(node_id: str) -> bool:
-    """Whether the page's tabs take as many lines as they need, rather than
-    share the icon line. Layers lists every layer, and has no icons."""
-    return node_id == "layers"
-
-
-def _short_tab_label(label: str) -> str:
-    """*label*, cut where it is too long for a tab. A project file may hold a
-    longer name than the editor takes."""
-    if len(label) <= _LAYER_TAB_LENGTH:
-        return label
-    return f"{label[: _LAYER_TAB_LENGTH - 1].rstrip()}…"
-
-
-def _layers_tabs(session: TuningSession) -> tuple[PageTab, ...]:
-    return tuple(
-        PageTab(row_node_id(key), _short_tab_label(row_name(session, key)), False)
-        for key in strip_row_keys(session)
     )

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
 from pathlib import Path
 
 import pygame
@@ -35,12 +34,10 @@ from cleave.viz.navigator import (
     PageStatus,
     PageTab,
     page_tabs,
-    page_tabs_wrap,
     page_status,
     page_toggles,
     parent_id_of,
     root_id,
-    row_node_id,
     timeline_row_node_id,
     visible_top_level_ids,
 )
@@ -54,7 +51,6 @@ from tests.support.text_cards import (
     add_cards,
     card,
     lock_text,
-    put_text_layers,
     text_page_ids,
 )
 from tests.support.viz import (
@@ -165,9 +161,6 @@ def test_the_navigator_and_the_strip_list_the_same_layers() -> None:
     assert listed() == [CARD_1, CARD_2, "layer_2", "layer_1"]
     assert listed() == list(strip_row_keys(session))
     assert listed() == [row.key for row in layer_rows(session)]
-    assert [tab.page_id for tab in page_tabs(session, "layers")] == [
-        row_node_id(key) for key in listed()
-    ]
     set_layer_order(
         session, [CARD_2, CARD_1, POST_FX_LINE, *reversed(session.layer_z_order)]
     )
@@ -887,18 +880,9 @@ def test_page_tabs_name_each_roots_pages() -> None:
     ]
 
 
-def test_layers_tabs_name_every_layer_text_first() -> None:
+def test_the_layers_page_has_no_tabs_and_a_text_layer_has_its_pages() -> None:
     session = _two_layers()
-    text = session.text.text_layers
-    text[0] = replace(text[0], name="A very long name indeed, too long")
-
-    assert page_tabs(session, "layers") == (
-        PageTab(f"layers.{CARD_1}", "TXT 1: A very long name…", False),
-        PageTab(f"layers.{CARD_2}", "TXT 2: Card 2", False),
-        PageTab(layer_node_id("layer_2"), "VIZ 1: Drums", False),
-        PageTab(layer_node_id("layer_1"), "VIZ 2: Bass", False),
-    )
-    assert page_tabs_wrap("layers") and not page_tabs_wrap("layout")
+    assert page_tabs(session, "layers") == ()
     page = f"layers.{CARD_1}"
     for open_id in text_page_ids(CARD_1):
         assert _tabs(session, open_id) == [

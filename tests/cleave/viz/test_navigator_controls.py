@@ -93,7 +93,11 @@ def test_enter_on_layers_opens_inspector() -> None:
     rows = build_inspector_rows(
         view, "layers"
     )
-    assert [row.descriptor.kind for row in rows if row.descriptor is not None] == []
+    assert [row.descriptor.kind for row in rows if row.descriptor is not None] == [
+        RowKind.LAYERS_POST_FX_LINE,
+        RowKind.LAYERS_ITEM,
+        RowKind.LAYERS_VISUALIZERS_HEADER,
+    ]
     assert focus.inspector_command_id == "layers.add"
     assert focus.inspector_cursor is None
 

@@ -47,6 +47,8 @@ class RowPresentStyle(Enum):
     LIST_ITEM = auto()
     # A Layout > Mixer card: two lines, its own controls (shell_inspector_mixer).
     MIXER_CHANNEL = auto()
+    # A layer, or the Post-FX line, in the Layers page's list (shell_inspector_layers).
+    LAYER_ITEM = auto()
 
 
 class FitStrategy(Enum):
@@ -248,6 +250,7 @@ def row_available(state: object, desc: RowDescriptor) -> bool:
 
 # Domain modules import RowSpec from this module, so assembly happens after the
 # dataclass is defined.
+from cleave.viz.row_specs.layers import SPECS as _LAYERS_SPECS
 from cleave.viz.row_specs.layout import SPECS as _LAYOUT_SPECS
 from cleave.viz.row_specs.mixer import SPECS as _MIXER_SPECS
 from cleave.viz.row_specs.stack import SPECS as _STACK_SPECS
@@ -264,6 +267,7 @@ ROW_SPECS: dict[RowKind, RowSpec] = {
     **_TRACK_SPECS,
     **_TEXT_LAYER_SPECS,
     **_POST_FX_SPECS,
+    **_LAYERS_SPECS,
     **_LAYOUT_SPECS,
     **_MIXER_SPECS,
     **_STACK_SPECS,
@@ -277,6 +281,7 @@ _duplicate_overlap = (
     + len(_TRACK_SPECS)
     + len(_TEXT_LAYER_SPECS)
     + len(_POST_FX_SPECS)
+    + len(_LAYERS_SPECS)
     + len(_LAYOUT_SPECS)
     + len(_MIXER_SPECS)
     + len(_STACK_SPECS)

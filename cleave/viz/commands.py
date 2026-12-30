@@ -1222,6 +1222,13 @@ _RANDOMIZE_PRESETS = _waits(
         run=_when_enabled(_randomize_enabled, _run_randomize_presets),
     ),
 )
+_OPEN_MIXER = Command(
+    id="layers.mixer",
+    label="Mixer",
+    kind="jump",
+    enabled=_layers_editable,
+    run=_when_enabled(_layers_editable, _run_focus_node("layout.mixer")),
+)
 _RESUME_SWITCHING = Command(
     id="layers.resume_switching",
     label="Resume switching",
@@ -2049,6 +2056,7 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _POPULATE_PRESETS,
     _RESUME_SWITCHING,
     _RANDOMIZE_PRESETS,
+    _OPEN_MIXER,
     _SCREEN_PRESETS,
     _RESET_SCREENING,
     _OPEN_CRASH_LOG_FOLDER,

@@ -33,6 +33,7 @@ from cleave.viz.navigator import (
     layer_page_of,
     layer_slot_of,
     root_id,
+    row_node_id,
     is_text_clip_page,
     text_key_of,
     text_page_of,
@@ -226,6 +227,15 @@ def _hotkey_for_descriptor(
     event: pygame.event.Event,
 ) -> bool:
     kind = desc.kind
+    if kind is RowKind.LAYERS_ITEM:
+        # A layer in the Layers page's list takes the keys of its navigator row.
+        key = desc.text_layer or desc.slot or ""
+        if delete_key_pressed(event):
+            controls.layer_rows.prompt_delete(key)
+            return True
+        header = node_header_descriptor(row_node_id(key))
+        return header is not None and _hotkey_for_descriptor(controls, header, event)
+
     if event.key == pygame.K_BACKSPACE:
         if kind == RowKind.TRACK_PRESET_DIR:
             slot = desc.slot

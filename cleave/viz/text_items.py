@@ -62,7 +62,12 @@ def text_layer_label(number: int, layer: TextLayerConfig) -> str:
 def first_words(layer: TextLayerConfig) -> str:
     """The words of the layer's first clip on one line, cut short when long.
     Empty with no clips."""
-    words = clip_words(layer.clips[0]) if layer.clips else ""
+    return clip_first_words(layer.clips[0]) if layer.clips else ""
+
+
+def clip_first_words(clip: TextClip) -> str:
+    """*clip*'s words on one line, cut short when long."""
+    words = clip_words(clip)
     if len(words) <= _FIRST_WORDS_MAX:
         return words
     return f"{words[: _FIRST_WORDS_MAX - 1].rstrip()}\u2026"

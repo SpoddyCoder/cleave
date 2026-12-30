@@ -936,7 +936,9 @@ class TuningViewState:
     config_dirty: bool = False
     solo_slot: str | None = None
     solo_active: bool = False
-    # Visualizers above the Post-FX line.
+    # Every layer's row key, front to back, with the Post-FX line among them.
+    layer_order: tuple[str, ...] = ()
+    # The layers above the Post-FX line.
     above_post_fx: frozenset[str] = frozenset()
     text: TextLayersBlock = field(default_factory=TextLayersBlock)
     post_fx: PostFxBlock = field(
@@ -1550,6 +1552,7 @@ class TuningViewStateBuilder:
             config_dirty=self._config_save.config_dirty,
             solo_slot=session.solo_slot,
             solo_active=session.solo_slot is not None,
+            layer_order=tuple(session.layer_order),
             above_post_fx=frozenset(session.drawn_layers(above_post_fx=True)),
             text=TextLayersBlock.from_session(
                 session, self.duration_sec, position_sec

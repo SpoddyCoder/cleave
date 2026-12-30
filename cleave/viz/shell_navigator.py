@@ -62,10 +62,10 @@ from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descript
 from cleave.viz.scroll_follow import ScrollFollow, reveal_band
 from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import ShellRegion
-from cleave.viz.strip_rows import row_place
 from cleave.viz.timeline_pointer import DOUBLE_CLICK_PX, DOUBLE_CLICK_SEC
 from cleave.viz.shell_widgets import (
     draw_button,
+    draw_line_row,
     drawn_row_rect,
     ImguiTextSizer,
     packed_color,
@@ -635,44 +635,19 @@ class NavigatorPanel:
         indent = node.depth * _nav_indent()
         left_x = imgui.get_cursor_screen_pos().x
         imgui.indent(indent)
-        # Not a row to choose, so the pointer lights only its handle.
-        clear = imgui.ImVec4(0.0, 0.0, 0.0, 0.0)
-        imgui.push_style_color(imgui.Col_.header_hovered, clear)
-        imgui.push_style_color(imgui.Col_.header_active, clear)
         try:
-            text_pos = imgui.get_cursor_screen_pos()
-            imgui.selectable(
-                f"##nav-{node.id}", False, imgui.SelectableFlags_.allow_overlap
+            line = draw_line_row(
+                f"nav-{node.id}",
+                node.label,
+                node.tooltip,
+                moving=self._is_moving(node),
+                dimmed=node.dimmed,
             )
-            if imgui.is_item_hovered():
-                show_tooltip(node.tooltip)
-                if imgui.is_mouse_double_clicked(0):
-                    self._ctx.controls.navigator.select("post_fx")
-            rect_min, rect_max = imgui.get_item_rect_min(), imgui.get_item_rect_max()
+            if line.double_clicked:
+                self._ctx.controls.navigator.select("post_fx")
             _draw_nav_tree_lines(rails, left_x, left_x + indent)
-            if self._is_moving(node):
-                colour = palette().move_mode
-            else:
-                colour = palette().muted if node.dimmed else palette().subheading
-            space = imgui.calc_text_size(" ").x
-            label_x = text_pos.x + imgui.calc_text_size(drag_glyph_lead()).x
-            right_x = rect_max.x - space
-            label = fit_text_to_width(
-                ImguiTextSizer(), node.label, int(max(0.0, right_x - label_x))
-            )
-            draw = imgui.get_window_draw_list()
-            draw.add_text(imgui.ImVec2(label_x, text_pos.y), packed_color(colour), label)
-            rule_x = label_x + imgui.calc_text_size(label).x + space
-            if rule_x < right_x:
-                mid_y = math.floor((rect_min.y + rect_max.y) * 0.5) + 0.5
-                draw.add_line(
-                    imgui.ImVec2(rule_x, mid_y),
-                    imgui.ImVec2(right_x, mid_y),
-                    packed_color(colour),
-                )
-            self._draw_drag_handle(node, text_pos.x, (rect_min.y, rect_max.y), colour)
+            self._draw_drag_handle(node, line.x, line.span, line.colour)
         finally:
-            imgui.pop_style_color(2)
             imgui.unindent(indent)
 
     def _draw_node(self, node: NavNode, rails: tuple[bool, ...]) -> None:
@@ -927,24 +902,16 @@ class NavigatorPanel:
         span: tuple[float, float],
         text_color: tuple[int, int, int],
     ) -> None:
-        session = self._ctx.controls.session
         key = node.drag_key
-        index = None if key is None else row_place(session, key)
-        if key is None or index is None:
+        if key is None:
             return
-        if self._row_drag.draw_handle(
-            f"##drag-{DRAG_LAYER}-{key}",
+        if self._row_drag.draw_layer_handle(
+            DRAG_LAYER,
+            key,
             x,
             span,
             blocked=node.drag_blocked,
-            lead=drag_glyph_lead(),
             text=nav_handle_text(node),
             text_color=text_color,
-            hint=self._ctx.controls.layer_rows.drag_refusal(key),
-        ):
-            self._row_drag.begin(DRAG_LAYER, key, index)
-            if not node.is_line:
-                self._ctx.controls.navigator.select_row(node.id)
-        drag = self._row_drag.gesture
-        if drag is not None and drag.kind == DRAG_LAYER:
-            drag.record_span(index, *span)
+        ) and not node.is_line:
+            self._ctx.controls.navigator.select_row(node.id)

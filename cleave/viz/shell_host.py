@@ -35,7 +35,7 @@ from cleave.viz.navigator import (
     layer_page_of,
     layer_slot_of,
 )
-from cleave.viz.navigator_context_menu import navigator_node_menu
+from cleave.viz.navigator_context_menu import layer_list_menu, navigator_node_menu
 from cleave.viz.overlay_profiler import OverlayProfiler
 from cleave.viz.panel_notification import PanelNotificationActive
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
@@ -52,7 +52,8 @@ from cleave.viz.preset_context_menu import (
     preset_row_menu,
 )
 from cleave.viz.profiler_panel import draw_profiler_panel
-from cleave.viz.row_kinds import RowDescriptor
+from cleave.viz.row_kinds import RowDescriptor, RowKind
+from cleave.viz.row_specs.layers import layer_item_key
 from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import cycle_stop_for_focus, CycleStop, ShellRegion
 from cleave.viz.shell_layout import (
@@ -495,6 +496,8 @@ class ShellHost:
     def _inspector_menu(self, desc: RowDescriptor) -> ContextMenuProvider | None:
         if desc.kind in PRESET_MENU_KINDS:
             return preset_row_menu(self.context.controls, desc)
+        if desc.kind is RowKind.LAYERS_ITEM:
+            return layer_list_menu(self.context.controls, layer_item_key(desc))
         return None
 
     def _inspector_page_menu(self) -> ContextMenuProvider | None:

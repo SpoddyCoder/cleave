@@ -187,4 +187,6 @@ def test_a_text_layers_settings_are_on_its_own_pages() -> None:
     second = _inspector_kinds(state, *clip_page_ids(CARD_2))
     assert RowKind.TEXT_LAYER_SCALE in first
     assert RowKind.TEXT_LAYER_SCALE in second
-    assert _inspector_kinds(state, "layers") == []
+    assert not any(
+        kind.name.startswith("TEXT_") for kind in _inspector_kinds(state, "layers")
+    )

@@ -6,6 +6,7 @@ title reads which clips first and then which of their settings.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
@@ -14,12 +15,38 @@ from imgui_bundle import imgui
 from cleave.viz.choice_widgets import tick_button_width
 from cleave.viz.icon_button import FRect, icon_gap
 from cleave.viz.imgui_theme import row_band_side
-from cleave.viz.shell_inspector_title import tab_lines_shown, wrap_tabs
 from cleave.viz.shell_widgets import PANEL_BORDER_PX, packed_color
 from cleave.viz.theme import palette
 
 CLIP_BUTTONS_LABEL = "Clips"
 _CLIP_BUTTONS = "##inspector-clip-buttons"
+# Most of the panel's height the buttons take before they scroll.
+_MAX_HEIGHT_FRACTION = 0.4
+
+
+def wrap_buttons(
+    widths: Sequence[float], room: float, gap: float
+) -> tuple[tuple[float, ...], ...]:
+    """Buttons *widths* wide, *gap* apart, on as many lines of *room* as they
+    take: for each line, the x offset of each of its buttons, in order. One
+    wider than *room* has a line to itself."""
+    lines: list[list[float]] = []
+    x = 0.0
+    for width in widths:
+        if not lines or x + width > room:
+            lines.append([])
+            x = 0.0
+        lines[-1].append(x)
+        x += width + gap
+    return tuple(tuple(line) for line in lines)
+
+
+def button_lines_shown(line_count: int, panel_h: float, stride: float) -> int:
+    """How many of *line_count* lines of buttons, *stride* apart, show at once in
+    a panel *panel_h* tall: all of them, up to a share of it that leaves the
+    settings room, and never fewer than two."""
+    most = max(2, math.floor(panel_h * _MAX_HEIGHT_FRACTION / stride))
+    return min(line_count, most)
 
 
 @dataclass(frozen=True)
@@ -66,12 +93,12 @@ class TitleClipButtons:
         items = list(widths)
         if note is not None:
             items.append(space_w + imgui.calc_text_size(note).x)
-        lines = wrap_tabs(items, room, gap)
-        shown = tab_lines_shown(len(lines), win_size.y, stride)
+        lines = wrap_buttons(items, room, gap)
+        shown = button_lines_shown(len(lines), win_size.y, stride)
         if shown < len(lines):
             scrollbar_w = imgui.get_style().scrollbar_size + gap
-            lines = wrap_tabs(items, max(1.0, room - scrollbar_w), gap)
-            shown = tab_lines_shown(len(lines), win_size.y, stride)
+            lines = wrap_buttons(items, max(1.0, room - scrollbar_w), gap)
+            shown = button_lines_shown(len(lines), win_size.y, stride)
         spots = [(left, line) for line, lefts in enumerate(lines) for left in lefts]
         return cls(
             places=tuple(

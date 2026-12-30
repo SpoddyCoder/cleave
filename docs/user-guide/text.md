@@ -64,7 +64,7 @@ Click a text row to edit it, or a colour swatch to pick a colour with a live pre
 
 Text normally appears only at its set times. Turn on **View > Hold text on screen** to keep every text layer that is on in view while you work, wherever the playhead is. It is also **hold all text** on a text layer's own page, and V on any of its pages or navigator rows turns it on and off. It is only for the editor: it is never saved or rendered, and it ends by itself when no text layer is on. The clip on show also stays on screen while any page of the layer or its clips is open. When the song plays through one of the layer's clips, you see that clip and its animation instead.
 
-To go from one text layer to another, use the rows in the navigator, or the [tabs](the-editor.md#page-tabs) on the Layers page. To arrange them, use the navigator rows:
+To go from one text layer to another, use the rows in the navigator, or the list on [the Layers page](layers.md#the-layers-page). To arrange them, use the rows in either:
 
 | Do this | To |
 | --- | --- |

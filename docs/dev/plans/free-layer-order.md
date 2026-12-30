@@ -1,6 +1,6 @@
 # Free layer order, and a movable Post-FX line
 
-Parts 1 to 3 are done; part 4 is not started. Any layer can go anywhere in the stack, whatever its type, and the user decides which layers Post-FX applies to by putting them above or below a line in the list.
+All four parts are done. Any layer can go anywhere in the stack, whatever its type, and the user decides which layers Post-FX applies to by putting them above or below a line in the list.
 
 Today text always sits in front of the visualizers, and Post-FX always covers every visualizer and no text. Two examples of what this plan allows:
 

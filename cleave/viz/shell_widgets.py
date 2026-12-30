@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from imgui_bundle import imgui
@@ -17,6 +18,7 @@ from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.shell_context import ShellContext
 from cleave.viz.strip_rows import row_place
 from cleave.viz.text_edit import TextPointer
+from cleave.viz.text_fit import fit_text_to_width
 from cleave.viz.theme import palette
 from cleave.viz.tooltips import show_tooltip
 from cleave.viz.value_nudge import (
@@ -444,6 +446,58 @@ def text_index_at_x(text: str, x: float) -> int:
     return len(text)
 
 
+@dataclass(frozen=True)
+class LineRow:
+    """The Post-FX line just drawn: where its handle goes, and its colour."""
+
+    double_clicked: bool
+    x: float
+    span: tuple[float, float]
+    colour: tuple[int, int, int]
+
+
+def draw_line_row(
+    item_id: str, label: str, tooltip: str, *, moving: bool, dimmed: bool
+) -> LineRow:
+    """The Post-FX line as a row of a list: room for a drag handle, its words,
+    and a rule to the row's end. Its selectable is the last item."""
+    # Not a row to choose, so the pointer lights only its handle.
+    clear = imgui.ImVec4(0.0, 0.0, 0.0, 0.0)
+    imgui.push_style_color(imgui.Col_.header_hovered, clear)
+    imgui.push_style_color(imgui.Col_.header_active, clear)
+    try:
+        text_pos = imgui.get_cursor_screen_pos()
+        imgui.selectable(f"##{item_id}", False, imgui.SelectableFlags_.allow_overlap)
+    finally:
+        imgui.pop_style_color(2)
+    double_clicked = False
+    if imgui.is_item_hovered():
+        show_tooltip(tooltip)
+        double_clicked = imgui.is_mouse_double_clicked(0)
+    rect_min, rect_max = imgui.get_item_rect_min(), imgui.get_item_rect_max()
+    if moving:
+        colour = palette().move_mode
+    else:
+        colour = palette().muted if dimmed else palette().subheading
+    space = imgui.calc_text_size(" ").x
+    label_x = text_pos.x + imgui.calc_text_size(drag_glyph_lead()).x
+    right_x = rect_max.x - space
+    label = fit_text_to_width(
+        ImguiTextSizer(), label, int(max(0.0, right_x - label_x))
+    )
+    draw = imgui.get_window_draw_list()
+    draw.add_text(imgui.ImVec2(label_x, text_pos.y), packed_color(colour), label)
+    rule_x = label_x + imgui.calc_text_size(label).x + space
+    if rule_x < right_x:
+        mid_y = math.floor((rect_min.y + rect_max.y) * 0.5) + 0.5
+        draw.add_line(
+            imgui.ImVec2(rule_x, mid_y),
+            imgui.ImVec2(right_x, mid_y),
+            packed_color(colour),
+        )
+    return LineRow(double_clicked, text_pos.x, (rect_min.y, rect_max.y), colour)
+
+
 class RowDrag:
     """A held reorder handle on a preset list item, a layer, or the Post-FX line."""
 
@@ -502,6 +556,39 @@ class RowDrag:
                 hint = "Locked: unlock to reorder"
             show_tooltip(hint or "Drag to reorder")
         return state.activated and not blocked
+
+    def draw_layer_handle(
+        self,
+        kind: str,
+        key: str,
+        x: float,
+        band: tuple[float, float],
+        *,
+        blocked: bool,
+        text: str = "",
+        text_color: tuple[int, int, int] | None = None,
+    ) -> bool:
+        """The handle of the layer *key* names, or of the Post-FX line, in the
+        list *kind* is for. A press starts the drag, and is True."""
+        controls = self._ctx.controls
+        index = row_place(controls.session, key)
+        if index is None:
+            return False
+        pressed = self.draw_handle(
+            f"##drag-{kind}-{key}",
+            x,
+            band,
+            blocked=blocked,
+            lead=drag_glyph_lead(),
+            text=text,
+            text_color=text_color,
+            hint=controls.layer_rows.drag_refusal(key),
+        )
+        if pressed:
+            self.begin(kind, key, index)
+        if self.gesture is not None and self.gesture.kind == kind:
+            self.gesture.record_span(index, *band)
+        return pressed
 
     def begin(self, kind: str, slot: str, index: int) -> None:
         """Start a mouse reorder as move mode, so Esc restores and release keeps it."""

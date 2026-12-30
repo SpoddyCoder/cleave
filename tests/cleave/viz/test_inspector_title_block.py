@@ -10,15 +10,12 @@ from imgui_bundle import imgui
 import pytest
 
 from cleave.viz import imgui_theme, shell_inspector_title
-from cleave.viz.icon_button import icon_gap
 from cleave.viz.imgui_theme import row_band_side
 from cleave.viz.navigator import PageTab
+from cleave.viz.shell_inspector_clips import button_lines_shown, wrap_buttons
 from cleave.viz.shell_inspector_title import (
     draw_inspector_title,
-    draw_wrapped_tabs,
-    tab_lines_shown,
     TitleButton,
-    wrap_tabs,
 )
 from cleave.viz.shell_widgets import divider_rule_y, PANEL_BORDER_PX
 from cleave.viz.title_bar import (
@@ -89,80 +86,15 @@ def test_empty_icon_line_is_dropped_and_the_bar_stays_put(
     assert bare["rule"] - bare["bar_bottom"] == pytest.approx(above, abs=1.0)
 
 
-def test_tabs_wrap_onto_as_many_lines_as_they_take() -> None:
-    assert wrap_tabs((), 10.0, 1.0) == ()
-    assert wrap_tabs((4.0, 5.0), 10.0, 1.0) == ((0.0, 5.0),)
-    assert wrap_tabs((4.0, 6.0, 3.0, 3.0), 10.0, 1.0) == ((0.0,), (0.0, 7.0), (0.0,))
+def test_clip_buttons_wrap_onto_as_many_lines_as_they_take() -> None:
+    assert wrap_buttons((), 10.0, 1.0) == ()
+    assert wrap_buttons((4.0, 5.0), 10.0, 1.0) == ((0.0, 5.0),)
+    assert wrap_buttons((4.0, 6.0, 3.0, 3.0), 10.0, 1.0) == ((0.0,), (0.0, 7.0), (0.0,))
     # One wider than the room gets a line to itself, not a blank one above it.
-    assert wrap_tabs((12.0, 4.0), 10.0, 1.0) == ((0.0,), (0.0,))
+    assert wrap_buttons((12.0, 4.0), 10.0, 1.0) == ((0.0,), (0.0,))
 
 
-def test_every_line_of_tabs_shows_until_it_would_crowd_the_settings() -> None:
-    assert tab_lines_shown(3, 1000.0, 20.0) == 3
-    assert tab_lines_shown(50, 1000.0, 20.0) == 20
-    assert tab_lines_shown(5, 10.0, 20.0) == 2
-
-
-@pytest.mark.parametrize("count", [0, 2, 12, 200])
-def test_wrapped_tabs_take_the_icon_line_and_push_the_rows_down(
-    monkeypatch: pytest.MonkeyPatch, count: int
-) -> None:
-    monkeypatch.setattr(imgui_theme, "_heading_font", None)
-    boxes: list[tuple[str, tuple[float, float, float, float]]] = []
-    real = shell_inspector_title.tab_button
-
-    def record(item_id, label, box, *, active):
-        boxes.append((item_id, box))
-        return real(item_id, label, box, active=active)
-
-    monkeypatch.setattr(shell_inspector_title, "tab_button", record)
-    tabs = tuple(
-        PageTab(f"t{n}", f"Some words {n}", n == count - 1) for n in range(count)
-    )
-    context = imgui.create_context()
-    try:
-        io = imgui.get_io()
-        io.set_ini_filename(os.devnull)
-        io.display_size = imgui.ImVec2(640.0, 640.0)
-        io.backend_flags = int(io.backend_flags) | int(
-            imgui.BackendFlags_.renderer_has_textures
-        )
-        # The scrollbar one frame needs shows in the next.
-        for _frame in range(3):
-            boxes.clear()
-            imgui.new_frame()
-            imgui.set_next_window_pos(imgui.ImVec2(0.0, 0.0))
-            imgui.set_next_window_size(imgui.ImVec2(300.0, 600.0))
-            imgui.begin("inspector", None, imgui.WindowFlags_.no_title_bar)
-            gap = title_bar_gap()
-            rule_y = title_block_growth(gap, icon_line=False) + divider_rule_y(
-                imgui.get_cursor_screen_pos().y
-                + title_block_height()
-                + imgui.get_style().item_spacing.y
-            )
-            draw_inspector_title(
-                "Layers", math.inf, rule_y, (), (), (), gap
-            )
-            before = imgui.get_cursor_screen_pos().y
-            window_x = imgui.get_window_pos().x
-            draw_wrapped_tabs(tabs, gap)
-            height = imgui.get_cursor_screen_pos().y - before
-            imgui.dummy(imgui.ImVec2(1.0, 1.0))
-            stride = row_band_side() + icon_gap()
-            imgui.end()
-            imgui.render()
-    finally:
-        imgui.destroy_context(context)
-
-    wrapped = [box for _id, box in boxes]
-    assert len(wrapped) == count
-    lines = {box[1] for box in wrapped}
-    shown = tab_lines_shown(len(lines), 600.0, stride) if count else 0
-    if not count:
-        assert height == 0.0
-        return
-    assert height == pytest.approx(gap + shown * stride - icon_gap())
-    assert (len(lines) > 1) == (count > 2)
-    assert wrapped[0][0] == pytest.approx(window_x + PANEL_BORDER_PX + gap, abs=1.0)
-    assert max(x + w for x, _y, w, _h in wrapped) <= 300.0
-    assert (shown < len(lines)) == (count == 200)
+def test_every_line_of_buttons_shows_until_it_would_crowd_the_settings() -> None:
+    assert button_lines_shown(3, 1000.0, 20.0) == 3
+    assert button_lines_shown(50, 1000.0, 20.0) == 20
+    assert button_lines_shown(5, 10.0, 20.0) == 2

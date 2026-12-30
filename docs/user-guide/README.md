@@ -39,6 +39,7 @@ You don't need to read this guide cover to cover before starting. Open a song, p
 
 - **[Layers](layers.md)** - the three types of layer, and the visualizers driven by each stem: audio, effects, colour, and placement.
   - [Managing layers](layers.md#managing-layers)
+  - [The Layers page](layers.md#the-layers-page)
   - [The Post-FX line](layers.md#the-post-fx-line)
   - [Naming visualizers](layers.md#naming-visualizers)
   - [What drives a visualizer](layers.md#what-drives-a-visualizer)

@@ -356,14 +356,16 @@ def _append_dynamic_rows(
                 rows.append(POST_FX_LINE_ROW)
             else:
                 rows.append(DIVIDER_ROW)
-        rows.append(
-            InspectorRow(
-                descriptor=desc,
-                is_heading=False,
-                depth=depth,
-                navigable=row_spec(desc.kind).navigable,
-            )
-        )
+        rows.append(_dynamic_row(desc, depth))
+
+
+def _dynamic_row(desc: RowDescriptor, depth: int) -> InspectorRow:
+    return InspectorRow(
+        descriptor=desc,
+        is_heading=False,
+        depth=depth,
+        navigable=row_spec(desc.kind).navigable,
+    )
 
 
 def _append_subsection(
@@ -422,6 +424,10 @@ def _append_nodes(
                     child.commands, depth, child.status, last_right=child.last_right
                 )
             )
+        elif child.rows is not None:
+            listed: list[RowDescriptor] = []
+            child.rows(listed, state, slot)
+            rows.extend(_dynamic_row(desc, depth) for desc in listed)
         elif child.divider:
             # Inside a group the rule starts at the group's indent.
             rows.append(replace(DIVIDER_ROW, depth=depth) if depth else DIVIDER_ROW)

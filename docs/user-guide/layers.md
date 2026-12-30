@@ -30,9 +30,20 @@ Each visualizer has these pages in the navigator:
 - **Add** a layer with the **+** on the Layers row, **Add layer** on the Layers page, or Ctrl+L, then choose **Visualizer** or **Text** from the menu. **Add layer** in the right-click menu of the Layers row, or of any layer, has the same choices. For a visualizer, a dialog asks for its [name](#naming-visualizers) and its [driving stem](#driving-stem), which starts on the full mix. The name is the stem's until you type your own, and Enter twice accepts both as they are. The visualizer [shows only while its stem plays](timeline.md#visualizers-that-follow-their-stems), and goes at the end of the list, behind the others. Text [asks for its words](text.md#text-layers). With eight visualizers, or while you [record a take](timeline.md#recording-a-take), you can still add text.
 - **Delete** a layer with **Delete visualizer** or **Delete text layer** on its page, from its context menu, or with the Delete key on its row. Cleave asks first. A locked layer has to be unlocked before you can delete it, and a project keeps at least one visualizer.
 - **Shake up the presets** with **Randomize presets** on the Layers page; see [Randomizing presets](presets.md#randomizing-presets).
-- **Reorder** by dragging the dotted handle in front of a layer's name, there or on the [timeline strip](timeline.md#reading-the-strip), or by pressing M and moving it with Up/Down. **Move up** and **Move down** in its right-click menu do the same. A layer can go anywhere in the list, past layers of the other type and [the Post-FX line](#the-post-fx-line), which counts as one place. A locked layer stays where it is, though others can move past it. Ctrl+Z undoes a move.
-- **Jump** to a visualizer with its number key, 1 to 8. The [tabs](the-editor.md#page-tabs) on the Layers page go to any layer.
+- **Reorder** by dragging the dotted handle in front of a layer's name, in the navigator, on the Layers page, or on the [timeline strip](timeline.md#reading-the-strip), or by pressing M and moving it with Up/Down. **Move up** and **Move down** in its right-click menu do the same. A layer can go anywhere in the list, past layers of the other type and [the Post-FX line](#the-post-fx-line), which counts as one place. A locked layer stays where it is, though others can move past it. Ctrl+Z undoes a move.
+- **Jump** to a visualizer with its number key, 1 to 8. The list on [the Layers page](#the-layers-page) goes to any layer.
 - **Switch** a layer from the keyboard with E (on/off) and L (lock), and solo a visualizer with S; see [Keys on a row](keyboard-shortcuts.md#keys-on-a-row).
+
+## The Layers page
+
+Click **Layers** in the navigator to see the whole project at a glance. The page lists every layer, from the front of the picture to the back, with [the Post-FX line](#the-post-fx-line) among them, and follows the playhead:
+
+- A filled dot means the layer is on screen. Beside its name is what it shows: the preset playing on a visualizer, or the first words of a text layer's clip.
+- A dimmed layer with an empty dot is not on screen, and says [why](#is-a-layer-on-screen), such as **next clip at 1:58**.
+
+Click a layer, or press Enter on it, to open its page. Right-click it for the menu its navigator row has, and drag its handle to move it. The [keys for a layer's row](keyboard-shortcuts.md#keys-on-a-row) work here too. On/off, solo, and lock icons are in the navigator just above.
+
+**Add layer** is at the top. Under **Visualizers**, **Randomize presets** [picks new presets](presets.md#randomizing-presets) and **Mixer** opens the [Mixer](layout-and-mixer.md#mixer); neither changes text.
 
 ## The Post-FX line
 
@@ -46,7 +57,7 @@ In a new project text is above the line and the visualizers are below it. Two re
 - Put a border visualizer above the line, and it stays crisp and at full strength while the picture fades up from black inside it.
 - Put a line of lyrics below the line, and Mirror reflects it, Bloom makes it glow, and Fade takes it to black with everything else.
 
-To move a layer to the other side, drag it across the line, or right-click it and choose **Move above Post-FX** or **Move below Post-FX**. To move the line past several layers at once, drag it by its handle in the navigator. The timeline strip shows the line too, without the words, but you cannot drag it there. The lock on the Post-FX row holds the line in place, but not the layers.
+To move a layer to the other side, drag it across the line, or right-click it and choose **Move above Post-FX** or **Move below Post-FX**. To move the line past several layers at once, drag it by its handle in the navigator or on the Layers page. The timeline strip shows the line too, without the words, but you cannot drag it there. The lock on the Post-FX row holds the line in place, but not the layers.
 
 Double-click the line to open the Post-FX page. The line is dimmed while every Post-FX effect is off, and still decides what the Washout Guards cover. The **post-fx** row on a layer's own page says which side the layer is on: **applies**, or **skipped (above the line)**.
 
@@ -163,7 +174,7 @@ Under a split Layout, a placed visualizer leaves the split. The other visualizer
 
 ## Is a layer on screen?
 
-The **on screen now** line on a layer's page answers for the playhead: **yes**, or **no** and the reason. It is on every visualizer's page, on every [text layer's](text.md#text-layers) own page, and on the page that opens when you click a visualizer's clip on the strip. Reasons to do with solo, stems, and takes are for visualizers only.
+The **on screen now** line on a layer's page answers for the playhead: **yes**, or **no** and the reason. It is on every visualizer's page, on every [text layer's](text.md#text-layers) own page, and on the page that opens when you click a visualizer's clip on the strip. Reasons to do with solo, stems, and takes are for visualizers only. [The Layers page](#the-layers-page) gives the same answer for every layer at once.
 
 | Reason | What to do |
 | --- | --- |
@@ -175,7 +186,7 @@ The **on screen now** line on a layer's page answers for the playhead: **yes**, 
 | stem has no sound | Give the visualizer another stem, or clips of its own. |
 | hidden in this take | You took the visualizer out in the take you are recording. Press its number to bring it back. |
 
-A layer counts as on screen while it fades in or out. The line is about the song: a text layer held on the preview while you edit it can still say no, because it does not play at that moment.
+A layer counts as on screen while it fades in or out. It is about the song: a text layer held on the preview while you edit it can still say no, because it does not play at that moment.
 
 ## When a visualizer has a problem
 

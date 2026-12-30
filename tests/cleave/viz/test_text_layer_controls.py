@@ -17,7 +17,7 @@ from cleave.config_schema.layers import parse_layers_section
 from cleave.config_schema.text_layers import new_text_look
 from cleave.layer_order import POST_FX_LINE, text_layer_key
 from cleave.placement import CardPlacement, Handle
-from cleave.viz import imgui_theme, shell_inspector
+from cleave.viz import imgui_theme
 from cleave.viz.choice_list import ChoiceListState
 from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.controls import TuningControls
@@ -30,7 +30,6 @@ from cleave.viz.menu_bar import MenuBarState
 from cleave.viz.modal_layout import text_blocks
 from cleave.viz.navigator import (
     build_navigator,
-    page_tabs,
     page_toggles,
     parent_id_of,
     row_node_id,
@@ -52,7 +51,6 @@ from cleave.viz.row_spec import (
 )
 from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import CycleStop, ShellRegion
-from cleave.viz.shell_host import draw_shell_frame
 from cleave.viz.shell_inspector_title import page_title, title_crumb_targets
 from cleave.viz.shell_navigator import NavigatorPanel
 from cleave.viz.shell_widgets import RowDrag
@@ -854,42 +852,6 @@ def test_a_texts_page_is_under_layers(controls) -> None:
     )
     assert parent_id_of(style) == page
     assert page_title(controls.session, set(), style, 0.0) == "Layers > TXT 1: Lyrics > Style"
-
-
-def test_a_press_on_a_layers_tab_opens_that_layer(
-    controls, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from tests.cleave.viz.test_shell_mouse import _host
-
-    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
-    real = shell_inspector.draw_wrapped_tabs
-    seen: list[list[str]] = []
-    press: str | None = None
-
-    def draw(tabs, line_gap):
-        seen.append([tab.page_id for tab in tabs])
-        return real(tabs, line_gap) or press
-
-    monkeypatch.setattr(shell_inspector, "draw_wrapped_tabs", draw)
-    # The bold face the host loads goes with its context.
-    monkeypatch.setattr(imgui_theme, "_heading_font", None)
-    with _host() as host:
-        host.context.controls = controls
-        host.imgui.display_size = (1280, 720)
-
-        def frame() -> None:
-            draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
-
-        for page_id in ("layout", "layers.text_layer:text_1"):
-            controls.navigator.select(page_id)
-            frame()
-            assert seen[-1] == []
-        controls.navigator.select("layers")
-        frame()
-        assert seen[-1] == ["layers.text_layer:text_1", "layer:layer_1"]
-        press = "layers.text_layer:text_1"
-        frame()
-    assert controls.shell_focus.selected_id == press
 
 
 def test_a_blank_name_still_has_a_label() -> None:

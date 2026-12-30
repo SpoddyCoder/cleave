@@ -14,7 +14,7 @@ from cleave.viz.button_paint import ButtonState, ButtonTone, button_text_role, p
 from cleave.viz.choice_widgets import ChoiceTone, TickButtonPart, draw_tick_button
 from cleave.viz.config_pages import is_config_page
 from cleave.viz.commands import command_by_id, command_context, CommandContext
-from cleave.viz.drag_reorder import DRAG_MIXER, DRAG_PRESET
+from cleave.viz.drag_reorder import DRAG_LAYER_LIST, DRAG_MIXER, DRAG_PRESET
 from cleave.viz.icon_button import (
     FRect,
     box_contains,
@@ -64,7 +64,6 @@ from cleave.viz.navigator import (
     TOGGLE_WARN,
     layer_slot_of,
     page_tabs,
-    page_tabs_wrap,
     page_nodes,
     page_status,
     page_toggles,
@@ -105,11 +104,11 @@ from cleave.viz.shell_inspector_values import (
     ValueControls,
 )
 from cleave.viz.mixer_context_menu import MixerColumn, mixer_heading_menu
+from cleave.viz.shell_inspector_layers import LayerList
 from cleave.viz.shell_inspector_mixer import MixerCards, mixer_card_three_line
 from cleave.viz.shell_inspector_clips import TitleClipButtons
 from cleave.viz.shell_inspector_title import (
     draw_inspector_title,
-    draw_wrapped_tabs,
     has_icon_line,
     inspector_title,
     page_history_tooltip,
@@ -783,6 +782,7 @@ class InspectorPanel:
         self._inline = inline_field
         self.values = ValueControls(context)
         self._mixer = MixerCards(context, self.values, row_drag)
+        self._layers = LayerList(context, row_drag)
         self._follow = ScrollFollow()
         # The clip button the keys are on because of a click, not a key.
         self._clicked_clip: RowDescriptor | None = None
@@ -847,10 +847,7 @@ class InspectorPanel:
         crumb_targets = title_crumb_targets(focus.selected_id, title)
         buttons = page_toggle_buttons(toggles, self._page_status)
         subtitle = None if row_slot is None else selected_clip_span(state, row_slot)
-        # Tabs that wrap take their own lines, in place of the icon line.
-        wrapped = tabs if page_tabs_wrap(focus.selected_id) else ()
-        line_tabs = () if wrapped else tabs
-        icon_line = has_icon_line(buttons, line_tabs, subtitle)
+        icon_line = has_icon_line(buttons, tabs, subtitle)
         clip_row = next(
             (row for row in build_inspector_rows(state, focus.selected_id) if row.buttons),
             None,
@@ -871,7 +868,7 @@ class InspectorPanel:
             rule_y + title_block_growth(line_gap, icon_line=icon_line) + between_h,
             buttons,
             self._page_history_buttons(frame.command_ctx),
-            line_tabs,
+            tabs,
             line_gap,
             button_rects,
             subtitle,
@@ -884,7 +881,6 @@ class InspectorPanel:
                     state, clip_row, clip_row.buttons[index], box
                 )
             )
-        pressed = draw_wrapped_tabs(wrapped, line_gap) or pressed
         self.title_issue_hit = _title_issue_hit(toggles, button_rects)
         toggle = next((item for item in toggles if item.toggle.id == pressed), None)
         if toggle is not None:
@@ -931,6 +927,7 @@ class InspectorPanel:
         grid = self._ctx.controls.placement_grid
         grid.button_rect = None
         self._mixer.begin_frame()
+        self._layers.begin_frame()
         # Only the rows scroll, so the title line stays in view and the
         # scrollbar spans the rows alone.
         _begin_inspector_rows()
@@ -941,6 +938,7 @@ class InspectorPanel:
                 self._draw_rows(state, [row for row in rows if not row.buttons])
             self._row_drag.finish(DRAG_PRESET)
             self._row_drag.finish(DRAG_MIXER)
+            self._row_drag.finish(DRAG_LAYER_LIST)
         finally:
             imgui.end_child()
         if grid.is_open and grid.button_rect is None:
@@ -1105,6 +1103,9 @@ class InspectorPanel:
                 self._draw_command_row(row)
                 return
             desc = row.descriptor
+            if desc.kind is RowKind.LAYERS_POST_FX_LINE:
+                self._layers.draw_line()
+                return
             spec = row_spec(desc.kind)
             label = row_label(state, desc)
             if desc.kind is RowKind.PRESETS_LIBRARY_TAG:
@@ -1176,7 +1177,9 @@ class InspectorPanel:
                     f"{look.lead}{look.label}{inspector_selectable_id(desc)}",
                     look.selected,
                     imgui.SelectableFlags_.allow_overlap
-                    if look.lead or look.spec.present_style is RowPresentStyle.MIXER_CHANNEL
+                    if look.lead
+                    or look.spec.present_style
+                    in (RowPresentStyle.MIXER_CHANNEL, RowPresentStyle.LAYER_ITEM)
                     else 0,
                     imgui.ImVec2(0.0, row_height),
                 )
@@ -1231,6 +1234,9 @@ class InspectorPanel:
                 stepped=look.stepped,
                 tone=choice_tone(look.value_color),
             )
+            return False
+        if spec.present_style is RowPresentStyle.LAYER_ITEM:
+            self._layers.draw(state, row, desc, selected=look.selected)
             return False
         two_line = look.two_line
         list_item = spec.present_style is RowPresentStyle.LIST_ITEM
