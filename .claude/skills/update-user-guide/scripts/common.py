@@ -64,7 +64,8 @@ def opened(node_id):
     layer:<slot>:milkdrop_preset / preset_list / effects, timeline,
     timeline.grid / visualizer_cuts / song_markers, post_fx.<mirror|bloom|colour|fade>,
     layers.text_layer:<id> (text_1 is a new project's credits),
-    layers.text_layer:<id>:style / placement / animation. Slots are layer_1.. in the project YAML,
+    layers.text_layer:<id>:style / placement / animation, and its clip on show
+    layers.text_layer:<id>:clip, :clip:style and so on. Slots are layer_1.. in the project YAML,
     not the stack order shown in the navigator.
     """
     return [("call", nav(node_id, enter=True)), ("wait", 12)]

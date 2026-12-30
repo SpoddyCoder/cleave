@@ -549,23 +549,33 @@ def _any_slides(state: TuningViewState, item: str) -> bool:
 
 
 def _text_look_page(
-    item: str, header: RowKind, *groups: SectionNode, has_clips: bool
+    item: str,
+    header: RowKind,
+    *groups: SectionNode,
+    has_clips: bool,
+    every_clip: bool,
 ) -> SectionDef:
-    """A page of the look of the clip on show, or of every selected one, led by
-    which that is. With no clips there is only a button to add one."""
+    """A page of how clips look, led by which clips those are: all of the
+    layer's with *every_clip*, else the clip on show or the selected ones. With
+    no clips there is only a button to add one."""
     if not has_clips:
         return _text_page(
             item, header, SectionNode(commands=("text_layer.add_clip",))
         )
-    return _text_page(
-        item,
-        header,
-        _general_section(
-            RowKind.TEXT_CLIP_INDEX,
-            text_layer=item,
-            commands=("text_layer.select_clips",),
-        ),
-        *groups,
+    which = (
+        _general_section(RowKind.TEXT_LAYER_EVERY_CLIP, text_layer=item)
+        if every_clip
+        else _which_clip_section(item)
+    )
+    return _text_page(item, header, which, *groups)
+
+
+def _which_clip_section(item: str) -> SectionNode:
+    """The General group of a clip's pages: which clip it is, or how many."""
+    return _general_section(
+        RowKind.TEXT_CLIP_INDEX,
+        text_layer=item,
+        commands=("text_layer.select_clips",),
     )
 
 
@@ -591,44 +601,25 @@ def _text_title_section(item: str) -> SectionNode:
 
 
 @lru_cache(maxsize=64)
-def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
-    """The own page of the text layer with the row key *item*.
+def text_layer_section(item: str) -> SectionDef:
+    """The own page of the text layer with the row key *item*: its settings,
+    then its clips, each of which opens its own page."""
 
-    The layer's own settings, then the words and times of the clip on show. How
-    that clip looks is on the pages under it. The clip rows show while there is
-    a clip, and what belongs to one clip alone while several are not selected.
-    """
-    one_clip = ConditionalRowsDef(
-        name=f"text_{item}_one_clip",
-        predicate=lambda state, _desc: not state.text.text_layer(item).multiple,
-        children=tuple(
-            SectionNode(leaf_kind=kind)
-            for kind in (
-                RowKind.TEXT_CLIP_TITLE,
-                RowKind.TEXT_CLIP_TEXT,
-                RowKind.TEXT_CLIP_START,
-                RowKind.TEXT_CLIP_END,
-            )
-        ),
-    )
-    clip_rows = (
-        SectionNode(leaf_kind=RowKind.TEXT_CLIP_INDEX),
-        SectionNode(conditional=one_clip),
-        SectionNode(
-            commands=(
-                "text_layer.add_clip",
-                "text_layer.select_clips",
-                "text_layer.delete_clip",
-            )
-        ),
-    )
-    clip = SectionDef(
-        header_kind=RowKind.TEXT_CLIP_HEADER,
+    def append_clips(
+        rows: list[RowDescriptor], state: TuningViewState, _slot: str | None
+    ) -> None:
+        rows.extend(
+            RowDescriptor(RowKind.TEXT_LAYER_CLIP, text_layer=item, clip_index=index)
+            for index in range(len(state.text.text_layer(item).layer.clips))
+        )
+
+    clips = SectionDef(
+        header_kind=RowKind.TEXT_LAYER_CLIPS_HEADER,
         context="global",
         text_layer=item,
-        children=clip_rows
-        if has_clips
-        else (SectionNode(commands=("text_layer.add_clip",)),),
+        children=(SectionNode(commands=("text_layer.add_clip",)),),
+        append_dynamic_children=append_clips,
+        dynamic_children_first=True,
     )
     return _text_page(
         item,
@@ -641,14 +632,44 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
             RowKind.TEXT_LAYER_ON_SCREEN,
             text_layer=item,
         ),
-        SectionNode(subsection=clip),
+        SectionNode(subsection=clips),
         SectionNode(divider=True),
         SectionNode(commands=("text_layer.delete",)),
     )
 
 
 @lru_cache(maxsize=64)
-def text_style_section(item: str, *, has_clips: bool) -> SectionDef:
+def text_clip_section(item: str) -> SectionDef:
+    """The own page of the clip on show of the text layer *item*: which clip it
+    is, and its words and times while several are not selected."""
+    one_clip = ConditionalRowsDef(
+        name=f"text_{item}_one_clip",
+        predicate=lambda state, _desc: not state.text.text_layer(item).multiple,
+        children=(
+            _text_item_section(
+                item,
+                RowKind.TEXT_CLIP_HEADER,
+                RowKind.TEXT_CLIP_TITLE,
+                RowKind.TEXT_CLIP_TEXT,
+                RowKind.TEXT_CLIP_START,
+                RowKind.TEXT_CLIP_END,
+            ),
+        ),
+    )
+    return _text_page(
+        item,
+        RowKind.TEXT_CLIP_PAGE_HEADER,
+        _which_clip_section(item),
+        SectionNode(conditional=one_clip),
+        SectionNode(divider=True),
+        SectionNode(commands=("text_layer.add_clip", "text_layer.delete_clip")),
+    )
+
+
+@lru_cache(maxsize=64)
+def text_style_section(
+    item: str, *, has_clips: bool, every_clip: bool
+) -> SectionDef:
     """How the clip's words and title, and the panel behind them, look."""
     return _text_look_page(
         item,
@@ -677,11 +698,14 @@ def text_style_section(item: str, *, has_clips: bool) -> SectionDef:
             RowKind.TEXT_LAYER_BORDER_COLOUR,
         ),
         has_clips=has_clips,
+        every_clip=every_clip,
     )
 
 
 @lru_cache(maxsize=64)
-def text_placement_section(item: str, *, has_clips: bool) -> SectionDef:
+def text_placement_section(
+    item: str, *, has_clips: bool, every_clip: bool
+) -> SectionDef:
     """Where the clip sits, and where its lines break."""
     return _text_look_page(
         item,
@@ -700,11 +724,14 @@ def text_placement_section(item: str, *, has_clips: bool) -> SectionDef:
             RowKind.TEXT_LAYER_WRAP_WIDTH,
         ),
         has_clips=has_clips,
+        every_clip=every_clip,
     )
 
 
 @lru_cache(maxsize=64)
-def text_animation_section(item: str, *, has_clips: bool) -> SectionDef:
+def text_animation_section(
+    item: str, *, has_clips: bool, every_clip: bool
+) -> SectionDef:
     """How the clip comes on and goes off."""
     slides = ConditionalRowsDef(
         name=f"text_{item}_animation_slide_direction",
@@ -732,6 +759,7 @@ def text_animation_section(item: str, *, has_clips: bool) -> SectionDef:
             )
         ),
         has_clips=has_clips,
+        every_clip=every_clip,
     )
 
 
@@ -1657,15 +1685,24 @@ TIMELINE_PAGE_SECTION = SectionDef(
     ),
 )
 
-_TEXT_LOOK_KINDS = (
-    kinds_in_section(text_style_section("", has_clips=True))
-    | kinds_in_section(text_placement_section("", has_clips=True))
-    | kinds_in_section(text_animation_section("", has_clips=True))
+_TEXT_LOOK_KINDS = frozenset().union(
+    *(
+        kinds_in_section(build("", has_clips=True, every_clip=every_clip))
+        for build in (
+            text_style_section,
+            text_placement_section,
+            text_animation_section,
+        )
+        for every_clip in (False, True)
+    )
 )
 TEXT_LAYER_SECTION_KINDS = (
-    kinds_in_section(text_layer_section("", has_clips=True))
+    kinds_in_section(text_layer_section(""))
+    | kinds_in_section(text_clip_section(""))
     | _TEXT_LOOK_KINDS
     | {
+        RowKind.TEXT_CLIP_HEADER,
+        RowKind.TEXT_LAYER_CLIP,
         RowKind.TEXT_LAYER_DELETE,
         RowKind.TEXT_CLIP_ADD,
         RowKind.TEXT_CLIP_SELECT_ALL,
@@ -1679,6 +1716,7 @@ TEXT_CLIP_EDIT_KINDS = (
     - {
         RowKind.PAGE_GENERAL_HEADER,
         RowKind.TEXT_CLIP_INDEX,
+        RowKind.TEXT_LAYER_EVERY_CLIP,
         RowKind.TEXT_LAYER_STYLE_HEADER,
         RowKind.TEXT_LAYER_PLACEMENT_HEADER,
         RowKind.TEXT_LAYER_ANIMATION_HEADER,

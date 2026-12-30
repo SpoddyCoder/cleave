@@ -1,8 +1,9 @@
 """Edits to text layers, and to the words, times, look, and place of their clips.
 
 A layer is a frozen config, so every edit swaps it for a changed copy. An edit
-to a look acts on the clip the layer's pages show, and selects it. With several
-clips selected it acts on them all, on any layers, in one step. Clips, and which
+to a look acts on the clip on show, and selects it. With several clips selected,
+as every one on the layer is from its own Style, Placement, and Animation pages,
+it acts on them all, on any layers, in one step. Clips, and which
 layers there are in what order, go through undo. A layer's name, on/off,
 and lock do not. A layer's lock refuses every edit to it here, and the
 timeline's lock those to its clips, looks and all, each saying what to unlock.
@@ -609,7 +610,7 @@ class TextLayersControls:
         on_removed: Callable[[str, str | None], None] | None = None,
         on_notification: Callable[[str], None] | None = None,
     ) -> None:
-        """``on_open`` shows a layer's page, with its words focused.
+        """``on_open`` shows a layer's page, with its first clip focused.
         ``on_removed`` runs after a delete with the layer's id and that of the
         layer now nearest, or None when it was the last."""
         self.session = session

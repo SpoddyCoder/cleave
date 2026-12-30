@@ -151,9 +151,11 @@ from cleave.viz.navigator import (
     layer_node_id,
     layer_page_node_id,
     layer_slot_of,
+    is_text_clip_page,
     row_node_id,
     text_key_of,
-    text_page_node_id,
+    text_clip_node_id,
+    text_clip_node_ids,
     text_page_of,
     timeline_row_node_id,
     timeline_row_slot_of,
@@ -1062,6 +1064,7 @@ class TuningControls:
         if not pygame.mouse.get_pressed()[0] or self._modal_host.active:
             self.value_nudge.release()
         self._key_repeat.tick(dt_sec)
+        self._sync_text_page()
         # An open menu hangs off a row, so the rows wait for it to close.
         self.navigator_follow.tick(dt_sec, held=self.context_menu.is_open)
         self._config_save.tick()
@@ -1182,21 +1185,82 @@ class TuningControls:
 
     def _select_timeline_row_page(self, row: int) -> None:
         """Show the strip row at *row* in the inspector: a layer row's clip page,
-        or a text row's own page, where the clip's words and times are. One of
-        the other pages of a text layer stays, so one clip can be styled after
-        another."""
+        or a text row's own page. An open clip or look page of a text layer stays,
+        on this row's clip if it was another layer's."""
         key = strip_row_key(self.session, row)
         if key is None:
             return
-        text_page = text_page_of(self.shell_focus.selected_id)
         if not is_text_key(key):
             page_id = timeline_row_node_id(key)
-        elif text_page is not None:
-            page_id = text_page_node_id(key, text_page)
         else:
-            page_id = row_node_id(key)
+            page_id = self._text_row_page(key)
         self.shell_focus.nav_expanded |= ancestor_ids(page_id)
         self.shell_focus.selected_id = page_id
+
+    def _text_row_page(self, key: str) -> str:
+        """The page to show for the text row *key*, given the one open."""
+        open_id = self.shell_focus.selected_id
+        tab = text_page_of(open_id)
+        on_clip = is_text_clip_page(open_id)
+        if text_key_of(open_id) == key and (on_clip or tab is not None):
+            return open_id
+        clip_page = text_clip_node_id(key, tab)
+        if (on_clip or tab is not None) and clip_page in text_clip_node_ids(self.session):
+            return clip_page
+        return row_node_id(key)
+
+    def show_text_clip_page(self, key: str) -> None:
+        """Show the page of the clips selected on the text row *key*, on the tab
+        that is open. A page for every clip on the layer stays while they are the
+        ones selected."""
+        open_id = self.shell_focus.selected_id
+        tab = text_page_of(open_id)
+        if tab is not None and text_key_of(open_id) == key and self._every_clip_selected(key):
+            return
+        page_id = text_clip_node_id(key, tab)
+        self.shell_focus.nav_expanded |= ancestor_ids(page_id)
+        self.shell_focus.selected_id = page_id
+
+    def open_text_clip(self, key: str, index: int) -> None:
+        """Select the text layer's clip at *index* and open its page."""
+        self.text_clip_editor.select_index(key, index)
+        self.navigator.select(text_clip_node_id(key))
+        self.navigator.activate()
+
+    def _every_clip_selected(self, key: str) -> bool:
+        """Whether the selection is every clip on the text layer, and no other."""
+        clips = {(key, clip.start) for clip in self.text_clip_editor.clips(key)}
+        return self.session.timeline.clip_selection.clips == clips
+
+    def select_page_clips(self) -> None:
+        """Select every clip on the text layer whose look page is open, since
+        that page is for them all. Nothing on any other page."""
+        page_id = self.shell_focus.selected_id
+        key = text_key_of(page_id)
+        if key is None or is_text_clip_page(page_id) or text_page_of(page_id) is None:
+            return
+        layer_id = text_layer_id_of(key)
+        if layer_id is not None and not self._every_clip_selected(key):
+            self.text_layers.select_all_clips(layer_id)
+
+    def _sync_text_page(self) -> None:
+        """Keep an open text page in step with the clips. A layer's look page
+        gives way to its clips' own once only some are selected, as after Undo or
+        a new clip, and takes them all again once none is. A clip's page gives
+        way to the layer's once it has none."""
+        page_id = self.shell_focus.selected_id
+        key = text_key_of(page_id)
+        if key is None or is_preset_curation_mode(self.session.settings.editor_mode):
+            return
+        clips = self.text_clip_editor.clips(key)
+        if is_text_clip_page(page_id):
+            if not clips:
+                self.navigator.show_in_place(row_node_id(key))
+        elif text_page_of(page_id) is not None and clips:
+            if self.session.timeline.clip_selection.on_slot(key):
+                self.show_text_clip_page(key)
+            else:
+                self.select_page_clips()
 
     def _follow_strip_rows(self) -> None:
         """Keep a focused strip on its row after an undo or redo moved the rows,
@@ -1336,10 +1400,11 @@ class TuningControls:
         self.text_clip_editor.prompt_delete_selected(key)
 
     def _show_text_layer(self, layer_id: str) -> None:
-        """Open a text layer's page with its words focused."""
+        """Open a text layer's page with its first clip focused."""
         item = text_layer_key(layer_id)
         self._show_inspector_row(
-            row_node_id(item), RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=item)
+            row_node_id(item),
+            RowDescriptor(RowKind.TEXT_LAYER_CLIP, text_layer=item, clip_index=0),
         )
 
     def _leave_text_layer(self, layer_id: str, nearest: str | None) -> None:

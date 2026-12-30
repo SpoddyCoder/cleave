@@ -26,6 +26,7 @@ from cleave.placement import (
     card_wrap_width,
 )
 from cleave.song_markers import format_marker_time
+from cleave.text_layers import TextClip
 from cleave.timeline import ClipEdge
 from cleave.viz.fonts import text_font_display, text_system_fonts
 from cleave.viz.inline_edit import ColourTarget
@@ -53,6 +54,7 @@ from cleave.viz.text_items import (
     TextClipGroup,
     blank_text_clip,
     blank_text_layer,
+    clip_words,
     find_text_layer,
     look_value,
     text_layer_id_of,
@@ -369,6 +371,39 @@ def _format_clip_index(state: TuningViewState, desc: RowDescriptor) -> str:
     return f"{clips.index(block.clip) + 1} of {len(clips)}"
 
 
+def _clip_at(state: TuningViewState, desc: RowDescriptor) -> TextClip | None:
+    """The clip a row of the layer's list is for. None once it has gone."""
+    clips = _block(state, desc).layer.clips
+    index = desc.clip_index
+    return clips[index] if index is not None and index < len(clips) else None
+
+
+def _list_clip_label(state: TuningViewState, desc: RowDescriptor) -> str:
+    clip = _clip_at(state, desc)
+    start = "" if clip is None else format_marker_time(clip.start)
+    return f"{(desc.clip_index or 0) + 1}  {start}"
+
+
+def _list_clip_words(state: TuningViewState, desc: RowDescriptor) -> str:
+    clip = _clip_at(state, desc)
+    return "" if clip is None else clip_words(clip)
+
+
+def _open_list_clip(controls: TuningControls, desc: RowDescriptor) -> None:
+    controls.open_text_clip(desc.text_layer or "", desc.clip_index or 0)
+
+
+def _format_every_clip(state: TuningViewState, desc: RowDescriptor) -> str:
+    """How many clips the page changes. During a take, which holds the
+    selection, that can be fewer than all."""
+    block = _block(state, desc)
+    total = len(block.layer.clips)
+    changed = 0 if block.group is None else len(block.group.clips)
+    if changed != total:
+        return f"{changed} of {total}"
+    return f"all {total}" if total > 1 else str(total)
+
+
 def _step_clip(
     controls: TuningControls, desc: RowDescriptor, forward: bool, _large: bool
 ) -> None:
@@ -424,7 +459,7 @@ def _toggle_hold(controls: TuningControls, _desc: RowDescriptor) -> None:
 
 
 _CLIP_ON_SHOW_HELP = (
-    "Everything here changes the clips selected on the timeline strip, on any text layer, or else the one at the playhead or nearest it. Changing a clip selects it. Clips that are not selected stay as they are.",
+    "Opened from the text layer, this page selects and changes every clip on it. Opened from a clip, it changes that clip, or all the clips selected on the timeline strip, on any text layer. General says which.",
     "With several selected, a setting they do not share reads mixed. Changing it changes only that setting, on all of them: a number you step moves each by the same amount, and one you type, or a choice, goes to every clip.",
 )
 
@@ -451,7 +486,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Layer",
         help_entries=(("E", "enable/disable"), ("L", "lock/unlock")),
         help_description=(
-            "Words on the picture, in one or more clips. This page has the layer's own settings and one clip's words and times; the Style, Placement, and Animation pages have how that clip looks. A clip can have a title above its words. Text always draws in front of the visualizers, and a text layer higher in the list draws in front of those below it.",
+            "Words on the picture, in one or more clips. This page has the layer's own settings and a list of its clips; open one to change it alone. The Style, Placement, and Animation pages beside this one change every clip on the layer at once. Text always draws in front of the visualizers, and a text layer higher in the list draws in front of those below it.",
             "Add a clip for more words. It starts in the look and place of the clip before it, and can then have its own. Add a text layer for words on screen at the same time as others.",
             "Drag the row to reorder it. Right-click it to rename, duplicate, or delete it. A name is optional: a layer without one shows how many clips it holds.",
         ),
@@ -508,15 +543,66 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.TEXT_CLIP_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Text clip",
+        panel_label="Words and times",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Words And Times",
+        help_description=(
+            "What this clip says and when it is on screen. Left out while several clips are selected, since these belong to one.",
+        ),
+        parent_group="text_layer",
+    ),
+    RowKind.TEXT_CLIP_PAGE_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Clip",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Text Clip",
+        help_entries=(("E", "enable/disable the layer"), ("L", "lock/unlock the layer")),
         help_description=(
-            "One clip of this text layer: its words and when they are on screen. The Style, Placement, and Animation pages have how it looks. Nothing here changes the other clips. With several clips selected, their words and times are left out.",
-            "This is the clip selected on the timeline strip, or else the one at the playhead or nearest it.",
+            "One clip of a text layer: its words and when they are on screen. The Style, Placement, and Animation pages beside this one have how it looks. Nothing here changes the other clips.",
+            "This is the clip selected on the timeline strip, or else the one at the playhead or nearest it. With several selected, the pages are for all of them.",
+            "The layer's name in the title goes back to the layer and its list of clips.",
+        ),
+        toggle_enabled=_toggle_enabled,
+        toggle_hold_text=_toggle_hold,
+        parent_group="text_layer",
+    ),
+    RowKind.TEXT_LAYER_CLIPS_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Clips",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Clips",
+        help_description=(
+            "Every clip on this text layer, in the order they play. Open one to change its words, times, and look.",
         ),
         parent_group="text_layer",
+    ),
+    RowKind.TEXT_LAYER_CLIP: RowSpec(
+        affordance=RowAffordance.DISPLAY,
+        panel_label="",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_label=_list_clip_label,
+        format_value=_list_clip_words,
+        tooltip=_list_clip_words,
+        apply_action=_open_list_clip,
+        help_title="Clip",
+        help_entries=(("Enter", "open the clip"),),
+        help_description=(
+            "When this clip starts, and its words. Click it to select it and open its own pages.",
+        ),
+        parent_group="text_layer",
+        # Opening a clip changes nothing.
+        blocked_by_section_lock=False,
+    ),
+    RowKind.TEXT_LAYER_EVERY_CLIP: RowSpec(
+        affordance=RowAffordance.DISPLAY,
+        panel_label="clips",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_every_clip,
+        parent_group="text_layer",
+        navigable=False,
     ),
     RowKind.TEXT_CLIP_INDEX: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -577,7 +663,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Delete Clip",
         help_entries=(("Enter", "delete this clip"),),
-        help_description=("Removes the clip shown above, or every selected clip, once you confirm. The other clips stay where they are.",),
+        help_description=("Removes the clip shown on this page, or every selected clip, once you confirm. The other clips stay where they are.",),
         parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
@@ -904,7 +990,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Title",
         help_description=(
             "A line above the words, in a style of its own. These settings show while a clip you are editing has a title, and are kept when it has none.",
-            "The title itself is set on the text layer's own page.",
+            "The title itself is set on the clip's own page.",
         ),
         parent_group="text_layer",
     ),

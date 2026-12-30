@@ -30,7 +30,7 @@ from tests.support.text_cards import (
     lock_text,
     text_clip,
     text_layer,
-    text_page_ids,
+    clip_page_ids,
 )
 from tests.support.viz import keydown, make_controls
 
@@ -103,7 +103,7 @@ def _shown(controls: TuningControls, kind: RowKind, key: str = A) -> str:
 
 def _kinds(controls: TuningControls, page: int | None = None) -> list[RowKind]:
     view = controls.build_view_state(paused=True)
-    pages = text_page_ids(A) if page is None else (text_page_ids(A)[page],)
+    pages = clip_page_ids(A) if page is None else (clip_page_ids(A)[page],)
     return [
         row.descriptor.kind
         for node in pages
@@ -262,11 +262,11 @@ def test_an_open_list_picks_the_option_it_opened_on(controls) -> None:
             THREE,
         ),
     )
-    controls.navigator.select(text_page_ids(A)[1])
+    controls.navigator.select(clip_page_ids(A)[1])
     view = controls.build_view_state(paused=True)
     row = next(
         row
-        for row in build_inspector_rows(view, text_page_ids(A)[1])
+        for row in build_inspector_rows(view, clip_page_ids(A)[1])
         if row.descriptor == _row(RowKind.TEXT_LAYER_BODY_FONT)
     )
     controls.inspector.open_choice(row)
@@ -474,10 +474,10 @@ def test_a_drag_does_not_line_up_with_the_clips_it_moves(controls) -> None:
 # --- selecting them
 
 
-def test_select_all_clips_is_on_every_page_and_takes_one_layer(controls) -> None:
+def test_select_all_clips_is_on_every_clip_page_and_takes_one_layer(controls) -> None:
     select_clip(controls.session, A, 3.0)
     view = controls.build_view_state(paused=True)
-    for page in text_page_ids(A):
+    for page in clip_page_ids(A):
         rows = build_inspector_rows(view, page)
         assert any("text_layer.select_clips" in row.command_ids for row in rows), page
     run_inspector_command(controls, "text_layer.select_clips")

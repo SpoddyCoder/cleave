@@ -669,8 +669,8 @@ def test_page_history_tooltips_name_the_target_and_key() -> None:
 def test_page_title_names_a_page_under_a_closed_parent() -> None:
     session = _session()
     page = layer_page_node_id("layer_1", "effects")
-    assert page_title(session, set(), page).endswith("> Effects")
-    assert page_title(session, set(), "settings.ui") == inspector_title(
+    assert page_title(session, set(), page, 0.0).endswith("> Effects")
+    assert page_title(session, set(), "settings.ui", 0.0) == inspector_title(
         build_navigator(session), "settings.ui"
     )
 

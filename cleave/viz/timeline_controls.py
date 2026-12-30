@@ -114,6 +114,7 @@ class TimelineControls:
         on_before_take: Callable[[], None] | None = None,
         on_focus_row: Callable[[int], None] | None = None,
         on_select_song_marker: Callable[[int], None] | None = None,
+        on_pick_text_clip: Callable[[str], None] | None = None,
         on_seek: Callable[[float], None] | None = None,
         on_browse_clip_preset: Callable[[str, float | None], None] | None = None,
         on_browse_list_preset: Callable[[str, int], None] | None = None,
@@ -194,6 +195,7 @@ class TimelineControls:
         self._on_show_strip = on_show_strip
         self._on_before_take = on_before_take
         self._on_focus_row = on_focus_row
+        self._on_pick_text_clip = on_pick_text_clip
         self._on_select_song_marker = on_select_song_marker
         self._on_seek = on_seek
         self._on_notification = on_notification
@@ -523,13 +525,25 @@ class TimelineControls:
             set_clip_selection(self.session, selection.with_anchor(slot, start))
         else:
             select_clip(self.session, slot, start)
+        self._picked(slot)
         return True
+
+    def _picked(self, key: str) -> None:
+        """Show the page of the clips just selected from the row *key*, if text.
+        A layer row's page shows its clip already."""
+        if (
+            self._on_pick_text_clip is not None
+            and is_text_key(key)
+            and self.session.timeline.clip_selection.on_slot(key)
+        ):
+            self._on_pick_text_clip(key)
 
     def select_only_clip_at(self, slot: str, t_sec: float) -> None:
         """Select just the clip on *slot* covering *t_sec*."""
         start = self._clip_start_at(slot, t_sec)
         if start is not None:
             select_clip(self.session, slot, start)
+            self._picked(slot)
 
     def toggle_clip_at(self, slot: str, t_sec: float) -> bool:
         """Add the clip covering *t_sec* to the selection, or take it out (Ctrl+click)."""
@@ -537,6 +551,7 @@ class TimelineControls:
         if start is None:
             return False
         toggle_clip_selected(self.session, slot, start)
+        self._picked(slot)
         return True
 
     def extend_clip_selection_at(self, slot: str, t_sec: float) -> bool:
@@ -545,6 +560,7 @@ class TimelineControls:
         if start is None:
             return False
         extend_clip_selection(self.session, slot, start, self.duration_sec)
+        self._picked(slot)
         return True
 
     def clip_selected_at(self, slot: str, t_sec: float) -> bool:
@@ -612,6 +628,7 @@ class TimelineControls:
         if self.select_clip_at(key, t_sec):
             self.text_layers.prompt_clip_text(layer_id)
         elif self.text_clip_editor.add_clip_at(key, t_sec):
+            self._picked(key)
             self.text_layers.prompt_clip_text(layer_id, new=True)
         else:
             self._notify("No room for a clip there")
@@ -814,6 +831,7 @@ class TimelineControls:
             playhead_sec=current_sec(self.playback, self.duration_sec),
             duration_sec=self.duration_sec,
         )
+        self._picked(self._focused_row())
 
     def _seek_to_selected_clip(self) -> None:
         if not clip_selection_allowed(self.session):

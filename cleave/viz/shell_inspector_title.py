@@ -32,6 +32,8 @@ from cleave.viz.imgui_icon_button import (
 )
 from cleave.viz.imgui_theme import heading_font, row_band, row_band_side
 from cleave.viz.navigator import (
+    is_text_clip_page,
+    text_clip_page_title,
     ancestor_ids,
     build_navigator,
     preset_preview_tooltip,
@@ -139,11 +141,16 @@ def title_crumb_box(
     return x0, band[0], x1 - x0, band[1] - band[0]
 
 
-def page_title(session: TuningSession, expanded: Collection[str], page_id: str) -> str:
-    """Breadcrumb for any inspector page, opening its ancestors to name them."""
+def page_title(
+    session: TuningSession, expanded: Collection[str], page_id: str, t_sec: float
+) -> str:
+    """Breadcrumb for any inspector page with the playhead at *t_sec*, opening its
+    ancestors to name them."""
     slot = timeline_row_slot_of(page_id)
     if slot is not None:
         return timeline_row_title(session, slot)
+    if is_text_clip_page(page_id):
+        return text_clip_page_title(session, page_id, t_sec)
     nodes = build_navigator(session, set(expanded) | ancestor_ids(page_id))
     return inspector_title(nodes, page_id)
 

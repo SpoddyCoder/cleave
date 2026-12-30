@@ -64,6 +64,7 @@ from tests.support.text_cards import (
     lock_text,
     text_clip,
     text_layer,
+    clip_page_ids,
     text_page_ids,
 )
 from tests.support.viz import keydown, make_controls
@@ -123,12 +124,12 @@ def _view(controls: TuningControls):
 
 
 def _kinds(controls: TuningControls) -> list[RowKind]:
-    """Every row on the open text layer's pages, in page order."""
+    """Every row on the open text layer's own page, then on its clip's pages."""
     key = text_key_of(controls.shell_focus.selected_id) or ""
     view = _view(controls)
     return [
         row.descriptor.kind
-        for page in text_page_ids(key)
+        for page in (row_node_id(key), *clip_page_ids(key))
         for row in build_inspector_rows(view, page)
         if row.descriptor is not None
     ]
@@ -182,7 +183,7 @@ def test_add_text_asks_for_the_words_and_adds_them_at_the_playhead(
     assert layer.name == "Text 1"
     assert (_place(controls).anchor, _place(controls).x) == ("centre", 0.5)
     assert controls.shell_focus.selected_id == f"layers.{text_layer_key(layer.id)}"
-    assert controls.shell_focus.inspector_cursor.kind is RowKind.TEXT_CLIP_TEXT
+    assert controls.shell_focus.inspector_cursor.kind is RowKind.TEXT_LAYER_CLIP
     controls.undo()
     assert _layers(controls) == []
     assert controls.shell_focus.selected_id == "layers"
@@ -593,7 +594,9 @@ def test_the_page_groups_run_in_order(controls) -> None:
     headings = [kind for kind in _kinds(controls) if kind.name.endswith("_HEADER")]
     assert [row_spec(kind).panel_label for kind in headings] == [
         "General",
-        "Text clip",
+        "Clips",
+        "General",
+        "Words and times",
         "General",
         "Title",
         "Text",
@@ -621,7 +624,7 @@ def test_with_no_clips_the_look_pages_only_add_one(controls) -> None:
         assert row.command_ids == ("text_layer.add_clip",)
 
 
-def test_every_look_page_steps_to_another_clip(controls) -> None:
+def test_every_clip_page_steps_to_another_clip(controls) -> None:
     _layers(controls).append(text_layer(ONE, TWO))
     _open(controls)
     assert _kinds(controls).count(RowKind.TEXT_CLIP_INDEX) == 4
@@ -868,7 +871,7 @@ def test_a_texts_page_is_under_layers(controls) -> None:
         style,
     )
     assert parent_id_of(style) == page
-    assert page_title(controls.session, set(), style) == "Layers > TXT: Lyrics > Style"
+    assert page_title(controls.session, set(), style, 0.0) == "Layers > TXT: Lyrics > Style"
 
 
 def test_a_press_on_a_layers_tab_opens_that_layer(
@@ -1089,7 +1092,7 @@ def test_help_on_each_page_says_which_clips_it_changes(controls) -> None:
             shell_focus=controls.shell_focus,
         )[0]
         assert section.title == f"Text {name.title()}"
-        assert "changes the clips selected" in " ".join(section.lines)
+        assert "changes every clip on it" in " ".join(section.lines)
 
 
 def test_delete_moves_to_the_nearest_text_and_then_layers(controls) -> None:
@@ -1450,6 +1453,7 @@ def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
             # Stepping to another clip only looks at it, and the on screen now
             # line only tells. Holding text on screen changes nothing saved.
             looks = {
+                RowKind.TEXT_LAYER_CLIP,
                 RowKind.TEXT_CLIP_INDEX,
                 RowKind.TEXT_LAYER_ON_SCREEN,
                 RowKind.TEXT_LAYER_LOCKED,
@@ -1507,6 +1511,7 @@ def test_the_timeline_lock_holds_a_texts_clips_and_their_looks(controls) -> None
     controls.session.timeline.locked = True
     layers = controls.text_layers
     of_the_layer = {
+        RowKind.TEXT_LAYER_CLIP,
         RowKind.TEXT_CLIP_INDEX,
         RowKind.TEXT_LAYER_ENABLED,
         RowKind.TEXT_LAYER_LOCKED,

@@ -31,8 +31,10 @@ from cleave.viz.strip_rows import (
 )
 from cleave.viz.text_items import (
     TEXT_LAYER_TAG,
+    current_text_clip,
     find_text_layer,
     first_words,
+    selected_text_clips,
     text_layer_detail,
     text_layer_id_of,
     text_layer_key,
@@ -45,8 +47,10 @@ if TYPE_CHECKING:
 
 LAYER_ID_PREFIX = "layer:"
 # A text layer's page, before its key: ``layers.text_layer:<id>``, then
-# ``:<page>`` for a page under it.
+# ``:<page>`` for a page under it, ``:clip`` for the page of its clip on show,
+# and ``:clip:<page>`` for one under that. Clip pages have no navigator row.
 TEXT_ID_PREFIX = "layers."
+_TEXT_CLIP = "clip"
 # Inspector page of one timeline strip row. It has no navigator row.
 TIMELINE_ROW_ID_PREFIX = "timeline.row:"
 DEFAULT_SELECTED_ID = "layers"
@@ -169,8 +173,8 @@ LAYER_PAGES: tuple[NavPage, ...] = (
     NavPage(LAYER_PAGE_PLACEMENT, "Placement"),
 )
 
-# Pages under each text layer, for the look of the clip on show. The layer's own
-# page has that clip's words and times.
+# Pages under each text layer, for the look of every clip on it, and under the
+# page of its clip on show, for the look of that clip or the selected ones.
 TEXT_PAGES: tuple[NavPage, ...] = (
     NavPage(TEXT_PAGE_STYLE, "Style"),
     NavPage(TEXT_PAGE_PLACEMENT, "Placement"),
@@ -325,8 +329,14 @@ def text_key_of(node_id: str) -> str | None:
 
 
 def text_page_of(node_id: str) -> str | None:
-    """Text page name in *node_id*, or None for a text layer itself or any
-    other id."""
+    """Look page name in *node_id* (``TEXT_PAGES``), under a text layer or its
+    clip. None for either of those itself, or any other id."""
+    return _split_text_id(node_id)[2]
+
+
+def is_text_clip_page(node_id: str) -> bool:
+    """Whether *node_id* is about a text layer's clip on show, or the selected
+    clips, and not the whole layer."""
     return _split_text_id(node_id)[1]
 
 
@@ -335,17 +345,53 @@ def text_page_node_id(key: str, page: str) -> str:
     return f"{row_node_id(key)}:{page}"
 
 
-def _split_text_id(node_id: str) -> tuple[str | None, str | None]:
-    """The text layer's key and the page name in *node_id*, each None when it
-    has none."""
+def text_clip_node_id(key: str, page: str | None = None) -> str:
+    """Inspector page id for the clip on show of the text layer *key* names, or
+    for one *page* of its look."""
+    clip_id = f"{row_node_id(key)}:{_TEXT_CLIP}"
+    return clip_id if page is None else f"{clip_id}:{page}"
+
+
+def text_clip_node_ids(session: TuningSession) -> tuple[str, ...]:
+    """The clip pages of every text layer that has a clip."""
+    return tuple(
+        text_clip_node_id(text_layer_key(layer.id), page)
+        for layer in session.text.text_layers
+        if layer.clips
+        for page in (None, *(page.id for page in TEXT_PAGES))
+    )
+
+
+def text_clip_page_title(session: TuningSession, node_id: str, t_sec: float) -> str:
+    """Breadcrumb for a clip page, such as ``Layers > TXT: Chorus > Clip 2 > Style``,
+    or ``... > 4 clips > Style`` with several selected. *t_sec* is the playhead,
+    which picks the clip on show while none is selected."""
+    key = text_key_of(node_id) or ""
+    layer = find_text_layer(session.text, text_layer_id_of(key) or "")
+    if layer is None:
+        return "Layers"
+    count = len(selected_text_clips(session, key))
+    shown = current_text_clip(session, layer, t_sec)
+    which = "Clip" if shown is None else f"Clip {layer.clips.index(shown) + 1}"
+    crumbs = ["Layers", row_name(session, key), f"{count} clips" if count > 1 else which]
+    crumbs += [page.label for page in TEXT_PAGES if page.id == text_page_of(node_id)]
+    return " > ".join(crumbs)
+
+
+def _split_text_id(node_id: str) -> tuple[str | None, bool, str | None]:
+    """The text layer's key in *node_id*, whether it is a clip page, and the
+    look page's name. None for a key or name it has not."""
     if not node_id.startswith(TEXT_ID_PREFIX):
-        return None, None
+        return None, False, None
     owner = text_layer_id_of(node_id[len(TEXT_ID_PREFIX) :])
     if owner is None:
-        return None, None
+        return None, False, None
     # A text layer's id holds no colon.
     parts = owner.partition(":")
-    return text_layer_key(parts[0]), parts[2] or None
+    clip = parts[2].partition(":")
+    on_clip = clip[0] == _TEXT_CLIP
+    page = clip[2] if on_clip else parts[2]
+    return text_layer_key(parts[0]), on_clip, page or None
 
 
 def row_node_id(key: str) -> str:
@@ -378,7 +424,11 @@ def parent_id_of(node_id: str) -> str | None:
             return layer_node_id(slot)
         return layer_page_node_id(slot, parent_page)
     text_key = text_key_of(node_id)
-    if text_key is not None and text_page_of(node_id) is not None:
+    if text_key is not None:
+        if text_page_of(node_id) is None:
+            return row_node_id(text_key) if is_text_clip_page(node_id) else "layers"
+        if is_text_clip_page(node_id):
+            return text_clip_node_id(text_key)
         return row_node_id(text_key)
     root, separator, _child = node_id.partition(".")
     return root if separator else None
@@ -394,8 +444,12 @@ def root_id(node_id: str) -> str:
 
 
 def ancestor_ids(node_id: str) -> set[str]:
-    """Ids that must be open for *node_id* to be visible."""
+    """Ids that must be open for *node_id*, or the row that stands for it, to
+    be visible."""
     ancestors: set[str] = set()
+    if is_text_clip_page(node_id):
+        # No row of its own: the layer's stands for it.
+        node_id = row_node_id(text_key_of(node_id) or "")
     parent = parent_id_of(node_id)
     while parent is not None:
         ancestors.add(parent)
@@ -512,6 +566,8 @@ def open_ids_for(page_id: str) -> frozenset[str]:
     """
     if is_config_page(page_id) or timeline_row_slot_of(page_id) is not None:
         return frozenset()
+    if is_text_clip_page(page_id):
+        page_id = row_node_id(text_key_of(page_id) or "")
     return frozenset(ancestor_ids(page_id)) | {page_id}
 
 
@@ -585,8 +641,11 @@ def page_nodes(
 
     *nodes*, the navigator's rows this frame, when they hold it. They do not
     when compact sections leave a layer's pages out, or when a press earlier
-    in the frame opened a page under a closed row.
+    in the frame opened a page under a closed row. A text clip page has no node,
+    so its layer's row does for it.
     """
+    if is_text_clip_page(node_id):
+        node_id = row_node_id(text_key_of(node_id) or "")
     if nodes is not None and any(node.id == node_id for node in nodes):
         return nodes
     return build_navigator(session, ancestor_ids(node_id))
@@ -599,11 +658,14 @@ def _page_chain(
 ) -> list[NavNode]:
     """The page's navigator node, then each parent's, nearest first.
 
-    A timeline row page has no node and follows Timeline. *nodes* is a
+    A timeline row page has no node and follows Timeline, and a text clip page
+    follows its layer. *nodes* is a
     navigator already built this frame, used when it holds the page.
     """
     if timeline_row_slot_of(node_id) is not None:
         node_id = "timeline"
+    elif is_text_clip_page(node_id):
+        node_id = row_node_id(text_key_of(node_id) or "")
     chain = [node_id]
     parent = parent_id_of(node_id)
     while parent is not None:
@@ -1061,7 +1123,8 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     (``page_tabs_wrap``). A visualizer lists its Milkdrop Preset
     page, its Preset List while preset switching is on, then its Effects and
     Placement pages. A text layer lists its Style, Placement, and Animation
-    pages. The open page's tab is active. Timeline strip rows, Settings, Project, and Presets pages, and every page in preset
+    pages, and so does its clip page, whose Main is the clip. The open page's
+    tab is active. Timeline strip rows, Settings, Project, and Presets pages, and every page in preset
     curation, have none.
     """
     if is_preset_curation_mode(session.settings.editor_mode):
@@ -1080,9 +1143,11 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     elif text_key is not None:
         if find_text_layer(session.text, text_layer_id_of(text_key) or "") is None:
             return ()
-        main_id = row_node_id(text_key)
+        on_clip = is_text_clip_page(node_id)
+        main_id = text_clip_node_id(text_key) if on_clip else row_node_id(text_key)
+        page_node_id = text_clip_node_id if on_clip else text_page_node_id
         pages = tuple(
-            (text_page_node_id(text_key, page.id), page.tab_label)
+            (page_node_id(text_key, page.id), page.tab_label)
             for page in TEXT_PAGES
         )
     elif timeline_row_slot_of(node_id) is not None:

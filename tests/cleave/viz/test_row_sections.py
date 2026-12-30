@@ -8,7 +8,7 @@ from cleave.viz.navigator import layer_node_id, layer_page_node_id
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_sections import TEXT_LAYER_SECTION_KINDS
 from cleave.viz.tuning_view_state import TrackBlock
-from tests.support.text_cards import text_clip, text_layer, text_page_ids
+from tests.support.text_cards import clip_page_ids, text_clip, text_layer
 from tests.support.viz import (
     make_controls,
     make_track_block,
@@ -291,7 +291,7 @@ def _text_pages(title: str) -> list[RowKind]:
     state = controls.build_view_state(paused=True)
     return [
         row.descriptor.kind
-        for page in text_page_ids("text_layer:text_1")
+        for page in clip_page_ids("text_layer:text_1")
         for row in build_inspector_rows(state, page)
         if row.descriptor is not None
     ]
@@ -300,13 +300,14 @@ def _text_pages(title: str) -> list[RowKind]:
 def test_a_text_layers_pages_style_titles_while_a_clip_has_one() -> None:
     words = [
         RowKind.TEXT_CLIP_INDEX,
+        RowKind.TEXT_CLIP_HEADER,
         RowKind.TEXT_CLIP_TITLE,
         RowKind.TEXT_CLIP_TEXT,
         RowKind.TEXT_CLIP_START,
     ]
     off, on = _text_pages(""), _text_pages("Name")
     start = off.index(RowKind.TEXT_CLIP_INDEX)
-    assert off[start : start + 4] == words
+    assert off[start : start + 5] == words
     style = [
         RowKind.TEXT_LAYER_TITLE_COLOUR,
         RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,
@@ -317,11 +318,6 @@ def test_a_text_layers_pages_style_titles_while_a_clip_has_one() -> None:
     header = on.index(RowKind.TEXT_LAYER_TITLE_HEADER)
     assert on[header + 1 : header + 6] == style
     style.append(RowKind.TEXT_LAYER_TITLE_HEADER)
-    general = on.index(RowKind.TEXT_LAYER_ENABLED)
-    assert on[general + 1 : general + 3] == [
-        RowKind.TEXT_LAYER_LOCKED,
-        RowKind.TEXT_LAYER_HOLD,
-    ]
     assert [kind for kind in on if kind not in style] == off
 
 

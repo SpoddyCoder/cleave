@@ -575,7 +575,7 @@ def test_text_pages_have_headings_and_text_identity() -> None:
     pages = [build_inspector_rows(state, page) for page in text_page_ids(CARD_1)]
 
     assert [_headings(rows) for rows in pages] == [
-        [RowKind.PAGE_GENERAL_HEADER, RowKind.TEXT_CLIP_HEADER],
+        [RowKind.PAGE_GENERAL_HEADER, RowKind.TEXT_LAYER_CLIPS_HEADER],
         [
             RowKind.PAGE_GENERAL_HEADER,
             RowKind.TEXT_LAYER_TITLE_HEADER,

@@ -18,6 +18,7 @@ from cleave.viz.navigator import (
     TEXT_PAGE_ANIMATION,
     TEXT_PAGE_PLACEMENT,
     TEXT_PAGE_STYLE,
+    is_text_clip_page,
     layer_page_of,
     layer_slot_of,
     text_key_of,
@@ -57,6 +58,7 @@ from cleave.viz.row_sections import (
     SectionDef,
     SectionNode,
     text_animation_section,
+    text_clip_section,
     text_layer_section,
     text_placement_section,
     text_style_section,
@@ -136,7 +138,8 @@ _LAYER_PAGE_SECTIONS: dict[str, SectionDef] = {
     LAYER_PAGE_PLACEMENT: TRACK_PLACEMENT_SECTION,
 }
 
-# Built for each text layer, from its row key and whether it has clips.
+# Built for each text layer, from its row key, whether it has clips, and whether
+# the page is for every clip on it or the ones selected.
 _TEXT_PAGE_SECTIONS: dict[str, Callable[..., SectionDef]] = {
     TEXT_PAGE_STYLE: text_style_section,
     TEXT_PAGE_PLACEMENT: text_placement_section,
@@ -154,11 +157,16 @@ def page_section(state: TuningViewState, node_id: str) -> SectionDef | None:
         if track is None:
             return None
         has_clips = track.clip is not None
+        on_clip = is_text_clip_page(node_id)
         text_page = text_page_of(node_id)
         if text_page is not None:
             build = _TEXT_PAGE_SECTIONS.get(text_page)
-            return None if build is None else build(item, has_clips=has_clips)
-        return text_layer_section(item, has_clips=has_clips)
+            if build is None:
+                return None
+            return build(item, has_clips=has_clips, every_clip=not on_clip)
+        if on_clip:
+            return text_clip_section(item) if has_clips else None
+        return text_layer_section(item)
     if layer_slot_of(node_id) is None:
         return _PAGE_SECTIONS.get(node_id)
     page = layer_page_of(node_id)

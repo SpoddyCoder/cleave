@@ -2,6 +2,8 @@
 
 Both phases are built, for 0.6.0.
 
+The [Pages](#pages) part has since changed. The layer's own page lists its clips, each clip has a page of its own with Style, Placement, and Animation beside it, and the layer's three look pages select and change every clip on it.
+
 A text layer's style, placement, and animation move from the layer to its clips. The layer becomes a row that holds clips, as a title track does in other editors. This replaces the part of [text-layer-pages.md](text-layer-pages.md) that says the Style, Placement, and Animation pages apply to every clip.
 
 ---

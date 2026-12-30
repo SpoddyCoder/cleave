@@ -33,6 +33,7 @@ from cleave.viz.navigator import (
     layer_page_of,
     layer_slot_of,
     root_id,
+    is_text_clip_page,
     text_key_of,
     text_page_of,
 )
@@ -119,7 +120,12 @@ def node_header_descriptor(node_id: str) -> RowDescriptor | None:
     item = text_key_of(node_id)
     if item is not None:
         page = text_page_of(node_id)
-        kind = RowKind.TEXT_LAYER_HEADER if page is None else _TEXT_PAGE_HEADER_KINDS[page]
+        if page is not None:
+            kind = _TEXT_PAGE_HEADER_KINDS[page]
+        elif is_text_clip_page(node_id):
+            kind = RowKind.TEXT_CLIP_PAGE_HEADER
+        else:
+            kind = RowKind.TEXT_LAYER_HEADER
         return RowDescriptor(kind, text_layer=item)
     kind = _NODE_HEADER_KINDS.get(node_id)
     return None if kind is None else RowDescriptor(kind)

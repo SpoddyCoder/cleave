@@ -24,7 +24,12 @@ from cleave.config import (
     TextLayerTitleConfig,
 )
 from cleave.text_layers import TextClip, TextLook
-from cleave.viz.navigator import TEXT_PAGES, row_node_id, text_page_node_id
+from cleave.viz.navigator import (
+    TEXT_PAGES,
+    row_node_id,
+    text_clip_node_id,
+    text_page_node_id,
+)
 from cleave.viz.session import TuningSession
 from cleave.viz.text_items import (
     TextClipGroup,
@@ -126,6 +131,12 @@ CARD_2 = "text_layer:card_2"
 def text_page_ids(key: str) -> tuple[str, ...]:
     """The page ids of the text layer *key* names: its own, then those under it."""
     return row_node_id(key), *(text_page_node_id(key, page.id) for page in TEXT_PAGES)
+
+
+def clip_page_ids(key: str) -> tuple[str, ...]:
+    """The page ids of the clip on show of the text layer *key* names: its own,
+    then those of its look."""
+    return text_clip_node_id(key), *(text_clip_node_id(key, page.id) for page in TEXT_PAGES)
 
 
 def add_cards(session: TuningSession) -> None:

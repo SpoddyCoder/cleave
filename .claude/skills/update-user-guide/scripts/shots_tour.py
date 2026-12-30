@@ -9,6 +9,7 @@ PAGES = [
     "post_fx.mirror", "post_fx.bloom", "post_fx.colour", "post_fx.fade",
     "layers.text_layer:text_1", "layers.text_layer:text_1:style",
     "layers.text_layer:text_1:placement", "layers.text_layer:text_1:animation",
+    "layers.text_layer:text_1:clip", "layers.text_layer:text_1:clip:style",
 ]
 CONFIG = ["page.project.settings", "page.presets.library", "page.presets.screening",
           "page.settings.general", "page.settings.ui", "page.settings.latency", "page.settings.dev_tools"]

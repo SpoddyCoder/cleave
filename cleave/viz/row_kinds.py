@@ -64,6 +64,10 @@ class RowKind(Enum):
     TEXT_LAYER_LOCKED = auto()
     TEXT_LAYER_HOLD = auto()
     TEXT_LAYER_NAME = auto()
+    TEXT_LAYER_CLIPS_HEADER = auto()
+    TEXT_LAYER_CLIP = auto()
+    TEXT_LAYER_EVERY_CLIP = auto()
+    TEXT_CLIP_PAGE_HEADER = auto()
     TEXT_LAYER_ON_SCREEN = auto()
     TEXT_LAYER_ANIMATION_HEADER = auto()
     TEXT_LAYER_ENTER_EXIT_HEADER = auto()
@@ -349,6 +353,7 @@ class RowDescriptor:
     driver_slug: str | None = None
     preset_index: int | None = None
     marker_index: int | None = None
+    clip_index: int | None = None
     tag: str | None = None
 
 

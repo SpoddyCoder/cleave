@@ -16,7 +16,12 @@ from cleave.config_schema.text_layers import (
 from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
 from cleave.viz.edit_history import TIMELINE_SCOPE, text_layer_scope
-from cleave.viz.navigator import row_node_id, text_page_node_id, timeline_row_node_id
+from cleave.viz.navigator import (
+    row_node_id,
+    text_clip_node_id,
+    text_page_node_id,
+    timeline_row_node_id,
+)
 from cleave.viz.placement_snap import marker_snap_start
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_strip import StripPointerRouter
@@ -208,7 +213,7 @@ def test_a_clip_stays_picked_as_the_song_plays_until_a_gap_is_clicked(
     assert layer.clip() == A
 
 
-def test_clicking_a_clip_keeps_the_open_text_page(strip: ComposedStrip) -> None:
+def test_focusing_a_text_row_keeps_an_open_look_page(strip: ComposedStrip) -> None:
     focus = strip.controls.shell_focus
 
     def opens(start: str, key: str, t_sec: float) -> str:
@@ -218,9 +223,60 @@ def test_clicking_a_clip_keeps_the_open_text_page(strip: ComposedStrip) -> None:
 
     style = text_page_node_id(TOP, "style")
     assert opens(style, TOP, 65.0) == style
-    assert opens(style, LOW, 45.0) == text_page_node_id(LOW, "style")
+    assert opens(style, LOW, 45.0) == text_clip_node_id(LOW, "style")
     assert opens(row_node_id(TOP), LOW, 45.0) == row_node_id(LOW)
     assert opens("timeline", TOP, 65.0) == row_node_id(TOP)
+
+
+def test_a_picked_clip_opens_its_own_pages(strip: ComposedStrip) -> None:
+    focus = strip.controls.shell_focus
+    strip.click(TOP, 65.0)
+    assert focus.selected_id == text_clip_node_id(TOP)
+    assert focus.region is ShellRegion.TIMELINE
+    # From one clip to the next, on any layer, the tab stays.
+    focus.selected_id = text_clip_node_id(TOP, "style")
+    strip.click(TOP, 15.0)
+    assert focus.selected_id == text_clip_node_id(TOP, "style")
+    strip.click(LOW, 45.0)
+    assert focus.selected_id == text_clip_node_id(LOW, "style")
+    # A gap lets go of the clip, and the page follows the playhead.
+    strip.click(LOW, 5.0)
+    strip.controls.tick(0.1)
+    assert focus.selected_id == text_clip_node_id(LOW, "style")
+    assert strip.selection == set()
+    # A clip already selected opens again.
+    strip.click(TOP, 15.0)
+    focus.selected_id = row_node_id(TOP)
+    strip.click(TOP, 15.0)
+    assert focus.selected_id == text_clip_node_id(TOP)
+
+
+def test_arrows_open_the_clip_they_step_to(strip: ComposedStrip) -> None:
+    strip.click(LOW, 5.0)
+    focus = strip.controls.shell_focus
+    assert focus.selected_id == row_node_id(LOW)
+    strip.key(pygame.K_RIGHT)
+    assert strip.selection == {(LOW, 40.0)}
+    assert focus.selected_id == text_clip_node_id(LOW)
+
+
+def test_picking_a_clip_leaves_the_page_for_every_clip(strip: ComposedStrip) -> None:
+    controls = strip.controls
+    every = {(TOP, 10.0), (TOP, 20.0), (TOP, 60.0)}
+    layer_style = text_page_node_id(TOP, "style")
+    clip_style = text_clip_node_id(TOP, "style")
+    controls.navigator.select(layer_style)
+    assert strip.selection == every
+    strip.click(TOP, 65.0, ctrl=True)
+    assert strip.selection == every - {(TOP, 60.0)}
+    assert controls.shell_focus.selected_id == clip_style
+    controls.navigator.select(layer_style)
+    assert strip.selection == every
+    # Off every clip, the page is still for them all.
+    strip.click(TOP, 50.0)
+    controls.tick(0.1)
+    assert controls.shell_focus.selected_id == layer_style
+    assert strip.selection == every
 
 
 # --- gestures

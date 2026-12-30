@@ -187,11 +187,8 @@ def _page_action_items(
             command_by_id(command_id), controls, item_id=f"navigator.page.{command_id}"
         )
         for command_id in page_command_ids(view, node.id)
-        # A text layer's own items end with Delete, and its clip has a menu
-        # on the strip.
-        if command_id not in ("text_layer.delete", "text_layer.delete_clip")
-        # They select its clips too, where a page under it has only the button.
-        and not (node.is_text_row and command_id == "text_layer.select_clips")
+        # A text layer's own items end with Delete.
+        if command_id != "text_layer.delete"
     )
     return tuple(items)
 

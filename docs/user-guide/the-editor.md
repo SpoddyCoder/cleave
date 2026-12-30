@@ -84,7 +84,7 @@ Layout, Layers, Timeline, Post-FX, and each layer have a row of tabs at the left
 - **Layout**: **Mixer**, then **Guards** (Washout Guards) while the layout is stack, or **Regions** while it is split.
 - **Layers**: one tab for each layer in the project, in the order of the Layers list: [text](text.md#text-layers) by [name](text.md#naming-text) (**TXT: Credits**), then visualizers by number and stem (**1 Drums**, **2 Bass**, and so on). They run onto as many lines as they need, and scroll once they would crowd out the settings below. A long name is cut short. These show on the Layers page only, which has no **Main** tab.
 - **Visualizer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, **Effects**, and **Placement**.
-- **Text**: **Style**, **Placement**, and **Animation**. **Main** has the settings of one clip; [the other three](text.md#text-layers) apply to every clip on the layer.
+- **Text**: **Style**, **Placement**, and **Animation**. On a text layer, **Main** has its settings and the list of its clips, and [the other three](text.md#the-layers-pages) change every clip on it. [A clip's own pages](text.md#a-clips-pages) have the same tabs, for that clip.
 - **Timeline**: **Grid** (Beat / Bar Grid), **Cuts** (Visualizer Cuts), and **Markers** (Song Markers).
 - **Post-FX**: **Mirror**, **Bloom**, **Colour**, and **Fade**.
 

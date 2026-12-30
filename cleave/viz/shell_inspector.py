@@ -58,6 +58,8 @@ from cleave.viz.material_icons import (
     PROBLEM_GLYPH,
 )
 from cleave.viz.navigator import (
+    is_text_clip_page,
+    text_clip_page_title,
     TOGGLE_NOTICE,
     TOGGLE_WARN,
     layer_slot_of,
@@ -176,14 +178,14 @@ def choice_tone(value_color: tuple[int, int, int]) -> ChoiceTone:
 def inspector_selectable_id(desc: RowDescriptor) -> str:
     """ImGui id for an inspector row.
 
-    Slot, card, effect, preset index, marker index, and tag stay in the id so
-    repeated effect rows, preset-list items, song markers, and tags do not
-    collide.
+    Slot, card, effect, preset index, marker index, clip index, and tag stay in
+    the id so repeated effect rows, preset-list items, song markers, text clips,
+    and tags do not collide.
     """
     return (
         f"##row-{desc.kind.name}-{desc.slot}-{desc.text_layer}-"
         f"{desc.effect_id}-{desc.driver_slug}-{desc.preset_index}-"
-        f"{desc.marker_index}-{desc.tag}"
+        f"{desc.marker_index}-{desc.clip_index}-{desc.tag}"
     )
 
 
@@ -789,11 +791,14 @@ class InspectorPanel:
             if row_slot is None and not is_config_page(focus.selected_id)
             else frame.nav_nodes
         )
-        title = (
-            inspector_title(nodes, focus.selected_id)
-            if row_slot is None
-            else timeline_row_title(session, row_slot)
-        )
+        if row_slot is not None:
+            title = timeline_row_title(session, row_slot)
+        elif is_text_clip_page(focus.selected_id):
+            title = text_clip_page_title(
+                session, focus.selected_id, state.position_sec
+            )
+        else:
+            title = inspector_title(nodes, focus.selected_id)
         self._page_status = page_status(session, focus.selected_id, nodes)
         toggles = page_toggles(session, focus.selected_id, nodes)
         # A new clip on the same strip row is new content, so it swipes too.
@@ -959,7 +964,13 @@ class InspectorPanel:
 
         def tooltip(page_id: str | None, *, forward: bool) -> Callable[[], str]:
             def text() -> str:
-                title = None if page_id is None else page_title(session, expanded, page_id)
+                title = (
+                    None
+                    if page_id is None
+                    else page_title(
+                        session, expanded, page_id, controls.playhead_sec()
+                    )
+                )
                 return page_history_tooltip(title, forward=forward)
 
             return text

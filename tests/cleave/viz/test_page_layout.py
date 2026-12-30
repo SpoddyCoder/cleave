@@ -19,6 +19,7 @@ from cleave.viz.row_sections import (
     TRACK_SECTION,
     SectionDef,
     SectionNode,
+    text_clip_section,
     text_layer_section,
 )
 from cleave.viz.row_spec import row_spec
@@ -27,10 +28,14 @@ _PAGES: dict[str, SectionDef] = {
     **inspector._PAGE_SECTIONS,
     **inspector._LAYER_PAGE_SECTIONS,
     "layer": TRACK_SECTION,
-    "text layer": text_layer_section("text_layer:text_1", has_clips=True),
+    "text layer": text_layer_section("text_layer:text_1"),
+    "text clip": text_clip_section("text_layer:text_1"),
     **{
-        f"text {page}": build("text_layer:text_1", has_clips=True)
+        f"{of} {page}": build(
+            "text_layer:text_1", has_clips=True, every_clip=of == "text layer"
+        )
         for page, build in inspector._TEXT_PAGE_SECTIONS.items()
+        for of in ("text layer", "text clip")
     },
     "layer (curation)": CURATION_LAYER_SECTION,
     # One clip selected, or several: the strip row page shows one or the other.
@@ -60,7 +65,11 @@ _PAGE_NAMES: dict[str, str] = {
     **{page.id: page.label for root in NAV_ROOTS for page in (root, *root.children)},
     **{page.id: page.label for page in CONFIG_PAGES},
     **{page.id: page.label for page in LAYER_PAGES},
-    **{f"text {page.id}": page.label for page in TEXT_PAGES},
+    **{
+        f"{of} {page.id}": page.label
+        for page in TEXT_PAGES
+        for of in ("text layer", "text clip")
+    },
 }
 
 
@@ -156,22 +165,40 @@ def test_heading_does_not_repeat_the_page_name(page: str, group: SectionDef) -> 
         assert label.casefold() != _PAGE_NAMES.get(page, "").casefold()
 
 
-def test_each_text_setting_is_on_one_page() -> None:
+def test_each_text_setting_is_on_the_layers_pages_or_its_clips() -> None:
     assert inspector._TEXT_PAGE_SECTIONS.keys() == {page.id for page in TEXT_PAGES}
-    rows = [
-        kind
-        for name, page in _PAGES.items()
-        if name.startswith("text ")
-        for group in _groups(page)
-        for kind in _leaves(group)
-    ]
-    # Which clip it is leads every page.
-    assert rows.count(RowKind.TEXT_CLIP_INDEX) == 1 + len(TEXT_PAGES)
-    settings = [kind for kind in rows if kind is not RowKind.TEXT_CLIP_INDEX]
-    assert len(settings) == len(set(settings))
+
+    def rows_of(prefix: str) -> list[RowKind]:
+        return [
+            kind
+            for name, page in _PAGES.items()
+            if name.startswith(prefix)
+            for group in _groups(page)
+            for kind in _leaves(group)
+        ]
+
+    layer, clip = rows_of("text layer"), rows_of("text clip")
+    # Which clips it changes leads every page of a look, and the clip's own.
+    assert layer.count(RowKind.TEXT_LAYER_EVERY_CLIP) == len(TEXT_PAGES)
+    assert clip.count(RowKind.TEXT_CLIP_INDEX) == 1 + len(TEXT_PAGES)
+    which = {RowKind.TEXT_LAYER_EVERY_CLIP, RowKind.TEXT_CLIP_INDEX}
+    for rows in (layer, clip):
+        settings = [kind for kind in rows if kind not in which]
+        assert len(settings) == len(set(settings))
+    # Both have the whole look; only a clip has words and times.
+    words = {
+        RowKind.TEXT_CLIP_TITLE,
+        RowKind.TEXT_CLIP_TEXT,
+        RowKind.TEXT_CLIP_START,
+        RowKind.TEXT_CLIP_END,
+    }
+    own = set(_leaves(_groups(_PAGES["text layer"])[0]))
+    assert set(layer) - which - own == set(clip) - which - words
     headers_and_buttons = {
         kind
         for kind in TEXT_LAYER_SECTION_KINDS
         if row_spec(kind).affordance in (RowAffordance.HEADING, RowAffordance.COMMAND)
     }
-    assert set(rows) == TEXT_LAYER_SECTION_KINDS - headers_and_buttons
+    # The clips on the layer's page are a list, one row for each.
+    listed = {RowKind.TEXT_LAYER_CLIP}
+    assert {*layer, *clip} == TEXT_LAYER_SECTION_KINDS - headers_and_buttons - listed

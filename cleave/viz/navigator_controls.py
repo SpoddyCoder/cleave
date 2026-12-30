@@ -9,6 +9,7 @@ import pygame
 
 from cleave.config_schema.editor import navigator_lists_layer_pages
 from cleave.viz.config_pages import available_config_page_ids, is_config_page
+from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.inspector import InspectorRow, build_inspector_rows
 from cleave.viz.navigator import (
     NavNode,
@@ -18,6 +19,7 @@ from cleave.viz.navigator import (
     parent_id_of,
     root_id,
     row_key_of,
+    text_clip_node_ids,
     timeline_row_node_id,
     timeline_row_slot_of,
     visible_top_level_ids,
@@ -108,7 +110,8 @@ class NavigatorControls:
     def select(self, node_id: str) -> None:
         """Select *node_id*, open its ancestors, and stay on the navigator.
 
-        A layer, one of its pages, or a text scrolls its strip row into view.
+        A layer, one of its pages, or a text scrolls its strip row into view. A
+        page of how a text layer's clips look selects them all.
         """
         self._close_preset_browser()
         focus = self._controls.shell_focus
@@ -117,6 +120,7 @@ class NavigatorControls:
             self._visible_ids(),
             node_id,
             self._controls.session.layer_z_order,
+            pages=self._text_clip_pages(),
         )
         focus.nav_expanded |= ancestor_ids(node_id)
         self._controls.set_shell_region(ShellRegion.NAVIGATOR)
@@ -126,6 +130,7 @@ class NavigatorControls:
         row = None if key is None else strip_row_of(session, key)
         if row is not None:
             session.timeline.strip_view.reveal_row(row)
+        self._controls.select_page_clips()
 
     def select_row(self, node_id: str) -> None:
         """Select a row for a press on its icon, handle, or menu.
@@ -217,6 +222,7 @@ class NavigatorControls:
             if focus.region is ShellRegion.TIMELINE:
                 controls.set_shell_region(ShellRegion.NAVIGATOR)
             focus.selected_id = page_id
+        controls.select_page_clips()
         if focus.region is not ShellRegion.INSPECTOR:
             return
         rows = build_inspector_rows(self._view(), page_id)
@@ -300,14 +306,24 @@ class NavigatorControls:
         return None
 
     def _pages(self) -> tuple[str, ...]:
-        """Inspector pages with no navigator row: config pages and strip rows."""
+        """Inspector pages with no navigator row: config pages, text clips, and
+        strip rows."""
         session = self._controls.session
-        pages = available_config_page_ids(session.settings.editor_mode)
+        pages = (
+            *available_config_page_ids(session.settings.editor_mode),
+            *self._text_clip_pages(),
+        )
         if not session.timeline.panel_open:
             return pages
         return pages + tuple(
             timeline_row_node_id(slot) for slot in session.layer_z_order
         )
+
+    def _text_clip_pages(self) -> tuple[str, ...]:
+        session = self._controls.session
+        if is_preset_curation_mode(session.settings.editor_mode):
+            return ()
+        return text_clip_node_ids(session)
 
     def _visible_ids(self) -> tuple[str, ...]:
         """Ids the selection may rest on: the rows, and the pages compact
