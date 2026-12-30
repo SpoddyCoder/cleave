@@ -133,7 +133,7 @@ TEXT_LAYER_NAME_MAX = 9
 DEFAULT_TEXT_LAYER_ENABLED = True
 DEFAULT_TEXT_LAYER_LOCKED = False
 # What Add layer > Text makes: words in the middle of the frame, to drag from there.
-NEW_TEXT_CLIP_TEXT = "Text"
+NEW_TEXT_CLIP_BODY = "Text"
 NEW_TEXT_CLIP_SEC = 5.0
 NEW_TEXT_SPOT: CardAnchor = "centre"
 # The look of a new text layer's first clip, as a project file has it. The credits
@@ -145,7 +145,7 @@ NEW_TEXT_LOOK: dict[str, Any] = {
         "background_colour": "#5b6fd6",
         "margin_bottom": 12,
     },
-    "text": {"font_size": 26, "colour": "#b8c4e0", "align": "left"},
+    "body": {"font_size": 26, "colour": "#b8c4e0", "align": "left"},
     "animation": {"type": "cascade", "slide_direction": "left"},
     "background": {
         "padding": 24,
@@ -433,10 +433,10 @@ def _build_text_layer_title(parsed: dict[str, Any]) -> Any:
     return TextLayerTitleConfig(**parsed)
 
 
-def _build_text_layer_style(parsed: dict[str, Any]) -> Any:
-    from cleave.config import TextLayerStyleConfig
+def _build_text_layer_body(parsed: dict[str, Any]) -> Any:
+    from cleave.config import TextLayerBodyConfig
 
-    return TextLayerStyleConfig(**parsed)
+    return TextLayerBodyConfig(**parsed)
 
 
 def _build_text_layer_animation(parsed: dict[str, Any]) -> Any:
@@ -476,16 +476,26 @@ def _parse_text_clips(raw: Any, ctx: ParseCtx, label: str) -> TextClips:
     for index, item in enumerate(raw):
         clip_label = f"{label}[{index}]"
         clip_map = as_mapping(item, clip_label)
+        for part_label, part in (
+            (clip_label, clip_map),
+            (f"{clip_label}.look", clip_map.get("look")),
+        ):
+            # Reading on would open the project with this text gone.
+            if isinstance(part, dict) and "text" in part:
+                raise ValueError(
+                    f"{part_label}.text is not a setting of a text clip: "
+                    "rename it to body"
+                )
         start = _parse_text_clip_time(clip_map, "start", clip_label)
         end = _parse_text_clip_time(clip_map, "end", clip_label)
         if end <= start:
             raise ValueError(f"{clip_label}.end must be after its start")
-        text = _parse_text_content(clip_map.get("text"), ctx, f"{clip_label}.text")
+        body = _parse_text_content(clip_map.get("body"), ctx, f"{clip_label}.body")
         title = _parse_text_content(
             clip_map.get("title"), ctx, f"{clip_label}.title"
         )
         look = parse_section(clip_map, TEXT_LOOK_SECTION, ctx, clip_label)
-        clips.append(TextClip(start, end, text, title, look=look))
+        clips.append(TextClip(start, end, body, title, look=look))
     try:
         return ordered_clips(clips)
     except ValueError as exc:
@@ -496,7 +506,8 @@ def _dump_text_clip(clip: TextClip, ctx: PersistCtx) -> dict[str, Any]:
     dumped: dict[str, Any] = {"start": clip.start, "end": clip.end}
     if clip.title:
         dumped["title"] = _dump_text_content(clip.title, ctx)
-    dumped["text"] = _dump_text_content(clip.text, ctx)
+    if clip.body:
+        dumped["body"] = _dump_text_content(clip.body, ctx)
     dumped["look"] = dump_section(TEXT_LOOK_SECTION, {"look": asdict(clip.look)}, ctx)
     return dumped
 
@@ -521,7 +532,7 @@ TEXT_LOOK_FIELDS: tuple[SectionDescriptor, ...] = (
         build=_build_text_layer_title,
     ),
     SectionDescriptor(
-        yaml_key="text",
+        yaml_key="body",
         fields=(
             *_text_style_fields(DEFAULT_TEXT_BODY_FONT_SIZE),
             FieldDescriptor(
@@ -531,7 +542,7 @@ TEXT_LOOK_FIELDS: tuple[SectionDescriptor, ...] = (
                 dump_scalar,
             ),
         ),
-        build=_build_text_layer_style,
+        build=_build_text_layer_body,
     ),
     TEXT_BACKGROUND_SECTION,
     SectionDescriptor(

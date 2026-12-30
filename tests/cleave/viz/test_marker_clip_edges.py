@@ -286,7 +286,7 @@ def test_markers_that_merge_keep_the_clip_between_them() -> None:
     for index, layer in enumerate(texts):
         clip = replace(layer.clips[0], start=31.0, end=33.5)
         texts[index] = replace(layer, clips=(clip,))
-    words = [(layer.clips[0].text, layer.clips[0].title) for layer in texts]
+    words = [(layer.clips[0].body, layer.clips[0].title) for layer in texts]
     markers.prompt_snap()
     assert markers._modal.view_state().form_info == (
         "Moves 2 of 3 song markers, merges 1\n"
@@ -299,7 +299,7 @@ def test_markers_that_merge_keep_the_clip_between_them() -> None:
         clips = strip_clips(session, key, _DURATION)
         assert [(clip.start, clip.end) for clip in clips] == [(32.0, 33.5)]
     texts = session.text.text_layers
-    assert [(layer.clips[0].text, layer.clips[0].title) for layer in texts] == words
+    assert [(layer.clips[0].body, layer.clips[0].title) for layer in texts] == words
     assert notes == ["Snapped 2 song markers to bars, with 3 clip edges"]
     history.undo()
     assert session.song_markers.times == [0.0, 31.0, 33.5]

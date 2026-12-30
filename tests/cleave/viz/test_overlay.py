@@ -108,7 +108,7 @@ def test_text_inspector_includes_header_and_sub_rows_when_expanded() -> None:
         RowKind.TEXT_LAYER_ENTER_EXIT_HEADER,
         RowKind.TEXT_LAYER_SCALE,
         RowKind.TEXT_LAYER_TITLE_HEADER,
-        RowKind.TEXT_LAYER_TEXT_HEADER,
+        RowKind.TEXT_LAYER_BODY_HEADER,
         RowKind.TEXT_LAYER_OPACITY,
         RowKind.TEXT_LAYER_BACKGROUND_COLOUR,
         RowKind.TEXT_LAYER_BACKGROUND_PADDING,
@@ -156,7 +156,7 @@ def test_text_title_and_body_font_rows_when_expanded() -> None:
         RowKind.TEXT_LAYER_TITLE_MARGIN_BOTTOM,
         RowKind.TEXT_LAYER_BODY_FONT_SIZE,
         RowKind.TEXT_LAYER_BODY_FONT,
-        RowKind.TEXT_CLIP_TEXT,
+        RowKind.TEXT_CLIP_BODY,
         RowKind.TEXT_LAYER_BODY_COLOUR,
         RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR,
     ):

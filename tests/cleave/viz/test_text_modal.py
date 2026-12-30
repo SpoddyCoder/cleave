@@ -1450,7 +1450,7 @@ def test_tab_goes_round_the_fields_and_the_buttons() -> None:
     assert _at(modal)[0] is TextFocusRegion.BUTTONS
 
 
-def test_enter_passes_over_optional_fields_and_tab_does_not() -> None:
+def test_enter_passes_from_one_optional_field_over_another_and_tab_does_not() -> None:
     modal = ModalHost()
     modal.prompt_text_fields(
         "Add",
@@ -1472,7 +1472,13 @@ def test_enter_passes_over_optional_fields_and_tab_does_not() -> None:
     assert _at(modal) == (TextFocusRegion.FIELD, "Text", True)
     modal.handle_keydown(_keydown(pygame.K_TAB))
     assert _at(modal)[1] == "Name"
-    modal.focus_text_field(0, field=1)
+    # From an optional field, Enter goes to one that has to be filled in.
+    modal.focus_text_field(0, field=0)
+    modal.handle_keydown(_keydown(pygame.K_RETURN))
+    assert _at(modal)[1] == "Text"
+    # From that one it goes on to the next, and from the last to the buttons.
+    modal.handle_keydown(_keydown(pygame.K_RETURN))
+    assert _at(modal)[1] == "Name"
     modal.handle_keydown(_keydown(pygame.K_RETURN))
     assert _at(modal)[0] is TextFocusRegion.BUTTONS
 

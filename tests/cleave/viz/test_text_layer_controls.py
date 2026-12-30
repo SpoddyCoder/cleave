@@ -74,7 +74,7 @@ TITLED = replace(ONE, title="Name")
 TWO = text_clip(3.0, 5.0, "two two")
 FAR = text_clip(20.0, 25.0, "far")
 WIDE = 16 / 9
-TEXT_LABEL = "text (Shift+Enter for a new line)"
+BODY_LABEL = "body (optional, Shift+Enter for a new line)"
 
 
 @pytest.fixture
@@ -97,7 +97,7 @@ def _place(controls: TuningControls) -> CardPlacement:
 
 
 def _said(layer) -> list[tuple[float, float, str, str]]:
-    return [(clip.start, clip.end, clip.text, clip.title) for clip in layer.clips]
+    return [(clip.start, clip.end, clip.body, clip.title) for clip in layer.clips]
 
 
 def _open(controls: TuningControls, layer_id: str = "text_1") -> RowDescriptor:
@@ -171,8 +171,7 @@ def test_add_text_asks_for_the_words_and_adds_them_at_the_playhead(
     # Nothing is added until the dialog is confirmed.
     assert _layers(controls) == []
     view = controls.modal_host.view_state()
-    assert (view.cta, view.draft) == ("Add text layer", "Text")
-    # Typing replaces the sample.
+    assert (view.cta, view.draft) == ("Add text layer", "")
     controls.modal_host.handle_text_input("Hello\tthere")
     _press(controls, pygame.K_RETURN, mod=pygame.KMOD_SHIFT)
     controls.modal_host.handle_text_input("you")
@@ -202,7 +201,7 @@ def test_add_text_takes_a_title_and_a_name_too(controls) -> None:
     assert list(_drafts(controls).items()) == [
         ("layer name", "Text 1"),
         ("title (optional)", ""),
-        (TEXT_LABEL, "Text"),
+        (BODY_LABEL, ""),
     ]
     view = controls.modal_host.view_state()
     assert [field.heading for field in view.text_fields] == [
@@ -216,7 +215,7 @@ def test_add_text_takes_a_title_and_a_name_too(controls) -> None:
     _press(controls, pygame.K_TAB, mod=pygame.KMOD_SHIFT)
     # Typing replaces the name filled in.
     controls.modal_host.handle_text_input("Opening titles")
-    # Enter passes over the title to the words, then to the buttons.
+    # Enter goes on to the title, then to the buttons.
     _press(controls, pygame.K_RETURN, pygame.K_RETURN, pygame.K_RETURN)
     (layer,) = _layers(controls)
     assert _said(layer) == [(12.0, 17.0, "Live", "The Band")]
@@ -268,21 +267,37 @@ def test_a_title_does_not_change_the_look_of_new_text(controls) -> None:
     assert titled.clips[0].look == plain.clips[0].look
 
 
-def test_new_text_needs_a_name_and_a_title_or_words(controls) -> None:
+def test_new_text_needs_a_name_and_a_title_or_a_body(controls) -> None:
     controls.text_layers.prompt_add()
     host = controls.modal_host
-    name, title, text = host._text_state.fields
+    name, title, body = host._text_state.fields
     name.draft = " "
     host.activate_text_button(0)
     assert host.view_state().error == "Type a layer name"
-    title.draft = text.draft = " \n"
+    title.draft = body.draft = " \n"
     name.draft = "Chorus"
     host.activate_text_button(0)
-    assert host.view_state().error == "Type some words or a title"
+    assert host.view_state().error == "Type a title, a body, or both"
     assert _layers(controls) == []
     title.draft = "Name"
     host.activate_text_button(0)
     assert _layers(controls)[0].clips[0].title == "Name"
+
+
+def test_a_new_clip_can_have_only_a_title(controls) -> None:
+    _layers(controls).append(text_layer())
+    _open(controls)
+    controls.add_text_clip("text_layer:text_1")
+    _press(controls, pygame.K_TAB, mod=pygame.KMOD_SHIFT)
+    controls.modal_host.handle_text_input("Name")
+    # Enter does not stop at the body, which is optional.
+    _press(controls, pygame.K_RETURN, pygame.K_RETURN)
+    assert not controls.modal_host.active
+    (clip,) = _layers(controls)[0].clips
+    assert (clip.title, clip.body) == ("Name", "")
+    # The dialog opens on what the clip has.
+    controls.text_layers.prompt_clip_text("text_1")
+    assert controls.modal_host.view_state().draft == "Name"
 
 
 def test_cancel_adds_nothing(controls) -> None:
@@ -331,13 +346,13 @@ def test_the_title_style_shows_while_the_clip_on_show_has_a_title(controls) -> N
     assert styled()
 
 
-def test_a_clip_with_no_words_keeps_its_title(controls) -> None:
-    clip = replace(ONE, text="", title="Name")
+def test_a_clip_with_no_body_keeps_its_title(controls) -> None:
+    clip = replace(ONE, body="", title="Name")
     _layers(controls).append(text_layer(clip))
     _open(controls)
     _type_title(controls, " ")
     edit = controls.inline_edit
-    assert edit.active and "no words" in edit.text_view().error
+    assert edit.active and "no body" in edit.text_view().error
     # Clicking away drops it.
     edit.finish()
     assert _layers(controls)[0].clips == (clip,)
@@ -345,7 +360,7 @@ def test_a_clip_with_no_words_keeps_its_title(controls) -> None:
     fields = controls.modal_host._text_state.fields
     fields[0].draft = ""
     controls.modal_host.activate_text_button(0)
-    assert controls.modal_host.view_state().error == "Type some words or a title"
+    assert controls.modal_host.view_state().error == "Type a title, a body, or both"
     fields[0].draft = "Other"
     controls.modal_host.activate_text_button(0)
     assert _layers(controls)[0].clips == (replace(clip, title="Other"),)
@@ -399,7 +414,7 @@ def test_a_name_stays_with_its_layer_when_the_order_changes(controls) -> None:
     layers.add("one", name="Verse")
     layers.add("two", name="Chorus")
     controls.layer_rows.move_to(text_layer_key("text_2"), 0)
-    assert [(t.name, t.clips[0].text) for t in _layers(controls)] == [
+    assert [(t.name, t.clips[0].body) for t in _layers(controls)] == [
         ("Chorus", "two"),
         ("Verse", "one"),
     ]
@@ -424,7 +439,7 @@ def test_a_copys_name_fits_and_no_name_stays_none(controls) -> None:
 
 
 def test_messages_name_an_unnamed_layer_by_its_words(controls) -> None:
-    long = replace(ONE, text="Midnight drive through the city")
+    long = replace(ONE, body="Midnight drive through the city")
     _layers(controls).extend(
         replace(text_layer(*clips, layer_id=layer_id), name="")
         for layer_id, clips in (("a", (long,)), ("b", ()))
@@ -596,10 +611,11 @@ def test_the_page_groups_run_in_order(controls) -> None:
         "General",
         "Clips",
         "Select clips to apply styles to",
-        "Words and times",
+        "Text",
+        "Timing",
         "Select clips to apply styles to",
         "Title",
-        "Text",
+        "Body",
         "Background",
         "Border",
         "Select clips to apply styles to",
@@ -613,7 +629,7 @@ def test_the_page_groups_run_in_order(controls) -> None:
     controls.text_layers.layer("text_1").step_option("type", 1)
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION in _kinds(controls)
     _layers(controls)[0] = replace(_layers(controls)[0], clips=())
-    assert RowKind.TEXT_CLIP_TEXT not in _kinds(controls)
+    assert RowKind.TEXT_CLIP_BODY not in _kinds(controls)
 
 
 def test_with_no_clips_the_look_pages_only_add_one(controls) -> None:
@@ -657,7 +673,7 @@ def test_every_value_row_shows_steps_and_styles_the_layer(controls) -> None:
 def test_align_and_colours_reach_the_layer(controls) -> None:
     _layers(controls).append(text_layer(ONE))
     apply_field_choice(controls, _row(RowKind.TEXT_LAYER_ALIGN), 1)
-    assert _layers(controls)[0].clips[0].look.text.align == "right"
+    assert _layers(controls)[0].clips[0].look.body.align == "right"
     target = row_spec(RowKind.TEXT_LAYER_BORDER_COLOUR).colour_target(
         controls, _row(RowKind.TEXT_LAYER_BORDER_COLOUR)
     )
@@ -688,7 +704,7 @@ def test_help_follows_the_selected_text(controls) -> None:
 
 
 def _sizes(controls: TuningControls) -> list[int]:
-    return [clip.look.text.font_size for clip in _layers(controls)[0].clips]
+    return [clip.look.body.font_size for clip in _layers(controls)[0].clips]
 
 
 def test_clips_on_one_layer_each_have_their_own_look(controls) -> None:
@@ -700,10 +716,10 @@ def test_clips_on_one_layer_each_have_their_own_look(controls) -> None:
     layer.step_option("type", 1)
     first, second, third = _layers(controls)[0].clips
     assert (first, third) == (ONE, FAR)
-    assert second.look.text.font_size == 50
+    assert second.look.body.font_size == 50
     assert second.look.placement != ONE.look.placement
     assert second.look.animation.type == "slide"
-    for label in ("Change text animation", "Move text", "Change text font size"):
+    for label in ("Change text animation", "Move text", "Change body font size"):
         assert controls.edit_history.undo_label == label
         controls.undo()
     assert _layers(controls)[0].clips == (ONE, TWO, FAR)
@@ -745,7 +761,7 @@ def test_add_clip_uses_the_playhead_or_the_next_gap(
     _type(controls, "new")
     clips = _layers(controls)[0].clips
     assert len(clips) == 4
-    (added,) = [clip for clip in clips if clip.text == "new"]
+    (added,) = [clip for clip in clips if clip.body == "new"]
     assert (added.start, added.end) == (start, start + 5.0)
     assert controls.text_layers.layer("text_1").clip() == added
     controls.undo()
@@ -760,12 +776,12 @@ def test_add_clip_works_on_an_empty_layer_and_says_when_there_is_no_room(
     _open(controls)
     add = command_by_id("text_layer.add_clip")
     add.run(controls)
-    assert _drafts(controls) == {"title (optional)": "", TEXT_LABEL: "Text"}
+    assert _drafts(controls) == {"title (optional)": "", BODY_LABEL: ""}
     controls.modal_host.handle_text_input("first")
     _press(controls, pygame.K_RETURN)
     _press(controls, pygame.K_RETURN)
     (added,) = _layers(controls)[0].clips
-    assert (added.title, added.text) == ("", "first")
+    assert (added.title, added.body) == ("", "first")
     notes: list[str] = []
     monkeypatch.setattr(controls, "show_notification", notes.append)
     full = text_clip(0.0, controls.duration_sec, "all")

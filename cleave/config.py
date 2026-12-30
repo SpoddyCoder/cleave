@@ -362,8 +362,8 @@ class TextLayerTitleConfig:
 
 
 @dataclass(frozen=True)
-class TextLayerStyleConfig:
-    """The look of a clip's words."""
+class TextLayerBodyConfig:
+    """The look of a clip's body."""
 
     font: str
     font_size: int

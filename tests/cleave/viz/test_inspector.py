@@ -579,7 +579,7 @@ def test_text_pages_have_headings_and_text_identity() -> None:
         [
             RowKind.TEXT_CLIP_PICK_HEADER,
             RowKind.TEXT_LAYER_TITLE_HEADER,
-            RowKind.TEXT_LAYER_TEXT_HEADER,
+            RowKind.TEXT_LAYER_BODY_HEADER,
             RowKind.TEXT_LAYER_BACKGROUND_HEADER,
             RowKind.TEXT_LAYER_BORDER_HEADER,
         ],

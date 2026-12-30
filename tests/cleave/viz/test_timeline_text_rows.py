@@ -11,7 +11,7 @@ import pytest
 
 from cleave.config_schema.text_layers import (
     NEW_TEXT_CLIP_SEC,
-    NEW_TEXT_CLIP_TEXT,
+    NEW_TEXT_CLIP_BODY,
 )
 from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
@@ -369,8 +369,8 @@ def test_split_copies_the_words_to_both_halves(strip: ComposedStrip) -> None:
     strip.key(pygame.K_k, pygame.KMOD_CTRL)
     first, second = strip.clips()[:2]
     assert (first, second) == (
-        text_clip(10.0, 14.0, A.text),
-        text_clip(14.0, 20.0, A.text),
+        text_clip(10.0, 14.0, A.body),
+        text_clip(14.0, 20.0, A.body),
     )
     assert strip.selection == {(TOP, 14.0)}
 
@@ -412,7 +412,7 @@ def test_double_click_in_a_gap_adds_a_clip_up_to_the_next(strip: ComposedStrip) 
     strip.double_click(LOW, 60.0)
     added = strip.clips(LOW)[1]
     assert added.end - added.start == pytest.approx(NEW_TEXT_CLIP_SEC)
-    assert added.text == NEW_TEXT_CLIP_TEXT
+    assert added.body == NEW_TEXT_CLIP_BODY
     assert strip.selection == {(LOW, added.start)}
     assert strip.controls.modal_host.active
     strip.controls.modal_host.dismiss()
@@ -590,7 +590,7 @@ def test_copied_text_pastes_over_the_clips_on_another_text_row(strip: ComposedSt
     command_by_id("edit.paste").run(strip.controls)
     assert strip.clips(LOW) == (
         text_clip(40.0, 45.0, "dee"),
-        text_clip(45.0, 55.0, A.text),
+        text_clip(45.0, 55.0, A.body),
     )
     assert strip.selection == {(LOW, 45.0)}
     assert strip.controls.playhead_sec() == pytest.approx(55.0)
@@ -647,18 +647,19 @@ def test_a_clip_added_beside_a_titled_one_asks_for_its_title_too(strip: Composed
     end = strip.clips()[-1].end
     strip.double_click(TOP, end + 10.0)
     added = strip.clips()[-1]
-    assert (added.title, added.text) == ("", NEW_TEXT_CLIP_TEXT)
+    assert (added.title, added.body) == ("", NEW_TEXT_CLIP_BODY)
     view = strip.controls.modal_host.view_state()
     assert [field.label for field in view.text_fields] == [
         "title (optional)",
-        "text (Shift+Enter for a new line)",
+        "body (optional, Shift+Enter for a new line)",
     ]
-    # It opens on the words.
+    # It opens on the body, with nothing in it.
+    assert (view.text_field_index, view.draft) == (1, "")
     strip.controls.modal_host.handle_text_input("La la")
     strip.controls.modal_host.handle_keydown(keydown(pygame.K_TAB, mod=pygame.KMOD_SHIFT))
     strip.controls.modal_host.handle_text_input("Verse")
     strip.controls.modal_host.activate_text_button(0)
-    assert (strip.clips()[-1].title, strip.clips()[-1].text) == ("Verse", "La la")
+    assert (strip.clips()[-1].title, strip.clips()[-1].body) == ("Verse", "La la")
 
 
 def test_a_copied_clip_keeps_its_title(strip: ComposedStrip) -> None:
@@ -675,7 +676,7 @@ def test_a_clip_is_named_by_its_title_and_words() -> None:
     clip = text_clip(0.0, 1.0, "one\ntwo", "Name")
     assert clip_words(clip) == "Name · one two"
     assert clip_words(replace(clip, title="")) == "one two"
-    assert clip_words(replace(clip, text="")) == "Name"
+    assert clip_words(replace(clip, body="")) == "Name"
 
 
 def test_text_does_not_spill_onto_the_layers_below(strip: ComposedStrip) -> None:

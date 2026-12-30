@@ -112,7 +112,7 @@ def test_a_clip_draws_with_its_title_when_it_has_one() -> None:
     assert cfg.title.colour == look.title.colour
     assert cfg.title.background_colour == look.title.background_colour
     assert (cfg.title.margin_bottom, cfg.title.align) == (8, "right")
-    assert (cfg.body.content, cfg.body.colour) == ("Words", look.text.colour)
+    assert (cfg.body.content, cfg.body.colour) == ("Words", look.body.colour)
     assert (cfg.animation.appear_at, cfg.animation.display_time) == (20.0, 40.0)
     assert cfg.placement == look.placement and cfg.background == look.background
     # One without a title can sit beside it on the same layer.

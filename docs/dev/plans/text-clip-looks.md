@@ -103,7 +103,7 @@ A layer whose last clip is deleted remembers no look. Undo brings the clip back 
 
 ## Project file
 
-Each clip carries its whole look, under `look` because `title` and `text` already hold its words:
+Each clip carries its whole look, under `look` because `title` and `body` already hold its words:
 
 ```yaml
 - id: text_1
@@ -115,17 +115,17 @@ Each clip carries its whole look, under `look` because `title` and `text` alread
     - start: 5.0
       end: 35.0
       title: Your Track Title
-      text: Artist Name
+      body: Artist Name
       look:
         title: {font_size: 40, colour: "#f0f4ff"}
-        text: {font_size: 26, align: left}
+        body: {font_size: 26, align: left}
         background: {padding: 24, opacity: 0.85}
         animation: {type: cascade, duration: 0.8}
         placement: {anchor: bottom-left, x: 0.05, y: 0.95}
 ```
 
 - The look is written in full (shortened above), using the field descriptors the layer has today. A missing field takes its default. A song of 60 lyric lines writes about 2,000 lines of YAML, which is acceptable for a file few people read. It keeps every clip readable alone.
-- A layer with `title`, `text`, `background`, `animation`, or `placement` of its own is an error that names the key. Ignoring them would quietly lose a look.
+- A layer with `title`, `body`, `background`, `animation`, or `placement` of its own is an error that names the key. Ignoring them would quietly lose a look.
 - **No conversion on load.** No release has written the old form. Projects made with 0.6.0 dev builds need the layer's look copied onto each clip once, with a throwaway script and after a backup. That is not part of Cleave. Ask which projects before running it.
 
 ---

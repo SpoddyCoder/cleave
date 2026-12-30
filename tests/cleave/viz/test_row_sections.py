@@ -273,7 +273,7 @@ def test_text_section_kinds_from_tree() -> None:
         TEXT_LAYER_SECTION_KINDS
     )
     assert RowKind.TEXT_LAYER_BODY_FONT in TEXT_LAYER_SECTION_KINDS
-    assert RowKind.TEXT_CLIP_TEXT in TEXT_LAYER_SECTION_KINDS
+    assert RowKind.TEXT_CLIP_BODY in TEXT_LAYER_SECTION_KINDS
     assert RowKind.TEXT_LAYER_BODY_COLOUR in TEXT_LAYER_SECTION_KINDS
     assert RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR in (
         TEXT_LAYER_SECTION_KINDS
@@ -300,14 +300,15 @@ def _text_pages(title: str) -> list[RowKind]:
 def test_a_text_layers_pages_style_titles_while_a_clip_has_one() -> None:
     words = [
         RowKind.TEXT_CLIP_PICK,
-        RowKind.TEXT_CLIP_HEADER,
+        RowKind.TEXT_CLIP_TEXT_HEADER,
         RowKind.TEXT_CLIP_TITLE,
-        RowKind.TEXT_CLIP_TEXT,
+        RowKind.TEXT_CLIP_BODY,
+        RowKind.TEXT_CLIP_TIMING_HEADER,
         RowKind.TEXT_CLIP_START,
     ]
     off, on = _text_pages(""), _text_pages("Name")
     start = off.index(RowKind.TEXT_CLIP_PICK)
-    assert off[start : start + 5] == words
+    assert off[start : start + len(words)] == words
     style = [
         RowKind.TEXT_LAYER_TITLE_COLOUR,
         RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,

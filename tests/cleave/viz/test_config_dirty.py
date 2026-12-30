@@ -189,7 +189,7 @@ def _mutate_text_title_colour(controls: TuningControls) -> None:
 
 
 def _mutate_text_body_content(controls: TuningControls) -> None:
-    controls.text_layers.layer("card_1").set_clip_text(
+    controls.text_layers.layer("card_1").set_clip_body(
         controls.session.text.text_layers[0].clips[0], "Custom overlay body"
     )
 

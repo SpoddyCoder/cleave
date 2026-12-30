@@ -352,7 +352,7 @@ def test_hovering_a_stems_clip_names_the_stem(monkeypatch: pytest.MonkeyPatch) -
 
 def test_hovering_a_text_clip_still_gives_its_words(monkeypatch: pytest.MonkeyPatch) -> None:
     strip = ComposedStrip()
-    assert _hover(strip, TOP, 15.0, monkeypatch) == [A.text]
+    assert _hover(strip, TOP, 15.0, monkeypatch) == [A.body]
 
 
 def test_a_whole_song_clip_says_why_it_was_placed() -> None:

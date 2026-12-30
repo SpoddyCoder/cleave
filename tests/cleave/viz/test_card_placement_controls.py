@@ -33,7 +33,7 @@ def controls() -> TuningControls:
     for each in (card(made.session), card(made.session, "card_2")):
         each.placement = START
     card(made.session, "card_2").enabled = False
-    card(made.session).text = "Place anything you like here\nLike musician names"
+    card(made.session).body = "Place anything you like here\nLike musician names"
     made.shell_focus.selected_id = f"layers.{CARD_1}"
     return made
 
@@ -287,7 +287,7 @@ def test_a_card_grows_away_from_the_edges_it_was_moved_near(
     before = _box(controls)
     assert (before.x, before.y) == pytest.approx((x, y), abs=2e-4)
     assert _card(controls).anchor == anchor
-    card(controls.session).text += "\n" + "longer " * 12
+    card(controls.session).body += "\n" + "longer " * 12
     after = _box(controls)
     assert after.height > before.height and after.width > before.width
     for edge in held:
@@ -317,7 +317,7 @@ LONG_LINE = "a long line of credits " * 5
 
 
 def test_wrap_starts_narrow_enough_to_see(controls: TuningControls) -> None:
-    card(controls.session).text = LONG_LINE
+    card(controls.session).body = LONG_LINE
     before = _box(controls)
     assert before.width > 0.4
     controls.text_layers.layer("card_1").set_wrap(True)
@@ -328,7 +328,7 @@ def test_wrap_starts_narrow_enough_to_see(controls: TuningControls) -> None:
 
 def test_wrap_leaves_the_lines_of_a_narrow_card_whole(controls: TuningControls) -> None:
     overlay = card(controls.session)
-    overlay.title, overlay.text = "Artist", "Title"
+    overlay.title, overlay.body = "Artist", "Title"
     before = _box(controls)
     assert before.width < 0.4
     controls.text_layers.layer("card_1").set_wrap(True)

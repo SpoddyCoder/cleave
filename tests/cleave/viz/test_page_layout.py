@@ -191,7 +191,7 @@ def test_each_text_setting_is_on_the_layers_pages_or_its_clips() -> None:
     # Both have the whole look; only a clip has words and times.
     words = {
         RowKind.TEXT_CLIP_TITLE,
-        RowKind.TEXT_CLIP_TEXT,
+        RowKind.TEXT_CLIP_BODY,
         RowKind.TEXT_CLIP_START,
         RowKind.TEXT_CLIP_END,
     }

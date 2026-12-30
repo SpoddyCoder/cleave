@@ -17,7 +17,7 @@ from dataclasses import dataclass, replace
 
 from cleave.config_schema.text_layers import (
     NEW_TEXT_CLIP_SEC,
-    NEW_TEXT_CLIP_TEXT,
+    NEW_TEXT_CLIP_BODY,
     new_text_look,
 )
 from cleave.text_layers import (
@@ -176,7 +176,7 @@ class TextClipEditor:
         clip = TextClip(
             start,
             start + NEW_TEXT_CLIP_SEC,
-            NEW_TEXT_CLIP_TEXT,
+            NEW_TEXT_CLIP_BODY,
             look=look_for_new_clip(clips, start) or new_text_look(),
         )
         added = add_text_clip(clips, clip, self.duration_sec)

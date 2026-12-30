@@ -112,7 +112,7 @@ def current_text_clip(
 class TextLayerLook:
     """A text clip's look on one level, as the rows of its layer's pages name it.
 
-    ``body`` is the clip's words, under its title.
+    ``body`` is the text under the title.
     """
 
     placement: CardPlacement
@@ -136,7 +136,7 @@ class TextLayerLook:
 
 def text_clip_look(clip: TextClip) -> TextLayerLook:
     look = clip.look
-    title, text, background = look.title, look.text, look.background
+    title, body, background = look.title, look.body, look.background
     return TextLayerLook(
         placement=look.placement,
         animation=look.animation,
@@ -145,11 +145,11 @@ def text_clip_look(clip: TextClip) -> TextLayerLook:
         title_colour=title.colour,
         title_background_colour=title.background_colour,
         title_margin_bottom=title.margin_bottom,
-        body_font=text.font,
-        body_font_size=text.font_size,
-        body_colour=text.colour,
-        body_background_colour=text.background_colour,
-        align=text.align,
+        body_font=body.font,
+        body_font_size=body.font_size,
+        body_colour=body.colour,
+        body_background_colour=body.background_colour,
+        align=body.align,
         background_colour=background.colour,
         background_padding=background.padding,
         opacity_pct=int(round(background.opacity * 100)),
@@ -174,7 +174,7 @@ def look_with(look: TextLayerLook, field: str, value: Any) -> TextLayerLook:
 
 
 def with_look(clip: TextClip, look: TextLayerLook) -> TextClip:
-    """*clip* with *look*. Its words and times stay."""
+    """*clip* with *look*. Its text and times stay."""
     current = clip.look
     changed = replace(
         current,
@@ -188,8 +188,8 @@ def with_look(clip: TextClip, look: TextLayerLook) -> TextClip:
             background_colour=look.title_background_colour,
             margin_bottom=look.title_margin_bottom,
         ),
-        text=replace(
-            current.text,
+        body=replace(
+            current.body,
             font=look.body_font,
             font_size=look.body_font_size,
             colour=look.body_colour,
@@ -413,8 +413,8 @@ def text_layer_card_config(
 
 
 def clip_words(clip: TextClip) -> str:
-    """What names *clip* on one line: its title, if it has one, and its words."""
-    parts = (clip.title, clip.text)
+    """What names *clip* on one line: its title and its body, whichever it has."""
+    parts = (clip.title, clip.body)
     return " · ".join(" ".join(part.split()) for part in parts if part.strip())
 
 

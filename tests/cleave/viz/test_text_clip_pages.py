@@ -105,7 +105,7 @@ def test_the_layers_page_lists_its_clips_and_no_clips_settings(controls) -> None
     assert not {row.kind for row in rows} & {
         RowKind.TEXT_CLIP_PICK,
         RowKind.TEXT_CLIP_TITLE,
-        RowKind.TEXT_CLIP_TEXT,
+        RowKind.TEXT_CLIP_BODY,
         RowKind.TEXT_CLIP_START,
     }
     assert page_command_ids(view, LAYER) == ("text_layer.add_clip", "text_layer.delete")

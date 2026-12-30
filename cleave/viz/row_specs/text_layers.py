@@ -356,9 +356,9 @@ _ANIMATION_DURATION_ENTRY = _entry(
 )
 
 
-def _format_clip_text(state: TuningViewState, desc: RowDescriptor) -> str:
+def _format_clip_body(state: TuningViewState, desc: RowDescriptor) -> str:
     clip = _block(state, desc).clip
-    return "" if clip is None else " ".join(clip.text.split())
+    return "" if clip is None else " ".join(clip.body.split())
 
 
 def _clip_at(state: TuningViewState, desc: RowDescriptor) -> TextClip | None:
@@ -536,14 +536,25 @@ SPECS: dict[RowKind, RowSpec] = {
         parent_group="text_layer",
         blocked_by_section_lock=False,
     ),
-    RowKind.TEXT_CLIP_HEADER: RowSpec(
+    RowKind.TEXT_CLIP_TEXT_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Words and times",
+        panel_label="Text",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Words And Times",
+        help_title="Clip Text",
         help_description=(
-            "What this clip says and when it is on screen. Left out while several clips are selected, since these belong to one.",
+            "What this clip says: a title, a body, or both. Left out while several clips are selected, since these belong to one.",
+        ),
+        parent_group="text_layer",
+    ),
+    RowKind.TEXT_CLIP_TIMING_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Timing",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Clip Timing",
+        help_description=(
+            "When this clip is on screen. Left out while several clips are selected, since these belong to one.",
         ),
         parent_group="text_layer",
     ),
@@ -555,7 +566,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Clip",
         help_entries=(("E", "enable/disable the layer"), ("L", "lock/unlock the layer")),
         help_description=(
-            "One clip of a text layer: its words and when they are on screen. The Style, Placement, and Animation pages beside this one have how it looks. Nothing here changes the other clips.",
+            "One clip of a text layer: its title, its body, and when they are on screen. The Style, Placement, and Animation pages beside this one have how it looks. Nothing here changes the other clips.",
             "This is the clip selected on the timeline strip, or else the one at the playhead or nearest it. With several selected, the pages are for all of them.",
             "The layer's name in the title goes back to the layer and its list of clips.",
         ),
@@ -570,7 +581,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Clips",
         help_description=(
-            "Every clip on this text layer, in the order they play. Open one to change its words, times, and look.",
+            "Every clip on this text layer, in the order they play. Open one to change its text, timing, and look.",
         ),
         parent_group="text_layer",
     ),
@@ -639,7 +650,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Add Clip",
         help_entries=(("Enter", "add a clip to this text layer"),),
         help_description=(
-            "Adds more words to this text layer, in the look and place of the clip before. The clip starts at the playhead, or in the next gap when another clip is there, with its text open for typing.",
+            "Adds more words to this text layer, in the look and place of the clip before. The clip starts at the playhead, or in the next gap when another clip is there, with a dialog open for its title, body, or both.",
             "You can also double-click a gap in the layer's row on the timeline strip.",
         ),
         parent_group="text_layer",
@@ -678,7 +689,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Text Style",
         help_description=(
-            "How the words and titles look, and the panel and border behind them.",
+            "How the title and body look, and the panel and border behind them.",
             *_CLIP_ON_SHOW_HELP,
         ),
         toggle_enabled=_toggle_enabled,
@@ -713,15 +724,16 @@ SPECS: dict[RowKind, RowSpec] = {
         toggle_hold_text=_toggle_hold,
         parent_group="text_layer",
     ),
-    RowKind.TEXT_CLIP_TEXT: RowSpec(
+    RowKind.TEXT_CLIP_BODY: RowSpec(
         affordance=RowAffordance.VALUE_TEXT,
-        panel_label="text",
+        panel_label="body",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_clip_text,
+        format_value=_format_clip_body,
+        optional=True,
         apply_action=_edit_clip_text,
-        help_title="Clip Text",
-        help_entries=(("Enter", "edit the words"),),
-        help_description=("The words, which can span several lines, and the title above them. Leave out either one.",),
+        help_title="Clip Body",
+        help_entries=(("Enter", "edit the body and title"),),
+        help_description=("The clip's main text, which can span several lines, under its title. Left empty, the clip shows only its title. A clip needs a title, a body, or both.",),
         parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
@@ -757,13 +769,13 @@ SPECS: dict[RowKind, RowSpec] = {
         repeatable=True,
         parent_group="text_layer",
     ),
-    RowKind.TEXT_LAYER_TEXT_HEADER: RowSpec(
+    RowKind.TEXT_LAYER_BODY_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Text",
+        panel_label="Body",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Text Style",
-        help_description=("The typeface, size, colour, and alignment of the words.",),
+        help_title="Body Style",
+        help_description=("The typeface, size, and colour of the body, and how lines line up.",),
         parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_ALIGN: RowSpec(
@@ -775,7 +787,7 @@ SPECS: dict[RowKind, RowSpec] = {
         choice=_option_choice("align", TEXT_ALIGNS),
         help_title="Align",
         help_description=(
-            "How lines of different lengths line up with each other: by their left ends, their middles, or their right ends.",
+            "How lines of different lengths, the title's too, line up with each other: by their left ends, their middles, or their right ends.",
         ),
         repeatable=True,
         parent_group="text_layer_body",
@@ -789,7 +801,7 @@ SPECS: dict[RowKind, RowSpec] = {
         apply_action=_edit_clip_title,
         help_title="Clip Title",
         help_entries=(("Enter", "edit the title"),),
-        help_description=("The clip's title, above its words. Left empty, the clip shows only its words. A clip with no words needs one.",),
+        help_description=("The clip's title, above its body. Left empty, the clip shows only its body. A clip needs a title, a body, or both.",),
         parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
@@ -993,7 +1005,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Title",
         help_description=(
-            "A line above the words, in a style of its own. These settings show while a clip you are editing has a title, and are kept when it has none.",
+            "The text above the body, in a style of its own. These settings show while a clip you are editing has a title, and are kept when it has none.",
             "The title itself is set on the clip's own page.",
         ),
         parent_group="text_layer",
@@ -1036,7 +1048,7 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_TITLE_MARGIN_BOTTOM_ENTRY,
         help_title="Title Margin Bottom",
         help_description=(
-            "Gap between the title and the words under it.",
+            "Gap between the title and the body under it.",
         ),
         repeatable=True,
         parent_group="text_layer_title",
@@ -1078,9 +1090,9 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_shown("body_font_size", _px),
         apply_horizontal=_number_step("body_font_size"),
         numeric=_BODY_FONT_SIZE_ENTRY,
-        help_title="Font Size",
+        help_title="Body Font Size",
         help_description=(
-            "The size of the words.",
+            "The size of the body.",
         ),
         repeatable=True,
         parent_group="text_layer_body",
@@ -1093,9 +1105,9 @@ SPECS: dict[RowKind, RowSpec] = {
         apply_horizontal=_option_step("body_font"),
         choice=_option_choice("body_font", text_system_fonts),
         fit_strategy=FitStrategy.NONE,
-        help_title="Font",
+        help_title="Body Font",
         help_description=(
-            "The typeface of the words.",
+            "The typeface of the body.",
         ),
         repeatable=True,
         parent_group="text_layer_body",
@@ -1107,10 +1119,10 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_shown("body_colour", _colour_text),
         apply_action=_colour_action("body_colour"),
         colour_target=_colour_target("body_colour"),
-        help_title="Text Colour",
+        help_title="Body Colour",
         help_entries=(("Enter", "edit hex value"),),
         help_description=(
-            "The colour of the words, as a hex value.",
+            "The colour of the body, as a hex value.",
         ),
         parent_group="text_layer_body",
         blocked_by_section_lock=True,
@@ -1122,10 +1134,10 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_shown("body_background_colour", _colour_text),
         apply_action=_colour_action("body_background_colour", optional=True),
         colour_target=_colour_target("body_background_colour", optional=True),
-        help_title="Text Background",
+        help_title="Body Background",
         help_entries=(("Enter", "edit hex value"),),
         help_description=(
-            "Optional fill close behind the words, as a hex value.",
+            "Optional fill close behind the body, as a hex value.",
         ),
         parent_group="text_layer_body",
         blocked_by_section_lock=True,

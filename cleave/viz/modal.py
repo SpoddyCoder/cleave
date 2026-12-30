@@ -431,7 +431,7 @@ class TextField:
     label: str
     initial: str = ""
     single_line: bool = False
-    # Its label says so, and Enter in the field before passes over it.
+    # Its label says so, and Enter in another optional field passes over it.
     optional: bool = False
     # The most characters it takes, or None for any number.
     max_length: int | None = None
@@ -520,9 +520,10 @@ class TextModalState:
         return tuple(field.draft for field in self.fields)
 
     def next_field(self) -> int | None:
-        """The next field that has to be filled in, or None after the last."""
+        """Where Enter goes: the field after one that has to be filled in, or
+        after an optional one the next that has to be. None when it is done."""
         for index in range(self.field_index + 1, len(self.fields)):
-            if not self.fields[index].spec.optional:
+            if not (self.field.spec.optional and self.fields[index].spec.optional):
                 return index
         return None
 

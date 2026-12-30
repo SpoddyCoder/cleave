@@ -159,19 +159,19 @@ def text_clip_card_config(
             colour=look.title.colour,
             background_colour=look.title.background_colour,
             margin_bottom=look.title.margin_bottom,
-            align=look.text.align,
+            align=look.body.align,
         )
     end = clip.end if song_duration is None else min(clip.end, song_duration)
     return TextCardConfig(
         enabled=layer.enabled,
         title=title,
         body=TextBlockConfig(
-            content=clip.text,
-            font=look.text.font,
-            font_size=look.text.font_size,
-            colour=look.text.colour,
-            background_colour=look.text.background_colour,
-            align=look.text.align,
+            content=clip.body,
+            font=look.body.font,
+            font_size=look.body.font_size,
+            colour=look.body.colour,
+            background_colour=look.body.background_colour,
+            align=look.body.align,
         ),
         animation=TextAnimationConfig(
             type=look.animation.type,

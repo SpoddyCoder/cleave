@@ -23,7 +23,7 @@ from cleave.choice import step_choice
 from cleave.config import TextCardConfig, TextLayerConfig
 from cleave.config_schema.text_layers import (
     NEW_TEXT_CLIP_SEC,
-    NEW_TEXT_CLIP_TEXT,
+    NEW_TEXT_CLIP_BODY,
     TEXT_ALIGNS,
     TEXT_ANIMATION_DURATION_MIN,
     TEXT_ANIMATION_EASINGS,
@@ -53,7 +53,7 @@ from cleave.text_layers import (
     clean_clip_text,
     clean_clip_title,
     nearest_text_clip,
-    set_text_clip_text,
+    set_text_clip_body,
     set_text_clip_title,
     text_clip_trim_limits,
     trim_text_clip,
@@ -117,10 +117,10 @@ _LOOK_NAMES = {
     "title_colour": "title colour",
     "title_background_colour": "title background",
     "title_margin_bottom": "title margin",
-    "body_font": "text font",
-    "body_font_size": "text font size",
-    "body_colour": "text colour",
-    "body_background_colour": "text background",
+    "body_font": "body font",
+    "body_font_size": "body font size",
+    "body_colour": "body colour",
+    "body_background_colour": "body background",
     "align": "text align",
     "background_colour": "background colour",
     "background_padding": "background padding",
@@ -466,12 +466,12 @@ class TextLayerControls:
     def clips(self) -> TextClips:
         return self._layer().clips
 
-    def set_clip_text(self, clip: TextClip, text: str) -> None:
-        """Change the words of *clip*, unless it has gone since they were read."""
+    def set_clip_body(self, clip: TextClip, body: str) -> None:
+        """Change the body of *clip*, unless it has gone since it was read."""
         clips = self._layer().clips
         if clip in clips:
             self._edit_clips(
-                "Edit text", set_text_clip_text(clips, clip, text), clip.start
+                "Edit body", set_text_clip_body(clips, clip, body), clip.start
             )
 
     def set_clip_title(self, clip: TextClip, title: str) -> None:
@@ -482,13 +482,13 @@ class TextLayerControls:
                 "Edit title", set_text_clip_title(clips, clip, title), clip.start
             )
 
-    def set_clip_words(self, clip: TextClip, title: str, text: str) -> None:
-        """Change the title and words of *clip* in one step, unless it has gone."""
+    def set_clip_words(self, clip: TextClip, title: str, body: str) -> None:
+        """Change the title and body of *clip* in one step, unless it has gone."""
         clips = self._layer().clips
         if clip in clips:
             index = clips.index(clip)
             clips = set_text_clip_title(clips, clip, title)
-            clips = set_text_clip_text(clips, clips[index], text)
+            clips = set_text_clip_body(clips, clips[index], body)
             self._edit_clips("Edit text", clips, clip.start)
 
     def edge(self, edge: ClipEdge) -> float:
@@ -550,10 +550,10 @@ class TextLayerControls:
 
 
 def _clip_fields(
-    title: str, text: str, *, heading: str | None = None
+    title: str, body: str, *, heading: str | None = None
 ) -> tuple[TextField, TextField]:
-    """The fields of a dialog for a clip's words, under *heading* if any. It
-    opens on ``_WORDS_FIELD``, since most clips have no title."""
+    """The fields of a dialog for a clip's text, under *heading* if any. Each
+    is optional, since a clip needs only one of the two."""
     return (
         TextField(
             "title",
@@ -562,33 +562,33 @@ def _clip_fields(
             optional=True,
             heading=heading,
         ),
-        TextField("text", text, tip="Shift+Enter for a new line"),
+        TextField("body", body, optional=True, tip="Shift+Enter for a new line"),
     )
 
 
-_WORDS_FIELD = 1
+_TITLE_FIELD, _BODY_FIELD = 0, 1
 
 
-def _clip_words_error(title: str, text: str) -> str | None:
-    """Why a clip cannot have this title and these words. It may leave out one
-    of the two."""
-    if title.strip() or text.strip():
+def _clip_words_error(title: str, body: str) -> str | None:
+    """Why a clip cannot have this title and body. It may leave out one of the
+    two."""
+    if title.strip() or body.strip():
         return None
-    return "Type some words or a title"
+    return "Type a title, a body, or both"
 
 
-def _new_layer_error(name: str, title: str, text: str) -> str | None:
-    """Why a new layer cannot have this name and these words."""
+def _new_layer_error(name: str, title: str, body: str) -> str | None:
+    """Why a new layer cannot have this name, title, and body."""
     if not name.strip():
         return "Type a layer name"
-    return _clip_words_error(title, text)
+    return _clip_words_error(title, body)
 
 
 def clip_title_error(clip: TextClip, title: str) -> str | None:
-    """Why *clip* cannot have this title. It needs one when it has no words."""
-    if title.strip() or clip.text.strip():
+    """Why *clip* cannot have this title. It needs one when it has no body."""
+    if title.strip() or clip.body.strip():
         return None
-    return "Type a title, since this clip has no words"
+    return "Type a title, since this clip has no body"
 
 
 def _clean_name(name: str) -> str:
@@ -696,9 +696,9 @@ class TextLayersControls:
         self.set_hold(not self.session.hold_text)
 
     def prompt_add(self) -> None:
-        """Ask for the name and words of a new text layer, and a title if it is
-        to have one, then add it where the playhead is now. The dialog opens on
-        the words, with a free name filled in. Its headings set the layer apart
+        """Ask for the name of a new text layer and the title, body, or both of
+        its first clip, then add it where the playhead is now. The dialog opens
+        on the body, with a free name filled in. Its headings set the layer apart
         from the clip, since a layer can hold many. Nothing is added until it
         is confirmed."""
         if self._modal is None:
@@ -706,8 +706,8 @@ class TextLayersControls:
         at = self._now()
 
         def add(answer: TextAnswer) -> None:
-            name, title, text = answer
-            self.add(text, title, name=name, at=at)
+            name, title, body = answer
+            self.add(body, title, name=name, at=at)
 
         self._modal.prompt_text_fields(
             "Add text layer",
@@ -719,17 +719,17 @@ class TextLayersControls:
                     max_length=TEXT_LAYER_NAME_MAX,
                     heading="Layer details",
                 ),
-                *_clip_fields("", NEW_TEXT_CLIP_TEXT, heading="First text clip"),
+                *_clip_fields("", "", heading="First text clip"),
             ),
             add,
             validate=lambda answer: _new_layer_error(*answer),
-            start=1 + _WORDS_FIELD,
+            start=1 + _BODY_FIELD,
             select_all=True,
         )
 
     def add(
         self,
-        text: str = NEW_TEXT_CLIP_TEXT,
+        body: str = NEW_TEXT_CLIP_BODY,
         title: str = "",
         *,
         name: str = "",
@@ -742,7 +742,7 @@ class TextLayersControls:
         clip = TextClip(
             start_sec,
             start_sec + NEW_TEXT_CLIP_SEC,
-            clean_clip_text(text),
+            clean_clip_text(body),
             clean_clip_title(title),
             look=new_text_look(),
         )
@@ -829,20 +829,21 @@ class TextLayersControls:
         )
 
     def prompt_clip_text(self, layer_id: str, *, new: bool = False) -> None:
-        """Edit the words of the layer's current clip, over several lines, and
-        its title. Either may be left empty. The sample words of a *new* clip
-        start selected, so typing replaces them."""
+        """Edit the title and body of the layer's current clip. Either may be
+        left empty, but not both. It opens on the body, or on the title of a
+        clip with only that. A *new* clip starts with both empty, so its sample
+        body does not stay under a title."""
         layer = self.layer(layer_id)
         clip = layer.clip()
         if clip is None or self._modal is None or layer.clips_refused():
             return
+        title, body = ("", "") if new else (clip.title, clip.body)
         self._modal.prompt_text_fields(
             "Edit text",
-            _clip_fields(clip.title, clip.text),
+            _clip_fields(title, body),
             lambda answer: layer.set_clip_words(clip, *answer),
             validate=lambda answer: _clip_words_error(*answer),
-            start=_WORDS_FIELD,
-            select_all=new,
+            start=_TITLE_FIELD if title and not body else _BODY_FIELD,
         )
 
     def move_to(self, layer_id: str, target: int) -> None:

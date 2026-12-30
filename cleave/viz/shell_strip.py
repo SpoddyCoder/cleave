@@ -193,7 +193,7 @@ class StripPointerRouter:
             for clip in () if text is None else text.clips:
                 if clip.start == start:
                     show_tooltip(
-                        "\n".join(part for part in (clip.title, clip.text) if part)
+                        "\n".join(part for part in (clip.title, clip.body) if part)
                     )
             slot = strip_row_layer(session, row) if text is None else None
             if slot is not None and session.layers[slot].follow_stem:

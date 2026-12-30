@@ -40,7 +40,7 @@ def _text(**keys: Any) -> dict[str, Any]:
 
 
 def _clip(**keys: Any) -> dict[str, Any]:
-    return {"start": 1, "end": 2, "text": "x", **keys}
+    return {"start": 1, "end": 2, "body": "x", **keys}
 
 
 def test_a_project_can_have_none() -> None:
@@ -55,14 +55,14 @@ def test_a_layer_needs_only_an_id_and_a_type() -> None:
 
 
 def test_a_clip_with_no_look_has_the_defaults() -> None:
-    (layer,) = _layers(_text(clips=[{"start": 1, "end": 2, "text": "x"}]))
+    (layer,) = _layers(_text(clips=[{"start": 1, "end": 2, "body": "x"}]))
     (clip,) = layer.clips
-    assert clip.look.text.align == "centre"
+    assert clip.look.body.align == "centre"
     assert clip.look.placement == DEFAULT_TEXT_PLACEMENT
 
 
 @pytest.mark.parametrize(
-    "key", ["title", "text", "background", "animation", "placement"]
+    "key", ["title", "body", "background", "animation", "placement"]
 )
 def test_a_look_on_the_layer_is_refused(key: str) -> None:
     with pytest.raises(ValueError, match=rf"layers\.text_1\.{key} is not a setting"):
@@ -75,14 +75,14 @@ def test_tracks_keep_their_order_and_clips_are_sorted() -> None:
             "id": "text_2",
             "type": "text",
             "clips": [
-                {"start": 4, "end": 5, "text": "later"},
-                {"start": 1, "end": 4, "text": "first\nline two\n"},
+                {"start": 4, "end": 5, "body": "later"},
+                {"start": 1, "end": 4, "body": "first\nline two\n"},
             ],
         },
         _text(),
     )
     assert (first.id, second.id) == ("text_2", "text_1")
-    assert [(clip.start, clip.end, clip.text) for clip in first.clips] == [
+    assert [(clip.start, clip.end, clip.body) for clip in first.clips] == [
         (1.0, 4.0, "first\nline two"),
         (4.0, 5.0, "later"),
     ]
@@ -97,14 +97,16 @@ def test_tracks_keep_their_order_and_clips_are_sorted() -> None:
         (_text(type="card"), "type must be one of: visualizer, text"),
         (_text(name=3), "name must be a string"),
         (
-            _text(clips=[_clip(look={"text": {"align": "middle"}})]),
-            r"clips\[0\]\.look\.text\.align must be one of",
+            _text(clips=[_clip(look={"body": {"align": "middle"}})]),
+            r"clips\[0\]\.look\.body\.align must be one of",
         ),
         (
             _text(clips=[_clip(look={"animation": {"type": "spin"}})]),
             "type must be one of",
         ),
         (_text(clips=[_clip(look=3)]), "look must be a mapping"),
+        (_text(clips=[_clip(text="x")]), r"clips\[0\]\.text is not a setting"),
+        (_text(clips=[_clip(look={"text": {}})]), r"look\.text is not a setting"),
         (_text(clips={}), "clips must be a list"),
         (_text(clips=[{"end": 2}]), r"clips\[0\]\.start must be a number"),
         (_text(clips=[{"start": "1", "end": 2}]), "start must be a number"),
@@ -129,7 +131,7 @@ def test_a_clips_title_and_the_title_look_are_read() -> None:
     title = {"font_size": 40, "colour": "#ff0000"}
     (layer,) = _layers(_text(clips=[_clip(title="T", look={"title": title})]))
     (clip,) = layer.clips
-    assert (clip.title, clip.text) == ("T", "x")
+    assert (clip.title, clip.body) == ("T", "x")
     assert (clip.look.title.font_size, clip.look.title.colour) == (40, (255, 0, 0))
 
 

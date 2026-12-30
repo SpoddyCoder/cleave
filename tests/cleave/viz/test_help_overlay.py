@@ -649,8 +649,8 @@ def test_card_placement_and_padding_help() -> None:
 
 
 def test_text_body_text_help() -> None:
-    section = _keyboard_section(sections_for(RowKind.TEXT_CLIP_TEXT))
-    assert dict(section.entries)["Enter"] == "edit the words"
+    section = _keyboard_section(sections_for(RowKind.TEXT_CLIP_BODY))
+    assert dict(section.entries)["Enter"] == "edit the body and title"
 
 
 def test_layer_management_add_help() -> None:

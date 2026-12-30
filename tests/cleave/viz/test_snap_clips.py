@@ -154,7 +154,7 @@ def test_dense_lyrics_on_bars_keep_every_clip_and_word() -> None:
     lines = _open(controls, "bars", [1])
     message = _confirm(controls)
     clips = strip_clips(controls.session, _TEXT, controls.duration_sec)
-    assert [clip.text for clip in clips] == [f"word {i}" for i in range(40)]
+    assert [clip.body for clip in clips] == [f"word {i}" for i in range(40)]
     assert all(clip.end > clip.start for clip in clips)
     was = {t for span in words for t in span}
     now = {t for span in _spans(controls, _TEXT) for t in span}

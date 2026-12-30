@@ -1063,8 +1063,8 @@ def test_text_body_text_row_present_for_both_cards() -> None:
     controls = make_controls()
     add_cards(controls.session)
     view = controls.build_view_state(paused=False)
-    first = RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=CARD_1)
-    second = RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=CARD_2)
+    first = RowDescriptor(RowKind.TEXT_CLIP_BODY, text_layer=CARD_1)
+    second = RowDescriptor(RowKind.TEXT_CLIP_BODY, text_layer=CARD_2)
     first_font = RowDescriptor(RowKind.TEXT_LAYER_BODY_FONT, text_layer=CARD_1)
     second_font = RowDescriptor(RowKind.TEXT_LAYER_BODY_FONT, text_layer=CARD_2)
     assert first.text_layer == CARD_1
@@ -1076,18 +1076,18 @@ def test_text_body_text_row_present_for_both_cards() -> None:
 def test_text_body_text_formats_newlines_as_spaces() -> None:
     controls = make_controls()
     add_cards(controls.session)
-    card(controls.session).text = "Line one\nLine two"
+    card(controls.session).body = "Line one\nLine two"
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=CARD_1)
-    assert _row_text(view, row) == "text: Line one Line two"
+    row = RowDescriptor(RowKind.TEXT_CLIP_BODY, text_layer=CARD_1)
+    assert _row_text(view, row) == "body: Line one Line two"
 
 
 def test_text_body_text_enter_opens_multiline_modal() -> None:
     controls = make_controls()
     add_cards(controls.session)
-    card(controls.session).text = "Opening body"
+    card(controls.session).body = "Opening body"
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=CARD_1)
+    row = RowDescriptor(RowKind.TEXT_CLIP_BODY, text_layer=CARD_1)
     controls.focus_descriptor = _desc(view, row)
     _press_focused(controls, keydown(pygame.K_RETURN))
     modal = controls.modal_host.view_state()
@@ -1102,9 +1102,9 @@ def test_text_body_text_enter_opens_multiline_modal() -> None:
 def test_text_body_text_confirm_updates_session() -> None:
     controls = make_controls()
     add_cards(controls.session)
-    card(controls.session).text = "Opening body"
+    card(controls.session).body = "Opening body"
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=CARD_1)
+    row = RowDescriptor(RowKind.TEXT_CLIP_BODY, text_layer=CARD_1)
     controls.focus_descriptor = _desc(view, row)
     _press_focused(controls, keydown(pygame.K_RETURN))
     controls.modal_host.handle_text_input(" edited")
@@ -1112,7 +1112,7 @@ def test_text_body_text_confirm_updates_session() -> None:
     _press_focused(controls, keydown(pygame.K_RETURN))
     assert controls.modal_host.view_state() is None
     assert (
-        card(controls.session).text
+        card(controls.session).body
         == "Opening body edited"
     )
 
@@ -1120,16 +1120,16 @@ def test_text_body_text_confirm_updates_session() -> None:
 def test_text_body_text_cancel_keeps_session() -> None:
     controls = make_controls()
     add_cards(controls.session)
-    card(controls.session, "card_2").text = "Closing body"
+    card(controls.session, "card_2").body = "Closing body"
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=CARD_2)
+    row = RowDescriptor(RowKind.TEXT_CLIP_BODY, text_layer=CARD_2)
     controls.focus_descriptor = _desc(view, row)
     _press_focused(controls, keydown(pygame.K_RETURN))
     controls.modal_host.handle_text_input(" edited")
     _press_focused(controls, keydown(pygame.K_ESCAPE))
     _press_focused(controls, keydown(pygame.K_ESCAPE))
     assert controls.modal_host.view_state() is None
-    assert card(controls.session, "card_2").text == (
+    assert card(controls.session, "card_2").body == (
         "Closing body"
     )
 
@@ -1138,7 +1138,7 @@ def test_text_body_text_lock_blocks_enter() -> None:
     controls = make_controls()
     add_cards(controls.session)
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=CARD_1)
+    row = RowDescriptor(RowKind.TEXT_CLIP_BODY, text_layer=CARD_1)
     controls.focus_descriptor = _desc(view, row)
     lock_text(controls.session)
     _press_focused(controls, keydown(pygame.K_RETURN))
@@ -1214,7 +1214,7 @@ def test_text_body_colour_row_present_and_confirm_cancel() -> None:
     _assert_text_colour_row_present_confirm_cancel(
         kind=RowKind.TEXT_LAYER_BODY_COLOUR,
         field="body_colour",
-        after_kind=RowKind.TEXT_CLIP_TEXT,
+        after_kind=RowKind.TEXT_CLIP_BODY,
         before_kind=RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR,
         label="colour",
         nested=True,

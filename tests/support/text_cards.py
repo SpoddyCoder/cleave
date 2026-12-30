@@ -20,7 +20,7 @@ from cleave.config import (
     TextCardConfig,
     TextLayerAnimationConfig,
     TextLayerConfig,
-    TextLayerStyleConfig,
+    TextLayerBodyConfig,
     TextLayerTitleConfig,
 )
 from cleave.text_layers import TextClip, TextLook
@@ -146,7 +146,7 @@ def add_cards(session: TuningSession) -> None:
 
 class CardEdit:
     """A text layer in *session* as plain attributes: whether it is ``enabled``,
-    and its first clip's look, ``animation_type``, ``title``, and ``text``.
+    and its first clip's look, ``animation_type``, ``title``, and ``body``.
     Setting one swaps in a changed layer."""
 
     def __init__(self, session: TuningSession, layer_id: str) -> None:
@@ -163,7 +163,7 @@ class CardEdit:
         if name == "enabled":
             return layer.enabled
         clip = layer.clips[0]
-        if name in ("title", "text"):
+        if name in ("title", "body"):
             return getattr(clip, name)
         if name == "animation_type":
             return clip.look.animation.type
@@ -175,7 +175,7 @@ class CardEdit:
             swap_text_layer(self._session.text, replace(layer, enabled=value))
             return
         clip = layer.clips[0]
-        if name in ("title", "text"):
+        if name in ("title", "body"):
             clip = replace(clip, **{name: value})
         else:
             if name == "animation_type":
@@ -206,7 +206,7 @@ def text_look(
             background_colour=(80, 40, 20),
             margin_bottom=8,
         ),
-        text=TextLayerStyleConfig(
+        body=TextLayerBodyConfig(
             font="monospace",
             font_size=font_size,
             colour=(255, 170, 0),

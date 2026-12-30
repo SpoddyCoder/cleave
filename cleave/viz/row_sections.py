@@ -658,16 +658,20 @@ def text_layer_section(item: str) -> SectionDef:
 @lru_cache(maxsize=64)
 def text_clip_section(item: str) -> SectionDef:
     """The own page of the clip on show of the text layer *item*: which clip it
-    is, and its words and times while several are not selected."""
+    is, and its text and timing while several are not selected."""
     one_clip = ConditionalRowsDef(
         name=f"text_{item}_one_clip",
         predicate=lambda state, _desc: not state.text.text_layer(item).multiple,
         children=(
             _text_item_section(
                 item,
-                RowKind.TEXT_CLIP_HEADER,
+                RowKind.TEXT_CLIP_TEXT_HEADER,
                 RowKind.TEXT_CLIP_TITLE,
-                RowKind.TEXT_CLIP_TEXT,
+                RowKind.TEXT_CLIP_BODY,
+            ),
+            _text_item_section(
+                item,
+                RowKind.TEXT_CLIP_TIMING_HEADER,
                 RowKind.TEXT_CLIP_START,
                 RowKind.TEXT_CLIP_END,
             ),
@@ -685,14 +689,14 @@ def text_clip_section(item: str) -> SectionDef:
 
 @lru_cache(maxsize=64)
 def text_style_section(item: str, *, has_clips: bool) -> SectionDef:
-    """How the clip's words and title, and the panel behind them, look."""
+    """How the clip's title and body, and the panel behind them, look."""
     return _text_look_page(
         item,
         RowKind.TEXT_LAYER_STYLE_HEADER,
         _text_title_section(item),
         _text_item_section(
             item,
-            RowKind.TEXT_LAYER_TEXT_HEADER,
+            RowKind.TEXT_LAYER_BODY_HEADER,
             RowKind.TEXT_LAYER_BODY_COLOUR,
             RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR,
             RowKind.TEXT_LAYER_BODY_FONT,
@@ -1708,7 +1712,8 @@ TEXT_LAYER_SECTION_KINDS = (
     | kinds_in_section(text_clip_section(""))
     | _TEXT_LOOK_KINDS
     | {
-        RowKind.TEXT_CLIP_HEADER,
+        RowKind.TEXT_CLIP_TEXT_HEADER,
+        RowKind.TEXT_CLIP_TIMING_HEADER,
         RowKind.TEXT_LAYER_CLIP,
         RowKind.TEXT_CLIP_PICK,
         RowKind.TEXT_LAYER_DELETE,
@@ -1730,7 +1735,7 @@ TEXT_CLIP_EDIT_KINDS = (
     }
     | {
         RowKind.TEXT_CLIP_TITLE,
-        RowKind.TEXT_CLIP_TEXT,
+        RowKind.TEXT_CLIP_BODY,
         RowKind.TEXT_CLIP_START,
         RowKind.TEXT_CLIP_END,
         RowKind.TEXT_CLIP_ADD,

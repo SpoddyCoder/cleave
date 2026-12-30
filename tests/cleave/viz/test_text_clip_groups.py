@@ -149,7 +149,7 @@ def test_the_pages_name_how_many_are_selected_and_what_differs(controls) -> None
 def test_what_belongs_to_one_clip_is_hidden(controls) -> None:
     alone = {
         RowKind.TEXT_CLIP_TITLE,
-        RowKind.TEXT_CLIP_TEXT,
+        RowKind.TEXT_CLIP_BODY,
         RowKind.TEXT_CLIP_START,
         RowKind.TEXT_CLIP_END,
     }

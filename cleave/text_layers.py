@@ -1,4 +1,4 @@
-"""Clips of a text layer: words with a start and an end.
+"""Clips of a text layer: a title, a body, or both, with a start and an end.
 
 A layer's clips are a tuple in time order. They may touch but never overlap,
 and every edit keeps them inside the song. An edit that has no room leaves the
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from cleave.config import (
         TextBackgroundConfig,
         TextLayerAnimationConfig,
-        TextLayerStyleConfig,
+        TextLayerBodyConfig,
         TextLayerTitleConfig,
     )
 
@@ -30,7 +30,7 @@ class TextLook:
     """How a clip looks, where it sits, and how it comes and goes."""
 
     title: TextLayerTitleConfig
-    text: TextLayerStyleConfig
+    body: TextLayerBodyConfig
     background: TextBackgroundConfig
     animation: TextLayerAnimationConfig
     placement: CardPlacement
@@ -38,12 +38,12 @@ class TextLook:
 
 @dataclass(frozen=True)
 class TextClip:
-    """Words on screen from ``start`` up to, but not at, ``end``."""
+    """Text on screen from ``start`` up to, but not at, ``end``. It has a
+    ``body``, a ``title`` above it, or both: either may be empty, but not both."""
 
     start: float
     end: float
-    text: str
-    # Shows above the words. Empty for a clip of plain words.
+    body: str
     title: str = ""
     look: TextLook = field(kw_only=True)
 
@@ -256,10 +256,10 @@ def roll_text_clips(
     )
 
 
-def set_text_clip_text(
-    clips: Sequence[TextClip], clip: TextClip, text: str
+def set_text_clip_body(
+    clips: Sequence[TextClip], clip: TextClip, body: str
 ) -> TextClips:
-    return _swap(clips, clip, replace(clip, text=clean_clip_text(text)))
+    return _swap(clips, clip, replace(clip, body=clean_clip_text(body)))
 
 
 def set_text_clip_title(

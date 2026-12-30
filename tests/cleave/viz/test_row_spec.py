@@ -329,12 +329,12 @@ def test_text_scale_and_padding_are_value_steps() -> None:
 
 
 def test_text_body_text_is_locked_action() -> None:
-    spec = row_spec(RowKind.TEXT_CLIP_TEXT)
+    spec = row_spec(RowKind.TEXT_CLIP_BODY)
     assert spec.affordance == RowAffordance.VALUE_TEXT
     assert spec.present_style == RowPresentStyle.LABELED_VALUE
     assert spec.apply_action is not None
     assert spec.blocked_by_section_lock is True
-    assert spec.panel_label == "text"
+    assert spec.panel_label == "body"
     assert spec.parent_group == "text_layer"
 
 
@@ -355,7 +355,7 @@ def test_parent_group_on_row_specs() -> None:
     assert row_spec(RowKind.TEXT_LAYER_BODY_FONT).parent_group == (
         "text_layer_body"
     )
-    assert row_spec(RowKind.TEXT_CLIP_TEXT).parent_group == (
+    assert row_spec(RowKind.TEXT_CLIP_BODY).parent_group == (
         "text_layer"
     )
     assert row_spec(RowKind.TEXT_LAYER_BODY_COLOUR).parent_group == (
@@ -534,7 +534,7 @@ def test_render_value_children_blocked_by_section_lock() -> None:
     assert row_blocked_by_section_lock(
         RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR
     ) is True
-    assert row_blocked_by_section_lock(RowKind.TEXT_CLIP_TEXT) is True
+    assert row_blocked_by_section_lock(RowKind.TEXT_CLIP_BODY) is True
     assert row_blocked_by_section_lock(RowKind.TEXT_LAYER_BODY_COLOUR) is True
     assert row_blocked_by_section_lock(
         RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR
@@ -731,7 +731,7 @@ def test_format_row_value_track_and_render() -> None:
     ) == "#00ff00"
     assert format_row_value(
         state,
-        RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=CARD_1),
+        RowDescriptor(RowKind.TEXT_CLIP_BODY, text_layer=CARD_1),
     ) == "X Y Z"
     assert format_row_value(
         state,

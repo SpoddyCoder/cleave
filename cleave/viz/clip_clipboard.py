@@ -53,7 +53,7 @@ class CopiedText:
     # Seconds after the earliest copied start.
     offset: float
     length: float
-    text: str
+    body: str
     title: str
     look: TextLook
 
@@ -249,7 +249,7 @@ class ClipClipboard:
             key,
             paste_text_clip(
                 editor.clips(key),
-                TextClip(start, end, clip.text, clip.title, look=clip.look),
+                TextClip(start, end, clip.body, clip.title, look=clip.look),
                 editor.duration_sec,
             ),
         )
@@ -297,7 +297,7 @@ def _copied(
 ) -> CopiedClip | CopiedText:
     if isinstance(clip, TextClip):
         return CopiedText(
-            row, offset, clip.end - clip.start, clip.text, clip.title, clip.look
+            row, offset, clip.end - clip.start, clip.body, clip.title, clip.look
         )
     return CopiedClip(
         row=row,

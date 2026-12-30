@@ -774,7 +774,7 @@ def test_write_session_snapshot_persists_text_layers(tmp_path: Path) -> None:
         "start": 20.0,
         "end": 60.0,
         "title": "My Title",
-        "text": "Line one\nLine two\n",
+        "body": "Line one\nLine two\n",
     }
     assert look["placement"] == {
         "anchor": "top-right",
@@ -787,8 +787,8 @@ def test_write_session_snapshot_persists_text_layers(tmp_path: Path) -> None:
     assert look["title"]["font_size"] == 14
     assert look["title"]["font"] == "dejavusans"
     assert look["title"]["margin_bottom"] == 6
-    assert look["text"]["font_size"] == 18
-    assert look["text"]["font"] == "ubuntumono"
+    assert look["body"]["font_size"] == 18
+    assert look["body"]["font"] == "ubuntumono"
     assert look["background"]["padding"] == 9
     assert look["background"]["opacity"] == 0.75
     assert look["background"]["border"]["width"] == 4
@@ -1286,7 +1286,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                                 "start": 10,
                                 "end": 40,
                                 "title": "Round Trip Title",
-                                "text": "Round trip body",
+                                "body": "Round trip body",
                                 "look": {"title": {"font_size": 24}},
                             }
                         ],
