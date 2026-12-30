@@ -20,7 +20,8 @@ to it, on the ruler or a row; on a row a clip under the pointer wins.
 Dragging the marker moves it between its neighbours (``StripMarkers``), and
 the seek waits for a release without a drag, so a drag leaves the playhead
 alone. A marker that cannot move scrubs from a ruler press instead. A
-press on a row's label (layer number and name) focuses it. Its header buttons act on one press: arm toggles arming,
+press on a row's label (layer number and name) focuses it, clears the selection,
+and opens the layer's own page. Its header buttons act on one press: arm toggles arming,
 solo solos the layer, and power turns it on or off. During a take the number
 at the left of a layer row is a button too, which shows and hides an armed
 layer as its number key does. A right-click on a row focuses it and
@@ -125,6 +126,8 @@ class StripActions(TimelineRowMenuActions, Protocol):
     duration_sec: float
 
     def focus_row(self, row: int) -> None: ...
+
+    def open_row(self, row: int) -> None: ...
 
     def select_song_marker(self, index: int) -> None: ...
 
@@ -491,7 +494,7 @@ class TimelinePointer:
             return True
         if hit.target == "label":
             self._last_row_press = None
-            self._actions.focus_row(hit.row)
+            self._actions.open_row(hit.row)
             return True
         now = self._clock()
         double = not (ctrl or shift) and self._is_double_click(

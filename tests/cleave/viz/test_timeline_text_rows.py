@@ -27,6 +27,7 @@ from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_strip import StripPointerRouter
 from cleave.viz.strip_rows import strip_row_key, strip_row_keys, strip_row_layer
 from cleave.viz.text_items import clip_words, text_layer_key
+from cleave.viz.timeline_clip_edits import select_clip
 from cleave.viz.timeline_pointer import MARKER_SNAP_PX
 from tests.support.confirm import confirm
 from tests.support.text_cards import lock_text, text_clip, text_layer
@@ -111,7 +112,7 @@ def test_focusing_a_row_shows_its_page(strip: ComposedStrip) -> None:
     strip.controls.navigator.reconcile()
     assert focus.selected_id == row_node_id(LOW)
     strip.key(pygame.K_DOWN)
-    assert focus.selected_id == timeline_row_node_id("layer_1")
+    assert focus.selected_id == row_node_id("layer_1")
     strip.key(pygame.K_UP)
     strip.key(pygame.K_UP)
     strip.key(pygame.K_UP)
@@ -143,7 +144,7 @@ def test_undoing_an_added_text_leaves_the_strip_on_a_row_that_exists() -> None:
     strip.controls.set_timeline_focus_row(0)
     strip.controls.set_shell_region(ShellRegion.TIMELINE)
     strip.controls.undo()
-    assert strip.controls.shell_focus.selected_id == timeline_row_node_id("layer_1")
+    assert strip.controls.shell_focus.selected_id == row_node_id("layer_1")
 
 
 # --- selecting
@@ -249,6 +250,63 @@ def test_a_picked_clip_opens_its_own_pages(strip: ComposedStrip) -> None:
     focus.selected_id = row_node_id(TOP)
     strip.click(TOP, 15.0)
     assert focus.selected_id == text_clip_node_id(TOP)
+
+
+def _click_name(strip: ComposedStrip, key: str) -> None:
+    row = strip_row_keys(strip.session).index(key)
+    x, _y, w, _h = strip.overlay.row_label_rect(row)
+    strip.pointer.press(x + w / 2, strip.row_y(row))
+    strip.pointer.release()
+
+
+def test_a_visualizers_row_opens_its_page_and_a_clip_opens_the_clips(
+    strip: ComposedStrip,
+) -> None:
+    focus = strip.controls.shell_focus
+    own, clip = row_node_id("layer_1"), timeline_row_node_id("layer_1")
+    strip.click("layer_1", 15.0)
+    assert focus.selected_id == clip
+    # A gap lets go of the clip.
+    strip.click("layer_1", 50.0)
+    assert (focus.selected_id, strip.selection) == (own, set())
+    # Taking the only clip out of the selection does too.
+    strip.click("layer_1", 15.0)
+    strip.click("layer_1", 15.0, ctrl=True)
+    assert (focus.selected_id, strip.selection) == (own, set())
+    # The arrow keys select one again, and the keys stay on the strip.
+    strip.key(pygame.K_LEFT)
+    assert focus.selected_id == clip
+    assert focus.region is ShellRegion.TIMELINE
+
+
+def test_a_clip_selected_any_other_way_opens_its_page(strip: ComposedStrip) -> None:
+    focus = strip.controls.shell_focus
+    strip.click("layer_1", 50.0)
+    select_clip(strip.session, "layer_1", 10.0)
+    strip.controls.tick(0.1)
+    assert focus.selected_id == timeline_row_node_id("layer_1")
+    # Not while the navigator has the keys: the page there is the user's choice.
+    strip.controls.navigator.select(row_node_id("layer_1"))
+    strip.controls.set_shell_region(ShellRegion.NAVIGATOR)
+    strip.controls.tick(0.1)
+    assert focus.selected_id == row_node_id("layer_1")
+
+
+@pytest.mark.parametrize("key,t_sec", (("layer_1", 15.0), (TOP, 65.0)))
+def test_a_rows_name_lets_go_of_its_clip_and_opens_the_layer(
+    strip: ComposedStrip, key: str, t_sec: float
+) -> None:
+    focus = strip.controls.shell_focus
+    strip.click(key, t_sec)
+    assert strip.selection and focus.selected_id != row_node_id(key)
+    _click_name(strip, key)
+    strip.controls.tick(0.1)
+    assert strip.selection == set()
+    assert focus.selected_id == row_node_id(key)
+    # From one of the layer's other pages as well.
+    focus.selected_id = f"{row_node_id(key)}:placement"
+    _click_name(strip, key)
+    assert focus.selected_id == row_node_id(key)
 
 
 def test_arrows_open_the_clip_they_step_to(strip: ComposedStrip) -> None:

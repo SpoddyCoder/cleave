@@ -113,6 +113,7 @@ class TimelineControls:
         on_show_strip: Callable[[], None] | None = None,
         on_before_take: Callable[[], None] | None = None,
         on_focus_row: Callable[[int], None] | None = None,
+        on_open_row: Callable[[int], None] | None = None,
         on_select_song_marker: Callable[[int], None] | None = None,
         on_pick_text_clip: Callable[[str], None] | None = None,
         on_seek: Callable[[float], None] | None = None,
@@ -197,6 +198,7 @@ class TimelineControls:
         self._on_show_strip = on_show_strip
         self._on_before_take = on_before_take
         self._on_focus_row = on_focus_row
+        self._on_open_row = on_open_row
         self._on_pick_text_clip = on_pick_text_clip
         self._on_select_song_marker = on_select_song_marker
         self._on_seek = on_seek
@@ -504,6 +506,14 @@ class TimelineControls:
             return
         self.session.timeline.focus_row = row
 
+    def open_row(self, row: int) -> None:
+        """Clear the clip selection, and show the page of the layer on *row*, as
+        a click on its name does."""
+        self.focus_row(row)
+        self.clear_clip_selection()
+        if self._on_open_row is not None:
+            self._on_open_row(self.session.timeline.focus_row)
+
     def select_song_marker(self, index: int) -> None:
         """Select song marker *index* and show it on the Song Markers page."""
         if self._on_select_song_marker is not None:
@@ -531,11 +541,13 @@ class TimelineControls:
         return True
 
     def _picked(self, key: str) -> None:
-        """Show the page of the clips just selected from the row *key*, if text.
-        A layer row's page shows its clip already."""
+        """Show the page of the clips just selected from the row *key*, or the
+        layer's own once a visualizer has none left selected."""
+        if not is_text_key(key):
+            self.focus_row(self.session.timeline.focus_row)
+            return
         if (
             self._on_pick_text_clip is not None
-            and is_text_key(key)
             and self.session.timeline.clip_selection.on_slot(key)
         ):
             self._on_pick_text_clip(key)
@@ -574,6 +586,7 @@ class TimelineControls:
     def clear_clip_selection(self) -> None:
         if clip_selection_allowed(self.session):
             clear_clip_selection(self.session)
+            self.focus_row(self.session.timeline.focus_row)
 
     def _clip_start_at(self, slot: str, t_sec: float) -> float | None:
         if not clip_selection_allowed(self.session):

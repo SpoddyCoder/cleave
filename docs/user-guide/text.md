@@ -181,7 +181,7 @@ Selecting, rolling a join, copying, pasting, and [snapping](timeline.md#snapping
 
 Generate timeline, Fill all rows, Set visualizer cuts, and recording a take all leave text alone. The [bar phase](timeline.md#beats-and-bars) does too, unless **bar phase moves** is on **all layers**. [Snap clips](timeline.md#snapping-clips-in-bulk) moves the text layers you tick, and they start unticked. Moving a song marker takes along the start or end of any text clip sitting on it, as it does for visualizers (see [Moving clips with markers](song-markers-and-generate.md#moving-clips-with-markers)).
 
-Clicking a clip opens [its own pages](#a-clips-pages). If you are on Style, Placement, or Animation you stay on that tab, so you can set the style of one clip after another, or of [several at once](#several-clips-at-once). From anywhere else, a click opens Main. Clicking the name at the start of a row opens the layer's own page, unless a clip's page is open, which then stays.
+Clicking a clip opens [its own pages](#a-clips-pages). If you are on Style, Placement, or Animation you stay on that tab, so you can set the style of one clip after another, or of [several at once](#several-clips-at-once). From anywhere else, a click opens Main. Clicking the name at the start of a row clears the selection and opens the layer's own page.
 
 Undo steps back through changes to a clip's look and place as well as its text and timing. Holding a key, dragging, or trying colours in the picker counts as one step. Deleted text comes back with its look.
 

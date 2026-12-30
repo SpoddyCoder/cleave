@@ -1065,6 +1065,7 @@ class TuningControls:
             self.value_nudge.release()
         self._key_repeat.tick(dt_sec)
         self._sync_text_page()
+        self._sync_strip_page()
         # An open menu hangs off a row, so the rows wait for it to close.
         self.navigator_follow.tick(dt_sec, held=self.context_menu.is_open)
         self._config_save.tick()
@@ -1184,18 +1185,47 @@ class TuningControls:
             self.song_markers.sync_focus(cursor.descriptor)
 
     def _select_timeline_row_page(self, row: int) -> None:
-        """Show the strip row at *row* in the inspector: a layer row's clip page,
-        or a text row's own page. An open clip or look page of a text layer stays,
-        on this row's clip if it was another layer's."""
+        """Show the strip row at *row* in the inspector: its layer's own page,
+        or a visualizer's clip page while a clip on it is selected. An open clip
+        or look page of a text layer stays, on this row's clip if it was another
+        layer's."""
         key = strip_row_key(self.session, row)
         if key is None:
             return
-        if not is_text_key(key):
+        if is_text_key(key):
+            page_id = self._text_row_page(key)
+        elif self.session.timeline.clip_selection.on_slot(key):
             page_id = timeline_row_node_id(key)
         else:
-            page_id = self._text_row_page(key)
+            page_id = row_node_id(key)
+        self._show_strip_page(page_id)
+
+    def _show_strip_page(self, page_id: str) -> None:
+        """Open *page_id* and leave the keys on the strip."""
         self.shell_focus.nav_expanded |= ancestor_ids(page_id)
         self.shell_focus.selected_id = page_id
+
+    def show_strip_layer(self, row: int) -> None:
+        """Move the strip to *row* and open its layer's own page, whichever of
+        the layer's pages was open."""
+        self.set_timeline_focus_row(row)
+        key = strip_row_key(self.session, row)
+        if key is not None:
+            self._show_strip_page(row_node_id(key))
+
+    def _sync_strip_page(self) -> None:
+        """While the strip has the keys, a visualizer's own page gives way to its
+        clip page once a clip on it is selected, however that came about."""
+        if self.shell_focus.region is not ShellRegion.TIMELINE:
+            return
+        slot = layer_slot_of(self.shell_focus.selected_id)
+        timeline = self.session.timeline
+        if (
+            slot is not None
+            and slot == strip_row_key(self.session, timeline.focus_row)
+            and timeline.clip_selection.on_slot(slot)
+        ):
+            self._show_strip_page(timeline_row_node_id(slot))
 
     def _text_row_page(self, key: str) -> str:
         """The page to show for the text row *key*, given the one open."""

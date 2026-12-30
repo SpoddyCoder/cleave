@@ -261,7 +261,7 @@ def test_back_from_the_strip_to_a_navigator_page_leaves_the_strip() -> None:
     _visit(controls, "layout")
     controls.set_shell_region(ShellRegion.TIMELINE)
     controls.set_timeline_focus_row(1)
-    _visit(controls, controls.shell_focus.selected_id)
+    _visit(controls, "timeline.row:layer_2")
     assert controls.shell_focus.selected_id == "timeline.row:layer_2"
     controls.navigator.go_back()
     assert controls.shell_focus.selected_id == "layout"

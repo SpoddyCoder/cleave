@@ -103,7 +103,7 @@ def test_the_choice_survives_a_restart() -> None:
 def test_hiding_the_focused_strip_moves_to_the_navigator() -> None:
     controls = _controls()
     controls.set_shell_region(ShellRegion.TIMELINE)
-    assert controls.shell_focus.selected_id == "timeline.row:layer_1"
+    controls.shell_focus.selected_id = "timeline.row:layer_1"
     _press(controls)
     assert controls.shell_focus.region is ShellRegion.NAVIGATOR
     assert controls.shell_focus.selected_id == "timeline"

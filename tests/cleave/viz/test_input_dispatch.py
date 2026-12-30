@@ -849,8 +849,7 @@ def test_layer_digits_jump_from_inspector_while_strip_is_open() -> None:
     assert controls.shell_focus.region is ShellRegion.INSPECTOR
 
     controls.set_shell_region(ShellRegion.TIMELINE)
-    # The strip shows its focused row in the inspector until a digit jumps.
-    assert controls.shell_focus.selected_id.startswith("timeline.row:")
+    controls.shell_focus.selected_id = "timeline.row:layer_1"
     enabled = [layer.enabled for layer in controls.session.layers.values()]
     assert dispatch_keydown(keydown(pygame.K_1), runtime) is True
     assert controls.shell_focus.selected_id == layer_node_id("layer_1")

@@ -145,7 +145,7 @@ Under a split Layout, a placed visualizer leaves the split. The other visualizer
 
 ## Is a layer on screen?
 
-The **on screen now** line on a layer's page answers for the playhead: **yes**, or **no** and the reason. It is on every visualizer's page, on every [text layer's](text.md#text-layers) own page, and on the page that opens when you click a visualizer's row on the strip. Reasons to do with solo, stems, and takes are for visualizers only.
+The **on screen now** line on a layer's page answers for the playhead: **yes**, or **no** and the reason. It is on every visualizer's page, on every [text layer's](text.md#text-layers) own page, and on the page that opens when you click a visualizer's clip on the strip. Reasons to do with solo, stems, and takes are for visualizers only.
 
 | Reason | What to do |
 | --- | --- |

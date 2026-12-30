@@ -216,8 +216,9 @@ class NavigatorControls:
         focus.nav_expanded |= ancestor_ids(page_id)
         slot = timeline_row_slot_of(page_id)
         if slot is not None:
-            focus.selected_id = page_id
             controls.set_timeline_focus_row(strip_row_of(controls.session, slot) or 0)
+            # With no clip selected the strip would show the layer's own page.
+            focus.selected_id = page_id
         else:
             if focus.region is ShellRegion.TIMELINE:
                 controls.set_shell_region(ShellRegion.NAVIGATOR)

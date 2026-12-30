@@ -31,6 +31,7 @@ Play / pause, record, and grid buttons sit in the top-left corner. Play / pause 
 To move around the strip:
 
 - **Click the time ruler** to move the playhead, or drag along it to scrub.
+- **Click a row's name**, at its left, to open the layer's own page in the inspector. It also clears any clip selection. A click in a gap on a visualizer's row does the same, and a click on a clip opens [the clip's settings](clips.md#selecting-and-changing-clips).
 - **Scroll** to zoom. When zoomed in, drag a gap in a row sideways, use Shift+wheel, or drag the scrollbar to pan.
 - **Drag the strip's top edge** to make it taller or shorter, down to two rows. Double-click the edge to fit it to its rows again, up to half the window.
 - **When some rows are out of view**, scroll with the pointer over the row headers, use Ctrl+wheel anywhere on the strip, or drag the scrollbar at the right. Up/Down on the strip, and choosing a layer in the navigator, bring its row into view.
@@ -91,7 +92,7 @@ A visualizer driven by the full mix has one clip for the whole song, and a visua
 
 ## Filling and clearing rows
 
-Three commands set all the clips on one visualizer's row. They are in the row's right-click menu, and on the page that opens in the inspector when you click the row, under whether the visualizer is [on screen now](layers.md#is-a-layer-on-screen) and a count of its clips and where they come from, such as **3, from the vocals stem** or **5, your own**.
+Three commands set all the clips on one visualizer's row. They are in the row's right-click menu, and on the page that opens in the inspector when you click one of its clips, under whether the visualizer is [on screen now](layers.md#is-a-layer-on-screen) and a count of its clips and where they come from, such as **3, from the vocals stem** or **5, your own**.
 
 - **Follow stem** has Cleave place the clips where the stem plays. On the page the button reads **Keep as my own** while the visualizer follows its stem, and in the menu Follow stem has a check. The button on the row's header does the same.
 - **Fill whole song** gives the row one clip from start to end, so the visualizer plays throughout.

@@ -651,12 +651,13 @@ def test_exit_timeline_submenu_only_when_submenu_focused() -> None:
     assert controls.session.timeline.panel_open is True
 
 
-def test_timeline_row_selection_opens_its_inspector_page() -> None:
+def test_timeline_row_selection_opens_its_layers_page() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     controls.session.timeline.panel_open = True
     controls.session.timeline.focus_row = 1
     controls.set_shell_region(ShellRegion.TIMELINE)
-    assert controls.shell_focus.selected_id == "timeline.row:layer_2"
+    assert controls.shell_focus.selected_id == layer_node_id("layer_2")
+    controls.session.timeline.clip_selection = ClipSelection.only("layer_1", 0.0)
     controls.set_timeline_focus_row(0)
     assert controls.shell_focus.selected_id == "timeline.row:layer_1"
     controls.show_timeline_strip(False)

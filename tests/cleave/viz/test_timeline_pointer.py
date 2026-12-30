@@ -61,6 +61,9 @@ class _Actions:
     def focus_row(self, row: int) -> None:
         self.calls.append(("focus", row))
 
+    def open_row(self, row: int) -> None:
+        self.calls.append(("open_row", row))
+
     def select_song_marker(self, index: int) -> None:
         self.calls.append(("marker", index))
 
@@ -334,7 +337,7 @@ def test_corner_buttons_toggle_transport_and_record() -> None:
     assert not pointer.scrubbing
 
 
-def test_label_click_only_focuses_and_double_click_does_not_arm() -> None:
+def test_label_click_opens_the_layer_and_double_click_does_not_arm() -> None:
     clock = _Clock()
     actions = _Actions()
     pointer = TimelinePointer(
@@ -343,7 +346,7 @@ def test_label_click_only_focuses_and_double_click_does_not_arm() -> None:
     pointer.press(10, 10)
     clock.now += 0.2
     pointer.press(11, 10)
-    assert actions.calls == [("focus", 1), ("focus", 1)]
+    assert actions.calls == [("open_row", 1), ("open_row", 1)]
 
 
 @pytest.mark.parametrize(
