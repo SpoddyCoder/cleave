@@ -22,13 +22,19 @@ from cleave.timeline import (
     lane_level_segments,
 )
 from cleave.viz.icon_button import icon_gap, transport_button_gap
-from cleave.viz.material_icons import visibility_icon_slot_width
+from cleave.viz.material_icons import (
+    DRAG_INDICATOR_GLYPH,
+    material_font,
+    visibility_icon_slot_width,
+)
 from cleave.viz.overlay_primitives import overlay_font
+from cleave.viz.row_present_renderers import render_drag_handle
 from cleave.viz.theme import (
     group_rule_margin_px,
     palette,
     set_ui_scale_percent,
     timeline_ui_metrics,
+    tuning_ui_metrics,
     ui_scale_percent,
 )
 from cleave.viz.timeline_overlay import TimelineOverlay
@@ -54,6 +60,8 @@ from cleave.viz.timeline_strip_flash import (
 from cleave.viz.timeline_strip_layout import (
     ROW_HEADER_BUTTONS,
     grid_button_width,
+    drag_dots_left,
+    drag_handle_width,
     header_button_x,
     header_buttons_width,
     layer_name_label,
@@ -106,7 +114,11 @@ def test_row_prefix_width_includes_header_buttons() -> None:
     slot_w = visibility_icon_slot_width(row_h)
     assert slot_w == row_h
     assert row_prefix_width(layer_num_w, abbrev_w, row_h, padding=8) == (
-        layer_num_w + abbrev_w + header_buttons_width(slot_w) + 8
+        drag_handle_width()
+        + layer_num_w
+        + abbrev_w
+        + header_buttons_width(slot_w)
+        + 8
     )
 
 
@@ -129,6 +141,47 @@ def test_row_header_target_at_maps_each_column() -> None:
             assert at(left + slot_w) is None
     assert at(padding + label_w + header_buttons_width(slot_w)) is None
     assert ROW_HEADER_BUTTONS == ("arm", "follow", "solo", "power")
+
+
+def test_a_takes_number_button_starts_after_the_drag_handle() -> None:
+    def at(x: float):
+        return row_header_target_at(
+            x, padding=8, label_width=60, slot_w=20, handle_width=10, number_width=15
+        )
+
+    assert [at(x) for x in (8, 17, 18, 32, 33)] == [
+        "label", "label", "number", "number", "label"
+    ]
+
+
+@pytest.mark.parametrize(("locked", "role"), [(False, "muted"), (True, "locked")])
+def test_every_row_has_a_drag_handle_in_front_of_its_number(
+    locked: bool, role: str
+) -> None:
+    pygame.init()
+    texts = (TextRow("text_layer:1", "Text", True),)
+    state = replace(strip_view_state(focus_row=9), text_rows=texts)
+    if locked:
+        state = replace(state, locked_rows=frozenset(state.row_keys))
+    surface, overlay = _header_snapshot(state)
+    layout, panel = overlay.layout, overlay.panel_rect
+    for row in range(layout.row_count):
+        top = panel[1] + layout.row_y(row)
+        assert any(
+            surface.get_at((panel[0] + x, y))[:3] == getattr(palette(), role)
+            for x in range(layout.padding, layout.number_x)
+            for y in range(top, top + layout.row_h)
+        )
+
+
+def test_the_drag_dots_are_the_size_of_the_navigators_text() -> None:
+    pygame.init()
+    width = drag_handle_width() - drag_dots_left()
+    icon = render_drag_handle(color=(255, 255, 255), width=width, line_height=40)
+    dots = material_font(tuning_ui_metrics().font_size).render(
+        DRAG_INDICATOR_GLYPH, True, (255, 255, 255)
+    )
+    assert icon.get_bounding_rect().size == dots.get_bounding_rect().size
 
 
 def test_layer_num_width_probe_scales_with_eight_layers() -> None:
@@ -274,7 +327,7 @@ def _header_x(overlay: TimelineOverlay, target: str) -> int:
     return header_button_x(
         target,
         padding=overlay._padding,
-        label_width=overlay._layer_num_width + overlay._name_width,
+        label_width=layout.label_width,
         slot_w=layout.slot_w,
     )
 
@@ -352,7 +405,7 @@ def test_armed_stem_label_uses_highlight() -> None:
     panel = overlay.panel_rect
     assert panel is not None
     panel_x, panel_y, _, _ = panel
-    abbrev_x = overlay._padding + overlay._layer_num_width
+    abbrev_x = overlay.layout.name_x
     left = panel_x + abbrev_x
     top = panel_y + row_y
     found_highlight = any(
@@ -641,7 +694,7 @@ def test_a_text_name_of_any_length_the_editor_takes_fits_its_row() -> None:
     font = overlay_font(timeline_ui_metrics().font_size)
     layout = overlay.layout
     name_w = font.size(layer_name_label("M" * LAYER_NAME_MAX))[0]
-    assert layout.layer_num_width + name_w <= layout.text_label_width
+    assert layout.name_x + name_w <= layout.padding + layout.text_label_width
 
 
 @pytest.mark.parametrize("extra", [0, 100])
@@ -1443,7 +1496,7 @@ def test_hit_at_maps_ruler_rows_prefix_and_gaps() -> None:
     corner_y = py - 2
     play = overlay.hit_at(px + 9, corner_y)
     record = overlay.hit_at(
-        px + 8 + overlay._layer_num_width + overlay._name_width + 2, corner_y
+        px + 8 + overlay.layout.label_width + 2, corner_y
     )
     assert play is not None and play.target == "play" and play.row is None
     assert record is not None and record.target == "record"

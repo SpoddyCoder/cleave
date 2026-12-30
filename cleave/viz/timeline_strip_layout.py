@@ -11,12 +11,14 @@ import pygame
 from cleave.layer_names import LAYER_NAME_MAX, STRIP_TEXT_TAG, STRIP_VISUALIZER_TAG
 from cleave.viz.icon_button import icon_gap, icon_row, transport_button_gap
 from cleave.viz.material_icons import visibility_icon_slot_width
+from cleave.viz.row_paint import row_bar_px
 from cleave.viz.theme import (
     group_rule_margin_px,
     palette,
     strip_group_gap_px,
     timeline_panel_height_px,
     timeline_ui_metrics,
+    tuning_ui_metrics,
 )
 from cleave.viz.timeline_panel_cache import timeline_badge_reserve_px, timeline_bar_lane_px
 from cleave.viz.timeline_ruler import ruler_tick_top
@@ -158,15 +160,17 @@ def row_header_target_at(
     slot_w: int,
     buttons: tuple[StripTarget, ...] = ROW_HEADER_BUTTONS,
     label_hit_width: int | None = None,
+    handle_width: int = 0,
     number_width: int = 0,
 ) -> StripTarget | None:
     """The label or one of *buttons* under panel *local_x*, or None past them.
 
     The gap between two buttons hits neither. *label_hit_width* is how far a
     label that runs over the first columns takes the pointer. *number_width*
-    is how much of the label, from its left, is the row's number button.
+    is how much of the label, after the drag handle's *handle_width*, is the
+    row's number button.
     """
-    if padding <= local_x < padding + number_width:
+    if 0 <= local_x - padding - handle_width < number_width:
         return "number"
     if padding <= local_x < padding + (label_hit_width or label_width):
         return "label"
@@ -293,6 +297,17 @@ def layer_name_width(font: pygame.font.Font, names: Iterable[str]) -> int:
     return max(widest, font.size("M" * _LAYER_NAME_MIN)[0]) + font.size("  ")[0]
 
 
+def drag_dots_left() -> int:
+    """Room left of a drag handle's dots, for the focused row's bar."""
+    return int(row_bar_px()) + 2
+
+
+def drag_handle_width() -> int:
+    """Width of the drag handle's column at the left of a row. The dots are
+    half as wide as the navigator's text is tall, the size they are drawn at."""
+    return drag_dots_left() + tuning_ui_metrics().font_size // 2 + 1
+
+
 def row_prefix_width(
     layer_num_width: int,
     name_width: int,
@@ -300,12 +315,14 @@ def row_prefix_width(
     *,
     padding: int,
 ) -> int:
-    """Width of a row's header: number, name, buttons, and a *padding*
-    margin before the bar, matching the margin left of the number."""
+    """Width of a row's header: drag handle, number, name, buttons, and a
+    *padding* margin before the bar, matching the margin left of the handle."""
+    slot_w = visibility_icon_slot_width(row_height)
     return (
-        layer_num_width
+        drag_handle_width()
+        + layer_num_width
         + name_width
-        + header_buttons_width(visibility_icon_slot_width(row_height))
+        + header_buttons_width(slot_w)
         + padding
     )
 
@@ -364,8 +381,21 @@ class StripLayout:
 
     @property
     def label_width(self) -> int:
-        """Width of a row's label: layer number and name."""
-        return self.layer_num_width + self.name_width
+        """Width of a row's label: drag handle, layer number, and name."""
+        return self.handle_width + self.layer_num_width + self.name_width
+
+    @property
+    def handle_width(self) -> int:
+        return drag_handle_width()
+
+    @property
+    def number_x(self) -> int:
+        """Left edge of the rows' numbers, after the drag handles."""
+        return self.padding + self.handle_width
+
+    @property
+    def name_x(self) -> int:
+        return self.number_x + self.layer_num_width
 
     def row_y(self, display_i: int) -> int:
         """Top of a row, which is outside the rows area when scrolled out of view."""
@@ -426,7 +456,7 @@ class StripLayout:
 
     def number_button_rect(self, row_y: int) -> tuple[int, int, int, int]:
         """Panel rect of a layer row's number, a button during a take."""
-        return (self.padding, self.icon_y(row_y), self.layer_num_width, self.slot_w)
+        return (self.number_x, self.icon_y(row_y), self.layer_num_width, self.slot_w)
 
     def header_button_rect(
         self, target: StripTarget, row_y: int
@@ -469,6 +499,7 @@ class StripLayout:
             label_hit_width=self.row_label_width(row),
             slot_w=self.slot_w,
             buttons=("power",) if text else ROW_HEADER_BUTTONS,
+            handle_width=self.handle_width,
             number_width=(
                 self.layer_num_width if self.number_buttons and not text else 0
             ),

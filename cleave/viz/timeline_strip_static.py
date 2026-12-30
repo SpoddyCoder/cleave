@@ -30,6 +30,7 @@ from cleave.viz.material_icons import (
 )
 from cleave.viz.overlay_primitives import overlay_font, overlay_panel_surface
 from cleave.viz.row_present_renderers import (
+    render_drag_handle,
     render_header_toggle,
     render_power_icon,
 )
@@ -51,6 +52,7 @@ from cleave.viz.timeline_strip_layout import (
     StripLayout,
     TimeSpan,
     clip_bar_span,
+    drag_dots_left,
     layer_name_label,
     layer_num_label,
     scrollbar_thumb_span,
@@ -577,6 +579,27 @@ def _row_label_color(
     return palette().muted if off else palette().label
 
 
+def _draw_drag_handle(
+    panel: pygame.Surface,
+    state: TimelineViewState,
+    layout: StripLayout,
+    key: str,
+    *,
+    row_y: int,
+    hovered: bool,
+) -> None:
+    """The dots in front of a row's number, coloured as the navigator's."""
+    if key in state.locked_rows:
+        color = palette().locked
+    else:
+        color = header_rest_color(hovered, blocked=not state.label_drags(key))
+    left = drag_dots_left()
+    icon = render_drag_handle(
+        color=color, width=layout.handle_width - left, line_height=layout.icon_h
+    )
+    panel.blit(icon, (layout.padding + left, layout.icon_y(row_y)))
+
+
 def _draw_number_button(
     panel: pygame.Surface,
     rect: tuple[int, int, int, int],
@@ -612,11 +635,11 @@ def _draw_text_row_header(
         lit=lit, off=not row.enabled, moving=moving, hovered=label_hovered
     )
     # In the same columns as a visualizer's.
-    name_w = layout.text_label_width - layout.layer_num_width
+    name_w = layout.padding + layout.text_label_width - layout.name_x
     name = fit_text_to_width(font, layer_name_label(row.name), name_w)
     for text, x in (
-        (text_num_label(number), layout.padding),
-        (name, layout.padding + layout.layer_num_width),
+        (text_num_label(number), layout.number_x),
+        (name, layout.name_x),
     ):
         surf = font.render(text, True, color)
         panel.blit(surf, (x, row_y + max(0, (layout.row_h - surf.get_height()) // 2)))
@@ -817,6 +840,9 @@ def build_static_panel(
         label_hovered = hover_target == "label" and state.label_drags(slot)
         if label_hovered:
             blit_hover(panel, layout.label_hover_rect(row_index))
+        _draw_drag_handle(
+            panel, state, layout, slot, row_y=row_y, hovered=label_hovered
+        )
 
         if text_row is not None:
             _draw_text_row_header(
@@ -851,8 +877,6 @@ def build_static_panel(
             moving=slot == state.moving_row,
             hovered=label_hovered,
         )
-        layer_num_x = layout.padding
-        name_x = layer_num_x + layout.layer_num_width
         num_color = label_color
         # In a take the number is the button that shows and hides the layer.
         in_take = state.recording and slot in state.record_baseline
@@ -878,8 +902,8 @@ def build_static_panel(
         )
         num_y = row_y + max(0, (row_h - num_surf.get_height()) // 2)
         name_y = row_y + max(0, (row_h - name_surf.get_height()) // 2)
-        panel.blit(num_surf, (layer_num_x, num_y))
-        panel.blit(name_surf, (name_x, name_y))
+        panel.blit(num_surf, (layout.number_x, num_y))
+        panel.blit(name_surf, (layout.name_x, name_y))
 
         # The lit arm button is live-patched.
         panel.blit(

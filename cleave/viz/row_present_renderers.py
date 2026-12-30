@@ -8,6 +8,7 @@ import pygame
 
 from cleave.viz.icon_button import icon_box, ink_origin
 from cleave.viz.material_icons import (
+    DRAG_INDICATOR_GLYPH,
     POWER_GLYPH,
     is_letter_icon,
     material_font,
@@ -38,7 +39,7 @@ from cleave.viz.row_sections import (
     TIMELINE_SECTION_KINDS,
     WASHOUT_GUARDS_KINDS,
 )
-from cleave.viz.theme import palette
+from cleave.viz.theme import palette, tuning_ui_metrics
 from cleave.viz.tuning_view_state import TuningViewState
 from cleave.viz.ui_tint import blit_hover
 
@@ -236,6 +237,21 @@ def render_header_toggle(
 ) -> pygame.Surface:
     """A timeline row header button: *glyph* centred in its square box, on *bg* when lit."""
     return _icon_button_surface(glyph, color, line_height, bg)
+
+
+def render_drag_handle(
+    *, color: tuple[int, int, int], width: int, line_height: int
+) -> pygame.Surface:
+    """A strip row's drag dots, centred in a column *width* wide. They are the
+    navigator's size, which is that of its text."""
+    size = tuning_ui_metrics().font_size
+    surf = pygame.Surface((width, line_height), pygame.SRCALPHA)
+    ink = _glyph_ink(DRAG_INDICATOR_GLYPH, size)
+    x, y = ink_origin((0, 0, width, line_height), ink)
+    surf.blit(
+        material_font(size).render(DRAG_INDICATOR_GLYPH, True, color), (int(x), int(y))
+    )
+    return surf
 
 
 def render_power_icon(
