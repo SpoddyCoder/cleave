@@ -1246,6 +1246,11 @@ class ModalSurface:
         for index, block in enumerate(blocks):
             if index:
                 y += line_gap * 2
+            heading = block.field.heading
+            if heading is not None:
+                y += form_heading_height(line_h, first=index == 0)
+                heading_y = y - form_row_height(line_h) + form_row_pad_y()
+                _text(draw, x, heading_y, heading, palette().subheading)
             hit, y = self._draw_text_field(
                 draw, block, (ox, oy, panel_w), (x, y, content_w), line_gap
             )

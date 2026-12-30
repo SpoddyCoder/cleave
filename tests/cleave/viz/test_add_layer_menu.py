@@ -143,7 +143,7 @@ def test_each_button_and_the_shortcut_open_the_same_menu(
         manager.add_layer.assert_called_once_with()
         _open_menu(source, controls, host, frame)
         controls.context_menu.activate(1)
-        assert controls.modal_host.view_state().cta == "Add text"
+        assert controls.modal_host.view_state().cta == "Add text layer"
         controls.modal_host.cancel()
         frame()
     assert len(controls.session.text.text_layers) == 1
@@ -160,7 +160,7 @@ def test_every_row_in_the_list_has_the_same_submenu(node_id: str) -> None:
     items[0].run()
     manager.add_layer.assert_called_once_with()
     items[1].run()
-    assert controls.modal_host.view_state().cta == "Add text"
+    assert controls.modal_host.view_state().cta == "Add text layer"
 
 
 @pytest.mark.parametrize(

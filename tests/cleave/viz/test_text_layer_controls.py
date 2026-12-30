@@ -25,6 +25,7 @@ from cleave.viz.help_content import help_sections_for_stop, sections_for
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.inspector_controls import run_inspector_command
 from cleave.viz.menu_bar import MenuBarState
+from cleave.viz.modal_layout import text_blocks
 from cleave.viz.navigator import (
     build_navigator,
     page_tabs,
@@ -52,7 +53,7 @@ from cleave.viz.shell_host import draw_shell_frame
 from cleave.viz.shell_inspector_title import page_title, title_crumb_targets
 from cleave.viz.shell_navigator import NavigatorPanel
 from cleave.viz.shell_widgets import RowDrag
-from cleave.viz.theme import palette
+from cleave.viz.theme import palette, tuning_ui_metrics
 from cleave.viz.text_items import text_layer_key, text_layer_label
 from tests.support.confirm import confirm
 from tests.support.text_cards import (
@@ -158,7 +159,7 @@ def test_add_text_asks_for_the_words_and_adds_them_at_the_playhead(
     # Nothing is added until the dialog is confirmed.
     assert _layers(controls) == []
     view = controls.modal_host.view_state()
-    assert (view.cta, view.draft) == ("Add text", "Text")
+    assert (view.cta, view.draft) == ("Add text layer", "Text")
     # Typing replaces the sample.
     controls.modal_host.handle_text_input("Hello\tthere")
     _press(controls, pygame.K_RETURN, mod=pygame.KMOD_SHIFT)
@@ -191,6 +192,12 @@ def test_add_text_takes_a_title_and_a_name_too(controls) -> None:
         ("title (optional)", ""),
         (TEXT_LABEL, "Text"),
     ]
+    view = controls.modal_host.view_state()
+    assert [field.heading for field in view.text_fields] == [
+        "Layer details",
+        "First text clip",
+        None,
+    ]
     controls.modal_host.handle_text_input("Live")
     _press(controls, pygame.K_TAB, mod=pygame.KMOD_SHIFT)
     controls.modal_host.handle_text_input("The Band")
@@ -203,7 +210,7 @@ def test_add_text_takes_a_title_and_a_name_too(controls) -> None:
     assert layer.clips == (TextClip(12.0, 17.0, "Live", "The Band"),)
     # Only as much of the name as fits.
     assert layer.name == "Opening t"
-    assert controls.edit_history.undo_label == "Add text"
+    assert controls.edit_history.undo_label == "Add text layer"
     controls.undo()
     assert _layers(controls) == []
 
@@ -223,6 +230,23 @@ def test_add_text_fills_in_the_first_free_name(controls, names, expected) -> Non
         _layers(controls).append(layer)
     controls.text_layers.prompt_add()
     assert _drafts(controls)["layer name"] == expected
+
+
+def test_add_text_shows_several_lines_in_a_small_window(controls) -> None:
+    controls.text_layers.prompt_add()
+    controls.modal_host.handle_text_input("one\ntwo\nthree")
+    view = controls.modal_host.view_state()
+    measure = MagicMock()
+    measure.size.side_effect = lambda text: (len(text) * 10, 20)
+    measure.get_linesize.return_value = 20
+    *_, words = text_blocks(
+        measure,
+        view,
+        line_gap=tuning_ui_metrics().line_gap,
+        screen_w=1280,
+        screen_h=720,
+    )
+    assert words.visible == ("one", "two", "three")
 
 
 def test_a_title_does_not_change_the_look_of_new_text(controls) -> None:

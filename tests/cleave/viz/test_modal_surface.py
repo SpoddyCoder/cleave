@@ -457,8 +457,38 @@ def _fields() -> ModalHost:
     return host
 
 
-def test_a_dialog_with_fields_draws_each_one_inside_the_panel() -> None:
-    view = _fields().view_state()
+def _headed_fields() -> ModalHost:
+    host = ModalHost()
+    host.prompt_text_fields(
+        "Add",
+        (
+            TextField("name", "Name", single_line=True, heading="Layer"),
+            TextField("text", "One\nTwo", heading="Clip"),
+        ),
+        lambda _answer: None,
+    )
+    return host
+
+
+def test_headings_make_the_dialog_taller_by_what_they_push_down() -> None:
+    drawn = []
+    with headless_shell_host() as host:
+        for dialog in (_fields(), _headed_fields()):
+            view = dialog.view_state()
+            assert view is not None
+            surface = ModalSurface(view, ImGuiTextMeasure())
+            _idle(host, surface)
+            assert surface.panel_rect is not None
+            _, top, _, height = surface.panel_rect
+            fields = [hit.press_rect[1] - top for hit in surface._text_field_hits]
+            drawn.append((*fields, surface.text_button_rects[0][1] - top, height))
+    name, text, buttons, height = (b - a for a, b in zip(*drawn))
+    assert 0 < name < text == buttons == height
+
+
+@pytest.mark.parametrize("dialog", (_fields, _headed_fields))
+def test_a_dialog_with_fields_draws_each_one_inside_the_panel(dialog) -> None:
+    view = dialog().view_state()
     assert view is not None
     with headless_shell_host() as host:
         surface = ModalSurface(view, ImGuiTextMeasure())
@@ -519,7 +549,7 @@ def test_long_words_keep_the_dialog_within_the_screen() -> None:
         surface = ModalSurface(view, ImGuiTextMeasure())
         _idle(host, surface)
         assert surface.panel_rect is not None
-        assert surface.panel_rect[3] <= host.imgui.display_size[1] * 0.6
+        assert surface.panel_rect[3] <= host.imgui.display_size[1] * 0.8
 
 
 def test_click_confirm_activates_text_button() -> None:

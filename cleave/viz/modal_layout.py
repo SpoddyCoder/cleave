@@ -32,6 +32,9 @@ from cleave.viz.theme import BORDER_WIDTH, row_half_pad_px, tuning_ui_metrics, u
 
 # Message wrap width and text-panel height cap, as a fraction of the viewport.
 MESSAGE_MAX_SCREEN_FRACTION = 0.5
+# A dialog with several text fields may be taller, so that its labels and
+# headings leave room for a few lines of text.
+TEXT_FIELDS_MAX_SCREEN_FRACTION = 0.8
 # Modal panel minimum width as a fraction of the viewport.
 PANEL_MIN_SCREEN_FRACTION = 0.2
 # Progress panel width as a fraction of the viewport, and its floor in base px.
@@ -551,10 +554,11 @@ def text_max_field_lines(
     cta_line_count: int,
     has_error: bool = False,
     extra_h: int = 0,
+    max_fraction: float = MESSAGE_MAX_SCREEN_FRACTION,
 ) -> int | None:
     if screen_h is None:
         return None
-    max_panel_h = max(1, int(screen_h * MESSAGE_MAX_SCREEN_FRACTION))
+    max_panel_h = max(1, int(screen_h * max_fraction))
     cta_h = text_cta_height(cta_line_count, line_h)
     section_gap = line_h + line_gap
     overhead = panel_pad_y() * 2 + cta_h + section_gap * 2 + line_h + extra_h
@@ -615,9 +619,18 @@ def text_box_pad() -> int:
     return form_row_pad_y() * 2
 
 
-def labelled_field_overhead(line_h: int, line_gap: int) -> int:
-    """What a labelled field takes beyond its lines: its label and its box."""
-    return line_h + line_gap + text_box_pad() * 2
+def text_fields_overhead(
+    fields: Sequence[TextFieldView], line_h: int, line_gap: int
+) -> int:
+    """What labelled fields take beyond their lines: their labels and boxes,
+    the gaps between them, and any headings."""
+    total = len(fields) * (line_h + line_gap + text_box_pad() * 2)
+    total += (len(fields) - 1) * line_gap * 2
+    return total + sum(
+        form_heading_height(line_h, first=index == 0)
+        for index, field in enumerate(fields)
+        if field.heading is not None
+    )
 
 
 def text_blocks(
@@ -635,8 +648,7 @@ def text_blocks(
     )
     extra_h = 0
     if state.text_fields:
-        extra_h += len(fields) * labelled_field_overhead(line_h, line_gap)
-        extra_h += (len(fields) - 1) * line_gap * 2
+        extra_h += text_fields_overhead(fields, line_h, line_gap)
     room = text_max_field_lines(
         line_h=line_h,
         line_gap=line_gap,
@@ -644,6 +656,11 @@ def text_blocks(
         cta_line_count=len(text_cta_lines(state)),
         has_error=text_error_line(state) is not None,
         extra_h=extra_h,
+        max_fraction=(
+            TEXT_FIELDS_MAX_SCREEN_FRACTION
+            if state.text_fields
+            else MESSAGE_MAX_SCREEN_FRACTION
+        ),
     )
     if room is not None:
         long = sum(not field.single_line for field in fields)
@@ -691,10 +708,13 @@ def measure_text_panel(
     fields_h = sum(block.height for block in blocks)
     if state.text_fields:
         field_w += text_box_pad() * 2
-        label_w = max(measure.size(field.label)[0] for field in state.text_fields)
+        label_w = max(
+            measure.size(text)[0]
+            for field in state.text_fields
+            for text in (field.label, field.heading or "")
+        )
         field_w = max(field_w, label_w)
-        fields_h += len(blocks) * labelled_field_overhead(line_h, line_gap)
-        fields_h += (len(blocks) - 1) * line_gap * 2
+        fields_h += text_fields_overhead(state.text_fields, line_h, line_gap)
     error_line = text_error_line(state)
 
     buttons_w, buttons_h = measure_button_row(measure, TEXT_BUTTON_LABELS)

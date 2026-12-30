@@ -406,11 +406,19 @@ class TextLayerControls:
                 )
 
 
-def _clip_fields(title: str, text: str) -> tuple[TextField, TextField]:
-    """The fields of a dialog for a clip's words. It opens on ``_WORDS_FIELD``,
-    since most clips have no title."""
+def _clip_fields(
+    title: str, text: str, *, heading: str | None = None
+) -> tuple[TextField, TextField]:
+    """The fields of a dialog for a clip's words, under *heading* if any. It
+    opens on ``_WORDS_FIELD``, since most clips have no title."""
     return (
-        TextField("title", title, single_line="\n" not in title, optional=True),
+        TextField(
+            "title",
+            title,
+            single_line="\n" not in title,
+            optional=True,
+            heading=heading,
+        ),
         TextField("text", text, tip="Shift+Enter for a new line"),
     )
 
@@ -545,8 +553,9 @@ class TextLayersControls:
     def prompt_add(self) -> None:
         """Ask for the name and words of a new text layer, and a title if it is
         to have one, then add it where the playhead is now. The dialog opens on
-        the words, with a free name filled in. Nothing is added until it is
-        confirmed."""
+        the words, with a free name filled in. Its headings set the layer apart
+        from the clip, since a layer can hold many. Nothing is added until it
+        is confirmed."""
         if self._modal is None:
             return
         at = self._now()
@@ -556,15 +565,16 @@ class TextLayersControls:
             self.add(text, title, name=name, at=at)
 
         self._modal.prompt_text_fields(
-            "Add text",
+            "Add text layer",
             (
                 TextField(
                     "layer name",
                     self._new_name(),
                     single_line=True,
                     max_length=TEXT_LAYER_NAME_MAX,
+                    heading="Layer details",
                 ),
-                *_clip_fields("", NEW_TEXT_CLIP_TEXT),
+                *_clip_fields("", NEW_TEXT_CLIP_TEXT, heading="First text clip"),
             ),
             add,
             validate=lambda answer: _new_layer_error(*answer),
@@ -592,7 +602,7 @@ class TextLayersControls:
         )
         clips = add_text_clip((), clip, self._duration_sec)
         layer = new_text_layer(self._new_id(), _clean_name(name), clips)
-        self._insert("Add text", len(self._layers), layer)
+        self._insert("Add text layer", len(self._layers), layer)
 
     def duplicate(self, layer_id: str) -> None:
         """Add a copy of the layer right after it, unlocked."""

@@ -437,6 +437,8 @@ class TextField:
     max_length: int | None = None
     # A short tip, in brackets after the label.
     tip: str = ""
+    # A heading drawn above the field, which starts a section of the dialog.
+    heading: str | None = None
 
     @property
     def shown_label(self) -> str:
@@ -534,6 +536,7 @@ class TextFieldView:
     draft: str
     single_line: bool
     caret_index: int
+    heading: str | None = None
 
 
 @dataclass
@@ -701,6 +704,7 @@ class ModalHost:
                         field.draft,
                         field.spec.single_line,
                         field.caret_index,
+                        field.spec.heading,
                     )
                     for index, field in enumerate(text.fields)
                     if len(text.fields) > 1

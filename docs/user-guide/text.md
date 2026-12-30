@@ -19,7 +19,7 @@ To add your first text:
 
 1. Move the playhead to where the words should appear.
 2. Click the **+** on the **Layers** row, or press Ctrl+L, and choose **Text**. See [Adding a layer](layers.md#managing-layers) for the other ways.
-3. Type the words, then choose **Confirm**. Cancel adds nothing. The dialog opens with the cursor in **text**; Tab and Shift+Tab move between its three boxes:
+3. In the **Add text layer** dialog, type the words, then choose **Confirm**. Cancel adds nothing. **Layer details** is about the layer, and **First text clip** is the first of as many clips as you like; you add the rest later. The dialog opens with the cursor in **text**; Tab and Shift+Tab move between its three boxes:
    - **layer name**: what to call the layer in the editor, such as Chorus, in up to 9 characters. It starts as **Text 1**, or the next number that is free, and never shows on the video.
    - **title** (optional): a line above the words, in a style of its own. See [Titles and credits](#titles-and-credits).
    - **text**: the words. Shift+Enter starts a new line.
