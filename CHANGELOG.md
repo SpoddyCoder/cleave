@@ -164,6 +164,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- Pointing at the drag handle of a visualizer in the navigator, or on **Layout > Mixer**, no longer draws a line between the handle's dots and the **VIZ 1** beside them. One outline goes round both.
 - Moving the playhead from the transport bar or a song marker during a take now works as it does on the timeline strip. The take used to miss it.
 - A visualizer armed after going back during a take is no longer recorded over as far as the take had once reached.
 - Recording a take no longer deletes the clip it starts on when you stop before pressing anything, or runs on a clip that ends where the take starts. A clip the take stops at or inside carries on afterwards with its own blend mode and preset.

@@ -683,6 +683,46 @@ def test_the_navigator_rule_is_a_margin_clear_of_the_rows() -> None:
         assert set(gaps) == {0.0}
 
 
+def test_a_hovered_handle_has_one_outline_round_its_glyph_and_tag() -> None:
+    from cleave.viz import imgui_icon_button, shell_widgets
+
+    row_drag = shell_widgets.RowDrag(MagicMock())
+    boxes: list[tuple[float, ...]] = []
+    with _host():
+        io = imgui.get_io()
+        io.display_size = imgui.ImVec2(400.0, 200.0)
+
+        def frame() -> tuple[float, float]:
+            boxes.clear()
+            imgui.new_frame()
+            imgui.set_next_window_pos(imgui.ImVec2(0.0, 0.0))
+            imgui.set_next_window_size(imgui.ImVec2(400.0, 200.0))
+            imgui.begin("rows")
+            lead = shell_widgets.drag_glyph_lead()
+            row_drag.draw_handle(
+                "##handle", 20.0, (50.0, 74.0), blocked=False, lead=lead, text="VIZ 1"
+            )
+            widths = tuple(
+                imgui.calc_text_size(text).x
+                for text in (lead, shell_widgets.space_lead("VIZ 1"))
+            )
+            imgui.end()
+            imgui.render()
+            return widths
+
+        with (
+            patch.object(shell_widgets, "paint_hover", boxes.append),
+            patch.object(imgui_icon_button, "paint_hover", boxes.append),
+        ):
+            frame()
+            assert boxes == []
+            io.add_mouse_pos_event(25.0, 60.0)
+            frame()
+            widths = frame()
+    assert len(boxes) == 1
+    assert boxes[0][2] == pytest.approx(sum(widths))
+
+
 def test_navigator_end_row_bands_stay_inside_the_clipped_margins() -> None:
     from cleave.viz import shell_navigator
     from cleave.viz.commands import command_context

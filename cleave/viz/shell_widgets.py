@@ -10,7 +10,7 @@ from imgui_bundle import imgui
 from cleave.viz.button_paint import ButtonState, ButtonTone, button_text_role, paint_button
 from cleave.viz.drag_reorder import DRAG_PRESET, RowDragGesture
 from cleave.viz.icon_button import icon_gap, text_box
-from cleave.viz.imgui_icon_button import box_button, paint_box
+from cleave.viz.imgui_icon_button import box_button, paint_box, paint_hover
 from cleave.viz.imgui_theme import rgba, row_band_side
 from cleave.viz.material_icons import DRAG_INDICATOR_GLYPH
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
@@ -479,20 +479,20 @@ class RowDrag:
             pointer=PointerShape.NOT_ALLOWED if blocked else PointerShape.MOVE,
         )
         lit = not blocked and (state.hovered or state.held)
+        # One wash and outline round the glyph and the text together.
+        if lit:
+            paint_hover(box)
+            glyph_color = text_color = palette().icon_hover_fg
+        else:
+            glyph_color = palette().locked if blocked else palette().muted
         glyph_box = (box[0], box[1], glyph_column, box[3])
-        paint_box(
-            glyph_box,
-            DRAG_INDICATOR_GLYPH,
-            color=palette().locked if blocked else palette().muted,
-            hovered=lit,
-        )
+        paint_box(glyph_box, DRAG_INDICATOR_GLYPH, color=glyph_color)
         if text:
             label_box = (box[0] + glyph_column, box[1], text_w, box[3])
             paint_box(
                 label_box,
                 text,
                 color=palette().label if text_color is None else text_color,
-                hovered=lit,
                 icon=False,
             )
         if state.hovered and not state.held:
