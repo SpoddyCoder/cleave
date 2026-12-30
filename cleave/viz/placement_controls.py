@@ -7,7 +7,7 @@ the pointer into shares of the frame.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Hashable
 from dataclasses import dataclass, replace
 from typing import Protocol
 
@@ -34,30 +34,32 @@ from cleave.placement import (
     resize_card,
     snap_lines,
 )
-from cleave.text_layers import TextClip, text_clip_at
+from cleave.text_layers import TextClip, TextClips, text_clip_at
 from cleave.viz.card_placement import config_box_at_rest, config_size
-from cleave.viz.clip_presets import row_lock_reason
+from cleave.viz.clip_presets import row_lock_reason, text_clips_lock_reason
 from cleave.viz.edit_history import (
+    TIMELINE_SCOPE,
     EditHistory,
     EditScope,
     EditSnapshot,
     placement_scope,
-    text_layer_scope,
 )
 from cleave.viz.layer_placement import placement_at
 from cleave.viz.navigator import layer_slot_of, text_key_of
 from cleave.viz.session import TuningSession
 from cleave.viz.text_items import (
+    blank_text_clip,
     current_text_clip,
     find_text_layer,
-    swap_text_layer,
+    swap_text_clip,
     text_layer_card_config,
     text_layer_drawn,
     text_layer_id_of,
     text_layer_key,
     text_layer_or_blank,
 )
-from cleave.viz.text_layer_controls import text_layer_placement_key
+from cleave.viz.text_layer_controls import text_clip_placement_key
+from cleave.viz.timeline_clip_edits import show_text_clip
 
 # One arrow key press moves the box by this share of the frame.
 NUDGE_STEP = 0.001
@@ -75,7 +77,7 @@ class PlacementTarget(Protocol):
     """
 
     @property
-    def key(self) -> tuple[str, str]:
+    def key(self) -> tuple[Hashable, ...]:
         """Names the item. Its undo steps merge under this and what changed."""
         ...
 
@@ -91,8 +93,17 @@ class PlacementTarget(Protocol):
     def locked(self) -> bool: ...
 
     @property
+    def lock_reason(self) -> str | None:
+        """What to unlock to move it. None when no lock holds it."""
+        ...
+
+    @property
     def row_key(self) -> str:
         """The layer or text it is, as ``strip_rows`` keys them."""
+        ...
+
+    def show(self) -> None:
+        """Keep it the item with the box while it is changed."""
         ...
 
     @property
@@ -170,6 +181,13 @@ class LayerPlacementTarget:
         return self.scope_locked(self.scope)
 
     @property
+    def lock_reason(self) -> str | None:
+        return row_lock_reason(self.session, self.slot, "move it")
+
+    def show(self) -> None:
+        """Its page is open, so it is."""
+
+    @property
     def handles(self) -> tuple[Handle, ...]:
         return HANDLES
 
@@ -216,19 +234,23 @@ class LayerPlacementTarget:
 
 @dataclass(frozen=True)
 class TextLayerPlacementTarget:
-    """A text layer at rest, measured by *clip*, the one on show when it was
-    taken hold of. Corners scale it and sides set its wrap width.
+    """The clip of a text layer that starts at *start*, at rest. Corners scale
+    it and sides set its wrap width.
 
-    Its height, and its width while it does not wrap, come from its words. The
-    layer's anchor is what moves, so its other clips keep their edge or centre
-    in line with this one.
+    Its height, and its width while it does not wrap, come from its words.
     """
 
     session: TuningSession
     layer_id: str
-    clip: TextClip
+    start: float
     duration_sec: float
-    scope_locked: Callable[[EditScope], bool]
+
+    def _clip(self) -> TextClip:
+        """The clip as it is now, or a blank one once it is gone."""
+        clips = self._text_layer().clips
+        return next(
+            (clip for clip in clips if clip.start == self.start), blank_text_clip()
+        )
 
     def _text_layer(self) -> TextLayerConfig:
         return text_layer_or_blank(self.session.text, self.layer_id)
@@ -243,28 +265,40 @@ class TextLayerPlacementTarget:
 
     @property
     def state(self) -> CardPlacement:
-        return self._text_layer().placement
+        return self._clip().look.placement
 
     def set_state(self, state: CardPlacement) -> None:
-        swap_text_layer(
-            self.session.text, replace(self._text_layer(), placement=state)
-        )
+        clip = self._clip()
+        if clip.start == self.start:
+            look = replace(clip.look, placement=state)
+            swap_text_clip(
+                self.session.text, self._text_layer(), replace(clip, look=look)
+            )
 
     def _config(self) -> TextCardConfig:
         """How the clip draws now, to measure it."""
-        return text_layer_card_config(self._text_layer(), self.clip, self.duration_sec)
+        return text_layer_card_config(
+            self._text_layer(), self._clip(), self.duration_sec
+        )
 
     @property
-    def key(self) -> tuple[str, str]:
-        return text_layer_placement_key(self.layer_id)
+    def key(self) -> tuple[Hashable, ...]:
+        return text_clip_placement_key(self.layer_id, self.start)
 
     @property
     def scope(self) -> EditScope:
-        return text_layer_scope(self.layer_id)
+        return TIMELINE_SCOPE
 
     @property
     def locked(self) -> bool:
-        return self.scope_locked(self.scope)
+        return self.lock_reason is not None
+
+    @property
+    def lock_reason(self) -> str | None:
+        return text_clips_lock_reason(self.session, (self.row_key,))
+
+    def show(self) -> None:
+        show_text_clip(self.session, self.row_key, self.start)
 
     @property
     def handles(self) -> tuple[Handle, ...]:
@@ -330,6 +364,13 @@ class _Drag:
     guides: SnappedBox | None = None
 
 
+def _neighbours(clips: TextClips, start: float) -> TextClips:
+    """The clip before the one that starts at *start*, and the one after it."""
+    before = [clip for clip in clips if clip.start < start]
+    after = [clip for clip in clips if clip.start > start]
+    return (*before[-1:], *after[:1])
+
+
 class PlacementControls:
     """The box shown on the preview, and the drag or nudge that changes it."""
 
@@ -342,6 +383,7 @@ class PlacementControls:
         now: Callable[[], float],
         duration_sec: float,
         scope_locked: Callable[[EditScope], bool],
+        paused: Callable[[], bool] = lambda: True,
     ) -> None:
         self._session = session
         self._history = history
@@ -349,13 +391,14 @@ class PlacementControls:
         self._now = now
         self._duration_sec = duration_sec
         self._scope_locked = scope_locked
+        self._paused = paused
         self._drag: _Drag | None = None
         # A held press on the placement grid, which moves the box as it goes.
         self._pick: _Drag | None = None
 
     def target(self) -> PlacementTarget | None:
         """The selected layer while it is drawn in a box, from any of its pages,
-        or the selected text layer while it is on and has words to show.
+        or the clip a selected text layer's pages show, while the layer is on.
 
         None in preset curation, and for a layer while the preset browser
         auditions one, when every preset shows full frame.
@@ -385,10 +428,23 @@ class PlacementControls:
         if clip is None:
             return None
         return TextLayerPlacementTarget(
-            self._session, text_layer.id, clip, self._duration_sec, self._scope_locked
+            self._session, text_layer.id, clip.start, self._duration_sec
         )
 
-    def held_text_layer(self, *, paused: bool) -> str | None:
+    def shown_target(self) -> PlacementTarget | None:
+        """``target``, or None while the song plays through another clip of its
+        layer: the box would sit where that text is not."""
+        target = self.target()
+        text_layer = self._selected_text_layer()
+        if text_layer is None or self._paused() or self.dragging:
+            return target
+        if self._session.hold_text:
+            return target
+        playing = text_clip_at(text_layer.clips, self._now())
+        shown = current_text_clip(self._session.text, text_layer, self._now())
+        return target if playing is None or playing == shown else None
+
+    def held_text_layer(self) -> str | None:
         """The id of the text layer to keep on screen at rest because its page
         is open.
 
@@ -398,7 +454,7 @@ class PlacementControls:
         text_layer = self._selected_text_layer()
         if text_layer is None:
             return None
-        if paused or self.dragging:
+        if self._paused() or self.dragging:
             return text_layer.id
         playing = text_clip_at(text_layer.clips, self._now()) is not None
         return None if playing else text_layer.id
@@ -422,9 +478,10 @@ class PlacementControls:
         """Take hold of the box, by *handle* or to move it. False when it cannot
         change, saying what to unlock when a lock is why."""
         self.end_drag()
-        target = self.target()
+        target = self.shown_target()
         if target is None or self._refused(target):
             return False
+        target.show()
         self._drag = _Drag(target, handle, target.state, target.box())
         return True
 
@@ -432,9 +489,8 @@ class PlacementControls:
         """Whether *target* is locked. Says so."""
         if not target.locked:
             return False
-        reason = row_lock_reason(self._session, target.row_key, "move it")
-        if reason is not None:
-            self._history.report_refused(reason)
+        if target.lock_reason is not None:
+            self._history.report_refused(target.lock_reason)
         return True
 
     def drag_by(
@@ -496,11 +552,12 @@ class PlacementControls:
         A run of nudges undoes as one step, joined with the Placement page's
         own. A locked box stays put, and so does one being dragged.
         """
-        target = self.target()
+        target = self.shown_target()
         if target is None:
             return False
         if self.dragging or self._refused(target):
             return True
+        target.show()
         state, _placed = target.moved(target.state, target.box(), dx, dy, None)
         if self._history.pending:
             # A recorded take is running: the move joins its step.
@@ -525,6 +582,7 @@ class PlacementControls:
             target = self.target()
             if target is None or target.locked or self.dragging:
                 return
+            target.show()
             self._pick = _Drag(target, None, target.state, target.box())
         target = self._pick.target
         if spot is not None:
@@ -577,7 +635,8 @@ class PlacementControls:
     def _other_boxes(self, target: PlacementTarget) -> tuple[Placement, ...]:
         """Every other box on the frame, for a drag to line up with.
 
-        Text counts while it is off screen too, so two layers can match.
+        Text counts while it is off screen too, so two layers can match, and
+        so can a clip and the ones before and after it on its own layer.
         """
         now = self._now()
         texts = self._session.text
@@ -588,8 +647,13 @@ class PlacementControls:
             )
             for text_layer in texts.text_layers
             if text_layer_drawn(self._session, text_layer)
-            and text_layer_placement_key(text_layer.id) != target.key
-            and (clip := current_text_clip(texts, text_layer, now)) is not None
+            for clip in (
+                _neighbours(text_layer.clips, target.start)
+                if isinstance(target, TextLayerPlacementTarget)
+                and text_layer.id == target.layer_id
+                else (current_text_clip(texts, text_layer, now),)
+            )
+            if clip is not None
         )
         boxes = (
             placement_at(self._session, slot, now)

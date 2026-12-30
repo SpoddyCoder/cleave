@@ -6,14 +6,13 @@ import pygame
 import pytest
 
 from cleave.song_markers import SongMarker
-from cleave.text_layers import TextClip
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.commands import command_by_id
 from cleave.viz.strip_rows import strip_row_keys
 from cleave.viz.text_items import text_layer_key
 from cleave.viz.timeline_clip_edits import strip_clips
 from tests.support.following_strip import SLOT, SLOTS, FollowingStrip
-from tests.support.text_cards import text_layer
+from tests.support.text_cards import text_clip, text_layer
 from tests.support.viz import choose_modal_option, keydown, make_controls
 
 _BEATS = tuple(float(i) for i in range(121))
@@ -29,7 +28,7 @@ def _lane(*spans: tuple[float, float]) -> TimelineLane:
 
 def _controls(lanes=None, words=(), *, markers=(), **kwargs):
     """Two visualizers and one text layer with clips at the spans *words*."""
-    clips = [TextClip(s, e, f"word {i}") for i, (s, e) in enumerate(words)]
+    clips = [text_clip(s, e, f"word {i}") for i, (s, e) in enumerate(words)]
     controls = make_controls(
         beat_times=_BEATS,
         bar_times=_BARS,
@@ -243,7 +242,7 @@ def test_many_layers_scroll_under_options_that_stay() -> None:
         beat_times=_BEATS,
         bar_times=_BARS,
         text_layers=[
-            text_layer(TextClip(3.2, 5.0, "a"), layer_id=f"text_{i}") for i in range(4)
+            text_layer(text_clip(3.2, 5.0, "a"), layer_id=f"text_{i}") for i in range(4)
         ],
     )
     controls.prompt_snap_clips()

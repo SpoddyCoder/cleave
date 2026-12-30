@@ -62,34 +62,6 @@ layers:
     name: Credits
     enabled: true
     locked: false
-    title:
-      font_size: 40
-      colour: "#f0f4ff"
-      background_colour: "#5b6fd6"
-      margin_bottom: 12
-    text:
-      font_size: 26
-      colour: "#b8c4e0"
-      align: left
-    animation:
-      type: cascade
-      slide_direction: left
-      duration: 0.8
-      easing: expo
-    placement:
-      anchor: bottom-left
-      x: 0.05
-      y: 0.95
-      scale: 1.0
-      wrap: false
-      wrap_width: null
-    background:
-      padding: 24
-      colour: "#0c1020"
-      opacity: 0.85
-      border:
-        colour: "#5b6fd6"
-        width: 2
     clips: []
 
   - id: layer_1

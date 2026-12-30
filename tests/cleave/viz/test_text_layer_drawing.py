@@ -9,17 +9,16 @@ import pygame
 import pytest
 
 from cleave.placement import CardPlacement
-from cleave.text_layers import TextClip
 from cleave.viz.frame_finish import CardPanelCaches, _composite_text
 from cleave.viz.session import TuningSession
 from cleave.viz.text_card_layout import card_layout
 from cleave.viz.text_cards import build_card_layers, text_clip_card_config
 from tests.support.compositor_mock import recording_compositor
-from tests.support.text_cards import text_layer
+from tests.support.text_cards import text_clip, text_layer
 
 SONG = 60.0
-ONE = TextClip(1.0, 3.0, "one")
-TWO = TextClip(3.0, 5.0, "two two")
+ONE = text_clip(1.0, 3.0, "one")
+TWO = text_clip(3.0, 5.0, "two two")
 
 
 def _session(*layers) -> TuningSession:
@@ -70,6 +69,35 @@ def test_touching_clips_hand_over_without_both_on_screen() -> None:
     assert _drawn_text(session, 3.0) == ["two two"]
 
 
+def _panel_drawn(session: TuningSession, t_sec: float, cache) -> tuple:
+    """What was drawn and where, without the texture, new on every draw."""
+    call = _draw(session, t_sec, cache=cache).call_args
+    return call.args[1:], call.kwargs
+
+
+def test_touching_clips_each_draw_in_their_own_look() -> None:
+    small = text_clip(1.0, 3.0, "HHHH", font_size=20)
+    big = text_clip(
+        3.0, 5.0, "HHHH", font_size=60, placement=CardPlacement("top-left", 0.1, 0.1)
+    )
+    session = _session(text_layer(small, big))
+    # One cache for the layer, as live, and none, as in a render.
+    for cache in (CardPanelCaches(), None):
+        first, second, again = (
+            _panel_drawn(session, t, cache) for t in (2.0, 4.0, 2.5)
+        )
+        assert first == again != second
+    with patch("cleave.viz.frame_finish.composite_card_with_alpha") as composite:
+        _draw(session, 2.0)
+        _draw(session, 4.0)
+    drawn = [call.args[1] for call in composite.call_args_list]
+    assert [cfg.body.font_size for cfg in drawn] == [20, 60]
+    assert [cfg.placement for cfg in drawn] == [
+        small.look.placement,
+        big.look.placement,
+    ]
+
+
 def test_a_layer_that_is_off_or_out_of_mode_draws_nothing() -> None:
     session = _session(text_layer(ONE, enabled=False))
     with patch("cleave.viz.frame_finish.held_text_clip") as find:
@@ -81,8 +109,8 @@ def test_a_layer_that_is_off_or_out_of_mode_draws_nothing() -> None:
 
 
 def test_layers_draw_from_the_bottom_of_the_list() -> None:
-    front = text_layer(TextClip(0.0, 9.0, "front", "Name"))
-    back = text_layer(TextClip(0.0, 9.0, "back"), layer_id="text_2")
+    front = text_layer(text_clip(0.0, 9.0, "front", "Name"))
+    back = text_layer(text_clip(0.0, 9.0, "back"), layer_id="text_2")
     assert _drawn_text(_session(front, back), 4.0) == ["back", "front"]
 
 
@@ -100,7 +128,7 @@ def test_a_held_layer_shows_its_current_clip_at_rest() -> None:
 
 
 def test_a_clip_shorter_than_its_animation_still_shows_in_full() -> None:
-    short = TextClip(1.0, 1.2, "hey")
+    short = text_clip(1.0, 1.2, "hey")
     session = _session(text_layer(short, duration=2.0))
     coming, middle, going = (
         _draw(session, t).call_args.kwargs["alpha"] for t in (1.05, 1.1, 1.15)
@@ -111,7 +139,7 @@ def test_a_clip_shorter_than_its_animation_still_shows_in_full() -> None:
 
 
 def test_a_clip_past_the_end_of_the_song_animates_out_with_it() -> None:
-    session = _session(text_layer(TextClip(50.0, 90.0, "last")))
+    session = _session(text_layer(text_clip(50.0, 90.0, "last")))
     before, late, last = (
         _draw(session, SONG - left).call_args.kwargs["alpha"]
         for left in (1.0, 0.25, 0.1)
@@ -151,7 +179,7 @@ def test_the_panel_is_one_block_of_text_high() -> None:
 
 @pytest.mark.parametrize("text", ["\u200b", "words\n\u200b", "", "\n"])
 def test_a_line_with_nothing_to_see_still_draws(text: str) -> None:
-    clip = TextClip(0.0, 1.0, text)
+    clip = text_clip(0.0, 1.0, text)
     cfg = text_clip_card_config(text_layer(clip), clip, SONG)
     assert build_card_layers(cfg, 1920, 1080).panel_h > 0
 
@@ -166,13 +194,13 @@ def _ink(surface: pygame.Surface, row_from: int, row_to: int) -> tuple[int, int]
 @pytest.mark.parametrize("wrap_width", [None, 0.6])
 @pytest.mark.parametrize("align", ["left", "centre", "right"])
 def test_lines_line_up_by_the_tracks_alignment(align: str, wrap_width) -> None:
-    clip = TextClip(0.0, 1.0, "HHHHHHHHHHHH\nHH")
     placement = CardPlacement(
         "bottom", 0.5, 0.9, wrap=wrap_width is not None, wrap_width=wrap_width
     )
-    cfg = text_clip_card_config(
-        text_layer(clip, align=align, placement=placement), clip, SONG
+    clip = text_clip(
+        0.0, 1.0, "HHHHHHHHHHHH\nHH", align=align, placement=placement
     )
+    cfg = text_clip_card_config(text_layer(clip), clip, SONG)
     # Only the words are left to measure.
     cfg = replace(cfg, background=replace(cfg.background, opacity=0.0))
     panel = build_card_layers(cfg, 1920, 1080).settled_panel

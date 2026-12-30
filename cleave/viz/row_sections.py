@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, Literal
 
 from cleave.config_schema.project_render import render_format_is_hdr
 from cleave.effects.registry import effect_roster
-from cleave.text_layers import uses_titles
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 
@@ -534,14 +533,34 @@ def _text_page(item: str, header: RowKind, *groups: SectionNode) -> SectionDef:
     )
 
 
+def _clip_has_title(state: TuningViewState, item: str) -> bool:
+    clip = state.text.text_layer(item).clip
+    return clip is not None and bool(clip.title)
+
+
+def _text_look_page(
+    item: str, header: RowKind, *groups: SectionNode, has_clips: bool
+) -> SectionDef:
+    """A page of the look of the clip on show, led by which clip that is. With
+    no clips there is only a button to add one."""
+    if not has_clips:
+        return _text_page(
+            item, header, SectionNode(commands=("text_layer.add_clip",))
+        )
+    return _text_page(
+        item,
+        header,
+        _general_section(RowKind.TEXT_CLIP_INDEX, text_layer=item),
+        *groups,
+    )
+
+
 def _text_title_section(item: str) -> SectionNode:
-    """The title's style, while the layer uses titles."""
+    """The title's style, while the clip on show has a title."""
     return SectionNode(
         conditional=ConditionalRowsDef(
             name=f"text_{item}_title",
-            predicate=lambda state, _desc: uses_titles(
-                state.text.text_layer(item).layer.clips
-            ),
+            predicate=lambda state, _desc: _clip_has_title(state, item),
             children=(
                 _text_item_section(
                     item,
@@ -561,8 +580,9 @@ def _text_title_section(item: str) -> SectionNode:
 def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
     """The own page of the text layer with the row key *item*.
 
-    The layer's switch, then one clip's own settings. What every clip shares
-    is on the pages under it. The clip rows show while there is a clip.
+    The layer's own settings, then the words and times of the clip on show. How
+    that clip looks is on the pages under it. The clip rows show while there is
+    a clip.
     """
     clip_rows = (
         *(
@@ -603,9 +623,9 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
 
 
 @lru_cache(maxsize=64)
-def text_style_section(item: str) -> SectionDef:
-    """How a text layer's words, titles, and the panel behind them look."""
-    return _text_page(
+def text_style_section(item: str, *, has_clips: bool) -> SectionDef:
+    """How the clip's words and title, and the panel behind them, look."""
+    return _text_look_page(
         item,
         RowKind.TEXT_LAYER_STYLE_HEADER,
         _text_title_section(item),
@@ -631,13 +651,14 @@ def text_style_section(item: str) -> SectionDef:
             RowKind.TEXT_LAYER_BORDER_WIDTH,
             RowKind.TEXT_LAYER_BORDER_COLOUR,
         ),
+        has_clips=has_clips,
     )
 
 
 @lru_cache(maxsize=64)
-def text_placement_section(item: str) -> SectionDef:
-    """Where a text layer sits, and where its lines break."""
-    return _text_page(
+def text_placement_section(item: str, *, has_clips: bool) -> SectionDef:
+    """Where the clip sits, and where its lines break."""
+    return _text_look_page(
         item,
         RowKind.TEXT_LAYER_PLACEMENT_HEADER,
         _text_item_section(
@@ -653,12 +674,13 @@ def text_placement_section(item: str) -> SectionDef:
             RowKind.TEXT_LAYER_WRAP,
             RowKind.TEXT_LAYER_WRAP_WIDTH,
         ),
+        has_clips=has_clips,
     )
 
 
 @lru_cache(maxsize=64)
-def text_animation_section(item: str) -> SectionDef:
-    """How a text layer's clips come on and go off."""
+def text_animation_section(item: str, *, has_clips: bool) -> SectionDef:
+    """How the clip comes on and goes off."""
     slides = ConditionalRowsDef(
         name=f"text_{item}_animation_slide_direction",
         predicate=(
@@ -669,7 +691,7 @@ def text_animation_section(item: str) -> SectionDef:
             SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION),
         ),
     )
-    return _text_page(
+    return _text_look_page(
         item,
         RowKind.TEXT_LAYER_ANIMATION_HEADER,
         SectionNode(
@@ -685,6 +707,7 @@ def text_animation_section(item: str) -> SectionDef:
                 ),
             )
         ),
+        has_clips=has_clips,
     )
 
 
@@ -1610,20 +1633,32 @@ TIMELINE_PAGE_SECTION = SectionDef(
     ),
 )
 
+_TEXT_LOOK_KINDS = (
+    kinds_in_section(text_style_section("", has_clips=True))
+    | kinds_in_section(text_placement_section("", has_clips=True))
+    | kinds_in_section(text_animation_section("", has_clips=True))
+)
 TEXT_LAYER_SECTION_KINDS = (
     kinds_in_section(text_layer_section("", has_clips=True))
-    | kinds_in_section(text_style_section(""))
-    | kinds_in_section(text_placement_section(""))
-    | kinds_in_section(text_animation_section(""))
+    | _TEXT_LOOK_KINDS
     | {
         RowKind.TEXT_LAYER_DELETE,
         RowKind.TEXT_CLIP_ADD,
         RowKind.TEXT_CLIP_DELETE,
     }
 )
-# The rows that change a text clip, which the timeline's lock holds too.
-TEXT_CLIP_EDIT_KINDS = frozenset(
-    {
+# The rows that change a text clip, which the timeline's lock holds too. The
+# pages' own headings and the row that says which clip it is change none.
+TEXT_CLIP_EDIT_KINDS = (
+    _TEXT_LOOK_KINDS
+    - {
+        RowKind.PAGE_GENERAL_HEADER,
+        RowKind.TEXT_CLIP_INDEX,
+        RowKind.TEXT_LAYER_STYLE_HEADER,
+        RowKind.TEXT_LAYER_PLACEMENT_HEADER,
+        RowKind.TEXT_LAYER_ANIMATION_HEADER,
+    }
+    | {
         RowKind.TEXT_CLIP_TITLE,
         RowKind.TEXT_CLIP_TEXT,
         RowKind.TEXT_CLIP_START,

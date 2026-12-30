@@ -8,6 +8,7 @@ from typing import Any
 from cleave.config_schema.text_layers import (
     DEFAULT_TEXT_ANIMATION_DURATION,
     DEFAULT_TEXT_PLACEMENT,
+    new_credits_look,
     new_text_layer,
 )
 from cleave.placement import CardPlacement
@@ -22,13 +23,14 @@ from cleave.config import (
     TextLayerStyleConfig,
     TextLayerTitleConfig,
 )
-from cleave.text_layers import TextClip
+from cleave.text_layers import TextClip, TextLook
 from cleave.viz.navigator import TEXT_PAGES, row_node_id, text_page_node_id
 from cleave.viz.session import TuningSession
 from cleave.viz.text_items import (
     find_text_layer,
+    swap_text_clip,
     swap_text_layer,
-    text_layer_look,
+    text_clip_look,
     with_look,
 )
 
@@ -98,19 +100,20 @@ def card_cfg(
 def card_layer(
     key: str = "card_1", *clips: TextClip, enabled: bool = True
 ) -> TextLayerConfig:
-    """A text layer with a title, in the look of a new project's credits."""
+    """A text layer with a title, its clips in the look of a new project's credits."""
     name = {"card_1": "Card 1", "card_2": "Card 2"}.get(key, key)
+    clips = clips or (text_clip(5.0, 35.0, "Line one\nLine two", "Title"),)
     layer = new_text_layer(
-        key, name, clips or (TextClip(5.0, 35.0, "Line one\nLine two", "Title"),)
+        key, name, tuple(replace(clip, look=new_credits_look()) for clip in clips)
     )
-    return replace(layer, enabled=enabled, placement=DEFAULT_TEXT_PLACEMENT)
+    return replace(layer, enabled=enabled)
 
 
 def card_layers() -> tuple[TextLayerConfig, ...]:
     """Two layers of titled clips, front to back."""
     return (
         card_layer("card_1"),
-        card_layer("card_2", TextClip(70.0, 100.0, "Words", "Credits")),
+        card_layer("card_2", text_clip(70.0, 100.0, "Words", "Credits")),
     )
 
 
@@ -129,8 +132,9 @@ def add_cards(session: TuningSession) -> None:
 
 
 class CardEdit:
-    """A text layer in *session* as plain attributes: its look, its
-    ``animation_type``, and the ``title`` and ``text`` of its first clip. Setting one swaps in a changed layer."""
+    """A text layer in *session* as plain attributes: whether it is ``enabled``,
+    and its first clip's look, ``animation_type``, ``title``, and ``text``.
+    Setting one swaps in a changed layer."""
 
     def __init__(self, session: TuningSession, layer_id: str) -> None:
         object.__setattr__(self, "_session", session)
@@ -143,44 +147,44 @@ class CardEdit:
 
     def __getattr__(self, name: str) -> Any:
         layer = self._layer()
+        if name == "enabled":
+            return layer.enabled
+        clip = layer.clips[0]
         if name in ("title", "text"):
-            return getattr(layer.clips[0], name)
+            return getattr(clip, name)
         if name == "animation_type":
-            return layer.animation.type
-        return getattr(text_layer_look(layer), name)
+            return clip.look.animation.type
+        return getattr(text_clip_look(clip), name)
 
     def __setattr__(self, name: str, value: Any) -> None:
         layer = self._layer()
+        if name == "enabled":
+            swap_text_layer(self._session.text, replace(layer, enabled=value))
+            return
+        clip = layer.clips[0]
         if name in ("title", "text"):
-            clip = replace(layer.clips[0], **{name: value})
-            layer = replace(layer, clips=(clip, *layer.clips[1:]))
-        elif name == "animation_type":
-            layer = replace(layer, animation=replace(layer.animation, type=value))
+            clip = replace(clip, **{name: value})
         else:
-            layer = with_look(layer, replace(text_layer_look(layer), **{name: value}))
-        swap_text_layer(self._session.text, layer)
+            if name == "animation_type":
+                name, value = "animation", replace(clip.look.animation, type=value)
+            clip = with_look(clip, replace(text_clip_look(clip), **{name: value}))
+        swap_text_clip(self._session.text, layer, clip)
 
 
 def card(session: TuningSession, layer_id: str = "card_1") -> CardEdit:
     return CardEdit(session, layer_id)
 
 
-def text_layer(
-    *clips: TextClip,
-    layer_id: str = "text_1",
-    enabled: bool = True,
+def text_look(
+    *,
     align: str = "centre",
     font_size: int = 30,
     animation_type: str = "fade",
     duration: float = 0.5,
     placement: CardPlacement = CardPlacement("bottom", 0.5, 0.9),
     background_colour: tuple[int, int, int] | None = None,
-) -> TextLayerConfig:
-    return TextLayerConfig(
-        id=layer_id,
-        name="Lyrics",
-        enabled=enabled,
-        locked=False,
+) -> TextLook:
+    return TextLook(
         title=TextLayerTitleConfig(
             font="monospace",
             font_size=font_size,
@@ -195,6 +199,12 @@ def text_layer(
             background_colour=background_colour,
             align=align,  # type: ignore[arg-type]
         ),
+        background=TextBackgroundConfig(
+            padding=10,
+            colour=(34, 51, 68),
+            opacity=0.5,
+            border=TextBorderConfig(colour=(200, 100, 50), width=2),
+        ),
         animation=TextLayerAnimationConfig(
             type=animation_type,  # type: ignore[arg-type]
             slide_direction="left",
@@ -202,13 +212,24 @@ def text_layer(
             easing="linear",
         ),
         placement=placement,
-        background=TextBackgroundConfig(
-            padding=10,
-            colour=(34, 51, 68),
-            opacity=0.5,
-            border=TextBorderConfig(colour=(200, 100, 50), width=2),
-        ),
-        clips=clips,
+    )
+
+
+def text_clip(
+    start: float, end: float, text: str, title: str = "", **look: Any
+) -> TextClip:
+    """A clip in ``text_look``, changed by *look*."""
+    return TextClip(start, end, text, title, look=text_look(**look))
+
+
+def text_layer(
+    *clips: TextClip, layer_id: str = "text_1", enabled: bool = True, **look: Any
+) -> TextLayerConfig:
+    """A text layer of *clips*, all in ``text_look(**look)`` when *look* is given."""
+    if look:
+        clips = tuple(replace(clip, look=text_look(**look)) for clip in clips)
+    return TextLayerConfig(
+        id=layer_id, name="Lyrics", enabled=enabled, locked=False, clips=clips
     )
 
 

@@ -17,6 +17,7 @@ from cleave.config_schema.text_layers import (
     DEFAULT_TEXT_LAYER_NAME,
     TextAlign,
     new_text_layer,
+    new_text_look,
 )
 from cleave.placement import CardPlacement
 from cleave.text_layers import TextClip, nearest_text_clip, text_clip_at
@@ -88,8 +89,9 @@ def text_layer_in_words(layer: TextLayerConfig) -> str:
 def current_text_clip(
     texts: TextLayersRuntime, layer: TextLayerConfig, t_sec: float
 ) -> TextClip | None:
-    """The clip the layer's page and box are about: the selected one, else the
-    one at the playhead, else the nearest. None on a layer with no clips."""
+    """The clip on show, which the layer's pages and box are about: the selected
+    one, else the one at the playhead, else the nearest. None on a layer with no
+    clips."""
     selected = texts.selected_text_clip
     if selected is not None and selected[0] == layer.id:
         for clip in layer.clips:
@@ -100,12 +102,11 @@ def current_text_clip(
 
 @dataclass(frozen=True)
 class TextLayerLook:
-    """A text layer's settings on one level, as its page's rows name them.
+    """A text clip's look on one level, as the rows of its layer's pages name it.
 
-    ``body`` is a clip's words, under its title.
+    ``body`` is the clip's words, under its title.
     """
 
-    enabled: bool
     placement: CardPlacement
     animation: TextLayerAnimationConfig
     title_font: str
@@ -125,12 +126,12 @@ class TextLayerLook:
     border_width: int
 
 
-def text_layer_look(layer: TextLayerConfig) -> TextLayerLook:
-    title, text, background = layer.title, layer.text, layer.background
+def text_clip_look(clip: TextClip) -> TextLayerLook:
+    look = clip.look
+    title, text, background = look.title, look.text, look.background
     return TextLayerLook(
-        enabled=layer.enabled,
-        placement=layer.placement,
-        animation=layer.animation,
+        placement=look.placement,
+        animation=look.animation,
         title_font=title.font,
         title_font_size=title.font_size,
         title_colour=title.colour,
@@ -149,15 +150,15 @@ def text_layer_look(layer: TextLayerConfig) -> TextLayerLook:
     )
 
 
-def with_look(layer: TextLayerConfig, look: TextLayerLook) -> TextLayerConfig:
-    """*layer* with *look*. Its words, times, and name stay."""
-    return replace(
-        layer,
-        enabled=look.enabled,
+def with_look(clip: TextClip, look: TextLayerLook) -> TextClip:
+    """*clip* with *look*. Its words and times stay."""
+    current = clip.look
+    changed = replace(
+        current,
         placement=look.placement,
         animation=look.animation,
         title=replace(
-            layer.title,
+            current.title,
             font=look.title_font,
             font_size=look.title_font_size,
             colour=look.title_colour,
@@ -165,7 +166,7 @@ def with_look(layer: TextLayerConfig, look: TextLayerLook) -> TextLayerConfig:
             margin_bottom=look.title_margin_bottom,
         ),
         text=replace(
-            layer.text,
+            current.text,
             font=look.body_font,
             font_size=look.body_font_size,
             colour=look.body_colour,
@@ -173,17 +174,18 @@ def with_look(layer: TextLayerConfig, look: TextLayerLook) -> TextLayerConfig:
             align=look.align,
         ),
         background=replace(
-            layer.background,
+            current.background,
             colour=look.background_colour,
             padding=look.background_padding,
             opacity=look.opacity_pct / 100.0,
             border=replace(
-                layer.background.border,
+                current.background.border,
                 colour=look.border_colour,
                 width=look.border_width,
             ),
         ),
     )
+    return replace(clip, look=changed)
 
 
 def swap_text_layer(
@@ -195,8 +197,29 @@ def swap_text_layer(
             texts.text_layers[index] = layer
 
 
+def swap_text_clip(
+    texts: TextLayersRuntime, layer: TextLayerConfig, clip: TextClip
+) -> None:
+    """Put *clip* in place of the one on *layer* with its start. Nothing when
+    that is gone."""
+    swap_text_layer(
+        texts,
+        replace(
+            layer,
+            clips=tuple(
+                clip if other.start == clip.start else other for other in layer.clips
+            ),
+        ),
+    )
+
+
 def blank_text_layer(layer_id: str) -> TextLayerConfig:
     return new_text_layer(layer_id, DEFAULT_TEXT_LAYER_NAME, ())
+
+
+def blank_text_clip() -> TextClip:
+    """Stands for the clip on show where a layer has none."""
+    return TextClip(0.0, 0.0, "", look=new_text_look())
 
 
 def text_layer_or_blank(
@@ -213,7 +236,7 @@ def text_layer_card_config(
     layer: TextLayerConfig, clip: TextClip | None, song_duration: float | None
 ) -> TextCardConfig:
     """What to measure the layer by: *clip*, or no words on an empty layer."""
-    return text_clip_card_config(layer, clip or TextClip(0.0, 0.0, ""), song_duration)
+    return text_clip_card_config(layer, clip or blank_text_clip(), song_duration)
 
 
 def clip_words(clip: TextClip) -> str:

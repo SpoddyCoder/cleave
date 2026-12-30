@@ -185,15 +185,15 @@ def selection_touches(session: TuningSession, slot: str) -> bool:
 def set_clip_selection(session: TuningSession, selection: ClipSelection) -> None:
     """Replace the selection; a new anchor starts its flash and title swipe.
 
-    A text clip that becomes the anchor is the one its page shows, and leaving
-    text clips lets that go.
+    A text clip that becomes the anchor is the one its pages show, and with no
+    text clip selected they follow the playhead.
     """
     tl = session.timeline
     before = tl.clip_selection
     layer_id = text_layer_id_of(None if selection.anchor is None else selection.anchor[0])
     if layer_id is not None and selection.anchor is not None:
         session.text.selected_text_clip = (layer_id, selection.anchor[1])
-    elif before.anchor is not None and is_text_key(before.anchor[0]):
+    else:
         session.text.selected_text_clip = None
     if before == selection:
         return
@@ -209,6 +209,22 @@ def set_clip_selection(session: TuningSession, selection: ClipSelection) -> None
 def select_clip(session: TuningSession, slot: str, start: float) -> None:
     """Select only the clip at *start* on *slot*."""
     set_clip_selection(session, ClipSelection.only(slot, start))
+
+
+def show_text_clip(session: TuningSession, key: str, start: float) -> None:
+    """Make the clip at *start* the one its layer's pages show, and keep it so
+    as the song plays on. It is selected, alone unless it is one of several."""
+    layer_id = text_layer_id_of(key)
+    if layer_id is None:
+        return
+    if not clip_selection_allowed(session):
+        session.text.selected_text_clip = (layer_id, start)
+        return
+    selection = session.timeline.clip_selection
+    if selection.contains(key, start):
+        set_clip_selection(session, selection.with_anchor(key, start))
+    else:
+        select_clip(session, key, start)
 
 
 def clear_clip_selection(session: TuningSession) -> None:

@@ -1,7 +1,7 @@
-"""Words for the credits a new project starts with.
+"""The credits a new project starts with: their words, look, and place.
 
-The template has their look and place, but no clips, since their times
-depend on the song. ``separate`` adds them once the song is analysed.
+The template has their layer, but no clips, since their times depend on the
+song. ``separate`` adds them once the song is analysed.
 """
 
 from __future__ import annotations
@@ -12,7 +12,12 @@ from pathlib import Path
 import yaml
 
 from cleave.config import dump_yaml, project_viz_config_path
-from cleave.config_schema.text_layers import TEXT_TYPE
+from cleave.config_schema.descriptors import PersistCtx
+from cleave.config_schema.text_layers import (
+    TEXT_TYPE,
+    dump_text_clips,
+    new_credits_look,
+)
 from cleave.signals import analysed_song_duration
 from cleave.text_layers import TextClip, TextClips
 
@@ -27,13 +32,16 @@ def default_credits_clips(song_sec: float) -> TextClips:
     # The last whole second, so the credits have animated off before the song stops.
     end = float(math.floor(song_sec))
     opening_end = _OPENING_START_SEC + _CLIP_SEC
+    look = new_credits_look()
     clips: list[TextClip] = []
     if opening_end <= end:
         clips.append(
-            TextClip(_OPENING_START_SEC, opening_end, _WORDS, "Your Track Title")
+            TextClip(
+                _OPENING_START_SEC, opening_end, _WORDS, "Your Track Title", look=look
+            )
         )
     if end - _CLIP_SEC >= opening_end:
-        clips.append(TextClip(end - _CLIP_SEC, end, _WORDS, "Credits"))
+        clips.append(TextClip(end - _CLIP_SEC, end, _WORDS, "Credits", look=look))
     return tuple(clips)
 
 
@@ -47,9 +55,8 @@ def add_default_credits_clips(project_dir: Path) -> None:
     with path.open(encoding="utf-8") as fh:
         data = yaml.safe_load(fh)
     (credits,) = (layer for layer in data["layers"] if layer["type"] == TEXT_TYPE)
-    credits["clips"] = [
-        {"start": clip.start, "end": clip.end, "title": clip.title, "text": clip.text}
-        for clip in default_credits_clips(duration)
-    ]
+    credits["clips"] = dump_text_clips(
+        default_credits_clips(duration), PersistCtx(cfg=None, session=None)
+    )
     with path.open("w", encoding="utf-8") as fh:
         dump_yaml(data, fh)

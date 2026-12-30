@@ -342,7 +342,7 @@ class TextCardConfig:
 
 @dataclass(frozen=True)
 class TextLayerAnimationConfig:
-    """How each clip comes and goes. The clip has the times."""
+    """How a clip comes and goes. The clip has the times."""
 
     type: TextAnimationType
     slide_direction: TextSlideDirection
@@ -352,7 +352,7 @@ class TextLayerAnimationConfig:
 
 @dataclass(frozen=True)
 class TextLayerTitleConfig:
-    """The look of the clips' titles."""
+    """The look of a clip's title."""
 
     font: str
     font_size: int
@@ -363,7 +363,7 @@ class TextLayerTitleConfig:
 
 @dataclass(frozen=True)
 class TextLayerStyleConfig:
-    """The look of a text layer's words."""
+    """The look of a clip's words."""
 
     font: str
     font_size: int
@@ -374,17 +374,12 @@ class TextLayerStyleConfig:
 
 @dataclass(frozen=True)
 class TextLayerConfig:
-    """Text clips that share one look and place. Swapped whole when edited."""
+    """A row of text clips, each with its own look. Swapped whole when edited."""
 
     id: str
     name: str
     enabled: bool
     locked: bool
-    title: TextLayerTitleConfig
-    text: TextLayerStyleConfig
-    animation: TextLayerAnimationConfig
-    placement: CardPlacement
-    background: TextBackgroundConfig
     clips: TextClips
 
 

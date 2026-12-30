@@ -57,6 +57,8 @@ class PersistCtx:
     cfg: Any
     session: Any
     cfg_dir: Path | None = None
+    # Off leaves the clips of the text layers out.
+    text_clips: bool = True
 
 
 def as_mapping(data: Any, label: str) -> dict[str, Any]:

@@ -4,8 +4,9 @@
 same names for the same gestures, so the strip's pointer, keys, menu, and
 clipboard use whichever fits the row. A text clip has words where a layer clip
 has a level, blend, cuts, and a preset. The timeline's lock and the text
-layer's own refuse these edits, on every row one would change.
-Rows are named by row key (``strip_rows``), and what each edit does to a text_layer's clips is in
+layer's own refuse these edits, on every row one would change. A clip's look
+goes with it, and is edited on its layer's pages (``TextLayerControls``).
+Rows are named by row key (``strip_rows``), and what each edit does to a text layer's clips is in
 ``cleave.text_layers``.
 """
 
@@ -17,12 +18,14 @@ from dataclasses import dataclass, replace
 from cleave.config_schema.text_layers import (
     NEW_TEXT_CLIP_SEC,
     NEW_TEXT_CLIP_TEXT,
+    new_text_look,
 )
 from cleave.text_layers import (
     TextClip,
     TextClips,
     add_text_clip,
     free_clip_start,
+    look_for_new_clip,
     move_text_clips,
     remove_text_clip,
     roll_text_clips,
@@ -150,7 +153,7 @@ class TextClipEditor:
 
     def add_clip_at(self, key: str, t_sec: float) -> bool:
         """Add a clip of sample words from *t_sec* (snapped), up to the next
-        clip, and select it. False when there is no room or edits are blocked."""
+        clip, in the look of the one before it, and select it. False when there is no room or edits are blocked."""
         if not self.row_allowed(key):
             return False
         clips = self.clips(key)
@@ -178,6 +181,7 @@ class TextClipEditor:
             start,
             start + NEW_TEXT_CLIP_SEC,
             NEW_TEXT_CLIP_TEXT,
+            look=look_for_new_clip(clips, start) or new_text_look(),
         )
         added = add_text_clip(clips, clip, self.duration_sec)
         if added == clips:

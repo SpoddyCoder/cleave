@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 
 from cleave.text_layers import (
-    TextClip,
     add_text_clip,
+    look_for_new_clip,
     move_text_clips,
     ordered_clips,
     paste_text_clip,
@@ -16,14 +16,14 @@ from cleave.text_layers import (
     split_text_clip,
     text_clip_at,
     trim_text_clip,
-    uses_titles,
 )
 from cleave.timeline import MIN_CLIP_SEC
+from tests.support.text_cards import text_clip
 
 SONG = 20.0
-A = TextClip(1.0, 3.0, "a")
-B = TextClip(3.0, 5.0, "b")  # touches A
-C = TextClip(8.0, 10.0, "c")
+A = text_clip(1.0, 3.0, "a")
+B = text_clip(3.0, 5.0, "b")  # touches A
+C = text_clip(8.0, 10.0, "c")
 CLIPS = (A, B, C)
 
 
@@ -39,7 +39,7 @@ def test_clips_are_sorted_and_may_touch() -> None:
 
 def test_overlapping_clips_are_refused() -> None:
     with pytest.raises(ValueError, match="overlap"):
-        ordered_clips([A, TextClip(2.5, 4.0, "x")])
+        ordered_clips([A, text_clip(2.5, 4.0, "x")])
 
 
 @pytest.mark.parametrize(
@@ -57,11 +57,11 @@ def test_overlapping_clips_are_refused() -> None:
     ],
 )
 def test_adding_a_clip(start: float, end: float, added: tuple | None) -> None:
-    new = add_text_clip(CLIPS, TextClip(start, end, "new"), SONG)
+    new = add_text_clip(CLIPS, text_clip(start, end, "new"), SONG)
     if added is None:
         assert new == CLIPS
     else:
-        clip = TextClip(*added, "new")
+        clip = text_clip(*added, "new")
         assert new == ordered_clips([*CLIPS, clip])
 
 
@@ -74,18 +74,18 @@ def test_removing_a_clip() -> None:
     [(3.0, (6.0, 8.0)), (-3.0, (3.0, 5.0)), (4.5, (6.0, 8.0)), (1.5, (4.5, 6.5))],
 )
 def test_a_moved_clip_stops_at_its_neighbours(shift: float, moved: tuple) -> None:
-    assert move_text_clips(CLIPS, [B], shift, SONG) == (A, TextClip(*moved, "b"), C)
+    assert move_text_clips(CLIPS, [B], shift, SONG) == (A, text_clip(*moved, "b"), C)
 
 
 def test_a_moved_clip_stays_inside_the_song() -> None:
-    assert move_text_clips(CLIPS, [A], -5.0, SONG)[0] == TextClip(0.0, 2.0, "a")
-    assert move_text_clips(CLIPS, [C], 99.0, SONG)[2] == TextClip(18.0, 20.0, "c")
+    assert move_text_clips(CLIPS, [A], -5.0, SONG)[0] == text_clip(0.0, 2.0, "a")
+    assert move_text_clips(CLIPS, [C], 99.0, SONG)[2] == text_clip(18.0, 20.0, "c")
 
 
 def test_clips_moved_together_keep_their_gaps_and_stop_together() -> None:
     assert move_text_clips(CLIPS, [A, B], 99.0, SONG) == (
-        TextClip(4.0, 6.0, "a"),
-        TextClip(6.0, 8.0, "b"),
+        text_clip(4.0, 6.0, "a"),
+        text_clip(6.0, 8.0, "b"),
         C,
     )
     assert move_text_clips(CLIPS, [A, C], 99.0, SONG) == CLIPS  # B is in the way
@@ -93,7 +93,7 @@ def test_clips_moved_together_keep_their_gaps_and_stop_together() -> None:
 
 def test_moved_clips_that_meet_touch_exactly() -> None:
     """Else the shared boundary could not be rolled, or the clips would overlap."""
-    clips = (TextClip(0.1, 0.4, "a"), TextClip(0.7, 1.1, "b"), TextClip(1.9, 2.3, "c"))
+    clips = (text_clip(0.1, 0.4, "a"), text_clip(0.7, 1.1, "b"), text_clip(1.9, 2.3, "c"))
     right = move_text_clips(clips, clips[:2], 99.0, SONG)
     assert right[1].end == clips[2].start
     left = move_text_clips(clips, clips[1:], -99.0, SONG)
@@ -102,7 +102,7 @@ def test_moved_clips_that_meet_touch_exactly() -> None:
 
 
 def test_a_clip_with_no_spare_room_does_not_move() -> None:
-    packed = (A, B, TextClip(5.0, 6.0, "c"))
+    packed = (A, B, text_clip(5.0, 6.0, "c"))
     assert move_text_clips(packed, [B], 4.0, SONG) == packed
 
 
@@ -112,8 +112,8 @@ def test_a_clip_with_no_spare_room_does_not_move() -> None:
 )
 def test_rolling_a_shared_boundary(t: float, edge: float) -> None:
     assert roll_text_clips(CLIPS, A, t) == (
-        TextClip(1.0, edge, "a"),
-        TextClip(edge, 5.0, "b"),
+        text_clip(1.0, edge, "a"),
+        text_clip(edge, 5.0, "b"),
         C,
     )
 
@@ -124,28 +124,28 @@ def test_a_boundary_with_a_gap_does_not_roll() -> None:
 
 
 def test_a_pasted_clip_covers_what_was_there() -> None:
-    new = TextClip(2.0, 4.0, "new")
+    new = text_clip(2.0, 4.0, "new")
     assert paste_text_clip(CLIPS, new, SONG) == (
-        TextClip(1.0, 2.0, "a"),
+        text_clip(1.0, 2.0, "a"),
         new,
-        TextClip(4.0, 5.0, "b"),
+        text_clip(4.0, 5.0, "b"),
         C,
     )
     # Inside one clip, its words stay on both sides.
-    inside = TextClip(8.5, 9.5, "new")
+    inside = text_clip(8.5, 9.5, "new")
     assert paste_text_clip((C,), inside, SONG) == (
-        TextClip(8.0, 8.5, "c"),
+        text_clip(8.0, 8.5, "c"),
         inside,
-        TextClip(9.5, 10.0, "c"),
+        text_clip(9.5, 10.0, "c"),
     )
-    assert paste_text_clip(CLIPS, TextClip(0.0, 9.95, "new"), SONG) == (
-        TextClip(0.0, 9.95, "new"),
+    assert paste_text_clip(CLIPS, text_clip(0.0, 9.95, "new"), SONG) == (
+        text_clip(0.0, 9.95, "new"),
     )
 
 
 def test_a_pasted_clip_ends_with_the_song_or_does_not_land() -> None:
-    assert paste_text_clip((), TextClip(19.0, 25.0, "n"), SONG)[0].end == SONG
-    assert paste_text_clip(CLIPS, TextClip(19.95, 25.0, "n"), SONG) == CLIPS
+    assert paste_text_clip((), text_clip(19.0, 25.0, "n"), SONG)[0].end == SONG
+    assert paste_text_clip(CLIPS, text_clip(19.95, 25.0, "n"), SONG) == CLIPS
 
 
 @pytest.mark.parametrize(
@@ -160,7 +160,7 @@ def test_a_pasted_clip_ends_with_the_song_or_does_not_land() -> None:
     ],
 )
 def test_trimming_a_clip(edge, t: float, span: tuple) -> None:
-    assert trim_text_clip(CLIPS, B, edge, t, SONG) == (A, TextClip(*span, "b"), C)
+    assert trim_text_clip(CLIPS, B, edge, t, SONG) == (A, text_clip(*span, "b"), C)
 
 
 def test_trimming_stops_at_the_ends_of_the_song() -> None:
@@ -168,22 +168,41 @@ def test_trimming_stops_at_the_ends_of_the_song() -> None:
     assert trim_text_clip(CLIPS, C, "end", 99.0, SONG)[2].end == SONG
 
 
+BIG = text_clip(3.0, 5.0, "b", font_size=80)
+
+
+def test_a_clips_look_goes_with_it_through_every_edit() -> None:
+    clips = (A, BIG, C)
+    for edited in (
+        split_text_clip(clips, BIG, 4.0)[1:3],
+        move_text_clips(clips, (BIG,), 1.0, SONG)[1:2],
+        trim_text_clip(clips, BIG, "end", 6.0, SONG)[1:2],
+        roll_text_clips(clips, A, 3.5)[1:2],
+        # Pasted over, it keeps the part outside.
+        paste_text_clip(clips, text_clip(4.0, 5.0, "new"), SONG)[1:2],
+    ):
+        assert edited and all(clip.look == BIG.look for clip in edited)
+
+
+def test_a_new_clip_takes_the_look_of_the_one_before_or_else_after() -> None:
+    clips = (A, BIG, text_clip(8.0, 10.0, "c", font_size=12))
+    looks = [look_for_new_clip(clips, t) for t in (0.0, 6.0, 12.0)]
+    assert looks == [A.look, BIG.look, clips[2].look]
+    assert look_for_new_clip((), 1.0) is None
+
+
 def test_splitting_copies_the_words() -> None:
     assert split_text_clip(CLIPS, B, 4.0) == (
         A,
-        TextClip(3.0, 4.0, "b"),
-        TextClip(4.0, 5.0, "b"),
+        text_clip(3.0, 4.0, "b"),
+        text_clip(4.0, 5.0, "b"),
         C,
     )
     assert split_text_clip(CLIPS, B, 3.05) == CLIPS
     assert split_text_clip(CLIPS, B, 9.0) == CLIPS
 
 
-def test_a_layer_uses_titles_when_a_clip_has_one_or_there_are_none() -> None:
-    plain = TextClip(0.0, 1.0, "one")
-    assert uses_titles(())
-    assert not uses_titles((plain,))
-    assert uses_titles((plain, TextClip(1.0, 2.0, "", "Name")))
-    # Only spaces is no title.
+def test_a_title_of_only_spaces_is_none() -> None:
+    plain = text_clip(0.0, 1.0, "one")
     (blank,) = set_text_clip_title((plain,), plain, " \n")
     assert blank.title == ""

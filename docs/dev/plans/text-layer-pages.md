@@ -2,7 +2,7 @@
 
 Two changes to text layers, in this order, each its own commit. Both are done.
 
-Later changes replace parts of this. Add layer has no **Credits card**: it offers one kind of text, with an optional title and an optional layer name, in one look. The numbered names are gone, and a text layer is listed as `TXT: <name>`, or by its number of clips. A clip's title and words share the **Edit text** dialog. [text-clip-looks.md](text-clip-looks.md) plans to make Style, Placement, and Animation the clip's own settings, not the layer's.
+Later changes replace parts of this. Add layer has no **Credits card**: it offers one kind of text, with an optional title and an optional layer name, in one look. The numbered names are gone, and a text layer is listed as `TXT: <name>`, or by its number of clips. A clip's title and words share the **Edit text** dialog. Style, Placement, and Animation are now the clip's own settings, not the layer's: see [text-clip-looks.md](text-clip-looks.md).
 
 1. Drop the card type. Any clip can have a title, so a card is just a clip with one.
 2. Split the text layer's long page into four: Main, Style, Placement, and Animation.

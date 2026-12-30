@@ -36,7 +36,7 @@ def text_layer_items(
     rename_hint = hint("rename it")
     delete_hint = hint("delete it")
     layer = layers.layer(layer_id)
-    enabled = layer.look().enabled
+    enabled = layer.enabled
     switch = (
         ContextMenuItem(
             id=f"{id_prefix}.enabled",

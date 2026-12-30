@@ -627,9 +627,7 @@ def draw_live_overlay(
             held_layer=(
                 None
                 if runtime.controls.window.play_fullscreen
-                else runtime.controls.placement.held_text_layer(
-                    paused=runtime.playback.paused
-                )
+                else runtime.controls.placement.held_text_layer()
             ),
             panel_cache=runtime.card_panel_caches,
             output_probe=_mixer_light_probe(runtime),

@@ -19,8 +19,6 @@ from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_layout import SPLITTER_HIT_PX, Rect
 from cleave.viz.shell_widgets import packed_color, rect_has_point
-from cleave.viz.text_items import text_layer_id_of
-from cleave.viz.text_layer_controls import text_layer_placement_key
 from cleave.viz.theme import palette, ui_chrome_px
 
 FloatRect = tuple[float, float, float, float]
@@ -143,7 +141,7 @@ class ShellPlacement:
         """What a press here would hold. A locked box has nothing to hold, but
         with *locked* counts too, to say so."""
         layout = self._ctx.layout
-        target = self._ctx.controls.placement.target()
+        target = self._ctx.controls.placement.shown_target()
         if target is None or layout is None or (target.locked and not locked):
             return None
         frame = self._frame()
@@ -226,10 +224,7 @@ class ShellPlacement:
             focus.region is not ShellRegion.INSPECTOR
             or cursor is None
             or cursor.kind not in _EDGE_ROWS
-            or cursor.text_layer is None
-            or target.key != text_layer_placement_key(
-                text_layer_id_of(cursor.text_layer) or ""
-            )
+            or target.row_key != cursor.text_layer
             or self.dragging
             or self._ctx.controls.placement_grid.is_open
         ):
@@ -252,7 +247,7 @@ class ShellPlacement:
         """
         controls = self._ctx.controls.placement
         layout = self._ctx.layout
-        target = controls.target()
+        target = controls.shown_target()
         if target is None or layout is None or self._shows_bare_edge(target):
             return
         frame = self._frame()

@@ -7,14 +7,13 @@ from dataclasses import replace
 import pytest
 
 from cleave.song_markers import SongMarker
-from cleave.text_layers import TextClip
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.edit_history import EditHistory
 from cleave.viz.modal import ModalHost
 from cleave.viz.song_marker_controls import SongMarkerController
 from cleave.viz.text_items import text_layer_key
 from cleave.viz.timeline_clip_edits import row_clips, strip_clips
-from tests.support.text_cards import text_layer
+from tests.support.text_cards import text_clip, text_layer
 from tests.support.timeline import make_lane, make_timeline_controls
 from tests.support.viz import stub_playback_state
 
@@ -161,8 +160,8 @@ def _setup_text(**kwargs):
     """The same clip on a visualizer and two text layers, starting on 0:30."""
     setup = _setup(layer_1=make_lane(0, (30.0, 1), (50.0, 0)), **kwargs)
     setup[1].text.text_layers = [
-        text_layer(TextClip(30.0, 50.0, "words")),
-        text_layer(TextClip(30.0, 50.0, "names", "Title"), layer_id="card_1"),
+        text_layer(text_clip(30.0, 50.0, "words")),
+        text_layer(text_clip(30.0, 50.0, "names", "Title"), layer_id="card_1"),
     ]
     return setup
 

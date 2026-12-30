@@ -27,6 +27,7 @@ def no_placement() -> SimpleNamespace:
     return SimpleNamespace(
         dragging=False,
         target=lambda: None,
+        shown_target=lambda: None,
         end_drag=lambda: None,
         cancel_drag=lambda: None,
         end_pick=lambda: None,

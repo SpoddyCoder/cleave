@@ -16,15 +16,15 @@ from cleave.viz.timeline_pointer import TimelinePointer
 from cleave.viz.timeline_strip_layout import timeline_band_height_px
 from cleave.viz.wiring import make_timeline_controls
 from tests.support.confirm import confirm
-from tests.support.text_cards import text_layer
+from tests.support.text_cards import text_clip, text_layer
 from tests.support.viz import keydown, make_controls
 
 TOP = "text_layer:text_1"
 LOW = "text_layer:text_2"
-A = TextClip(10.0, 20.0, "Hello\nthere")
-B = TextClip(20.0, 30.0, "bee")  # touches A
-C = TextClip(60.0, 70.0, "sea")
-D = TextClip(40.0, 50.0, "dee")
+A = text_clip(10.0, 20.0, "Hello\nthere")
+B = text_clip(20.0, 30.0, "bee")  # touches A
+C = text_clip(60.0, 70.0, "sea")
+D = text_clip(40.0, 50.0, "dee")
 LANE = TimelineLane(baseline=0.0, cues=[SlotCue(10.0, 1.0), SlotCue(20.0, 0.0)])
 
 

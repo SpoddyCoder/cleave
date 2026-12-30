@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Hashable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -153,6 +153,8 @@ from cleave.viz.navigator import (
     layer_slot_of,
     row_node_id,
     text_key_of,
+    text_page_node_id,
+    text_page_of,
     timeline_row_node_id,
     timeline_row_slot_of,
 )
@@ -166,6 +168,7 @@ from cleave.viz.shell_focus import (
 )
 from cleave.viz.row_fill_controls import RowFillController
 from cleave.viz.row_kinds import RowDescriptor, RowKind
+from cleave.viz.row_sections import TEXT_CLIP_EDIT_KINDS
 from cleave.viz.row_spec import section_lock_blocks_mutation
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import (
@@ -247,6 +250,7 @@ class TuningControls:
         self.inline_edit = InlineEditController(
             self._modal_host.start_text_input,
             self._modal_host.stop_text_input,
+            self._hold_text_clip,
         )
 
         self.context_menu = ContextMenuState()
@@ -453,7 +457,6 @@ class TuningControls:
             on_open=self._show_text_layer,
             on_removed=self._leave_text_layer,
             on_notification=self.show_notification,
-            clip_held=lambda: self.text_clip_editor.dragging,
         )
         self.layer_rows = LayerRowControls(
             session,
@@ -497,6 +500,7 @@ class TuningControls:
             now=lambda: current_sec(self.playback, self.duration_sec),
             duration_sec=duration_sec,
             scope_locked=self._edit_scope_locked,
+            paused=lambda: self.playback.paused,
         )
         self.placement_grid = PlacementGrid(self.placement)
         self._layer_canvases = LayerCanvasSync(
@@ -1059,7 +1063,6 @@ class TuningControls:
             self.value_nudge.release()
         self._key_repeat.tick(dt_sec)
         # An open menu hangs off a row, so the rows wait for it to close.
-        self.text_layers.tick()
         self.navigator_follow.tick(dt_sec, held=self.context_menu.is_open)
         self._config_save.tick()
         self.page_history.observe(self.shell_focus.selected_id, dt_sec)
@@ -1179,11 +1182,19 @@ class TuningControls:
 
     def _select_timeline_row_page(self, row: int) -> None:
         """Show the strip row at *row* in the inspector: a layer row's clip page,
-        or a text row's own page, where the clip's words and times are."""
+        or a text row's own page, where the clip's words and times are. One of
+        the other pages of a text layer stays, so one clip can be styled after
+        another."""
         key = strip_row_key(self.session, row)
         if key is None:
             return
-        page_id = row_node_id(key) if is_text_key(key) else timeline_row_node_id(key)
+        text_page = text_page_of(self.shell_focus.selected_id)
+        if not is_text_key(key):
+            page_id = timeline_row_node_id(key)
+        elif text_page is not None:
+            page_id = text_page_node_id(key, text_page)
+        else:
+            page_id = row_node_id(key)
         self.shell_focus.nav_expanded |= ancestor_ids(page_id)
         self.shell_focus.selected_id = page_id
 
@@ -1282,6 +1293,15 @@ class TuningControls:
     def _focus_layer_inspector(self, node_id: str) -> None:
         self.navigator.select(node_id)
         self.navigator.activate()
+
+    def _hold_text_clip(self, target: Hashable) -> None:
+        """Select the text clip whose value is being typed or picked, so what is
+        entered goes to it even once the playhead has moved on."""
+        if not isinstance(target, RowDescriptor) or target.kind not in TEXT_CLIP_EDIT_KINDS:
+            return
+        layer_id = text_layer_id_of(target.text_layer)
+        if layer_id is not None:
+            self.text_layers.layer(layer_id).show_clip()
 
     def _current_text_clip(self, key: str) -> TextClip | None:
         layer_id = text_layer_id_of(key)

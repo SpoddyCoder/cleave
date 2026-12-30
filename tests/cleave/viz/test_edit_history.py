@@ -67,7 +67,7 @@ def _session() -> SimpleNamespace:
             )
         },
         text=SimpleNamespace(
-            text_layers=[replace(layer, placement=CARD) for layer in card_layers()],
+            text_layers=list(card_layers()),
             selected_text_clip=None,
         ),
         layout=SimpleNamespace(
@@ -429,22 +429,22 @@ def test_a_placement_edit_carries_its_own_scope_and_undoes() -> None:
     assert (layer.placed, layer.placement, layer.edge_softness_pct) == (True, box, 10)
 
 
-def test_a_card_placement_edit_carries_the_cards_scope_and_undoes() -> None:
+def test_an_edit_to_a_clips_look_carries_both_scopes_and_undoes() -> None:
     session = _session()
     locked: set[tuple[str, ...]] = set()
     history = EditHistory(session, scope_locked=lambda scope: scope in locked)
     moved = CardPlacement("bottom-left", 0.2, 0.95, 1.5, True, 0.3)
-    scope = text_layer_scope("card_2")
-    with history.recording("Move text", scope=scope):
+    with history.recording("Move text"):
         card(session, "card_2").placement = moved
-    assert history.undo_scopes == {scope}
+    scope = text_layer_scope("card_2")
+    assert history.undo_scopes == {TIMELINE_SCOPE, scope}
     locked.add(scope)
     assert history.undo_locks == {scope}
     history.undo()
     assert card(session, "card_2").placement == CARD
     history.redo()
     assert card(session, "card_2").placement == moved
-    card(session).placement = moved
+    card(session).body_font_size = 99
     assert not history.can_undo
 
 

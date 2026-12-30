@@ -71,11 +71,16 @@ class InlineTextView:
 
 @dataclass(frozen=True)
 class ColourTarget:
-    """A colour property. ``current`` is None when an optional colour is unset."""
+    """A colour property. ``current`` is None when an optional colour is unset.
+
+    ``apply`` runs for every colour picked on the way, then ``done`` once the
+    edit ends, after Esc has put the first colour back.
+    """
 
     current: Rgb | None
     apply: Callable[[Rgb | None], None]
     optional: bool = False
+    done: Callable[[], None] = lambda: None
 
 
 @dataclass
@@ -92,7 +97,10 @@ class InlineEditController:
         self,
         on_start_text_input: Callable[[], None] | None = None,
         on_stop_text_input: Callable[[], None] | None = None,
+        on_begin: Callable[[Hashable], None] | None = None,
     ) -> None:
+        """``on_begin`` hears the target of each edit as it opens."""
+        self._on_begin = on_begin
         self._on_start_text_input = on_start_text_input
         self._on_stop_text_input = on_stop_text_input
         self._text: InlineTextState | None = None
@@ -141,7 +149,7 @@ class InlineEditController:
         validate: Callable[[str], str | None] | None = None,
         max_length: int | None = None,
     ) -> None:
-        self.finish()
+        self._begin(target)
         self._text = InlineTextState(
             target=target,
             draft=initial,
@@ -156,13 +164,18 @@ class InlineEditController:
             self._on_start_text_input()
 
     def begin_colour(self, descriptor: RowDescriptor, target: ColourTarget) -> None:
-        self.finish()
+        self._begin(descriptor)
         self._colour = ColourEditState(descriptor, target, target.current)
 
     def begin_choice(self, state: ChoiceListState) -> None:
         """Open a combo's list. A pick applies at once; Esc keeps the value."""
-        self.finish()
+        self._begin(state.target)
         self._choice = state
+
+    def _begin(self, target: Hashable) -> None:
+        self.finish()
+        if self._on_begin is not None:
+            self._on_begin(target)
 
     def hover_choice(self, index: int) -> None:
         if self._choice is not None:
@@ -189,8 +202,10 @@ class InlineEditController:
         Clicking away is not an error. Text that fails validation is dropped.
         An open list closes with its value unchanged.
         """
-        self._colour = None
+        colour, self._colour = self._colour, None
         self._choice = None
+        if colour is not None:
+            colour.target.done()
         state = self._text
         if state is None:
             return
@@ -206,6 +221,7 @@ class InlineEditController:
             self._colour = None
             if colour.value != colour.target.current:
                 colour.target.apply(colour.target.current)
+            colour.target.done()
         if self._text is not None:
             self._end_text()
 

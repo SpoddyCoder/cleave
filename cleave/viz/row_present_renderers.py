@@ -120,7 +120,7 @@ def row_value_color_for(
 
     if kind in TEXT_LAYER_SECTION_KINDS:
         texts = state.text
-        if desc.text_layer is not None and not texts.text_layer(desc.text_layer).runtime.enabled:
+        if desc.text_layer is not None and not texts.text_layer(desc.text_layer).layer.enabled:
             return palette().disabled
         if not locked_blocked and not row_available(state, desc):
             return palette().disabled

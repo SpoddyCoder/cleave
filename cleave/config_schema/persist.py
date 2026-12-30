@@ -13,13 +13,18 @@ from cleave.config_schema.timeline import persist_timeline
 
 
 def persisted_session_payload(
-    cfg: Any, session: Any, *, layer_z_order: Sequence[str] | None = None
+    cfg: Any,
+    session: Any,
+    *,
+    layer_z_order: Sequence[str] | None = None,
+    text_clips: bool = True,
 ) -> dict[str, Any]:
     """The project file for *session*. *layer_z_order* lists the visualizers in
-    another order than the session has them."""
+    another order than the session has them. *text_clips* off leaves out the clips
+    of the text layers, for a caller that compares them itself."""
     cfg_dir = getattr(cfg, "config_path", None)
     cfg_dir = cfg_dir.parent if cfg_dir is not None else None
-    ctx = PersistCtx(cfg=cfg, session=session, cfg_dir=cfg_dir)
+    ctx = PersistCtx(cfg=cfg, session=session, cfg_dir=cfg_dir, text_clips=text_clips)
     return {
         "layers": persist_layers(ctx, layer_z_order or session.layer_z_order),
         "mixer": persist_mixer(ctx),

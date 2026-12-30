@@ -121,6 +121,7 @@ def colour_edit_action(
                 target.apply(parse_hex_colour_or_none(draft))
             else:
                 target.apply(parse_hex_colour(draft, "colour"))
+            target.done()
 
         controls.inline_edit.begin_text(
             desc,

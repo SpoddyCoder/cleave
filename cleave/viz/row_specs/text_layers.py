@@ -45,7 +45,11 @@ from cleave.viz.row_specs.common import (
 from cleave.viz.strip_rows import row_locked
 from cleave.viz.text_card_layout import card_rest_box
 from cleave.viz.text_items import find_text_layer, text_layer_id_of
-from cleave.viz.text_layer_controls import TextLayerControls, clip_title_error
+from cleave.viz.text_layer_controls import (
+    TextColourPick,
+    TextLayerControls,
+    clip_title_error,
+)
 from cleave.viz.tuning_view_state import TextLayerBlock, TuningViewState
 
 if TYPE_CHECKING:
@@ -229,10 +233,13 @@ def _colour_target(
     field: str, *, optional: bool = False
 ) -> Callable[[TuningControls, RowDescriptor], ColourTarget]:
     def target(controls: TuningControls, desc: RowDescriptor) -> ColourTarget:
+        layer = _controls(controls, desc)
+        pick = TextColourPick(layer, field)
         return ColourTarget(
-            current=getattr(_controls(controls, desc).look(), field),
-            apply=getattr(_controls(controls, desc), f"set_{field}"),
+            current=getattr(layer.look(), field),
+            apply=pick.apply,
             optional=optional,
+            done=pick.done,
         )
 
     return target
@@ -345,7 +352,7 @@ def _jump_easing(
 def _format_enabled(
     state: TuningViewState, desc: RowDescriptor
 ) -> str:
-    return on_off_text(_block(state, desc).runtime.enabled)
+    return on_off_text(_block(state, desc).layer.enabled)
 
 
 def _apply_enabled(
@@ -360,8 +367,8 @@ def _apply_enabled(
 def _toggle_enabled(
     controls: TuningControls, desc: RowDescriptor
 ) -> None:
-    look = _controls(controls, desc).look()
-    _controls(controls, desc).set_enabled(not look.enabled)
+    layer = _controls(controls, desc)
+    layer.set_enabled(not layer.enabled)
 
 
 def _format_locked(state: TuningViewState, desc: RowDescriptor) -> str:
@@ -600,8 +607,8 @@ def _toggle_hold(controls: TuningControls, _desc: RowDescriptor) -> None:
     controls.text_layers.toggle_hold()
 
 
-_EVERY_CLIP_HELP = (
-    "Everything here applies to every clip on this text layer. For words with another look, place, or animation, add another text layer."
+_CLIP_ON_SHOW_HELP = (
+    "Everything here changes one clip: the one selected on the timeline strip, or else the one at the playhead or nearest it. Changing a clip selects it. The layer's other clips stay as they are."
 )
 
 SPECS: dict[RowKind, RowSpec] = {
@@ -627,8 +634,8 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Layer",
         help_entries=(("E", "enable/disable"), ("L", "lock/unlock")),
         help_description=(
-            "Words on the picture, in one or more clips. This page has the settings of one clip; the Style, Placement, and Animation pages have what every clip shares. A clip can have a title above its words. Text always draws in front of the visualizers, and a text layer higher in the list draws in front of those below it.",
-            "Add a clip for more words in the same look and place. Add a text layer for another look or place, or for words on screen at the same time as others.",
+            "Words on the picture, in one or more clips. This page has the layer's own settings and one clip's words and times; the Style, Placement, and Animation pages have how that clip looks. A clip can have a title above its words. Text always draws in front of the visualizers, and a text layer higher in the list draws in front of those below it.",
+            "Add a clip for more words. It starts in the look and place of the clip before it, and can then have its own. Add a text layer for words on screen at the same time as others.",
             "Drag the row to reorder it. Right-click it to rename, duplicate, or delete it. A name is optional: a layer without one shows how many clips it holds.",
         ),
         toggle_enabled=_toggle_enabled,
@@ -644,7 +651,7 @@ SPECS: dict[RowKind, RowSpec] = {
         choice=bool_choice(lambda s, d: _block(s, d).layer.locked, lock_text),
         help_title="Text Layer Lock",
         help_description=(
-            "Protects this text layer from accidental edits: its settings, its clips on the timeline, its place in the order, and deleting it. The Timeline lock holds its clips too.",
+            "Protects this text layer from accidental edits: its settings, its clips and their looks, its place in the order, and deleting it. The Timeline lock holds its clips and their looks too.",
         ),
         parent_group="text_layer",
         blocked_by_section_lock=False,
@@ -689,7 +696,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Text Clip",
         help_description=(
-            "One clip of this text layer: its words and when they are on screen. Nothing here changes the other clips.",
+            "One clip of this text layer: its words and when they are on screen. The Style, Placement, and Animation pages have how it looks. Nothing here changes the other clips.",
             "This is the clip selected on the timeline strip, or else the one at the playhead or nearest it.",
         ),
         parent_group="text_layer",
@@ -725,7 +732,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Add Clip",
         help_entries=(("Enter", "add a clip to this text layer"),),
         help_description=(
-            "Adds more words to this text layer, in the same look and place. The clip starts at the playhead, or in the next gap when another clip is there, with its text open for typing.",
+            "Adds more words to this text layer, in the look and place of the clip before. The clip starts at the playhead, or in the next gap when another clip is there, with its text open for typing.",
             "You can also double-click a gap in the layer's row on the timeline strip.",
         ),
         parent_group="text_layer",
@@ -750,7 +757,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Style",
         help_description=(
             "How the words and titles look, and the panel and border behind them.",
-            _EVERY_CLIP_HELP,
+            _CLIP_ON_SHOW_HELP,
         ),
         toggle_enabled=_toggle_enabled,
         toggle_hold_text=_toggle_hold,
@@ -764,7 +771,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Placement",
         help_description=(
             "Where the text sits on the frame, how big it is, and where its lines break.",
-            _EVERY_CLIP_HELP,
+            _CLIP_ON_SHOW_HELP,
         ),
         toggle_enabled=_toggle_enabled,
         toggle_hold_text=_toggle_hold,
@@ -778,7 +785,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Animation",
         help_description=(
             "How the text comes on screen and goes off again.",
-            _EVERY_CLIP_HELP,
+            _CLIP_ON_SHOW_HELP,
         ),
         toggle_enabled=_toggle_enabled,
         toggle_hold_text=_toggle_hold,
@@ -874,7 +881,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_enabled,
         apply_horizontal=_apply_enabled,
-        choice=bool_choice(lambda s, d: _block(s, d).runtime.enabled),
+        choice=bool_choice(lambda s, d: _block(s, d).layer.enabled),
         help_title="Text Layer Enabled",
         help_description=(
             "Shows or hides every clip of this text layer in playback and renders.",
@@ -892,7 +899,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Enter And Exit",
         help_description=(
-            "The transition each clip comes on with and goes off with, how long it takes, and how it speeds up and slows down.",
+            "The transition the clip comes on with and goes off with, how long it takes, and how it speeds up and slows down.",
         ),
         parent_group="text_layer",
     ),
@@ -969,7 +976,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "You can also drag the text on the preview: inside it to move it, a corner to scale it, or its left or right side to set its width. Hold Alt to ignore snap.",
             "The grid button on this heading moves the text to a corner, an edge, or the centre.",
             "When its words or scale change, the text grows away from the edges it is near, so text in the bottom right grows up and to the left.",
-            "The text stays on screen while any page of its layer is open. When the song plays through its own time, you see its animation instead.",
+            "The text stays on screen while any page of its layer is open. When the song plays through one of the layer's clips, you see that clip and its animation instead. The outline and handles go while the clip is another than the one shown here.",
         ),
         parent_group="text_layer",
     ),
@@ -1064,8 +1071,8 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Title",
         help_description=(
-            "A line above the words, in a style of its own. These settings show while any clip on the layer has a title, and are kept when none does.",
-            "Each clip has its own title text, set on the text layer's own page.",
+            "A line above the words, in a style of its own. These settings show while the clip has a title, and are kept when it has none.",
+            "The title itself is set on the text layer's own page.",
         ),
         parent_group="text_layer",
     ),

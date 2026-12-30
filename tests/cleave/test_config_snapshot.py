@@ -32,7 +32,7 @@ from cleave.config_schema.render import parse_render_section
 from cleave.paths import resource_dir
 from cleave.project import AudioGainSettings, write_manifest
 from cleave.preset_list_entry import PresetListEntry
-from cleave.viz.text_items import text_layer_look, with_look
+from cleave.viz.text_items import text_clip_look, with_look
 from tests.support.config import (
     saved_layer,
     TEST_LAYER_STEMS,
@@ -52,7 +52,6 @@ from cleave.config_snapshot import (
 )
 from cleave.stems import FOUR_STEM_NAMES
 from cleave.preset_playlist import playlist_at_dir
-from cleave.text_layers import TextClip
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.session import (
     LayerRuntime,
@@ -62,7 +61,7 @@ from cleave.viz.session import (
     session_from_cfg,
     text_layers_runtime_from_cfg,
 )
-from tests.support.text_cards import card, card_layer, lock_text, text_layer
+from tests.support.text_cards import card, card_layer, lock_text, text_clip, text_layer
 
 
 def _minimal_snapshot_session(
@@ -703,12 +702,10 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
         user_config_path=root / "user-config.yaml",
         render=RenderConfig(post_fx=default_post_fx_config()),
     )
-    first = with_look(
-        card_layer(
-            "text_1", TextClip(20.0, 60.0, "Line one\nLine two", "My Title")
-        ),
+    styled = with_look(
+        text_clip(20.0, 60.0, "Line one\nLine two", "My Title"),
         replace(
-            text_layer_look(card_layer()),
+            text_clip_look(card_layer().clips[0]),
             placement=CardPlacement("top-right", 0.9, 0.1, 1.5),
             title_font_size=14,
             title_font="dejavusans",
@@ -720,6 +717,7 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
             background_padding=9,
         ),
     )
+    first = replace(card_layer("text_1"), clips=(styled,))
     post_fx_runtime = default_post_fx_runtime()
     session = TuningSession(
         layer_z_order=list(DEFAULT_LAYER_SLOTS),
@@ -769,10 +767,16 @@ def test_write_session_snapshot_persists_text_layers(tmp_path: Path) -> None:
     assert (first["id"], second["id"]) == ("text_1", "text_2")
     assert (first["type"], first["locked"]) == ("text", False)
     assert first["enabled"] is True
-    assert first["clips"] == [
-        {"start": 20.0, "end": 60.0, "title": "My Title", "text": "Line one\nLine two\n"}
-    ]
-    assert first["placement"] == {
+    (clip,) = first["clips"]
+    look = clip["look"]
+    assert clip == {
+        "look": look,
+        "start": 20.0,
+        "end": 60.0,
+        "title": "My Title",
+        "text": "Line one\nLine two\n",
+    }
+    assert look["placement"] == {
         "anchor": "top-right",
         "x": 0.9,
         "y": 0.1,
@@ -780,15 +784,14 @@ def test_write_session_snapshot_persists_text_layers(tmp_path: Path) -> None:
         "wrap": False,
         "wrap_width": None,
     }
-    assert "enabled" not in first["title"]
-    assert first["title"]["font_size"] == 14
-    assert first["title"]["font"] == "dejavusans"
-    assert first["title"]["margin_bottom"] == 6
-    assert first["text"]["font_size"] == 18
-    assert first["text"]["font"] == "ubuntumono"
-    assert first["background"]["padding"] == 9
-    assert first["background"]["opacity"] == 0.75
-    assert first["background"]["border"]["width"] == 4
+    assert look["title"]["font_size"] == 14
+    assert look["title"]["font"] == "dejavusans"
+    assert look["title"]["margin_bottom"] == 6
+    assert look["text"]["font_size"] == 18
+    assert look["text"]["font"] == "ubuntumono"
+    assert look["background"]["padding"] == 9
+    assert look["background"]["opacity"] == 0.75
+    assert look["background"]["border"]["width"] == 4
 
     _visualizers, round_trip = _parse_layers(data, cfg.paths.preset_root)
     assert list(round_trip) == session.text.text_layers
@@ -1067,9 +1070,9 @@ def test_write_session_snapshot_text_without_cfg_render(tmp_path: Path) -> None:
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    first = data["layers"][0]
-    assert first["clips"][0]["title"] == "My Title"
-    assert first["placement"]["anchor"] == "top-right"
+    (clip,) = data["layers"][0]["clips"]
+    assert clip["title"] == "My Title"
+    assert clip["look"]["placement"]["anchor"] == "top-right"
 
 
 def test_write_session_snapshot_persists_timeline_at_bottom(tmp_path: Path) -> None:
@@ -1278,13 +1281,13 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                         "id": "text_1",
                         "type": "text",
                         "name": "Credits",
-                        "title": {"font_size": 24},
                         "clips": [
                             {
                                 "start": 10,
                                 "end": 40,
                                 "title": "Round Trip Title",
                                 "text": "Round trip body",
+                                "look": {"title": {"font_size": 24}},
                             }
                         ],
                     },
@@ -1504,9 +1507,9 @@ def test_text_layers_survive_a_save(tmp_path: Path) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
     layers = [
         text_layer(
-            TextClip(1.5, 4.25, "Caf\u00e9 au lait: yes"),
-            TextClip(4.25, 6.0, "two\nlines\n"),
-            TextClip(7.0, 8.0, ""),
+            text_clip(1.5, 4.25, "Caf\u00e9 au lait: yes"),
+            text_clip(4.25, 6.0, "two\nlines\n"),
+            text_clip(7.0, 8.0, ""),
             background_colour=(1, 2, 3),
         ),
         text_layer(layer_id="text_2", enabled=False, align="right"),
@@ -1523,7 +1526,7 @@ def test_text_layers_survive_a_save(tmp_path: Path) -> None:
 
 def test_deleted_text_layers_do_not_come_back_from_the_file(tmp_path: Path) -> None:
     cfg, session, _ = _snapshot_fixture(tmp_path)
-    session.text.text_layers = [text_layer(TextClip(1.0, 2.0, "Gone"))]
+    session.text.text_layers = [text_layer(text_clip(1.0, 2.0, "Gone"))]
     write_session_snapshot(cfg.config_path, cfg=cfg, session=session)
     before = persisted_session_signature(cfg, session)
     session.text.text_layers.clear()

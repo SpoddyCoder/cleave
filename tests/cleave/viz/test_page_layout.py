@@ -29,7 +29,7 @@ _PAGES: dict[str, SectionDef] = {
     "layer": TRACK_SECTION,
     "text layer": text_layer_section("text_layer:text_1", has_clips=True),
     **{
-        f"text {page}": build("text_layer:text_1")
+        f"text {page}": build("text_layer:text_1", has_clips=True)
         for page, build in inspector._TEXT_PAGE_SECTIONS.items()
     },
     "layer (curation)": CURATION_LAYER_SECTION,
@@ -165,7 +165,10 @@ def test_each_text_setting_is_on_one_page() -> None:
         for group in _groups(page)
         for kind in _leaves(group)
     ]
-    assert len(rows) == len(set(rows))
+    # Which clip it is leads every page.
+    assert rows.count(RowKind.TEXT_CLIP_INDEX) == 1 + len(TEXT_PAGES)
+    settings = [kind for kind in rows if kind is not RowKind.TEXT_CLIP_INDEX]
+    assert len(settings) == len(set(settings))
     headers_and_buttons = {
         kind
         for kind in TEXT_LAYER_SECTION_KINDS

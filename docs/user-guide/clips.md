@@ -6,7 +6,7 @@ A clip is a stretch of time when a layer plays. This page covers moving, trimmin
 
 ## Selecting and changing clips
 
-A layer's lock and the timeline's lock each hold its clips, whether it is a visualizer or text. With either on you can still select them, but not change them. A locked visualizer that follows its stem still moves with it; to pin its clips, click its waveform button to keep them as your own, then lock it.
+A layer's lock and the timeline's lock each hold its clips, whether it is a visualizer or text. For text that includes how each clip looks and where it sits. With either on you can still select them, but not change them. A locked visualizer that follows its stem still moves with it; to pin its clips, click its waveform button to keep them as your own, then lock it.
 
 Click a clip to select it and edit its details in the inspector. The inspector's title names the visualizer, such as Timeline > 3  Vocals > Clip, with the clip's start and end under it. Its settings sit under headings: **Preset** (the preset, and what happens to it at the clip's start), **Timing** (start and end), **Cuts** (cut in and cut out), and, while the layout is stack, **Mix** (opacity and blend).
 

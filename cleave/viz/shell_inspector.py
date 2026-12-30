@@ -935,9 +935,12 @@ class InspectorPanel:
             lit=grid.is_open,
             enabled=not target.locked,
             tooltip=(
-                f"Locked: unlock {locked_by or target.noun} to move"
-                if target.locked
-                else f"Click to move the {target.noun} to a corner, an edge, or the centre"
+                f"Click to move the {target.noun} to a corner, an edge, or the centre"
+                if not target.locked
+                else f"Locked: unlock {locked_by} to move"
+                if locked_by is not None
+                # The timeline's lock holds text, and is on no page above it.
+                else target.lock_reason or "Locked"
             ),
         ).pressed
         if pressed and not target.locked:

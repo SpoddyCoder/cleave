@@ -5,7 +5,6 @@ from __future__ import annotations
 import pytest
 
 from cleave.song_markers import SongMarker
-from cleave.text_layers import TextClip
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.row_kinds import RowDescriptor, RowKind
@@ -14,7 +13,7 @@ from cleave.viz.text_items import text_layer_key
 from cleave.viz.timeline_clip_edits import strip_clips
 from tests.support.following_strip import SLOT, FollowingStrip
 from tests.support.stem_signals import BAR_SEC
-from tests.support.text_cards import text_layer
+from tests.support.text_cards import text_clip, text_layer
 from tests.support.viz import make_controls
 
 _BEATS = tuple(float(i) for i in range(4, 101))
@@ -35,7 +34,7 @@ def _lane(*spans: tuple[float, float]) -> TimelineLane:
 
 def _controls(spans=(), words=(), *, markers=(), moves="visualizers", **kwargs):
     kwargs = {"beat_times": _BEATS, "bar_times": _BARS} | kwargs
-    clips = [TextClip(s, e, f"word {i}") for i, (s, e) in enumerate(words)]
+    clips = [text_clip(s, e, f"word {i}") for i, (s, e) in enumerate(words)]
     controls = make_controls(text_layers=[text_layer(*clips)], **kwargs)
     timeline = controls.session.timeline
     timeline.lanes = {_LAYER: _lane(*spans), _OTHER: _lane()}

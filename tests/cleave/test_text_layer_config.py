@@ -11,18 +11,19 @@ import yaml
 
 from cleave.config import (
     TextLayerConfig,
-    bundled_viz_template_path,
     load_config,
 )
-from cleave.config_schema.descriptors import ParseCtx
+from cleave.config_schema.descriptors import ParseCtx, PersistCtx
 from cleave.config_schema.layers import parse_layers_section
 from cleave.config_schema.text_layers import (
     DEFAULT_TEXT_PLACEMENT,
-    new_text_layer,
+    dump_text_clips,
+    new_text_look,
 )
-from cleave.text_layers import TextClip
+from cleave.default_credits import default_credits_clips
 from cleave.viz.session import TextLayersRuntime, text_layers_runtime_from_cfg
 from tests.support.config import write_minimal_config
+from tests.support.text_cards import text_clip
 
 
 def _layers(*layers: Any) -> tuple[TextLayerConfig, ...]:
@@ -38,6 +39,10 @@ def _text(**keys: Any) -> dict[str, Any]:
     return {"id": "text_1", "type": "text", **keys}
 
 
+def _clip(**keys: Any) -> dict[str, Any]:
+    return {"start": 1, "end": 2, "text": "x", **keys}
+
+
 def test_a_project_can_have_none() -> None:
     assert _layers() == ()
     assert TextLayersRuntime().text_layers == []
@@ -47,8 +52,21 @@ def test_a_layer_needs_only_an_id_and_a_type() -> None:
     (layer,) = _layers(_text())
     assert layer.enabled and not layer.locked
     assert layer.clips == ()
-    assert layer.text.align == "centre"
-    assert layer.placement == DEFAULT_TEXT_PLACEMENT
+
+
+def test_a_clip_with_no_look_has_the_defaults() -> None:
+    (layer,) = _layers(_text(clips=[{"start": 1, "end": 2, "text": "x"}]))
+    (clip,) = layer.clips
+    assert clip.look.text.align == "centre"
+    assert clip.look.placement == DEFAULT_TEXT_PLACEMENT
+
+
+@pytest.mark.parametrize(
+    "key", ["title", "text", "background", "animation", "placement"]
+)
+def test_a_look_on_the_layer_is_refused(key: str) -> None:
+    with pytest.raises(ValueError, match=rf"layers\.text_1\.{key} is not a setting"):
+        _layers(_text(**{key: {}}))
 
 
 def test_tracks_keep_their_order_and_clips_are_sorted() -> None:
@@ -64,10 +82,10 @@ def test_tracks_keep_their_order_and_clips_are_sorted() -> None:
         _text(),
     )
     assert (first.id, second.id) == ("text_2", "text_1")
-    assert first.clips == (
-        TextClip(1.0, 4.0, "first\nline two"),
-        TextClip(4.0, 5.0, "later"),
-    )
+    assert [(clip.start, clip.end, clip.text) for clip in first.clips] == [
+        (1.0, 4.0, "first\nline two"),
+        (4.0, 5.0, "later"),
+    ]
 
 
 @pytest.mark.parametrize(
@@ -78,8 +96,15 @@ def test_tracks_keep_their_order_and_clips_are_sorted() -> None:
         (_text(id=3), r"layers\[0\]\.id is required"),
         (_text(type="card"), "type must be one of: visualizer, text"),
         (_text(name=3), "name must be a string"),
-        (_text(text={"align": "middle"}), "align must be one of"),
-        (_text(animation={"type": "spin"}), "type must be one of"),
+        (
+            _text(clips=[_clip(look={"text": {"align": "middle"}})]),
+            r"clips\[0\]\.look\.text\.align must be one of",
+        ),
+        (
+            _text(clips=[_clip(look={"animation": {"type": "spin"}})]),
+            "type must be one of",
+        ),
+        (_text(clips=[_clip(look=3)]), "look must be a mapping"),
         (_text(clips={}), "clips must be a list"),
         (_text(clips=[{"end": 2}]), r"clips\[0\]\.start must be a number"),
         (_text(clips=[{"start": "1", "end": 2}]), "start must be a number"),
@@ -101,19 +126,27 @@ def test_bad_values_are_refused(layer: Any, message: str) -> None:
 
 
 def test_a_clips_title_and_the_title_look_are_read() -> None:
-    clips = [{"start": 1, "end": 2, "text": "x", "title": "T"}]
     title = {"font_size": 40, "colour": "#ff0000"}
-    (layer,) = _layers(_text(clips=clips, title=title))
-    assert layer.clips == (TextClip(1.0, 2.0, "x", "T"),)
-    assert (layer.title.font_size, layer.title.colour) == (40, (255, 0, 0))
+    (layer,) = _layers(_text(clips=[_clip(title="T", look={"title": title})]))
+    (clip,) = layer.clips
+    assert (clip.title, clip.text) == ("T", "x")
+    assert (clip.look.title.font_size, clip.look.title.colour) == (40, (255, 0, 0))
 
 
 def test_added_text_looks_like_a_new_projects_credits() -> None:
-    clip = TextClip(1.0, 2.0, "x", "T")
-    (first,) = load_config(config_path=bundled_viz_template_path()).text_layers
-    added = new_text_layer(first.id, first.name, (clip,))
-    assert added == replace(first, clips=(clip,), placement=added.placement)
+    credits, added = default_credits_clips(100.0)[0].look, new_text_look()
+    assert added == replace(credits, placement=added.placement)
     assert (added.placement.x, added.placement.y) == (0.5, 0.5)
+    assert credits.placement == DEFAULT_TEXT_PLACEMENT
+
+
+def test_each_clips_look_is_the_same_after_a_save_and_reload() -> None:
+    clips = (
+        text_clip(1.0, 2.0, "x", "T", font_size=12, background_colour=(1, 2, 3)),
+        text_clip(2.0, 3.0, "y", animation_type="wipe", align="right"),
+    )
+    saved = yaml.safe_dump(dump_text_clips(clips, PersistCtx(None, None)))
+    assert _layers(_text(clips=yaml.safe_load(saved)))[0].clips == clips
 
 
 def test_each_text_layer_opens_with_its_own_lock(tmp_path: Path) -> None:

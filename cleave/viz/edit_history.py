@@ -5,7 +5,8 @@ layer's preset list, switching trigger, and placement, and the
 text layers, before and after one edit: a bulk command, a
 hand edit to a clip or song marker, a recorded take, a bar phase nudge, a preset
 list edit, a change of when presets change, a layer or text layer placed,
-moved, or resized, or a text layer added, reordered, removed, or its clips edited. Undo runs only while that state still matches
+moved, or resized, or a text layer added, reordered, removed, or its clips edited,
+which covers their looks and places. Undo runs only while that state still matches
 what the edit left behind, so a change made outside the history is never
 thrown away. Layer changes count, since lanes and preset lists are keyed by
 slot.
@@ -13,8 +14,8 @@ slot.
 Each entry names its scopes, so the Undo command can refuse one that changes
 a locked section: :data:`TIMELINE_SCOPE`, :func:`preset_list_scope`,
 :func:`placement_scope`, and :func:`clips_scope` for each layer, and
-:func:`text_layer_scope` for each text layer, whose clips count as the
-timeline's too. They are
+:func:`text_layer_scope` for each text layer, whose clips, looks and all, count
+as the timeline's too. They are
 the scope the edit was begun with plus whatever it changed. An edit a lock forbids is put back as it finishes, unrecorded.
 
 An edit to a row that follows its stem names the row (``rows``, or
@@ -48,7 +49,7 @@ from pathlib import Path
 
 from cleave.config import TextLayerConfig
 from cleave.config_schema.layers import preset_switching_mode_for_trigger
-from cleave.placement import CardPlacement, Placement
+from cleave.placement import Placement
 from cleave.preset_list_entry import PresetListEntry
 from cleave.song_markers import SongMarker
 from cleave.text_layers import TextClips
@@ -88,8 +89,8 @@ def clips_scope(slot: str) -> EditScope:
 
 
 def text_layer_scope(layer_id: str) -> EditScope:
-    """Scope of an edit to a text layer: its clips, where it sits, its place in
-    the order, or whether it is there."""
+    """Scope of an edit to a text layer: its clips, its place in the order, or
+    whether it is there."""
     return ("text_layer", layer_id)
 
 
@@ -123,8 +124,8 @@ class EditSnapshot:
     triggers: dict[str, str]
     # Each layer's placed switch, box, and edge softness.
     placements: dict[str, tuple[bool, Placement, int]]
-    # Every text layer, front to back. Its words, times, and place count as a
-    # change; its look, name, and switch do not.
+    # Every text layer, front to back. Its clips count as a change; its name,
+    # switch, and lock do not.
     text_layers: tuple[TextLayerConfig, ...]
     layout: tuple[str, str, float, int, float]
     # Each layer's opacity, which Generate timeline may set. Restored with the
@@ -224,9 +225,9 @@ def _placement_state(layer: LayerRuntime) -> tuple[bool, Placement, int]:
 
 def _text_layer_state(
     layers: Sequence[TextLayerConfig],
-) -> list[tuple[str, TextClips, CardPlacement]]:
+) -> list[tuple[str, TextClips]]:
     """What undo covers of each text layer, in order."""
-    return [(layer.id, layer.clips, layer.placement) for layer in layers]
+    return [(layer.id, layer.clips) for layer in layers]
 
 
 class EditHistory:
@@ -278,8 +279,8 @@ class EditHistory:
         # the last recorded edit kept.
         self._taking: list[str] = []
         self._taken: tuple[str, ...] = ()
-        # Text layers an undo or redo took away, as they last looked. Their
-        # look is not part of a step, so it is kept here for their return.
+        # Text layers an undo or redo took away, as they last were. Their name,
+        # switch, and lock are not part of a step, so are kept for their return.
         self._removed_text_layers: dict[str, TextLayerConfig] = {}
 
     @contextmanager
@@ -761,16 +762,15 @@ class EditHistory:
             self._restore_browse(snapshot)
 
     def _restore_text_layers(self, snapshot: EditSnapshot) -> None:
-        """Put back the layers, their order, words, times, and place. A layer
-        keeps the look and name it has now, or had when a step took it away."""
+        """Put back the layers, their order, and their clips. A layer keeps the
+        name, switch, and lock it has now, or had when a step took it away."""
         texts = self.session.text
         live = {layer.id: layer for layer in texts.text_layers}
         restored: list[TextLayerConfig] = []
         for layer in snapshot.text_layers:
             removed = self._removed_text_layers.pop(layer.id, layer)
-            look = live.pop(layer.id, removed)
             restored.append(
-                replace(look, clips=layer.clips, placement=layer.placement)
+                replace(live.pop(layer.id, removed), clips=layer.clips)
             )
         self._removed_text_layers.update(live)
         texts.text_layers = restored
@@ -835,8 +835,6 @@ def _text_scopes(
     for layer_id in old.keys() & new.keys():
         if old[layer_id].clips != new[layer_id].clips:
             scopes.add(TIMELINE_SCOPE)
-            changed.add(layer_id)
-        if old[layer_id].placement != new[layer_id].placement:
             changed.add(layer_id)
     order = [layer_id for layer_id in old if layer_id in new]
     new_order = [layer_id for layer_id in new if layer_id in old]

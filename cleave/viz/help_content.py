@@ -888,7 +888,7 @@ def _box_on_preview(
     item = text_key_of(shell_focus.selected_id)
     if item is not None:
         text = view_state.text.text_layer(item)
-        return "text" if text.runtime.enabled and text.clip is not None else None
+        return "text" if text.layer.enabled and text.clip is not None else None
     track = view_state.tracks.get(layer_slot_of(shell_focus.selected_id) or "")
     return "layer" if track is not None and track.runtime.placed else None
 

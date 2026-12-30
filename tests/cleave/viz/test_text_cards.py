@@ -21,7 +21,6 @@ from cleave.config_schema.text_layers import (
 )
 from cleave.placement import CARD_ANCHORS, CardPlacement
 from cleave.easing import ease_out_cubic, ease_out_expo, linear, smoothstep
-from cleave.text_layers import TextClip
 from cleave.viz.text_cards import (
     CARD_STAGGER_FRACTION,
     _background_pixel_alpha,
@@ -35,11 +34,7 @@ from cleave.viz.text_cards import (
     text_clip_card_config,
     text_visible_alpha,
 )
-from tests.support.text_cards import (
-    card_cfg,
-    text_block,
-    text_layer,
-)
+from tests.support.text_cards import card_cfg, text_block, text_clip, text_layer
 
 
 TOP_LEFT = CardPlacement("top-left", 0.05, 0.05)
@@ -110,16 +105,16 @@ def test_live_text_alpha_timed_window_unchanged() -> None:
 
 
 def test_a_clip_draws_with_its_title_when_it_has_one() -> None:
-    clip = TextClip(20.0, 60.0, "Words", "Name")
-    layer = text_layer(clip, align="right")
+    clip = text_clip(20.0, 60.0, "Words", "Name", align="right")
+    layer, look = text_layer(clip), clip.look
     cfg = text_clip_card_config(layer, clip, None)
     assert cfg.title is not None and cfg.title.content == "Name"
-    assert cfg.title.colour == layer.title.colour
-    assert cfg.title.background_colour == layer.title.background_colour
+    assert cfg.title.colour == look.title.colour
+    assert cfg.title.background_colour == look.title.background_colour
     assert (cfg.title.margin_bottom, cfg.title.align) == (8, "right")
-    assert (cfg.body.content, cfg.body.colour) == ("Words", layer.text.colour)
+    assert (cfg.body.content, cfg.body.colour) == ("Words", look.text.colour)
     assert (cfg.animation.appear_at, cfg.animation.display_time) == (20.0, 40.0)
-    assert cfg.placement == layer.placement and cfg.background == layer.background
+    assert cfg.placement == look.placement and cfg.background == look.background
     # One without a title can sit beside it on the same layer.
     plain = replace(clip, start=60.0, end=70.0, title="")
     layer = replace(layer, clips=(clip, plain))
@@ -128,9 +123,10 @@ def test_a_clip_draws_with_its_title_when_it_has_one() -> None:
 
 
 def test_a_card_cascades_its_title_background_in_first() -> None:
-    clip = TextClip(0.0, 10.0, "Words", "Name")
-    layer = text_layer(clip, animation_type="cascade", duration=2.0)
-    cfg = text_clip_card_config(layer, clip, None)
+    clip = text_clip(
+        0.0, 10.0, "Words", "Name", animation_type="cascade", duration=2.0
+    )
+    cfg = text_clip_card_config(text_layer(clip), clip, None)
     layers = card_animation_state(1.0, cfg, panel_w=200, panel_h=100).layers
     to_go = {name: abs(part.offset_x) for name, part in layers.items()}
     assert to_go["title_bar"] < to_go["title"] < to_go["body"]
@@ -435,7 +431,7 @@ def test_non_fade_visible_alpha_is_binary_window() -> None:
 
 
 def test_a_clip_past_the_songs_end_leaves_with_the_song() -> None:
-    clip = TextClip(70.0, 110.0, "Words", "Credits")
+    clip = text_clip(70.0, 110.0, "Words", "Credits")
     cfg = text_clip_card_config(text_layer(clip), clip, 100.0)
     assert text_visible_alpha(69.9, cfg) == 0.0
     assert text_visible_alpha(85.0, cfg) == 1.0

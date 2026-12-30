@@ -205,7 +205,7 @@ def _placement_grid_items(controls: TuningControls) -> tuple[ContextMenuItem, ..
             label="Position on frame…",
             run=controls.open_placement_grid,
             enabled=not target.locked,
-            hint=row_lock_reason(controls.session, target.row_key, "move it"),
+            hint=target.lock_reason,
         ),
     )
 

@@ -17,7 +17,6 @@ from cleave.config import (
     load_config,
 )
 from cleave.preset_playlist import PresetPlaylist
-from cleave.text_layers import TextClip
 from cleave.timeline import SlotCue, TimelineLane, canonicalize
 from cleave.viz.layer_visibility import effective_layer_enabled
 from cleave.viz.session import (
@@ -27,9 +26,7 @@ from cleave.viz.session import (
     TuningSession,
     session_from_cfg,
 )
-from tests.support.text_cards import (
-    card_layer,
-)
+from tests.support.text_cards import card_layer, text_clip
 from tests.support.viz import own_lanes
 from tests.support.config import (
     TEST_LAYER_STEMS,
@@ -1090,7 +1087,7 @@ def test_render_calls_text_compositing_when_enabled(
     duration_sec = 2.0
     frame_count = math.ceil(duration_sec * fps)
 
-    overlay_layer = card_layer("card_1", TextClip(0.0, 30.0, "Words", "Title"))
+    overlay_layer = card_layer("card_1", text_clip(0.0, 30.0, "Words", "Title"))
     base_cfg = load_config(project / VIZ_CONFIG_FILENAME, repo_root())
     mock_load_config.return_value = replace(
         base_cfg,
@@ -1400,7 +1397,7 @@ def test_render_text_frame_order_uses_content_dims(
     duration_sec = 2.0
     frame_count = math.ceil(duration_sec * fps)
 
-    overlay_layer = card_layer("card_1", TextClip(0.0, 30.0, "Words", "Title"))
+    overlay_layer = card_layer("card_1", text_clip(0.0, 30.0, "Words", "Title"))
     base_cfg = load_config(project / VIZ_CONFIG_FILENAME, repo_root())
     mock_load_config.return_value = replace(
         base_cfg,

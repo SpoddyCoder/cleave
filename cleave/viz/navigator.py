@@ -169,8 +169,8 @@ LAYER_PAGES: tuple[NavPage, ...] = (
     NavPage(LAYER_PAGE_PLACEMENT, "Placement"),
 )
 
-# Pages under each text layer, for what all its clips share. Its own page has
-# the settings of one clip.
+# Pages under each text layer, for the look of the clip on show. The layer's own
+# page has that clip's words and times.
 TEXT_PAGES: tuple[NavPage, ...] = (
     NavPage(TEXT_PAGE_STYLE, "Style"),
     NavPage(TEXT_PAGE_PLACEMENT, "Placement"),

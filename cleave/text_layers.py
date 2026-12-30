@@ -2,16 +2,38 @@
 
 A layer's clips are a tuple in time order. They may touch but never overlap,
 and every edit keeps them inside the song. An edit that has no room leaves the
-clips as they were. The layer's look is in ``TextLayerConfig``.
+clips as they were. Each clip has its own look, which goes where the clip does.
 """
 
 from __future__ import annotations
 
 from bisect import bisect_right
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING
 
+from cleave.placement import CardPlacement
 from cleave.timeline import MIN_CLIP_SEC, ClipEdge
+
+if TYPE_CHECKING:
+    # ``cleave.config`` imports this module.
+    from cleave.config import (
+        TextBackgroundConfig,
+        TextLayerAnimationConfig,
+        TextLayerStyleConfig,
+        TextLayerTitleConfig,
+    )
+
+
+@dataclass(frozen=True)
+class TextLook:
+    """How a clip looks, where it sits, and how it comes and goes."""
+
+    title: TextLayerTitleConfig
+    text: TextLayerStyleConfig
+    background: TextBackgroundConfig
+    animation: TextLayerAnimationConfig
+    placement: CardPlacement
 
 
 @dataclass(frozen=True)
@@ -23,15 +45,19 @@ class TextClip:
     text: str
     # Shows above the words. Empty for a clip of plain words.
     title: str = ""
+    look: TextLook = field(kw_only=True)
 
 
 TextClips = tuple[TextClip, ...]
 
 
-def uses_titles(clips: Sequence[TextClip]) -> bool:
-    """Whether a layer with these clips uses titles: one of them has one, or
-    there are none yet, so that an empty layer's titles can still be styled."""
-    return not clips or any(clip.title for clip in clips)
+def look_for_new_clip(clips: Sequence[TextClip], start: float) -> TextLook | None:
+    """The look a clip added at *start* takes: that of the clip before it, or
+    else the one after it. None when it is the first."""
+    if not clips:
+        return None
+    index = bisect_right(clips, start, key=lambda clip: clip.start)
+    return clips[max(0, index - 1)].look
 
 
 def ordered_clips(clips: Iterable[TextClip]) -> TextClips:
@@ -245,7 +271,7 @@ def set_text_clip_title(
 def split_text_clip(
     clips: Sequence[TextClip], clip: TextClip, t_sec: float
 ) -> TextClips:
-    """Split *clip* at *t_sec*, with its words on both parts.
+    """Split *clip* at *t_sec*, with its words and look on both parts.
 
     Unchanged when either part would be too short.
     """

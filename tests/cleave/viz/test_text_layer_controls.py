@@ -14,13 +14,14 @@ from imgui_bundle import imgui
 from cleave.config_schema.persist import persisted_session_payload
 from cleave.config_schema.descriptors import ParseCtx
 from cleave.config_schema.layers import parse_layers_section
+from cleave.config_schema.text_layers import new_text_look
 from cleave.placement import CardPlacement, Handle
-from cleave.text_layers import TextClip
 from cleave.viz import imgui_theme, shell_inspector
+from cleave.viz.choice_list import ChoiceListState
 from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.controls import TuningControls
 from cleave.viz.drag_reorder import DRAG_LAYER
-from cleave.viz.edit_history import text_layer_scope
+from cleave.viz.edit_history import TIMELINE_SCOPE, text_layer_scope
 from cleave.viz.help_content import help_sections_for_stop, sections_for
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.inspector_controls import run_inspector_command
@@ -35,6 +36,7 @@ from cleave.viz.navigator import (
     text_key_of,
 )
 from cleave.viz.navigator_context_menu import navigator_node_menu_entries
+from cleave.viz.numeric_entry import begin_numeric_entry
 from cleave.viz.row_present_renderers import row_value_color_for
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_sections import TEXT_LAYER_SECTION_KINDS
@@ -60,15 +62,16 @@ from tests.support.text_cards import (
     card,
     card_layer,
     lock_text,
+    text_clip,
     text_layer,
     text_page_ids,
 )
 from tests.support.viz import keydown, make_controls
 
-ONE = TextClip(1.0, 3.0, "one")
+ONE = text_clip(1.0, 3.0, "one")
 TITLED = replace(ONE, title="Name")
-TWO = TextClip(3.0, 5.0, "two two")
-FAR = TextClip(20.0, 25.0, "far")
+TWO = text_clip(3.0, 5.0, "two two")
+FAR = text_clip(20.0, 25.0, "far")
 WIDE = 16 / 9
 TEXT_LABEL = "text (Shift+Enter for a new line)"
 
@@ -87,6 +90,15 @@ def _ids(controls: TuningControls) -> list[str]:
     return [layer.id for layer in _layers(controls)]
 
 
+def _place(controls: TuningControls) -> CardPlacement:
+    """Where the first layer's first clip sits."""
+    return _layers(controls)[0].clips[0].look.placement
+
+
+def _said(layer) -> list[tuple[float, float, str, str]]:
+    return [(clip.start, clip.end, clip.text, clip.title) for clip in layer.clips]
+
+
 def _open(controls: TuningControls, layer_id: str = "text_1") -> RowDescriptor:
     controls.navigator.select(f"layers.{text_layer_key(layer_id)}")
     return RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=text_layer_key(layer_id))
@@ -98,7 +110,6 @@ def _row(kind: RowKind, layer_id: str = "text_1") -> RowDescriptor:
 
 def _seek(controls: TuningControls, t_sec: float) -> None:
     controls.playback.player.seek(t_sec)
-    controls.text_layers.tick()
 
 
 def _type(controls: TuningControls, words: str) -> None:
@@ -167,9 +178,9 @@ def test_add_text_asks_for_the_words_and_adds_them_at_the_playhead(
     _press(controls, pygame.K_RETURN, pygame.K_RETURN)
     assert not controls.modal_host.active
     (layer,) = _layers(controls)
-    assert layer.clips == (TextClip(12.0, 17.0, "Hello there\nyou"),)
+    assert _said(layer) == [(12.0, 17.0, "Hello there\nyou", "")]
     assert layer.name == "Text 1"
-    assert (layer.placement.anchor, layer.placement.x) == ("centre", 0.5)
+    assert (_place(controls).anchor, _place(controls).x) == ("centre", 0.5)
     assert controls.shell_focus.selected_id == f"layers.{text_layer_key(layer.id)}"
     assert controls.shell_focus.inspector_cursor.kind is RowKind.TEXT_CLIP_TEXT
     controls.undo()
@@ -207,7 +218,7 @@ def test_add_text_takes_a_title_and_a_name_too(controls) -> None:
     # Enter passes over the title to the words, then to the buttons.
     _press(controls, pygame.K_RETURN, pygame.K_RETURN, pygame.K_RETURN)
     (layer,) = _layers(controls)
-    assert layer.clips == (TextClip(12.0, 17.0, "Live", "The Band"),)
+    assert _said(layer) == [(12.0, 17.0, "Live", "The Band")]
     # Only as much of the name as fits.
     assert layer.name == "Opening t"
     assert controls.edit_history.undo_label == "Add text layer"
@@ -253,7 +264,7 @@ def test_a_title_does_not_change_the_look_of_new_text(controls) -> None:
     controls.text_layers.add("one")
     controls.text_layers.add("one", "Name")
     plain, titled = _layers(controls)
-    assert titled == replace(plain, id=titled.id, clips=titled.clips)
+    assert titled.clips[0].look == plain.clips[0].look
 
 
 def test_new_text_needs_a_name_and_a_title_or_words(controls) -> None:
@@ -289,18 +300,22 @@ def _type_title(controls: TuningControls, title: str) -> None:
     controls.inline_edit.handle_keydown(keydown(pygame.K_RETURN))
 
 
-def test_the_first_title_shows_the_title_style_and_the_last_hides_it(controls) -> None:
+def test_the_title_style_shows_while_the_clip_on_show_has_a_title(controls) -> None:
     _layers(controls).append(text_layer(ONE, FAR))
     _open(controls)
 
     def styled() -> bool:
         return RowKind.TEXT_LAYER_TITLE_COLOUR in _kinds(controls)
 
-    look = _layers(controls)[0].title
+    look = ONE.look
     assert RowKind.TEXT_CLIP_TITLE in _kinds(controls)
     assert not styled()
     _type_title(controls, "Name")
     assert [clip.title for clip in _layers(controls)[0].clips] == ["Name", ""]
+    assert styled()
+    controls.step_text_clip("text_layer:text_1", 1)
+    assert not styled()
+    controls.step_text_clip("text_layer:text_1", -1)
     assert styled()
     controls.undo()
     assert not styled()
@@ -310,7 +325,7 @@ def test_the_first_title_shows_the_title_style_and_the_last_hides_it(controls) -
     _type_title(controls, "  ")
     assert [clip.title for clip in _layers(controls)[0].clips] == ["", ""]
     assert not styled()
-    assert _layers(controls)[0].title == look
+    assert _layers(controls)[0].clips[0].look == look
     controls.undo()
     assert styled()
 
@@ -446,12 +461,98 @@ def test_the_current_clip_is_selected_then_at_the_playhead_then_nearest(controls
     _seek(controls, 10.0)
     controls.session.text.selected_text_clip = ("text_1", ONE.start)
     assert layer.clip() == ONE
-    # Still in a gap: kept. Onto another clip: let go.
-    _seek(controls, 10.5)
-    assert layer.clip() == ONE
+    # Kept even as the song plays through another.
     _seek(controls, 4.0)
-    assert layer.clip() == TWO
-    assert controls.session.text.selected_text_clip is None
+    assert layer.clip() == ONE
+
+
+def test_an_edit_holds_its_clip_as_the_song_plays_into_the_next(controls) -> None:
+    _layers(controls).append(text_layer(ONE, TWO))
+    _open(controls)
+    size = _row(RowKind.TEXT_LAYER_BODY_FONT_SIZE)
+    _seek(controls, 2.9)
+    apply_field_horizontal(controls, size, True, False)
+    _seek(controls, 3.1)
+    apply_field_horizontal(controls, size, True, False)
+    assert _sizes(controls) == [32, 30]
+    selection = controls.session.timeline.clip_selection
+    assert selection.sole_start("text_layer:text_1") == ONE.start
+    # The held key is one step.
+    controls.undo()
+    assert _sizes(controls) == [30, 30]
+
+
+@pytest.mark.parametrize("opened", ["number", "list", "colour", "hex"])
+def test_a_value_being_entered_goes_to_the_clip_it_was_opened_on(
+    controls, opened: str
+) -> None:
+    _layers(controls).append(text_layer(ONE, TWO))
+    _open(controls)
+    _seek(controls, 2.9)
+    inline = controls.inline_edit
+    if opened == "number":
+        size = _row(RowKind.TEXT_LAYER_BODY_FONT_SIZE)
+        begin_numeric_entry(controls, size, row_spec(size.kind).numeric)
+        inline.handle_text_input("50")
+    elif opened == "list":
+        align = _row(RowKind.TEXT_LAYER_ALIGN)
+        inline.begin_choice(
+            ChoiceListState(
+                target=align,
+                options=("left", "centre", "right"),
+                start=1,
+                on_pick=lambda index: apply_field_choice(controls, align, index - 1),
+            )
+        )
+    else:
+        colour = _row(RowKind.TEXT_LAYER_BODY_COLOUR)
+        spec = row_spec(colour.kind)
+        if opened == "colour":
+            inline.begin_colour(colour, spec.colour_target(controls, colour))
+        else:
+            spec.apply_action(controls, colour)
+            inline.handle_text_input("#010203")
+    _seek(controls, 3.1)
+    if opened == "list":
+        inline.pick_choice(2)
+    elif opened == "colour":
+        inline.set_colour((1, 2, 3))
+        inline.finish()
+    else:
+        inline.handle_keydown(keydown(pygame.K_RETURN))
+    first, second = _layers(controls)[0].clips
+    assert first != ONE and second == TWO
+    controls.undo()
+    assert _layers(controls)[0].clips == (ONE, TWO)
+
+
+def test_a_picked_colour_is_one_step_however_long_and_escape_leaves_none(
+    controls, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = [0.0]
+    monkeypatch.setattr(controls.edit_history, "_clock", lambda: clock[0])
+    _layers(controls).append(text_layer(ONE))
+    _open(controls)
+    row = _row(RowKind.TEXT_LAYER_BORDER_COLOUR)
+
+    def pick(*reds: int) -> None:
+        target = row_spec(row.kind).colour_target(controls, row)
+        controls.inline_edit.begin_colour(row, target)
+        for red in reds:
+            clock[0] += 10.0
+            controls.inline_edit.set_colour((red, 0, 0))
+
+    pick(1, 2, 3)
+    controls.inline_edit.handle_keydown(keydown(pygame.K_ESCAPE))
+    assert _layers(controls)[0].clips == (ONE,)
+    assert not controls.edit_history.can_undo
+    pick(1, 2, 3)
+    controls.inline_edit.finish()
+    assert _layers(controls)[0].clips[0].look.background.border.colour == (3, 0, 0)
+    assert controls.edit_history.undo_label == "Change border colour"
+    controls.undo()
+    assert _layers(controls)[0].clips == (ONE,)
+    assert not controls.edit_history.can_undo
 
 
 def test_an_edited_clip_stays_the_current_one(controls) -> None:
@@ -459,7 +560,7 @@ def test_an_edited_clip_stays_the_current_one(controls) -> None:
     _seek(controls, 19.0)
     layer = controls.text_layers.layer("text_1")
     layer.trim_to("start", 24.0)
-    assert layer.clip() == TextClip(24.0, 25.0, "far")
+    assert layer.clip() == replace(FAR, start=24.0)
     controls.undo()
     assert layer.clip() == FAR
 
@@ -493,12 +594,15 @@ def test_the_page_groups_run_in_order(controls) -> None:
     assert [row_spec(kind).panel_label for kind in headings] == [
         "General",
         "Text clip",
+        "General",
         "Title",
         "Text",
         "Background",
         "Border",
+        "General",
         "Placement",
         "Text wrapping",
+        "General",
         "Enter and exit",
     ]
     kinds = _kinds(controls)
@@ -507,6 +611,20 @@ def test_the_page_groups_run_in_order(controls) -> None:
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION in _kinds(controls)
     _layers(controls)[0] = replace(_layers(controls)[0], clips=())
     assert RowKind.TEXT_CLIP_TEXT not in _kinds(controls)
+
+
+def test_with_no_clips_the_look_pages_only_add_one(controls) -> None:
+    _layers(controls).append(text_layer())
+    view = _view(controls)
+    for page in text_page_ids("text_layer:text_1")[1:]:
+        (row,) = build_inspector_rows(view, page)
+        assert row.command_ids == ("text_layer.add_clip",)
+
+
+def test_every_look_page_steps_to_another_clip(controls) -> None:
+    _layers(controls).append(text_layer(ONE, TWO))
+    _open(controls)
+    assert _kinds(controls).count(RowKind.TEXT_CLIP_INDEX) == 4
 
 
 def test_every_value_row_shows_steps_and_styles_the_layer(controls) -> None:
@@ -536,12 +654,13 @@ def test_every_value_row_shows_steps_and_styles_the_layer(controls) -> None:
 def test_align_and_colours_reach_the_layer(controls) -> None:
     _layers(controls).append(text_layer(ONE))
     apply_field_choice(controls, _row(RowKind.TEXT_LAYER_ALIGN), 1)
-    assert _layers(controls)[0].text.align == "right"
+    assert _layers(controls)[0].clips[0].look.text.align == "right"
     target = row_spec(RowKind.TEXT_LAYER_BORDER_COLOUR).colour_target(
         controls, _row(RowKind.TEXT_LAYER_BORDER_COLOUR)
     )
     target.apply((1, 2, 3))
-    assert _layers(controls)[0].background.border.colour == (1, 2, 3)
+    target.done()
+    assert _layers(controls)[0].clips[0].look.background.border.colour == (1, 2, 3)
 
 
 def test_the_pages_help_does_not_speak_of_cards() -> None:
@@ -563,6 +682,51 @@ def test_help_follows_the_selected_text(controls) -> None:
 
 
 # --- one layer, many clips
+
+
+def _sizes(controls: TuningControls) -> list[int]:
+    return [clip.look.text.font_size for clip in _layers(controls)[0].clips]
+
+
+def test_clips_on_one_layer_each_have_their_own_look(controls) -> None:
+    _layers(controls).append(text_layer(ONE, TWO, FAR))
+    layer = controls.text_layers.layer("text_1")
+    controls.text_clip_editor.select_index("text_layer:text_1", 1)
+    layer.set_body_font_size(50)
+    layer.set_y(0.2)
+    layer.step_animation_type(delta=1)
+    first, second, third = _layers(controls)[0].clips
+    assert (first, third) == (ONE, FAR)
+    assert second.look.text.font_size == 50
+    assert second.look.placement != ONE.look.placement
+    assert second.look.animation.type == "slide"
+    for label in ("Change text animation", "Move text", "Change text font size"):
+        assert controls.edit_history.undo_label == label
+        controls.undo()
+    assert _layers(controls)[0].clips == (ONE, TWO, FAR)
+
+
+def test_a_new_clip_starts_in_the_look_of_the_one_before(controls) -> None:
+    big = text_clip(1.0, 3.0, "one", font_size=70)
+    _layers(controls).append(text_layer(big, FAR))
+    _open(controls)
+    _seek(controls, 10.0)
+    controls.add_text_clip("text_layer:text_1")
+    assert _sizes(controls) == [70, 70, 30]
+
+
+def test_a_layer_keeps_no_look_once_its_last_clip_is_gone(controls) -> None:
+    big = text_clip(1.0, 3.0, "one", font_size=70)
+    _layers(controls).append(text_layer(big))
+    key = "text_layer:text_1"
+    controls.text_clip_editor.select_index(key, 0)
+    controls.text_clip_editor.delete_selected(key)
+    controls.add_text_clip(key)
+    assert _layers(controls)[0].clips[0].look == new_text_look()
+    controls.modal_host.dismiss()
+    controls.undo()
+    controls.undo()
+    assert _layers(controls)[0].clips == (big,)
 
 
 def _index(controls: TuningControls) -> str:
@@ -637,7 +801,7 @@ def test_add_clip_works_on_an_empty_layer_and_says_when_there_is_no_room(
     assert (added.title, added.text) == ("", "first")
     notes: list[str] = []
     monkeypatch.setattr(controls, "show_notification", notes.append)
-    full = TextClip(0.0, controls.duration_sec, "all")
+    full = text_clip(0.0, controls.duration_sec, "all")
     _layers(controls)[0] = replace(_layers(controls)[0], clips=(full,))
     add.run(controls)
     assert notes == ["No room for a clip after the playhead"]
@@ -863,12 +1027,12 @@ def test_the_text_moves_and_stays_on_screen_from_every_page(controls, page: str)
     _layers(controls).append(text_layer(ONE, FAR))
     controls.navigator.select(PAGE + page)
     placement = controls.placement
-    assert placement.held_text_layer(paused=True) == "text_1"
+    assert placement.held_text_layer() == "text_1"
 
     def moved(edit) -> bool:
-        before = _layers(controls)[0].placement
+        before = _place(controls)
         edit()
-        return _layers(controls)[0].placement != before
+        return _place(controls) != before
 
     assert moved(lambda: placement.nudge(0.1, 0.0))
     assert moved(lambda: placement.pick_spot("top-left"))
@@ -908,13 +1072,13 @@ def test_losing_the_layer_leaves_any_of_its_pages(controls, page: str) -> None:
 def test_the_strip_opens_a_texts_own_page(controls) -> None:
     _layers(controls).append(text_layer(ONE))
     controls.show_timeline_strip(True)
-    controls.navigator.select(f"{PAGE}:style")
+    controls.navigator.select("timeline")
     controls.set_shell_region(ShellRegion.TIMELINE)
     controls.set_timeline_focus_row(0)
     assert controls.shell_focus.selected_id == PAGE
 
 
-def test_help_on_each_page_says_it_is_for_every_clip(controls) -> None:
+def test_help_on_each_page_says_it_is_for_one_clip(controls) -> None:
     _layers(controls).append(text_layer(ONE))
     for name in SUB_PAGES:
         controls.navigator.select(f"{PAGE}:{name}")
@@ -924,7 +1088,7 @@ def test_help_on_each_page_says_it_is_for_every_clip(controls) -> None:
             shell_focus=controls.shell_focus,
         )[0]
         assert section.title == f"Text {name.title()}"
-        assert "every clip" in " ".join(section.lines)
+        assert "changes one clip" in " ".join(section.lines)
 
 
 def test_delete_moves_to_the_nearest_text_and_then_layers(controls) -> None:
@@ -1120,10 +1284,10 @@ def test_the_open_text_has_a_box_measured_from_its_current_clip(controls) -> Non
     assert controls.placement.target() is None
 
 
-def test_drag_nudge_and_grid_place_the_layer(controls) -> None:
+def test_drag_nudge_and_grid_place_the_clip(controls) -> None:
     _layers(controls).append(text_layer(ONE))
     _open(controls)
-    start = _layers(controls)[0].placement
+    start = _place(controls)
     before = controls.placement.target().box()
     assert controls.placement.begin_drag(None)
     controls.placement.drag_by(0.0, -0.2, frame_aspect=WIDE, near=None)
@@ -1132,20 +1296,20 @@ def test_drag_nudge_and_grid_place_the_layer(controls) -> None:
     assert after.y == pytest.approx(before.y - 0.2, abs=2e-4)
     assert controls.edit_history.undo_label == "Move text"
     controls.undo()
-    assert _layers(controls)[0].placement == start
+    assert _place(controls) == start
     assert controls.placement.begin_drag(Handle(1, 0))
     controls.placement.drag_by(0.1, 0.0, frame_aspect=WIDE, near=None)
-    assert _layers(controls)[0].placement.wrap
+    assert _place(controls).wrap
     controls.placement.cancel_drag()
-    assert _layers(controls)[0].placement == start
+    assert _place(controls) == start
     controls.placement.nudge(0.01, 0.0)
     apply_field_horizontal(controls, _row(RowKind.TEXT_LAYER_X), True, False)
     controls.undo()
     # The arrow keys and the page's own x are one run.
-    assert _layers(controls)[0].placement == start
+    assert _place(controls) == start
     controls.placement.pick_spot("top-left")
     controls.placement.end_pick()
-    assert _layers(controls)[0].placement.anchor == "top-left"
+    assert _place(controls).anchor == "top-left"
 
 
 def test_text_layers_line_up_with_each_other(controls) -> None:
@@ -1173,29 +1337,36 @@ def test_the_open_text_is_held_until_playback_runs_through_it(controls) -> None:
     held = "text_1"
     for t_sec, playing in ((0.0, held), (2.0, None), (10.0, held), (22.0, None)):
         _seek(controls, t_sec)
-        assert controls.placement.held_text_layer(paused=False) == playing
-        assert controls.placement.held_text_layer(paused=True) == held
+        controls.playback.paused = False
+        assert controls.placement.held_text_layer() == playing
+        controls.playback.paused = True
+        assert controls.placement.held_text_layer() == held
+    controls.playback.paused = False
     controls.placement.begin_drag(None)
-    assert controls.placement.held_text_layer(paused=False) == held
+    assert controls.placement.held_text_layer() == held
     controls.placement.end_drag()
+    controls.playback.paused = True
     controls.navigator.select("layers")
-    assert controls.placement.held_text_layer(paused=True) is None
+    assert controls.placement.held_text_layer() is None
 
 
 # --- undo
 
 
-def test_style_is_not_undone_and_does_not_stop_undo(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+def test_a_name_and_switch_are_not_undone_and_do_not_stop_undo(controls) -> None:
+    _layers(controls).extend([text_layer(ONE), text_layer(TWO, layer_id="b")])
     layer = controls.text_layers.layer("text_1")
-    layer.set_y(0.2)
     layer.set_body_font_size(77)
     controls.text_layers.rename("text_1", "Chorus")
-    assert controls.edit_history.undo_scopes == {text_layer_scope("text_1")}
+    layer.set_enabled(False)
+    assert controls.edit_history.undo_scopes == {
+        TIMELINE_SCOPE,
+        text_layer_scope("text_1"),
+    }
     controls.undo()
-    (after,) = _layers(controls)
-    assert after.placement == text_layer().placement
-    assert (after.text.font_size, after.name) == (77, "Chorus")
+    after = _layers(controls)[0]
+    assert after.clips == (ONE,)
+    assert (after.name, after.enabled) == ("Chorus", False)
 
 
 def test_a_deleted_layer_comes_back_with_its_style(controls) -> None:
@@ -1204,22 +1375,13 @@ def test_a_deleted_layer_comes_back_with_its_style(controls) -> None:
     layers.layer("text_1").set_body_font_size(77)
     layers.delete("text_1")
     controls.undo()
-    assert _layers(controls)[0].text.font_size == 77
-    # Styled since, then taken away by Redo: the later look is kept.
-    layers.layer("text_1").set_body_font_size(55)
+    assert _sizes(controls) == [77]
+    # Named since, then taken away by Redo: the later name is kept.
+    layers.rename("text_1", "Later")
     controls.redo()
     assert _layers(controls) == []
     controls.undo()
-    assert _layers(controls)[0].text.font_size == 55
-
-
-def test_a_style_set_after_add_survives_undo_and_redo(controls) -> None:
-    controls.text_layers.add()
-    controls.modal_host.dismiss()
-    controls.text_layers.layer("text_1").set_border_width(9)
-    controls.undo()
-    controls.redo()
-    assert _layers(controls)[0].background.border.width == 9
+    assert _layers(controls)[0].name == "Later"
 
 
 def test_a_row_that_outlives_its_layer_does_nothing(controls) -> None:
@@ -1298,7 +1460,7 @@ def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
     assert enabled == ["navigator.text.hold", "navigator.text.duplicate"]
     controls.navigator.select(f"{PAGE}:placement")
     items = _menu(controls, f"{PAGE}:placement")
-    assert items["navigator.placement_grid"].hint == "Unlock Words to move it"
+    assert items["navigator.placement_grid"].hint == "Unlock Words to change its clips"
     rows = build_navigator(controls.session, {"layers"})
     texts = [row for row in rows if "text_layer:" in row.id]
     assert [(row.draggable, row.drag_blocked) for row in texts] == [
@@ -1323,7 +1485,7 @@ def test_another_text_stays_editable_beside_a_locked_one(controls) -> None:
     layers.delete("c")
     controls.undo()
     controls.undo()
-    assert _layers(controls)[0].placement == text_layer().placement
+    assert _place(controls) == ONE.look.placement
     assert [layer.locked for layer in _layers(controls)] == [False, True, False]
 
 
@@ -1334,19 +1496,34 @@ def test_a_copy_of_a_locked_text_is_unlocked(controls) -> None:
     assert [layer.locked for layer in _layers(controls)] == [True, False]
 
 
-def test_the_timeline_lock_holds_a_texts_clips_and_not_its_look_or_place(controls) -> None:
+def test_the_timeline_lock_holds_a_texts_clips_and_their_looks(controls) -> None:
     _layers(controls).append(text_layer(ONE))
     _open(controls)
     controls.session.timeline.locked = True
     layers = controls.text_layers
-    for kind in (RowKind.TEXT_CLIP_TEXT, RowKind.TEXT_CLIP_START, RowKind.TEXT_CLIP_END):
-        assert section_lock_blocks_mutation(controls.session, _row(kind))
-        assert section_lock_blocks_mutation(_view(controls), _row(kind))
+    of_the_layer = {
+        RowKind.TEXT_CLIP_INDEX,
+        RowKind.TEXT_LAYER_ENABLED,
+        RowKind.TEXT_LAYER_LOCKED,
+        RowKind.TEXT_LAYER_HOLD,
+        RowKind.TEXT_LAYER_NAME,
+        RowKind.TEXT_LAYER_ON_SCREEN,
+    }
+    for kind in _kinds(controls):
+        if kind.name.endswith("_HEADER"):
+            continue
+        for state in (controls.session, _view(controls)):
+            blocked = section_lock_blocks_mutation(state, _row(kind))
+            assert blocked == (kind not in of_the_layer), kind
     for edit in (
         lambda: layers.prompt_clip_text("text_1"),
         lambda: layers.layer("text_1").trim_to("end", 1.5),
         lambda: run_inspector_command(controls, "text_layer.add_clip"),
         lambda: run_inspector_command(controls, "text_layer.delete_clip"),
+        lambda: layers.layer("text_1").set_body_font_size(77),
+        lambda: layers.layer("text_1").set_y(0.3),
+        lambda: controls.placement.begin_drag(None),
+        lambda: controls.placement.nudge(0.1, 0.0),
     ):
         controls.dismiss_notification()
         edit()
@@ -1354,13 +1531,10 @@ def test_the_timeline_lock_holds_a_texts_clips_and_not_its_look_or_place(control
         assert _layers(controls)[0].clips == (ONE,)
         said = controls.notification_active().message
         assert said == "Unlock the timeline to change clips"
-    layers.layer("text_1").set_body_font_size(77)
-    layers.layer("text_1").set_y(0.3)
-    controls.undo()
-    assert _layers(controls)[0].placement == text_layer().placement
-    assert _layers(controls)[0].clips == (ONE,)
-    assert _layers(controls)[0].text.font_size == 77
-    # Whole layers come and go.
+    # The page's own keys are the layer's, and whole layers come and go.
+    controls.navigator.select(f"{PAGE}:style")
+    controls.navigator.handle_hotkey(keydown(pygame.K_e))
+    assert not _layers(controls)[0].enabled
     layers.add()
     layers.delete("text_1")
     controls.undo()

@@ -156,12 +156,13 @@ from cleave.viz.preset_schedule import ClipPresetRow, clip_preset_row, timer_fir
 from cleave.viz.row_fill_controls import row_clips_text
 from cleave.viz.text_items import (
     TextLayerLook,
+    blank_text_clip,
     blank_text_layer,
     current_text_clip,
     text_layer_card_config,
     text_layer_id_of,
     text_layer_key,
-    text_layer_look,
+    text_clip_look,
 )
 from cleave.viz.timeline_clip_edits import row_clips, selected_clip, selected_clips
 from cleave.viz.preset_browser import BrowserCrumb, mark_missing_crumbs
@@ -187,7 +188,7 @@ from cleave.viz.playback import PlaybackState, current_sec
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_lanes import any_row_follows
 from cleave.config import TextCardConfig, TextLayerConfig
-from cleave.text_layers import TextClip, uses_titles
+from cleave.text_layers import TextClip
 from cleave.viz.session import (
     BloomRuntime,
     ChromaBoostRuntime,
@@ -302,13 +303,17 @@ class TrackBlock:
 
 @dataclass
 class TextLayerBlock:
-    """A text layer, its look as the page's rows read it, and its current clip."""
+    """A text layer, and the clip its pages show."""
 
     layer: TextLayerConfig
-    runtime: TextLayerLook
     clip: TextClip | None
     song_duration: float
     on_screen: OnScreen = ON_SCREEN
+
+    @property
+    def runtime(self) -> TextLayerLook:
+        """The clip's look, as the rows read it."""
+        return text_clip_look(self.clip or blank_text_clip())
 
     @property
     def config(self) -> TextCardConfig:
@@ -329,7 +334,7 @@ class TextLayersBlock:
         if block is not None:
             return block
         layer = blank_text_layer(text_layer_id_of(key) or "gone")
-        return TextLayerBlock(layer, text_layer_look(layer), None, self.song_duration)
+        return TextLayerBlock(layer, None, self.song_duration)
 
     @property
     def can_hold(self) -> bool:
@@ -345,7 +350,6 @@ class TextLayersBlock:
             text_layers={
                 text_layer_key(layer.id): TextLayerBlock(
                     layer,
-                    text_layer_look(layer),
                     current_text_clip(ro, layer, position_sec),
                     song_duration,
                     text_on_screen(layer, position_sec),
@@ -1002,6 +1006,7 @@ def view_state_structure_signature(
     config_save: ConfigSaveController,
     *,
     duration_sec: float = math.inf,
+    position_sec: float = 0.0,
 ) -> str:
     layers: dict[str, object] = {}
     for slot in session.layer_z_order:
@@ -1049,15 +1054,19 @@ def view_state_structure_signature(
         },
         "layers": layers,
         "text": {
+            # The rows follow the clip on show: its title and how it moves.
             "text_layers": [
                 {
                     "id": layer.id,
                     "enabled": layer.enabled,
-                    "animation_type": layer.animation.type,
-                    "uses_titles": uses_titles(layer.clips),
-                    "has_clips": bool(layer.clips),
+                    "has_clip": clip is not None,
+                    "has_title": clip is not None and bool(clip.title),
+                    "animation_type": (
+                        None if clip is None else clip.look.animation.type
+                    ),
                 }
                 for layer in ro.text_layers
+                for clip in (current_text_clip(ro, layer, position_sec),)
             ],
         },
         "layout": {
@@ -1480,6 +1489,7 @@ class TuningViewStateBuilder:
             self.session,
             self._config_save,
             duration_sec=self.duration_sec,
+            position_sec=position_sec,
         )
         if self._structure is None or self._structure.signature != signature:
             self._structure = self._build_structure(

@@ -8,10 +8,10 @@
 
 ## Text layers
 
-Text layers are listed under **Layers** in the navigator, above a line, with your [visualizers](layers.md) below it. Text always sits in front of the visualizers. One text layer can hold many **clips**, such as one for each line of a verse. Each clip has its own words and times, and a [title](#titles-and-credits) above them if you want one, and all of them share the layer's look, place, and animation:
+Text layers are listed under **Layers** in the navigator, above a line, with your [visualizers](layers.md) below it. Text always sits in front of the visualizers. One text layer can hold many **clips**, such as one for each line of a verse. Each clip has its own words and times, a [title](#titles-and-credits) above them if you want one, and its own look, place, and animation:
 
-- For more words in the same look and place, add a **clip**.
-- For another look or place, or for words on screen at the same time as others, add another **text layer**.
+- For more words, add a **clip**. It starts in the look and place of the clip before it, or of the one after when it is the first, so a run of lines matches until you change one.
+- For words on screen at the same time as others, add another **text layer**. Clips on one layer cannot overlap.
 
 Text follows its own clips, whatever the visualizers do on the [timeline](timeline.md).
 
@@ -29,23 +29,24 @@ New text starts in the middle of the frame, in the look of a new project's credi
 | Main | What you set |
 | --- | --- |
 | General | Whether the text layer is on (off hides all its clips), its lock, **hold all text** (below), and its [**layer name**](#naming-text). |
-| Text clip | One clip: which one you are editing (**2 of 5**), its title, its words, and when it starts and ends. Step **clip** to go to another, or double-click it to type a number. **Add clip** and **Delete clip**, which asks first, are here too. |
+| Text clip | One clip's words and times: which clip you are editing (**2 of 5**), its title, its words, and when it starts and ends. Step **clip** to go to another, or double-click it to type a number. **Add clip** and **Delete clip**, which asks first, are here too. |
 
-The other three pages apply to every clip on the layer:
+The other three pages set how that same clip looks. The layer's other clips stay as they are.
 
 | Page | Heading | What you set |
 | --- | --- | --- |
-| Style | Title | The titles' colour, background, font, size, and the gap under them. It shows while a clip on the layer has a title. |
+| All three | General | **clip**, as on Main, so you can go from one clip to the next without leaving the page. |
+| Style | Title | The title's colour, background, font, size, and the gap under it. It shows while the clip has a title. |
 | Style | Text | Font, size, colour, and background, and **align**: which side the lines, and the title, line up on. |
 | Style | Background, Border | The panel behind the words. While you set the border, the outline and handles on the preview hide so you can see it; point at the text to bring them back. |
 | Placement | Placement, Text wrapping | Where the text sits, how big it is, and where long lines break (see [Placing text](#placing-text)). |
-| Animation | Enter and exit | How each clip comes on and goes off: fade, slide, wipe, cascade, and more. **duration** is how long that takes (0.8 seconds unless you change it), and **easing** is how it speeds up and slows down: **linear**, **smooth**, **cubic**, **expo** (the default, fast then settling), or **back** (overshoots a little, then settles). When a clip is on screen for less time than the animation takes, it speeds up to fit. |
+| Animation | Enter and exit | How the clip comes on and goes off: fade, slide, wipe, cascade, and more. **duration** is how long that takes (0.8 seconds unless you change it), and **easing** is how it speeds up and slows down: **linear**, **smooth**, **cubic**, **expo** (the default, fast then settling), or **back** (overshoots a little, then settles). When the clip is on screen for less time than the animation takes, it speeds up to fit. |
 
-Go between the four pages with the [tabs](the-editor.md#page-tabs) under the inspector title, or open the layer's row in the navigator with the arrow beside it. The text stays on the preview, and Main keeps to the same clip.
+Go between the four pages with the [tabs](the-editor.md#page-tabs) under the inspector title, or open the layer's row in the navigator with the arrow beside it. The text stays on the preview, and all four pages show the same clip. On a layer with no clips, Style, Placement, and Animation have only an **Add clip** button.
 
-Click a text row to edit it, or a colour swatch to pick a colour with a live preview. Main shows the clip selected on the strip, or else the one at the playhead or nearest it. **Add clip** starts the new one at the playhead, or in the next gap when another clip is there.
+Click a text row to edit it, or a colour swatch to pick a colour with a live preview. The pages show the clip selected on the strip, or else the one at the playhead or nearest it. Changing a clip selects it, and a selected clip stays on the pages while the song plays through others, so your changes stay on the clip you started with. Click a gap on the strip to clear the selection and follow the playhead again. **Add clip** starts the new one at the playhead, or in the next gap when another clip is there.
 
-Text normally appears only at its set times. Turn on **View > Hold text on screen** to keep every text layer that is on in view while you work, wherever the playhead is. It is also **hold all text** on a text layer's own page, and V on any of its pages or navigator rows turns it on and off. It is only for the editor: it is never saved or rendered, and it ends by itself when no text layer is on. A clip also stays on screen while any of its layer's pages is open, until the song plays through it, when you see its animation instead.
+Text normally appears only at its set times. Turn on **View > Hold text on screen** to keep every text layer that is on in view while you work, wherever the playhead is. It is also **hold all text** on a text layer's own page, and V on any of its pages or navigator rows turns it on and off. It is only for the editor: it is never saved or rendered, and it ends by itself when no text layer is on. The clip the pages show also stays on screen while any of them is open. When the song plays through one of the layer's clips, you see that clip and its animation instead.
 
 To go from one text layer to another, use the rows in the navigator, or the [tabs](the-editor.md#page-tabs) on the Layers page. To arrange them, use the navigator rows:
 
@@ -53,7 +54,7 @@ To go from one text layer to another, use the rows in the navigator, or the [tab
 | --- | --- |
 | Drag a text layer's row up or down, or press M, move it with Up/Down, and press M again | Change which one is in front. The top row is in front of the ones under it. It stops at the line above the visualizers. Esc puts it back. |
 | Right-click the row, then **Rename** | [Name it](#naming-text), or change its name. |
-| Right-click the row, then **Duplicate** | Make a copy with the same look, place, and clips, right after it in the list. |
+| Right-click the row, then **Duplicate** | Make a copy with the same clips, each in its own look and place, right after it in the list. |
 | Choose **Delete text layer** at the bottom of its own page, or right-click the row, then **Delete**, or press Delete on the row | Remove it and all its clips, once you confirm. Ctrl+Z brings it back. |
 
 ## Naming text
@@ -66,20 +67,20 @@ The name is only for the editor. For words above the text on the video, use a ti
 
 ## Titles and credits
 
-Any clip can have a title. Type one in the clip's **title** row on the layer's own page, or double-click the clip on the strip to edit its title and words together. It sits above the words, in a style of its own, and the two animate as one: with the **cascade** animation the panel comes in first, then the title's background, the title, and the words. One layer can hold clips with titles and clips without, such as a run of credits that share one look.
+Any clip can have a title. Type one in the clip's **title** row on the layer's own page, or double-click the clip on the strip to edit its title and words together. It sits above the words, in a style of its own, and the two animate as one: with the **cascade** animation the panel comes in first, then the title's background, the title, and the words. One layer can hold clips with titles and clips without, such as a run of credits.
 
-Leave a clip's title empty to show only its words, or its words empty to show only the title. It needs one or the other. The **Title** settings show on the Style page while any clip on the layer has a title. Empty the last one and they go, but they are kept for the next title you type. Adding a clip to any text layer offers a title along with the words.
+Leave a clip's title empty to show only its words, or its words empty to show only the title. It needs one or the other. The **Title** settings show on the Style page while the clip has a title. Empty it and they go, but they are kept for the next title you give that clip. Adding a clip to any text layer offers a title along with the words.
 
 A new project has one text layer, **Credits**, in the bottom left. It has two clips of 30 seconds each; change their words to suit:
 
 - **Your Track Title**, from 5 seconds in, for the track's title, artist, and album.
 - **Credits**, at the end. It finishes on the song's last whole second, so its animation is over before the music stops.
 
-A clip that does not fit is left out: a song under 65 seconds has no Credits clip, and one under 35 seconds starts with an empty layer. For credits in another place or look, add another text layer.
+A clip that does not fit is left out: a song under 65 seconds has no Credits clip, and one under 35 seconds starts with an empty layer. Both clips start in the same look and place. To put the opening title in the middle, say, select that clip and drag it there; the closing credits stay where they are.
 
 ## Placing text
 
-With any page of a text layer open, drag the text on the preview. This moves every clip in the layer. It works like a [placed visualizer](layers.md#drag-it-on-the-preview), with these differences:
+With any page of a text layer open, drag the text on the preview. This moves the one clip the page shows. The outline and handles go while the song plays through another clip of the layer; pause, or select the clip that is playing, to get them back. It works like a [placed visualizer](layers.md#drag-it-on-the-preview), with these differences:
 
 | Do this | To |
 | --- | --- |
@@ -87,7 +88,7 @@ With any page of a text layer open, drag the text on the preview. This moves eve
 | Drag a corner | Scale it all: text, padding, and border. The lines break in the same places. |
 | Drag the left or right side | Turn **wrap text** on and set the width. Longer lines wrap to fit. |
 
-Text snaps to the same lines as placed visualizers, and to the edges of placed visualizers and other text, so you can line one up with another. Alt, Esc, and the arrow keys work the same way too.
+Text snaps to the same lines as placed visualizers, and to the edges of placed visualizers and other text, so you can line one up with another. That includes the clips just before and after it on its own layer, which is how to match two clips by hand. Alt, Esc, and the arrow keys work the same way too.
 
 The same settings are on the layer's **Placement** page. Under **Placement**:
 
@@ -103,7 +104,7 @@ Under **Text wrapping**:
 | wrap text | On holds the text to the wrap width and breaks longer lines to fit; off makes it as wide as its longest line. |
 | wrap width | How much of the frame's width the text covers. Dimmed while wrap text is off. |
 
-The first time you turn **wrap text** on, wide text wraps at 40% of the frame, and narrower text keeps its width. After that Cleave remembers the width, so you can turn wrapping off and on again without setting it each time.
+The first time you turn **wrap text** on, wide text wraps at 40% of the frame, and narrower text keeps its width. After that the clip remembers its width, so you can turn wrapping off and on again without setting it each time.
 
 The grid button at the right of the **Placement** heading opens the same [placement grid](layers.md#placement-grid) as a placed visualizer has, without Full frame. Clicking a square moves the text there. **Position on frame**, in the right-click menu of the Placement page's navigator row, opens it too.
 
@@ -117,23 +118,25 @@ Each text layer has a row on the [timeline strip](timeline.md#reading-the-strip)
 
 | To do this | Do this |
 | --- | --- |
-| Add a clip | Double-click a gap, or right-click it and choose Add clip here, then type the words, and a title if you want one. Point at a gap for a reminder. |
+| Add a clip | Double-click a gap, or right-click it and choose Add clip here, then type the words, and a title if you want one. It takes the look and place of the clip before it. Point at a gap for a reminder. |
 | Change a clip's words or title | Double-click it, or right-click it, then **Edit text**. |
 | Move it, or change when it starts or ends | Drag it, or drag either end. |
-| Split it at the playhead | Ctrl+K. Both halves keep the words and title. |
+| Split it at the playhead | Ctrl+K. Both halves keep the words, title, and look. |
 | Delete it | Press Delete, then confirm. |
 
-Selecting, rolling a join, copying, pasting, and [snapping](timeline.md#snapping) work as they do for [a visualizer's clips](clips.md#selecting-and-changing-clips), including Alt to ignore snap. A selection holds visualizers' clips or text clips, not both, and text clips paste only onto text rows. Right-click a clip or a gap for the same edits, along with the row's own items such as Rename and Duplicate.
+Selecting, rolling a join, copying, pasting, and [snapping](timeline.md#snapping) work as they do for [a visualizer's clips](clips.md#selecting-and-changing-clips), including Alt to ignore snap. A selection holds visualizers' clips or text clips, not both, and text clips paste only onto text rows, where they keep their own look and place. Right-click a clip or a gap for the same edits, along with the row's own items such as Rename and Duplicate.
 
 Generate timeline, Fill all rows, Set visualizer cuts, and recording a take all leave text alone. The [bar phase](timeline.md#beats-and-bars) does too, unless **bar phase moves** is on **all layers**. [Snap clips](timeline.md#snapping-clips-in-bulk) moves the text layers you tick, and they start unticked. Moving a song marker takes along the start or end of any text clip sitting on it, as it does for visualizers (see [Moving clips with markers](song-markers-and-generate.md#moving-clips-with-markers)).
 
-Undo brings deleted text back with its look, but does not step back through changes to the look, such as font and colour.
+Click a clip while a page of a text layer is open and you stay on that page, so you can set the style of one clip after another. From anywhere else, a click opens Main.
+
+Undo steps back through changes to a clip's look and place as well as its words and times. Holding a key, dragging, or trying colours in the picker counts as one step. Deleted text comes back with its look.
 
 ## Locking text
 
-Once your credits or a line of lyrics is right, lock it with the lock icon on its navigator row, **lock** at the top of its own page, or L on any of its pages. You can then look through its clips but not change them, or its look, place, name, or position in the order, and you cannot turn it on or off or delete it. A message says what to unlock. The other text layers are not affected, and you can still move them past a locked one. A duplicate of a locked text layer starts unlocked.
+Once your credits or a line of lyrics is right, lock it with the lock icon on its navigator row, **lock** at the top of its own page, or L on any of its pages. You can then look through its clips but not change them or their looks, or the layer's name or position in the order, and you cannot turn it on or off or delete it. A message says what to unlock. The other text layers are not affected, and you can still move them past a locked one. A duplicate of a locked text layer starts unlocked.
 
-The timeline's lock holds the clips of every text layer, words included. Their look and place can still be changed, and you can still add, duplicate, and delete whole text layers.
+The timeline's lock holds the clips of every text layer: words, times, look, and place. You can still turn text layers on and off, and add, name, reorder, duplicate, and delete whole ones.
 
 ## Letters and symbols
 

@@ -23,6 +23,7 @@ from cleave.project import (
     save_song_markers,
 )
 from cleave.song_markers import SongMarker
+from cleave.text_layers import TextClips
 from cleave.viz.modal import ModalHost, ModalKind
 from cleave.viz.session import TuningSession
 
@@ -190,12 +191,19 @@ class ConfigSaveController:
         for callback in self._on_commit_save:
             callback()
 
-    def _persisted_signature(self) -> str:
+    def _persisted_signature(self) -> tuple[str, tuple[TextClips, ...]]:
+        """What Save would write, to compare. A song of lyrics has hundreds of
+        clips, each with its look, too many to write out every frame. They are
+        frozen, so they are compared as they are, and those no edit has touched
+        are the same objects."""
         order = self._move_mode_order() if self._move_mode_order is not None else None
         payload = persisted_session_payload(
-            self.cfg, self.session, layer_z_order=order
+            self.cfg, self.session, layer_z_order=order, text_clips=False
         )
-        return json.dumps(payload, sort_keys=True, separators=(",", ":"))
+        return (
+            json.dumps(payload, sort_keys=True, separators=(",", ":")),
+            tuple(layer.clips for layer in self.session.text.text_layers),
+        )
 
     @property
     def pending_exit(self) -> bool:

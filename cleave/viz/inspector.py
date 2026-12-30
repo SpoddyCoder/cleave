@@ -136,8 +136,8 @@ _LAYER_PAGE_SECTIONS: dict[str, SectionDef] = {
     LAYER_PAGE_PLACEMENT: TRACK_PLACEMENT_SECTION,
 }
 
-# Built for each text layer, from its row key.
-_TEXT_PAGE_SECTIONS: dict[str, Callable[[str], SectionDef]] = {
+# Built for each text layer, from its row key and whether it has clips.
+_TEXT_PAGE_SECTIONS: dict[str, Callable[..., SectionDef]] = {
     TEXT_PAGE_STYLE: text_style_section,
     TEXT_PAGE_PLACEMENT: text_placement_section,
     TEXT_PAGE_ANIMATION: text_animation_section,
@@ -153,11 +153,12 @@ def page_section(state: TuningViewState, node_id: str) -> SectionDef | None:
         track = state.text.text_layers.get(item)
         if track is None:
             return None
+        has_clips = track.clip is not None
         text_page = text_page_of(node_id)
         if text_page is not None:
             build = _TEXT_PAGE_SECTIONS.get(text_page)
-            return None if build is None else build(item)
-        return text_layer_section(item, has_clips=track.clip is not None)
+            return None if build is None else build(item, has_clips=has_clips)
+        return text_layer_section(item, has_clips=has_clips)
     if layer_slot_of(node_id) is None:
         return _PAGE_SECTIONS.get(node_id)
     page = layer_page_of(node_id)

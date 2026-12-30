@@ -8,7 +8,6 @@ from dataclasses import replace
 import pytest
 
 from cleave.preset_list_entry import PresetListEntry
-from cleave.text_layers import TextClip
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.edge_moves import (
@@ -21,7 +20,7 @@ from cleave.viz.edge_moves import (
 from cleave.viz.row_lanes import row_lane
 from cleave.viz.text_items import text_layer_key
 from cleave.viz.timeline_clip_edits import row_clips, strip_clips
-from tests.support.text_cards import text_layer
+from tests.support.text_cards import text_clip, text_layer
 from tests.support.timeline import make_lane, make_timeline_controls
 
 _DURATION = 120.0
@@ -43,7 +42,7 @@ def _session(spans, **kwargs):
         slots=(_LAYER, "layer_2"), lanes={_LAYER: lane}, **kwargs
     )
     session.text.text_layers = [
-        text_layer(*(TextClip(s, e, f"words {i}") for i, (s, e) in enumerate(spans)))
+        text_layer(*(text_clip(s, e, f"words {i}") for i, (s, e) in enumerate(spans)))
     ]
     return session
 
@@ -152,7 +151,7 @@ def test_what_a_visualizer_clip_holds_stays_with_it() -> None:
 
 def test_words_and_titles_stay_with_their_clips() -> None:
     session = _session([(10.0, 20.0)])
-    clips = (TextClip(10.0, 20.0, "one", "First"), TextClip(21.0, 30.0, "two", "Second"))
+    clips = (text_clip(10.0, 20.0, "one", "First"), text_clip(21.0, 30.0, "two", "Second"))
     session.text.text_layers = [text_layer(*clips)]
     move_row_edges(session, {_TEXT: {20.0: 21.0, 30.0: 28.0}}, _DURATION)
     assert session.text.text_layers[0].clips == (

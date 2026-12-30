@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import asdict, replace
+from functools import lru_cache
 from typing import Any, Literal
 
 from cleave.config_schema.descriptors import (
@@ -15,11 +16,13 @@ from cleave.config_schema.descriptors import (
     as_mapping,
     dump_hex_colour,
     dump_scalar,
+    dump_section,
     dump_section_fields,
     parse_hex_colour,
     parse_non_negative_float,
     parse_non_negative_int,
     parse_scalar,
+    parse_section,
     parse_section_fields,
 )
 from cleave.placement import (
@@ -31,7 +34,7 @@ from cleave.placement import (
     clamp_card_scale,
     clamp_card_wrap_width,
 )
-from cleave.text_layers import TextClip, TextClips, ordered_clips
+from cleave.text_layers import TextClip, TextClips, TextLook, ordered_clips
 
 TextAnimationType = Literal[
     "fade", "slide", "slide-fade", "cascade", "wipe", "cascade-wipe"
@@ -132,10 +135,10 @@ DEFAULT_TEXT_LAYER_LOCKED = False
 # What Add layer > Text makes: words in the middle of the frame, to drag from there.
 NEW_TEXT_CLIP_TEXT = "Text"
 NEW_TEXT_CLIP_SEC = 5.0
-NEW_TEXT_LAYER_SPOT: CardAnchor = "centre"
-# The look of every new text layer, as a project file has it: that of the credits
-# a new project starts with (assets/project-templates).
-NEW_TEXT_LAYER: dict[str, Any] = {
+NEW_TEXT_SPOT: CardAnchor = "centre"
+# The look of a new text layer's first clip, as a project file has it. The credits
+# a new project starts with have it too (``default_credits``).
+NEW_TEXT_LOOK: dict[str, Any] = {
     "title": {
         "font_size": 40,
         "colour": "#f0f4ff",
@@ -395,7 +398,7 @@ TEXT_PLACEMENT_SECTION = SectionDescriptor(
 )
 
 
-def _text_animation_shared_fields() -> tuple[FieldDescriptor, ...]:
+def _text_animation_fields() -> tuple[FieldDescriptor, ...]:
     return (
         FieldDescriptor(
             "type",
@@ -481,45 +484,29 @@ def _parse_text_clips(raw: Any, ctx: ParseCtx, label: str) -> TextClips:
         title = _parse_text_content(
             clip_map.get("title"), ctx, f"{clip_label}.title"
         )
-        clips.append(TextClip(start, end, text, title))
+        look = parse_section(clip_map, TEXT_LOOK_SECTION, ctx, clip_label)
+        clips.append(TextClip(start, end, text, title, look=look))
     try:
         return ordered_clips(clips)
     except ValueError as exc:
         raise ValueError(f"{label}: {exc}") from exc
 
 
-def _dump_text_clip(clip: dict[str, Any], ctx: PersistCtx) -> dict[str, Any]:
-    dumped = {"start": clip["start"], "end": clip["end"]}
-    if clip["title"]:
-        dumped["title"] = _dump_text_content(clip["title"], ctx)
-    return {**dumped, "text": _dump_text_content(clip["text"], ctx)}
+def _dump_text_clip(clip: TextClip, ctx: PersistCtx) -> dict[str, Any]:
+    dumped: dict[str, Any] = {"start": clip.start, "end": clip.end}
+    if clip.title:
+        dumped["title"] = _dump_text_content(clip.title, ctx)
+    dumped["text"] = _dump_text_content(clip.text, ctx)
+    dumped["look"] = dump_section(TEXT_LOOK_SECTION, {"look": asdict(clip.look)}, ctx)
+    return dumped
 
 
-def _dump_text_clips(clips: list[dict[str, Any]], ctx: PersistCtx) -> Any:
+def dump_text_clips(clips: TextClips, ctx: PersistCtx) -> list[dict[str, Any]]:
+    """*clips* as a project file has them."""
     return [_dump_text_clip(clip, ctx) for clip in clips]
 
 
-TEXT_LAYER_FIELDS: tuple[SchemaField, ...] = (
-    # No default: ``parse_layers_section`` refuses a layer without one.
-    FieldDescriptor("id", None, parse_scalar, dump_scalar),
-    FieldDescriptor(
-        "name",
-        DEFAULT_TEXT_LAYER_NAME,
-        _parse_text_layer_string,
-        dump_scalar,
-    ),
-    FieldDescriptor(
-        "enabled",
-        DEFAULT_TEXT_LAYER_ENABLED,
-        lambda raw, _ctx, _label: bool(raw),
-        dump_scalar,
-    ),
-    FieldDescriptor(
-        "locked",
-        DEFAULT_TEXT_LAYER_LOCKED,
-        lambda raw, _ctx, _label: bool(raw),
-        dump_scalar,
-    ),
+TEXT_LOOK_FIELDS: tuple[SectionDescriptor, ...] = (
     SectionDescriptor(
         yaml_key="title",
         fields=(
@@ -546,14 +533,43 @@ TEXT_LAYER_FIELDS: tuple[SchemaField, ...] = (
         ),
         build=_build_text_layer_style,
     ),
+    TEXT_BACKGROUND_SECTION,
     SectionDescriptor(
         yaml_key="animation",
-        fields=_text_animation_shared_fields(),
+        fields=_text_animation_fields(),
         build=_build_text_layer_animation,
     ),
     TEXT_PLACEMENT_SECTION,
-    TEXT_BACKGROUND_SECTION,
-    FieldDescriptor("clips", (), _parse_text_clips, _dump_text_clips),
+)
+
+TEXT_LOOK_SECTION = SectionDescriptor(
+    yaml_key="look",
+    fields=TEXT_LOOK_FIELDS,
+    build=lambda parsed: TextLook(**parsed),
+)
+
+TEXT_LAYER_FIELDS: tuple[SchemaField, ...] = (
+    # No default: ``parse_layers_section`` refuses a layer without one.
+    FieldDescriptor("id", None, parse_scalar, dump_scalar),
+    FieldDescriptor(
+        "name",
+        DEFAULT_TEXT_LAYER_NAME,
+        _parse_text_layer_string,
+        dump_scalar,
+    ),
+    FieldDescriptor(
+        "enabled",
+        DEFAULT_TEXT_LAYER_ENABLED,
+        lambda raw, _ctx, _label: bool(raw),
+        dump_scalar,
+    ),
+    FieldDescriptor(
+        "locked",
+        DEFAULT_TEXT_LAYER_LOCKED,
+        lambda raw, _ctx, _label: bool(raw),
+        dump_scalar,
+    ),
+    FieldDescriptor("clips", (), _parse_text_clips, dump_text_clips),
 )
 
 
@@ -561,31 +577,51 @@ def parse_text_layer(layer_raw: dict[str, Any], ctx: ParseCtx, label: str) -> An
     """One text layer. Its id and type are already checked."""
     from cleave.config import TextLayerConfig
 
+    for section in TEXT_LOOK_FIELDS:
+        if section.yaml_key in layer_raw:
+            raise ValueError(
+                f"{label}.{section.yaml_key} is not a setting of a text layer: "
+                "each of its clips has its own, under look"
+            )
     return TextLayerConfig(
         **parse_section_fields(layer_raw, TEXT_LAYER_FIELDS, ctx, label)
     )
 
 
+@lru_cache(maxsize=1)
+def new_credits_look() -> TextLook:
+    """The look of the credits a new project starts with, in the bottom left."""
+    return parse_section({"look": NEW_TEXT_LOOK}, TEXT_LOOK_SECTION, ParseCtx(), "clip")
+
+
+@lru_cache(maxsize=1)
+def new_text_look() -> TextLook:
+    """The look of a new text layer's first clip: that of a new project's
+    credits, in the middle of the frame."""
+    look = new_credits_look()
+    return replace(look, placement=card_at_spot(look.placement, NEW_TEXT_SPOT))
+
+
 def new_text_layer(layer_id: str, name: str, clips: TextClips) -> Any:
-    """A text layer in the look of a new project's credits, placed in the
-    middle of the frame."""
-    layer = parse_text_layer(
-        {"id": layer_id, "name": name, **NEW_TEXT_LAYER}, ParseCtx(), layer_id
-    )
-    return replace(
-        layer,
-        placement=card_at_spot(layer.placement, NEW_TEXT_LAYER_SPOT),
-        clips=clips,
+    from cleave.config import TextLayerConfig
+
+    return TextLayerConfig(
+        layer_id, name, DEFAULT_TEXT_LAYER_ENABLED, DEFAULT_TEXT_LAYER_LOCKED, clips
     )
 
 
 def persist_text_layers(ctx: PersistCtx) -> list[dict[str, Any]]:
     """The text layers, front to back."""
+    fields = tuple(
+        field
+        for field in TEXT_LAYER_FIELDS
+        if ctx.text_clips or field.yaml_key != "clips"
+    )
     return [
         {
             "id": layer.id,
             "type": TEXT_TYPE,
-            **dump_section_fields(TEXT_LAYER_FIELDS, asdict(layer), ctx),
+            **dump_section_fields(fields, vars(layer), ctx),
         }
         for layer in ctx.session.text.text_layers
     ]

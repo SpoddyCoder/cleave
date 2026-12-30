@@ -9,7 +9,7 @@ import pytest
 from cleave.placement import CardPlacement, Handle, Placement
 from cleave.viz.controls import TuningControls
 from cleave.viz.navigator import layer_node_id
-from cleave.text_layers import TextClip
+from cleave.viz.timeline_clip_edits import select_clip
 from tests.support.text_cards import (
     CARD_1,
     CARD_2,
@@ -17,6 +17,8 @@ from tests.support.text_cards import (
     card,
     card_layer,
     lock_text,
+    text_clip,
+    text_layer,
 )
 from tests.support.viz import make_controls
 
@@ -171,20 +173,101 @@ def test_the_open_card_is_held_but_animates_in_its_own_time(
 ) -> None:
     placement = controls.placement
     controls.session.text.text_layers[0] = card_layer(
-        "card_1", TextClip(10.0, 15.0, "Words", "Title")
+        "card_1", text_clip(10.0, 15.0, "Words", "Title")
     )
     for now, held in ((0.0, "card_1"), (12.0, None), (16.0, "card_1")):
         monkeypatch.setattr(placement, "_now", lambda now=now: now)
-        assert placement.held_text_layer(paused=False) == held
-        assert placement.held_text_layer(paused=True) == "card_1"
+        monkeypatch.setattr(placement, "_paused", lambda: False)
+        assert placement.held_text_layer() == held
+        monkeypatch.setattr(placement, "_paused", lambda: True)
+        assert placement.held_text_layer() == "card_1"
     monkeypatch.setattr(placement, "_now", lambda: 12.0)
+    monkeypatch.setattr(placement, "_paused", lambda: False)
     placement.begin_drag(None)
-    assert placement.held_text_layer(paused=False) == "card_1"
+    assert placement.held_text_layer() == "card_1"
     placement.end_drag()
+    monkeypatch.setattr(placement, "_paused", lambda: True)
     controls.shell_focus.selected_id = "layers"
-    assert placement.held_text_layer(paused=True) is None
+    assert placement.held_text_layer() is None
     controls.shell_focus.selected_id = f"layers.{CARD_2}"
-    assert placement.held_text_layer(paused=True) is None
+    assert placement.held_text_layer() is None
+
+
+def _two_clips(controls: TuningControls) -> None:
+    """Two clips on card_1, in different places."""
+    first = text_clip(10.0, 15.0, "Words", placement=START)
+    second = text_clip(
+        20.0, 25.0, "Words", placement=CardPlacement("top-left", 0.55, 0.3)
+    )
+    controls.session.text.text_layers[0] = text_layer(first, second, layer_id="card_1")
+
+
+def _places(controls: TuningControls) -> list[CardPlacement]:
+    layer = controls.session.text.text_layers[0]
+    return [clip.look.placement for clip in layer.clips]
+
+
+def test_a_drag_moves_and_selects_one_clip(
+    controls: TuningControls, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _two_clips(controls)
+    before = _places(controls)
+    placement = controls.placement
+    monkeypatch.setattr(placement, "_now", lambda: 12.0)
+    assert placement.begin_drag(None)
+    # The song plays on into the next clip while it is held.
+    monkeypatch.setattr(placement, "_now", lambda: 22.0)
+    placement.drag_by(0.1, 0.0, frame_aspect=WIDE, near=None)
+    placement.end_drag()
+    after = _places(controls)
+    assert after[0] != before[0] and after[1] == before[1]
+    assert controls.session.timeline.clip_selection.sole_start(CARD_1) == 10.0
+    controls.edit_history.undo()
+    assert _places(controls) == before
+
+
+def test_the_box_goes_while_the_song_plays_another_clip(
+    controls: TuningControls, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _two_clips(controls)
+    placement = controls.placement
+    select_clip(controls.session, CARD_1, 10.0)
+
+    def shown(now: float, *, paused: bool) -> bool:
+        monkeypatch.setattr(placement, "_now", lambda: now)
+        monkeypatch.setattr(placement, "_paused", lambda: paused)
+        return placement.shown_target() is not None
+
+    assert shown(12.0, paused=False) and shown(17.0, paused=False)
+    assert not shown(22.0, paused=False)
+    before = _places(controls)
+    assert not placement.begin_drag(None) and not placement.nudge(0.1, 0.0)
+    assert _places(controls) == before
+    # At rest, or held on screen, the selected clip is the one drawn.
+    assert shown(22.0, paused=True)
+    controls.session.hold_text = True
+    assert shown(22.0, paused=False)
+
+
+def test_a_clip_lines_up_with_its_neighbours(controls: TuningControls) -> None:
+    _two_clips(controls)
+    select_clip(controls.session, CARD_1, 20.0)
+    box = controls.placement.target().box()
+    left = START.x - _edges(box)[0]
+    _drag(controls, None, left + 0.01, 0.0, near=(0.02, 0.02))
+    controls.placement.end_drag()
+    moved = controls.placement.target().box()
+    assert _edges(moved)[0] == pytest.approx(START.x, abs=2e-4)
+
+
+def test_the_timelines_lock_holds_where_a_clip_sits(controls: TuningControls) -> None:
+    controls.session.timeline.locked = True
+    target = controls.placement.target()
+    assert target is not None and target.locked
+    assert target.lock_reason == "Unlock the timeline to change clips"
+    assert not controls.placement.begin_drag(None)
+    controls.text_layers.layer("card_1").set_scale(2.0)
+    assert _card(controls) == START
 
 
 @pytest.mark.parametrize(

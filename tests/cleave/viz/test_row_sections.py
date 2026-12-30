@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from cleave.effects.registry import effect_roster
-from cleave.text_layers import TextClip
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.navigator import layer_node_id, layer_page_node_id
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_sections import TEXT_LAYER_SECTION_KINDS
 from cleave.viz.tuning_view_state import TrackBlock
-from tests.support.text_cards import text_layer, text_page_ids
+from tests.support.text_cards import text_clip, text_layer, text_page_ids
 from tests.support.viz import (
     make_controls,
     make_track_block,
@@ -287,7 +286,7 @@ def test_text_section_kinds_from_tree() -> None:
 
 def _text_pages(title: str) -> list[RowKind]:
     controls = make_controls(("layer_1",))
-    clip = TextClip(1.0, 2.0, "Words", title)
+    clip = text_clip(1.0, 2.0, "Words", title)
     controls.session.text.text_layers = [text_layer(clip)]
     state = controls.build_view_state(paused=True)
     return [

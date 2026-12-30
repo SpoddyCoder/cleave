@@ -1,9 +1,10 @@
-"""Edits to text layers: the layers, their words and times, and their look.
+"""Edits to text layers, and to the words, times, look, and place of their clips.
 
-A layer is a frozen config, so every edit swaps it for a changed copy. Its
-clips, its place, and which layers there are in what order go through undo.
-Its look, name, on/off, and lock do not. A layer's lock refuses every edit to
-it here, and the timeline's lock those to its clips, each saying what to unlock.
+A layer is a frozen config, so every edit swaps it for a changed copy. An edit
+to a clip acts on the one the layer's pages show, and selects it. Clips, and
+which layers there are in what order, go through undo. A layer's name, on/off,
+and lock do not. A layer's lock refuses every edit to it here, and the
+timeline's lock those to its clips, looks and all, each saying what to unlock.
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from cleave.config_schema.text_layers import (
     TEXT_SLIDE_DIRECTIONS,
     TextAlign,
     new_text_layer,
+    new_text_look,
 )
 from cleave.placement import (
     ANY_SIZE,
@@ -49,18 +51,17 @@ from cleave.text_layers import (
     nearest_text_clip,
     set_text_clip_text,
     set_text_clip_title,
-    text_clip_at,
     text_clip_trim_limits,
     trim_text_clip,
 )
 from cleave.timeline import ClipEdge
 from cleave.viz.card_placement import config_box_at_rest, config_size
-from cleave.viz.clip_selection import EMPTY_SELECTION
 from cleave.viz.clip_presets import row_lock_reason, text_clips_lock_reason
 from cleave.viz.edit_history import (
     TIMELINE_SCOPE,
     EditHistory,
     EditScope,
+    EditSnapshot,
     text_layer_scope,
 )
 from cleave.viz.fonts import step_text_font
@@ -69,16 +70,19 @@ from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import keeping_focus_row
 from cleave.viz.text_items import (
     TextLayerLook,
+    blank_text_clip,
     current_text_clip,
     find_text_layer,
+    swap_text_clip,
     swap_text_layer,
+    text_clip_look,
     text_layer_card_config,
     text_layer_in_words,
     text_layer_key,
-    text_layer_look,
     text_layer_or_blank,
     with_look,
 )
+from cleave.viz.timeline_clip_edits import show_text_clip
 
 # How far an edge steps with no grid to step by.
 _FREE_STEP_SEC = 0.1
@@ -91,10 +95,34 @@ def _free_step(t_sec: float, *, forward: bool, large: bool) -> float:
     return t_sec + step if forward else t_sec - step
 
 
-def text_layer_placement_key(layer_id: str) -> tuple[str, str]:
-    """Names a text layer's placement. Its undo steps merge under this and
-    what changed."""
-    return ("text_placement", layer_id)
+# What each part of a look is called in an undo step.
+_LOOK_NAMES = {
+    "title_font": "title font",
+    "title_font_size": "title font size",
+    "title_colour": "title colour",
+    "title_background_colour": "title background",
+    "title_margin_bottom": "title margin",
+    "body_font": "text font",
+    "body_font_size": "text font size",
+    "body_colour": "text colour",
+    "body_background_colour": "text background",
+    "align": "text align",
+    "background_colour": "background colour",
+    "background_padding": "background padding",
+    "opacity_pct": "background opacity",
+    "border_colour": "border colour",
+    "border_width": "border width",
+    "type": "text animation",
+    "slide_direction": "slide direction",
+    "duration": "animation duration",
+    "easing": "animation easing",
+}
+
+
+def text_clip_placement_key(layer_id: str, start: float) -> tuple[Hashable, ...]:
+    """Names the place of the clip that starts at *start*. Its undo steps merge
+    under this and what changed."""
+    return ("text_placement", layer_id, start)
 
 
 def can_hold_text(session: TuningSession) -> bool:
@@ -121,9 +149,34 @@ def recording_text(
     return history.recording(label, merge_key=merge_key, scope=scope)
 
 
+class TextColourPick:
+    """A colour of a clip's look being picked: one undo step from the first
+    change to ``done``, however long that takes. None when it ends as it began."""
+
+    def __init__(self, layer: TextLayerControls, field: str) -> None:
+        self._layer = layer
+        self._field = field
+        # The state the step began from, while it is this pick's own.
+        self._step: EditSnapshot | None = None
+
+    def apply(self, colour: tuple[int, int, int] | None) -> None:
+        history = self._layer.history
+        if history is not None and not history.pending and self._layer.clip() is not None:
+            self._step = history.begin(
+                f"Change {_LOOK_NAMES[self._field]}", scope=TIMELINE_SCOPE
+            )
+        self._layer.set_colour(self._field, colour)
+
+    def done(self) -> None:
+        history, step = self._layer.history, self._step
+        self._step = None
+        if history is not None and step is not None and history.holds(step):
+            history.commit()
+
+
 class TextLayerControls:
-    """Edits to one text layer. All are ignored once the layer is gone, and
-    refused while a lock holds what they change."""
+    """Edits to one text layer, and to the clip its pages show. All are ignored
+    once the layer is gone, and refused while a lock holds what they change."""
 
     def __init__(
         self,
@@ -139,8 +192,8 @@ class TextLayerControls:
         self.session = session
         self.key = text_layer_key(layer_id)
         self.layer_id = layer_id
+        self.history = history
         self._duration_sec = duration_sec
-        self._history = history
         self._now = now
         self._step_time = step_time
         self._on_notification = on_notification
@@ -156,34 +209,60 @@ class TextLayerControls:
         return self._refused(row_lock_reason(self.session, self.key, what))
 
     def clips_refused(self) -> bool:
-        """Whether the timeline's lock or the layer's own holds its clips. Says
-        which."""
+        """Whether the timeline's lock or the layer's own holds its clips, and
+        so their looks. Says which."""
         return self._refused(text_clips_lock_reason(self.session, (self.key,)))
 
     def _layer(self) -> TextLayerConfig:
         return text_layer_or_blank(self.session.text, self.layer_id)
 
     def look(self) -> TextLayerLook:
-        return text_layer_look(self._layer())
+        """The look of the clip on show, or of a new one on an empty layer."""
+        return text_clip_look(self.clip() or blank_text_clip())
 
-    def _set(self, **values: Any) -> None:
-        if self.refused("change it"):
+    def show_clip(self) -> None:
+        """Select the clip on show, so an edit stays with it as the song plays."""
+        clip = self.clip()
+        if clip is not None:
+            show_text_clip(self.session, self.key, clip.start)
+
+    def _write(self, clip: TextClip, **values: Any) -> None:
+        look = replace(text_clip_look(clip), **values)
+        swap_text_clip(self.session.text, self._layer(), with_look(clip, look))
+
+    def _set(self, name: str, **values: Any) -> None:
+        """Change the look of the clip on show, and select it. A run of changes
+        to *name*, one of ``_LOOK_NAMES``, undoes as one step."""
+        clip = self.clip()
+        if clip is None or self.clips_refused():
             return
-        layer = self._layer()
-        look = replace(text_layer_look(layer), **values)
-        swap_text_layer(self.session.text, with_look(layer, look))
+        with recording_text(
+            self.history,
+            f"Change {_LOOK_NAMES[name]}",
+            TIMELINE_SCOPE,
+            ("text_look", self.layer_id, clip.start, name),
+        ):
+            show_text_clip(self.session, self.key, clip.start)
+            self._write(clip, **values)
 
-    def _set_animation(self, **values: Any) -> None:
-        self._set(animation=replace(self._layer().animation, **values))
+    def _set_look(self, field: str, value: Any) -> None:
+        self._set(field, **{field: value})
+
+    def _set_animation(self, field: str, value: Any) -> None:
+        self._set(field, animation=replace(self.look().animation, **{field: value}))
 
     def _config(self) -> TextCardConfig:
-        """How the current clip draws, to measure it."""
+        """How the clip on show draws, to measure it."""
         return text_layer_card_config(self._layer(), self.clip(), self._duration_sec)
 
+    @property
+    def enabled(self) -> bool:
+        return self._layer().enabled
+
     def set_enabled(self, enabled: bool) -> None:
-        if self.look().enabled == enabled or self.refused("turn it on or off"):
+        if self.enabled == enabled or self.refused("turn it on or off"):
             return
-        self._set(enabled=enabled)
+        swap_text_layer(self.session.text, replace(self._layer(), enabled=enabled))
         if not enabled:
             end_empty_hold(self.session)
 
@@ -194,15 +273,21 @@ class TextLayerControls:
     def _place(
         self, label: str, part: Hashable | None, placement: CardPlacement
     ) -> None:
-        """Take *placement*, moved back if the text's centre would leave the frame."""
-        if self.refused("move it"):
+        """Put the clip on show at *placement*, moved back if the text's centre
+        would leave the frame, and select it."""
+        clip = self.clip()
+        if clip is None or self.clips_refused():
             return
-        merge_key = None if part is None else (*text_layer_placement_key(self.layer_id), part)
-        scope = text_layer_scope(self.layer_id)
-        with recording_text(self._history, label, scope, merge_key):
-            self._set(placement=placement)
-            box = card_box(placement, *self.size())
-            self._set(placement=card_in_box(placement, box))
+        merge_key = (
+            None
+            if part is None
+            else (*text_clip_placement_key(self.layer_id, clip.start), part)
+        )
+        with recording_text(self.history, label, TIMELINE_SCOPE, merge_key):
+            show_text_clip(self.session, self.key, clip.start)
+            size = config_size(self.session, self._config(), placement)
+            placed = card_in_box(placement, card_box(placement, *size))
+            self._write(clip, placement=placed)
 
     def box(self) -> Placement:
         """The text's box at rest."""
@@ -245,78 +330,56 @@ class TextLayerControls:
 
     def step_animation_type(self, *, delta: int) -> None:
         current = self.look().animation.type
-        self._set_animation(
-            type=step_choice(TEXT_ANIMATION_TYPES, current, delta)
-        )
+        self._set_animation("type", step_choice(TEXT_ANIMATION_TYPES, current, delta))
 
     def step_slide_direction(self, *, delta: int) -> None:
         current = self.look().animation.slide_direction
         self._set_animation(
-            slide_direction=step_choice(TEXT_SLIDE_DIRECTIONS, current, delta)
+            "slide_direction", step_choice(TEXT_SLIDE_DIRECTIONS, current, delta)
         )
 
     def set_animation_duration(self, duration: float) -> None:
         self._set_animation(
-            duration=round(max(TEXT_ANIMATION_DURATION_MIN, duration), 2)
+            "duration", round(max(TEXT_ANIMATION_DURATION_MIN, duration), 2)
         )
 
     def step_easing(self, *, delta: int) -> None:
         current = self.look().animation.easing
-        self._set_animation(
-            easing=step_choice(TEXT_ANIMATION_EASINGS, current, delta)
-        )
+        self._set_animation("easing", step_choice(TEXT_ANIMATION_EASINGS, current, delta))
 
-    def set_body_colour(self, colour: tuple[int, int, int]) -> None:
-        self._set(body_colour=colour)
-
-    def set_body_background_colour(
-        self, colour: tuple[int, int, int] | None
-    ) -> None:
-        self._set(body_background_colour=colour)
+    def set_colour(self, field: str, colour: tuple[int, int, int] | None) -> None:
+        """Set the colour *field* of the look, such as ``border_colour``."""
+        self._set_look(field, colour)
 
     def set_body_font_size(self, size: int) -> None:
-        self._set(body_font_size=max(1, size))
+        self._set_look("body_font_size", max(1, size))
 
     def step_body_font(self, *, delta: int) -> None:
-        self._set(body_font=step_text_font(self.look().body_font, delta=delta))
-
-    def set_background_colour(self, colour: tuple[int, int, int]) -> None:
-        self._set(background_colour=colour)
+        self._set_look("body_font", step_text_font(self.look().body_font, delta=delta))
 
     def set_background_padding(self, padding: int) -> None:
-        self._set(background_padding=max(0, padding))
+        self._set_look("background_padding", max(0, padding))
 
     def set_opacity(self, pct: int) -> None:
-        self._set(opacity_pct=max(0, min(100, pct)))
-
-    def set_border_colour(self, colour: tuple[int, int, int]) -> None:
-        self._set(border_colour=colour)
+        self._set_look("opacity_pct", max(0, min(100, pct)))
 
     def set_border_width(self, width: int) -> None:
-        self._set(border_width=max(0, width))
+        self._set_look("border_width", max(0, width))
 
     def set_title_font_size(self, size: int) -> None:
-        self._set(title_font_size=max(1, size))
+        self._set_look("title_font_size", max(1, size))
 
     def step_title_font(self, *, delta: int) -> None:
-        self._set(title_font=step_text_font(self.look().title_font, delta=delta))
+        self._set_look("title_font", step_text_font(self.look().title_font, delta=delta))
 
     def set_title_margin_bottom(self, margin: int) -> None:
-        self._set(title_margin_bottom=max(0, margin))
-
-    def set_title_colour(self, colour: tuple[int, int, int]) -> None:
-        self._set(title_colour=colour)
-
-    def set_title_background_colour(
-        self, colour: tuple[int, int, int] | None
-    ) -> None:
-        self._set(title_background_colour=colour)
+        self._set_look("title_margin_bottom", max(0, margin))
 
     def set_align(self, align: TextAlign) -> None:
-        self._set(align=align)
+        self._set_look("align", align)
 
     def clip(self) -> TextClip | None:
-        """The clip the layer's page shows. None on a layer with no clips."""
+        """The clip the layer's pages show. None on a layer with no clips."""
         return current_text_clip(self.session.text, self._layer(), self._now())
 
     def clips(self) -> TextClips:
@@ -390,20 +453,19 @@ class TextLayerControls:
         part: tuple[str, ...] | None = None,
         moved_from: float | None = None,
     ) -> None:
-        """Swap in *clips*. With *moved_from*, the clip that started there now
-        starts at *selected_start*, and stays selected on the strip if it was."""
+        """Swap in *clips*, and select the one that starts at *selected_start*,
+        which started at *moved_from* if that is given."""
         if self.clips_refused():
             return
-        texts = self.session.text
         timeline = self.session.timeline
         merge_key = None if part is None else ("text_clip", self.layer_id, *part)
-        with recording_text(self._history, label, TIMELINE_SCOPE, merge_key):
-            swap_text_layer(texts, replace(self._layer(), clips=clips))
-            texts.selected_text_clip = (self.layer_id, selected_start)
+        with recording_text(self.history, label, TIMELINE_SCOPE, merge_key):
+            swap_text_layer(self.session.text, replace(self._layer(), clips=clips))
             if moved_from is not None:
                 timeline.clip_selection = timeline.clip_selection.remapped(
                     self.key, {moved_from: selected_start}
                 )
+            show_text_clip(self.session, self.key, selected_start)
 
 
 def _clip_fields(
@@ -468,10 +530,8 @@ class TextLayersControls:
         on_open: Callable[[str], None] | None = None,
         on_removed: Callable[[str, str | None], None] | None = None,
         on_notification: Callable[[str], None] | None = None,
-        clip_held: Callable[[], bool] = lambda: False,
     ) -> None:
         """``on_open`` shows a layer's page, with its words focused.
-        ``clip_held`` is true while a clip is dragged on the strip.
         ``on_removed`` runs after a delete with the layer's id and that of the
         layer now nearest, or None when it was the last."""
         self.session = session
@@ -483,9 +543,7 @@ class TextLayersControls:
         self._on_open = on_open
         self._on_removed = on_removed
         self._on_notification = on_notification
-        self._clip_held = clip_held
         self._last_number = 0
-        self._seen_at: float | None = None
         self.move_mode_layer: str | None = None
         self._move_mode_order: list[str] = []
 
@@ -522,33 +580,6 @@ class TextLayersControls:
 
     def toggle_hold(self) -> None:
         self.set_hold(not self.session.hold_text)
-
-    def tick(self) -> None:
-        """Let go of the selected clip once the playhead moves onto another.
-
-        One picked while the playhead is already on another stays until the
-        playhead reaches the next, so a clip can be picked while the song
-        plays. The strip lets go of it too when it is the only one selected.
-        """
-        now, before = self._now(), self._seen_at
-        if now == before:
-            return
-        self._seen_at = now
-        texts = self.session.text
-        if texts.selected_text_clip is None or self._clip_held():
-            return
-        layer_id, start = texts.selected_text_clip
-        layer = find_text_layer(texts, layer_id)
-        clip = None if layer is None else text_clip_at(layer.clips, now)
-        if layer is not None:
-            if clip is None or clip.start == start:
-                return
-            if before is not None and text_clip_at(layer.clips, before) == clip:
-                return
-        texts.selected_text_clip = None
-        timeline = self.session.timeline
-        if timeline.clip_selection.sole_start(text_layer_key(layer_id)) == start:
-            timeline.clip_selection = EMPTY_SELECTION
 
     def prompt_add(self) -> None:
         """Ask for the name and words of a new text layer, and a title if it is
@@ -599,6 +630,7 @@ class TextLayersControls:
             start_sec + NEW_TEXT_CLIP_SEC,
             clean_clip_text(text),
             clean_clip_title(title),
+            look=new_text_look(),
         )
         clips = add_text_clip((), clip, self._duration_sec)
         layer = new_text_layer(self._new_id(), _clean_name(name), clips)
@@ -767,7 +799,7 @@ class TextLayersControls:
             self._layers.insert(index, layer)
             clip = nearest_text_clip(layer.clips, self._now())
             if clip is not None:
-                self.session.text.selected_text_clip = (layer.id, clip.start)
+                show_text_clip(self.session, text_layer_key(layer.id), clip.start)
         if self._on_open is not None:
             self._on_open(layer.id)
 

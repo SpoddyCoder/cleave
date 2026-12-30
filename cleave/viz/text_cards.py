@@ -145,20 +145,21 @@ def panel_surface_key(
 def text_clip_card_config(
     layer: TextLayerConfig, clip: TextClip, song_duration: float | None
 ) -> TextCardConfig:
-    """*clip* in its layer's look, with its title when it has one.
+    """*clip* in its own look, with its title when it has one.
 
     A clip that runs past the song ends with it, so it still animates out.
     """
+    look = clip.look
     title = None
     if clip.title:
         title = TextBlockConfig(
             content=clip.title,
-            font=layer.title.font,
-            font_size=layer.title.font_size,
-            colour=layer.title.colour,
-            background_colour=layer.title.background_colour,
-            margin_bottom=layer.title.margin_bottom,
-            align=layer.text.align,
+            font=look.title.font,
+            font_size=look.title.font_size,
+            colour=look.title.colour,
+            background_colour=look.title.background_colour,
+            margin_bottom=look.title.margin_bottom,
+            align=look.text.align,
         )
     end = clip.end if song_duration is None else min(clip.end, song_duration)
     return TextCardConfig(
@@ -166,22 +167,22 @@ def text_clip_card_config(
         title=title,
         body=TextBlockConfig(
             content=clip.text,
-            font=layer.text.font,
-            font_size=layer.text.font_size,
-            colour=layer.text.colour,
-            background_colour=layer.text.background_colour,
-            align=layer.text.align,
+            font=look.text.font,
+            font_size=look.text.font_size,
+            colour=look.text.colour,
+            background_colour=look.text.background_colour,
+            align=look.text.align,
         ),
         animation=TextAnimationConfig(
-            type=layer.animation.type,
-            slide_direction=layer.animation.slide_direction,
-            duration=layer.animation.duration,
-            easing=layer.animation.easing,
+            type=look.animation.type,
+            slide_direction=look.animation.slide_direction,
+            duration=look.animation.duration,
+            easing=look.animation.easing,
             appear_at=clip.start,
             display_time=end - clip.start,
         ),
-        placement=layer.placement,
-        background=layer.background,
+        placement=look.placement,
+        background=look.background,
     )
 
 

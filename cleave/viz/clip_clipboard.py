@@ -22,7 +22,7 @@ from cleave.blend_modes import BlendMode
 from cleave.cue_roles import CueRole
 from cleave.cut_types import CutType
 from cleave.preset_list_entry import PresetListEntry
-from cleave.text_layers import TextClip, paste_text_clip
+from cleave.text_layers import TextClip, TextLook, paste_text_clip
 from cleave.timeline import (
     MIN_CLIP_SEC,
     TimelineClip,
@@ -55,6 +55,7 @@ class CopiedText:
     length: float
     text: str
     title: str
+    look: TextLook
 
 
 @dataclass(frozen=True)
@@ -248,7 +249,7 @@ class ClipClipboard:
             key,
             paste_text_clip(
                 editor.clips(key),
-                TextClip(start, end, clip.text, clip.title),
+                TextClip(start, end, clip.text, clip.title, look=clip.look),
                 editor.duration_sec,
             ),
         )
@@ -295,7 +296,9 @@ def _copied(
     clip: TimelineClip | TextClip, row: int, offset: float
 ) -> CopiedClip | CopiedText:
     if isinstance(clip, TextClip):
-        return CopiedText(row, offset, clip.end - clip.start, clip.text, clip.title)
+        return CopiedText(
+            row, offset, clip.end - clip.start, clip.text, clip.title, clip.look
+        )
     return CopiedClip(
         row=row,
         offset=offset,

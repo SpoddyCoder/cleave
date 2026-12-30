@@ -13,11 +13,10 @@ from cleave.config_schema.text_layers import (
     NEW_TEXT_CLIP_SEC,
     NEW_TEXT_CLIP_TEXT,
 )
-from cleave.text_layers import TextClip
 from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
 from cleave.viz.edit_history import TIMELINE_SCOPE, text_layer_scope
-from cleave.viz.navigator import row_node_id, timeline_row_node_id
+from cleave.viz.navigator import row_node_id, text_page_node_id, timeline_row_node_id
 from cleave.viz.placement_snap import marker_snap_start
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_strip import StripPointerRouter
@@ -25,7 +24,7 @@ from cleave.viz.strip_rows import strip_row_key, strip_row_keys, strip_row_layer
 from cleave.viz.text_items import clip_words, text_layer_key
 from cleave.viz.timeline_pointer import MARKER_SNAP_PX
 from tests.support.confirm import confirm
-from tests.support.text_cards import lock_text, text_layer
+from tests.support.text_cards import lock_text, text_clip, text_layer
 from tests.support.timeline_strip import A, B, C, D, LANE, LOW, TOP, ComposedStrip
 from tests.support.viz import keydown
 
@@ -193,19 +192,35 @@ def test_arrows_step_between_the_clips(strip: ComposedStrip) -> None:
     assert strip.controls.playhead_sec() == pytest.approx(20.0)
 
 
-def test_a_clip_can_be_picked_while_another_plays(strip: ComposedStrip) -> None:
-    layers = strip.controls.text_layers
-    strip.seek(12.0)
-    layers.tick()
+def test_a_clip_stays_picked_as_the_song_plays_until_a_gap_is_clicked(
+    strip: ComposedStrip,
+) -> None:
+    layer = strip.controls.text_layers.layer("text_1")
     strip.click(TOP, 65.0)
-    strip.seek(12.5)
-    layers.tick()
+    for now in (12.0, 20.5, 35.0):
+        strip.seek(now)
+        strip.controls.tick(0.1)
+        assert layer.clip() == C
     assert strip.selection == {(TOP, 60.0)}
-    # The next clip along takes over.
-    strip.seek(20.5)
-    layers.tick()
+    strip.click(TOP, 50.0)
+    strip.seek(12.0)
     assert strip.selection == set()
-    assert strip.session.text.selected_text_clip is None
+    assert layer.clip() == A
+
+
+def test_clicking_a_clip_keeps_the_open_text_page(strip: ComposedStrip) -> None:
+    focus = strip.controls.shell_focus
+
+    def opens(start: str, key: str, t_sec: float) -> str:
+        focus.selected_id = start
+        strip.controls._select_timeline_row_page(strip_row_keys(strip.session).index(key))
+        return focus.selected_id
+
+    style = text_page_node_id(TOP, "style")
+    assert opens(style, TOP, 65.0) == style
+    assert opens(style, LOW, 45.0) == text_page_node_id(LOW, "style")
+    assert opens(row_node_id(TOP), LOW, 45.0) == row_node_id(LOW)
+    assert opens("timeline", TOP, 65.0) == row_node_id(TOP)
 
 
 # --- gestures
@@ -298,15 +313,15 @@ def test_split_copies_the_words_to_both_halves(strip: ComposedStrip) -> None:
     strip.key(pygame.K_k, pygame.KMOD_CTRL)
     first, second = strip.clips()[:2]
     assert (first, second) == (
-        TextClip(10.0, 14.0, A.text),
-        TextClip(14.0, 20.0, A.text),
+        text_clip(10.0, 14.0, A.text),
+        text_clip(14.0, 20.0, A.text),
     )
     assert strip.selection == {(TOP, 14.0)}
 
 
 def test_split_and_delete_act_on_every_selected_clip(strip: ComposedStrip) -> None:
     strip.session.text.text_layers[1] = text_layer(
-        TextClip(12.0, 18.0, "low"), layer_id="text_2"
+        text_clip(12.0, 18.0, "low"), layer_id="text_2"
     )
     strip.click(TOP, 15.0)
     strip.click(LOW, 15.0, ctrl=True)
@@ -518,8 +533,8 @@ def test_copied_text_pastes_over_the_clips_on_another_text_row(strip: ComposedSt
     strip.seek(45.0)
     command_by_id("edit.paste").run(strip.controls)
     assert strip.clips(LOW) == (
-        TextClip(40.0, 45.0, "dee"),
-        TextClip(45.0, 55.0, A.text),
+        text_clip(40.0, 45.0, "dee"),
+        text_clip(45.0, 55.0, A.text),
     )
     assert strip.selection == {(LOW, 45.0)}
     assert strip.controls.playhead_sec() == pytest.approx(55.0)
@@ -601,7 +616,7 @@ def test_a_copied_clip_keeps_its_title(strip: ComposedStrip) -> None:
 
 
 def test_a_clip_is_named_by_its_title_and_words() -> None:
-    clip = TextClip(0.0, 1.0, "one\ntwo", "Name")
+    clip = text_clip(0.0, 1.0, "one\ntwo", "Name")
     assert clip_words(clip) == "Name · one two"
     assert clip_words(replace(clip, title="")) == "one two"
     assert clip_words(replace(clip, text="")) == "Name"

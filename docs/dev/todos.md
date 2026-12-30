@@ -13,7 +13,7 @@ What is left of the [layers and clips proposal](plans-completed/layer-visibility
 
 ## Text clips with their own look
 
-Each text clip gets its own style, placement, and animation in place of sharing the layer's, and an edit applies to every selected clip. Plan: [text-clip-looks.md](plans/text-clip-looks.md). It belongs in 0.6.0, before [Lyrics](#lyrics) and before the user guide screenshots are retaken.
+Each text clip has its own style, placement, and animation. What is left is phase 2: an edit that applies to every selected clip, and **Select all clips**. Until then, restyling a verse means doing it line by line. Plan: [text-clip-looks.md](plans/text-clip-looks.md). It belongs in 0.6.0, before [Lyrics](#lyrics) and before the user guide screenshots are retaken.
 
 ## Bug Fixes
 

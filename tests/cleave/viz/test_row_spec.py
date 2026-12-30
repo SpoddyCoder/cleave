@@ -21,10 +21,9 @@ from cleave.config_schema.editor import (
 )
 from cleave.song_markers import format_marker_time
 from cleave.placement import CardPlacement
-from cleave.text_layers import TextClip
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.material_icons import ADD_GLYPH
-from cleave.viz.text_items import text_layer_look, with_look
+from cleave.viz.text_items import text_clip_look, with_look
 from cleave.viz.theme import (
     set_ui_scale_percent,
     ui_scale_generation,
@@ -73,6 +72,7 @@ from tests.support.text_cards import (
     add_cards,
     card,
     card_layer,
+    text_clip,
     text_page_ids,
 )
 from tests.support.viz import (
@@ -670,9 +670,9 @@ def test_format_row_value_settings() -> None:
 
 
 def test_format_row_value_track_and_render() -> None:
-    layer = card_layer("card_1", TextClip(1.0, 2.0, "X\nY\rZ", "A\nB\rC"))
+    layer = card_layer("card_1", text_clip(1.0, 2.0, "X\nY\rZ", "A\nB\rC"))
     look = replace(
-        text_layer_look(layer),
+        text_clip_look(layer.clips[0]),
         placement=CardPlacement("left", 0.123, 0.5, 1.5, True, 0.4),
         opacity_pct=80,
         title_colour=(255, 0, 0),
@@ -683,7 +683,7 @@ def test_format_row_value_track_and_render() -> None:
         border_colour=(4, 5, 6),
         background_padding=20,
     )
-    layer = with_look(layer, look)
+    layer = replace(layer, clips=(with_look(layer.clips[0], look),))
     state = minimal_view_state(
         tracks={
             "layer_1": make_track_block(
@@ -700,7 +700,7 @@ def test_format_row_value_track_and_render() -> None:
             )
         },
         text=TextLayersBlock(
-            text_layers={CARD_1: TextLayerBlock(layer, look, layer.clips[0], 100.0)}
+            text_layers={CARD_1: TextLayerBlock(layer, layer.clips[0], 100.0)}
         ),
         post_fx=PostFxBlock(
             fade=FadeBlock(fade_in=FadeSideBlock(start=2.5))),

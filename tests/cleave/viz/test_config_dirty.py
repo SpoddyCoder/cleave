@@ -113,6 +113,21 @@ def _mutate_preset_switching(controls: TuningControls) -> None:
     press_layer_row(controls, RowDescriptor( RowKind.TRACK_PRESET_SWITCHING_TRIGGER, slot="layer_1" ), keydown(pygame.K_RIGHT))
 
 
+def test_the_check_for_unsaved_changes_does_not_write_out_every_clip() -> None:
+    """It runs every frame, and a song of lyrics has hundreds of clips."""
+    controls = make_controls()
+    add_cards(controls.session)
+    save = controls._config_save
+    save.clear_config_dirty()
+    with patch("cleave.config_schema.text_layers._dump_text_clip") as dump:
+        assert not save.compute_config_dirty()
+        controls.text_layers.layer("card_1").set_opacity(12)
+        assert save.compute_config_dirty()
+        controls.undo()
+        assert not save.compute_config_dirty()
+    dump.assert_not_called()
+
+
 def _mutate_text_layer_locked(controls: TuningControls) -> None:
     controls.toggle_text_layer_locked(CARD_1)
 
@@ -170,7 +185,7 @@ def _mutate_text_title_content(controls: TuningControls) -> None:
 
 
 def _mutate_text_title_colour(controls: TuningControls) -> None:
-    controls.text_layers.layer("card_1").set_title_colour((255, 0, 0))
+    controls.text_layers.layer("card_1").set_colour("title_colour", (255, 0, 0))
 
 
 def _mutate_text_body_content(controls: TuningControls) -> None:

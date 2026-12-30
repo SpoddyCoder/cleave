@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from cleave.text_layers import TextClip
 from cleave.viz.key_repeat import ACCEL_AFTER_SEC, INITIAL_DELAY_SEC
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import row_spec
 from cleave.viz.shell_inspector_values import apply_value_drag
 from cleave.viz.shell_widgets import VALUE_DRAG_THRESHOLD_PX, smoothed_drag_speed
 from cleave.viz.value_nudge import ValueNudgeHold
-from tests.support.text_cards import lock_text, text_layer
+from tests.support.text_cards import lock_text, text_clip, text_layer
 from tests.support.viz import make_controls
 
 _END = RowDescriptor(RowKind.TEXT_CLIP_END, text_layer="text_layer:text_1")
@@ -22,7 +21,7 @@ _FRAME = 1 / 60
 def controls():
     made = make_controls(("layer_1",))
     made.session.timeline.placement_snap = "off"
-    made.session.text.text_layers.append(text_layer(TextClip(0.0, 5.0, "one")))
+    made.session.text.text_layers.append(text_layer(text_clip(0.0, 5.0, "one")))
     return made
 
 

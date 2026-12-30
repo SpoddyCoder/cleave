@@ -14,7 +14,7 @@ from cleave.viz.row_present_renderers import (
     row_value_color_for,
 )
 from cleave.viz.row_spec import row_panel_label
-from cleave.viz.text_items import text_layer_key, text_layer_look
+from cleave.viz.text_items import text_layer_key
 from cleave.viz.theme import palette
 from cleave.viz.tuning_view_state import (
     TextLayerBlock,
@@ -23,7 +23,7 @@ from cleave.viz.tuning_view_state import (
     TimelineFadeGroupBlock,
     TuningViewState,
 )
-from tests.support.text_cards import CARD_2, CARD_1, card_layers, text_page_ids
+from tests.support.text_cards import CARD_1, CARD_2, card_layers, text_look, text_page_ids
 from tests.support.viz import (
     make_track_block,
     minimal_view_state,
@@ -76,13 +76,13 @@ def test_action_row_value_color() -> None:
 
 def _card_blocks(animation_type: str = "fade") -> dict[str, TextLayerBlock]:
     """Two cards as the panel sees them."""
-    blocks = {}
-    for layer in card_layers():
-        layer = replace(layer, animation=replace(layer.animation, type=animation_type))
-        blocks[text_layer_key(layer.id)] = TextLayerBlock(
-            layer, text_layer_look(layer), layer.clips[0], 100.0
+    look = text_look(animation_type=animation_type)
+    return {
+        text_layer_key(layer.id): TextLayerBlock(
+            layer, replace(layer.clips[0], look=look), 100.0
         )
-    return blocks
+        for layer in card_layers()
+    }
 
 
 def _inspector_kinds(state, *node_ids: str) -> list[RowKind]:

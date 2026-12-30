@@ -43,6 +43,7 @@ from tests.support.text_cards import (
     CARD_1,
     CARD_2,
     add_cards,
+    text_clip,
     text_layer,
     text_page_ids,
 )
@@ -576,13 +577,18 @@ def test_text_pages_have_headings_and_text_identity() -> None:
     assert [_headings(rows) for rows in pages] == [
         [RowKind.PAGE_GENERAL_HEADER, RowKind.TEXT_CLIP_HEADER],
         [
+            RowKind.PAGE_GENERAL_HEADER,
             RowKind.TEXT_LAYER_TITLE_HEADER,
             RowKind.TEXT_LAYER_TEXT_HEADER,
             RowKind.TEXT_LAYER_BACKGROUND_HEADER,
             RowKind.TEXT_LAYER_BORDER_HEADER,
         ],
-        [RowKind.TEXT_LAYER_PLACEMENT_BOX_HEADER, RowKind.TEXT_LAYER_WRAP_HEADER],
-        [RowKind.TEXT_LAYER_ENTER_EXIT_HEADER],
+        [
+            RowKind.PAGE_GENERAL_HEADER,
+            RowKind.TEXT_LAYER_PLACEMENT_BOX_HEADER,
+            RowKind.TEXT_LAYER_WRAP_HEADER,
+        ],
+        [RowKind.PAGE_GENERAL_HEADER, RowKind.TEXT_LAYER_ENTER_EXIT_HEADER],
     ]
     for key in (CARD_1, CARD_2):
         for page in text_page_ids(key):
@@ -608,7 +614,7 @@ def test_conditional_rows_follow_predicates() -> None:
     assert RowKind.TEXT_LAYER_ANIMATION_TYPE in card
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION in card
     session = TuningSession(layer_z_order=[])
-    session.text.text_layers = [text_layer()]
+    session.text.text_layers = [text_layer(text_clip(0.0, 1.0, "hi"))]
     state.text = TextLayersBlock.from_session(session, 100.0, 0.0)
     fades = _kinds(build_inspector_rows(state, "layers.text_layer:text_1:animation"))
     assert RowKind.TEXT_LAYER_ANIMATION_TYPE in fades

@@ -6,7 +6,6 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
-from cleave.text_layers import TextClip
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.navigator import (
@@ -19,12 +18,7 @@ from cleave.viz.row_present_renderers import row_value_color_for
 from cleave.viz.row_spec import row_available
 from cleave.viz.theme import palette
 from cleave.viz.tuning_view_state import view_state_structure_signature
-from tests.support.text_cards import (
-    CARD_1,
-    add_cards,
-    card,
-    text_layer,
-)
+from tests.support.text_cards import CARD_1, add_cards, card, text_clip, text_layer
 from tests.support.viz import make_controls
 from tests.support.preset_list import entries
 
@@ -93,8 +87,9 @@ def test_structure_signature_invalidates_on_text_layers() -> None:
     for layers in (
         [text_layer()],
         [off],
-        [replace(off, clips=(TextClip(0.0, 1.0, "hi"),))],
-        [text_layer(animation_type="slide")],
+        [replace(off, clips=(text_clip(0.0, 1.0, "hi"),))],
+        [text_layer(text_clip(0.0, 1.0, "hi", "Name"))],
+        [text_layer(text_clip(0.0, 1.0, "hi"), animation_type="slide")],
         [text_layer(layer_id="text_2")],
     ):
         session.text.text_layers = layers
