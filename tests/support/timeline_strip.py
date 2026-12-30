@@ -75,7 +75,9 @@ class ComposedStrip:
             focus_cursor=self.controls.focus_cursor,
             strip_focused=True,
         )
-        height = timeline_band_height_px(len(state.row_keys))
+        height = timeline_band_height_px(
+            len(state.row_keys), text_rows=len(state.text_rows)
+        )
         assert self.overlay.compose_panel(
             state,
             viewport_width=1300,

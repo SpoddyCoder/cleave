@@ -174,6 +174,7 @@ class TimelineOverlay:
             font_size=self._font_size,
             padding=self._padding,
             row_gap=self._row_gap,
+            text_rows=len(state.text_rows),
             bar_lane=state.bar_lane,
         )
 

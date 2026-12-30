@@ -11,7 +11,13 @@ import pygame
 from cleave.layer_names import LAYER_NAME_MAX, STRIP_TEXT_TAG, STRIP_VISUALIZER_TAG
 from cleave.viz.icon_button import icon_gap, icon_row, transport_button_gap
 from cleave.viz.material_icons import visibility_icon_slot_width
-from cleave.viz.theme import palette, timeline_panel_height_px, timeline_ui_metrics
+from cleave.viz.theme import (
+    group_rule_margin_px,
+    palette,
+    strip_group_gap_px,
+    timeline_panel_height_px,
+    timeline_ui_metrics,
+)
 from cleave.viz.timeline_panel_cache import timeline_badge_reserve_px, timeline_bar_lane_px
 from cleave.viz.timeline_ruler import ruler_tick_top
 from cleave.viz.timeline_view import RowsExtent
@@ -20,17 +26,25 @@ from cleave.viz.timeline_view import RowsExtent
 MIN_VISIBLE_ROWS: int = 2
 
 
-def timeline_band_min_height_px(row_count: int, *, bar_lane: bool = False) -> int:
+def timeline_band_min_height_px(
+    row_count: int, *, text_rows: int = 0, bar_lane: bool = False
+) -> int:
     """The shortest shell band: ``MIN_VISIBLE_ROWS`` rows, or all of fewer."""
-    return timeline_band_height_px(min(row_count, MIN_VISIBLE_ROWS), bar_lane=bar_lane)
+    return timeline_band_height_px(
+        min(row_count, MIN_VISIBLE_ROWS), text_rows=text_rows, bar_lane=bar_lane
+    )
 
 
-def timeline_band_height_px(row_count: int, *, bar_lane: bool = False) -> int:
+def timeline_band_height_px(
+    row_count: int, *, text_rows: int = 0, bar_lane: bool = False
+) -> int:
     """Shell band under the columns: the strip, and the badge row and bar lane above."""
     if row_count <= 0:
         return 0
     metrics = timeline_ui_metrics()
-    return timeline_panel_height_px(row_count) + timeline_badge_reserve_px(
+    return timeline_panel_height_px(
+        row_count, text_rows=text_rows
+    ) + timeline_badge_reserve_px(
         font_size=metrics.font_size, bar_lane=bar_lane
     )
 
@@ -355,7 +369,7 @@ class StripLayout:
 
     def row_y(self, display_i: int) -> int:
         """Top of a row, which is outside the rows area when scrolled out of view."""
-        return self.padding + display_i * self.rows.pitch - self.row_offset
+        return self.padding + self.rows.row_top(display_i) - self.row_offset
 
     def row_in_view(self, display_i: int) -> bool:
         """True when any of the row shows."""
@@ -431,11 +445,11 @@ class StripLayout:
         return self.text_label_width if row < self.text_rows else self.label_width
 
     def text_rule_y(self) -> int | None:
-        """Middle of the gap between the text rows and the layer rows, or None
-        with no text rows."""
+        """The rule between the text rows and the layer rows, a margin clear of
+        both, or None with no text rows."""
         if not 0 < self.text_rows < self.row_count:
             return None
-        return self.row_y(self.text_rows) - (self.row_gap + 1) // 2
+        return self.row_y(self.text_rows) - group_rule_margin_px() - 1
 
     def header_target_at(self, row: int, local_x: float) -> StripTarget | None:
         """The label or header button of *row* under panel *local_x*, or None."""
@@ -492,6 +506,7 @@ def strip_rows_extent(
     font_size: int,
     padding: int,
     row_gap: int,
+    text_rows: int = 0,
     bar_lane: bool = False,
 ) -> RowsExtent:
     """Row height and rows area for *row_count* rows in a band *band_h* tall.
@@ -509,15 +524,18 @@ def strip_rows_extent(
             - timeline_badge_reserve_px(
                 font_size=font_size, padding=padding, bar_lane=bar_lane
             )
-            - timeline_panel_height_px(row_count)
+            - timeline_panel_height_px(row_count, text_rows=text_rows)
         )
     row_h += max(0, spare) // row_count
-    content_h = row_count * row_h + (row_count - 1) * row_gap
+    group_gap = strip_group_gap_px(row_count, text_rows, row_gap)
+    content_h = row_count * row_h + (row_count - 1) * row_gap + group_gap
     return RowsExtent(
         viewport_h=max(1, content_h + min(0, spare)),
         content_h=content_h,
         row_h=row_h,
         row_gap=row_gap,
+        group_row=text_rows if group_gap else 0,
+        group_gap=group_gap,
     )
 
 
@@ -570,11 +588,12 @@ def compute_strip_layout(
         font_size=font_size,
         padding=padding,
         row_gap=row_gap,
+        text_rows=text_rows,
         bar_lane=bar_lane,
     )
     row_h = rows.row_h
     panel_h = (
-        timeline_panel_height_px(row_count)
+        timeline_panel_height_px(row_count, text_rows=text_rows)
         + (row_h - icon_h) * row_count
         - rows.max_offset
     )

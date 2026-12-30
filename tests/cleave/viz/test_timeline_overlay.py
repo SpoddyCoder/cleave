@@ -25,6 +25,7 @@ from cleave.viz.icon_button import icon_gap, transport_button_gap
 from cleave.viz.material_icons import visibility_icon_slot_width
 from cleave.viz.overlay_primitives import overlay_font
 from cleave.viz.theme import (
+    group_rule_margin_px,
     palette,
     set_ui_scale_percent,
     timeline_ui_metrics,
@@ -631,6 +632,33 @@ def test_a_text_name_of_any_length_the_editor_takes_fits_its_row() -> None:
     layout = overlay.layout
     name_w = font.size(layer_name_label("M" * LAYER_NAME_MAX))[0]
     assert layout.layer_num_width + name_w <= layout.text_label_width
+
+
+@pytest.mark.parametrize("extra", [0, 100])
+def test_the_rule_under_the_text_rows_is_a_margin_clear_of_both(extra: int) -> None:
+    pygame.init()
+    overlay = TimelineOverlay()
+    texts = tuple(TextRow(f"text_layer:{i}", "Text", True) for i in range(2))
+    state = replace(strip_view_state(), text_rows=texts)
+    rows = len(state.row_keys)
+    band_h = timeline_band_height_px(rows, text_rows=2) + extra
+    overlay.compose_panel(
+        state,
+        viewport_width=900,
+        viewport_height=700,
+        timeline_rect=(0, 700 - band_h, 900, band_h),
+    )
+    layout = overlay.layout
+    margin = group_rule_margin_px()
+    rule_y = layout.text_rule_y()
+    assert rule_y - (layout.row_y(1) + layout.row_h) == margin
+    assert layout.row_y(2) - (rule_y + 1) == margin
+    # The strip grows for it, so every row still shows, down to the last pixel.
+    assert layout.rows_scrollbar_rect is None
+    assert layout.row_y(rows - 1) + layout.row_h == layout.bar_bottom
+    # Nothing takes the pointer on the rule.
+    x = layout.panel_x + layout.padding + 1
+    assert overlay.hit_at(x, layout.panel_y + rule_y) is None
 
 
 def test_the_number_column_fits_text_and_visualizer_numbers() -> None:

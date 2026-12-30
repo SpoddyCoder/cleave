@@ -77,7 +77,7 @@ from cleave.viz.shell_widgets import (
     drag_glyph_lead,
 )
 from cleave.viz.text_fit import fit_text_to_width
-from cleave.viz.theme import palette
+from cleave.viz.theme import group_rule_margin_px, group_rule_space_px, palette
 from cleave.viz.tooltips import show_tooltip
 from cleave.viz.title_bar import paint_title_bar, title_bar_gap
 
@@ -424,14 +424,20 @@ def nav_handle_text(node: NavNode) -> str:
     return text if text and node.label.startswith(text) else ""
 
 
+def _rules_height_px(nodes: Sequence[NavNode]) -> int:
+    """What the rules between the rows add to the height of *nodes*."""
+    return sum(group_rule_space_px() for node in nodes if node.rule_above)
+
+
 def _draw_nav_tree_lines(
-    rails: tuple[bool, ...], left_x: float, row_x: float
+    rails: tuple[bool, ...], left_x: float, row_x: float, space_above: float
 ) -> None:
     """Connector lines in the gutter of the row just drawn.
 
     Selectable rects tile with no gap, so stems join up between rows. Each stem
     drops from the center of the parent's twisty, and the arm stops where the
     row's highlight starts. Coordinates land on pixel centers to stay one pixel wide.
+    *space_above* is a rule's space over the row, which the stems run through.
     """
     if not rails:
         return
@@ -448,7 +454,7 @@ def _draw_nav_tree_lines(
         first_stem_x + 0.5,
         _nav_indent(),
         elbow_right_x,
-        rect_min.y,
+        rect_min.y - space_above,
         mid_y,
         rect_max.y,
     ):
@@ -456,9 +462,9 @@ def _draw_nav_tree_lines(
 
 
 def _draw_group_rule(x0: float, x1: float) -> None:
-    """The rule between the text layers and the visualizers, on the top edge
-    of the row just drawn, so the rows stay one height."""
-    y = math.floor(imgui.get_item_rect_min().y) + 0.5
+    """The rule between the text layers and the visualizers, in the space
+    left above the row just drawn, a margin clear of the rows either side."""
+    y = math.floor(imgui.get_item_rect_min().y) - group_rule_margin_px() - 0.5
     imgui.get_window_draw_list().add_line(
         imgui.ImVec2(x0, y),
         imgui.ImVec2(x1, y),
@@ -508,6 +514,7 @@ class NavigatorPanel:
         # Drawn navigator list height, applied on the next frame. 0 until measured.
         self._content_height_px = 0
         self._measured_rows = 0
+        self._measured_rules_px = 0
         self._follow = ScrollFollow()
         # False on the first frame, when the panel does not have its height yet.
         self._sized = False
@@ -532,15 +539,17 @@ class NavigatorPanel:
         """
         if self._content_height_px <= 0:
             return 0
+        nodes = self.visible_nodes()
         rows_px = navigator_height_for_rows(
             self._content_height_px,
             self._measured_rows,
-            len(self.visible_nodes()),
+            len(nodes),
             chrome_px=self._content_height_px
             - self._measured_rows * row_band_side()
             + padded_row_spacing_y(),
             spacing_px=padded_row_spacing_y(),
         )
+        rows_px += _rules_height_px(nodes) - self._measured_rules_px
         if not self._shows_back_to_editor():
             return rows_px
         return int(math.ceil(rows_px + _footer_height_px()))
@@ -586,10 +595,12 @@ class NavigatorPanel:
         # The rows alone: ``content_height_px`` adds the button below. Rows are
         # one band tall, so this holds even while the panel is too short to
         # show any, as on the first frame.
+        self._measured_rules_px = _rules_height_px(nodes)
         self._content_height_px = int(
             math.ceil(
                 _rows_top_px()
                 + len(nodes) * row_band_side()
+                + self._measured_rules_px
                 + imgui.get_style().window_padding.y
             )
         )
@@ -637,6 +648,9 @@ class NavigatorPanel:
 
     def _draw_node(self, node: NavNode, rails: tuple[bool, ...]) -> None:
         focus = self._ctx.controls.shell_focus
+        space_above = group_rule_space_px() if node.rule_above else 0
+        if space_above:
+            imgui.set_cursor_pos_y(imgui.get_cursor_pos_y() + space_above)
         # One icon column per level, so a child's twisty sits under its
         # parent's label and the stem from the parent's twisty has an arm.
         indent = node.depth * _nav_indent()
@@ -715,7 +729,7 @@ class NavigatorPanel:
                 finally:
                     if bright:
                         imgui.pop_style_color()
-            _draw_nav_tree_lines(rails, left_x, left_x + indent)
+            _draw_nav_tree_lines(rails, left_x, left_x + indent, space_above)
             if node.rule_above:
                 _draw_group_rule(row_x, row_right_x)
             if node.toggles:

@@ -646,6 +646,43 @@ def test_navigator_content_height_is_measured_for_the_next_frame() -> None:
         assert host.nav_content_height_px == measured
 
 
+def test_the_navigator_rule_is_a_margin_clear_of_the_rows() -> None:
+    from cleave.viz import shell_navigator
+    from cleave.viz.commands import command_context
+    from cleave.viz.shell_host import draw_shell_frame
+    from cleave.viz.text_items import blank_text_layer
+    from cleave.viz.theme import group_rule_space_px
+
+    controls = make_controls(("layer_1",))
+    controls.shell_focus.nav_expanded.add("layers")
+    with _host() as host:
+        host.context.controls = controls
+        host.imgui.display_size = (1280, 720)
+
+        def frame() -> None:
+            draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
+
+        frame()
+        controls.session.text.text_layers.append(blank_text_layer("text_1"))
+        # The height is right before the row and its rule are first drawn.
+        predicted = host.nav_content_height_px
+        spans: list[tuple[float, float]] = []
+        real = shell_navigator.drawn_row_rect
+
+        def record(left_x):
+            spans.append((imgui.get_item_rect_min().y, imgui.get_item_rect_max().y))
+            return real(left_x)
+
+        with patch.object(shell_navigator, "drawn_row_rect", record):
+            frame()
+        assert host.nav_content_height_px == predicted
+        ids = [node.id for node in host.navigator.visible_nodes()]
+        first = ids.index("layer:layer_1")
+        gaps = [below[0] - above[1] for above, below in zip(spans, spans[1:])]
+        assert gaps.pop(first - 1) == group_rule_space_px()
+        assert set(gaps) == {0.0}
+
+
 def test_navigator_end_row_bands_stay_inside_the_clipped_margins() -> None:
     from cleave.viz import shell_navigator
     from cleave.viz.commands import command_context
