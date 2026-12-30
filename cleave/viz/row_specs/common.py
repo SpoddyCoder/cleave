@@ -55,6 +55,41 @@ def on_screen_row_spec(
     )
 
 
+def _open_post_fx(controls: TuningControls, _desc: RowDescriptor) -> None:
+    controls.navigator.select("post_fx")
+    controls.navigator.activate()
+
+
+def _post_fx_side(state: TuningViewState, desc: RowDescriptor) -> str:
+    skipped = (desc.text_layer or desc.slot) in state.above_post_fx
+    return "skipped (above the line)" if skipped else "applies"
+
+
+def post_fx_side_row_spec(*, parent_group: str) -> RowSpec:
+    """Which side of the Post-FX line a layer is on, on its own page."""
+    return RowSpec(
+        affordance=RowAffordance.DISPLAY,
+        panel_label="post-fx",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_post_fx_side,
+        apply_action=_open_post_fx,
+        activate_on_double_click=True,
+        help_title="Post-FX",
+        help_entries=(("Enter", "open Post-FX"),),
+        help_description=(
+            "Whether Post-FX and the Washout Guards change this layer. They apply to the layers below the Post-FX line in the navigator, and skip the ones above it. Drag the layer across the line, or right-click it, to change sides.",
+            "Under the split layout, a visualizer above the line leaves the split and is drawn over the regions. Text below the line shows in front of the split visualizers, wherever it is among them.",
+        ),
+        parent_group=parent_group,
+    )
+
+
+# For the help of each Post-FX page.
+POST_FX_LINE_HELP = (
+    "It changes only the layers below the Post-FX line in the navigator. Drag the line, or a layer across it, to choose which."
+)
+
+
 def noop_horizontal(
     _controls: TuningControls,
     _desc: RowDescriptor,

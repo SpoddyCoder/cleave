@@ -267,7 +267,7 @@ _LAYER_ARRANGE_ENTRIES: tuple[HelpEntry, ...] = (
     ("Ctrl + L", "add layer"),
     ("Delete", "delete layer"),
 )
-_LAYER_MOUSE_ENTRIES: tuple[HelpEntry, ...] = (("Drag handle", "change layer order"),)
+_LAYER_MOUSE_ENTRIES: tuple[HelpEntry, ...] = (("Drag handle", "change layer order, or cross the Post-FX line"),)
 _LAYER_VISIBILITY_ENTRY = ("E", "enable/disable layer")
 _LAYER_JUMP_ACTION = "jump to visualizer"
 

@@ -29,7 +29,13 @@ from cleave.config_schema.render import (
 from cleave.viz.numeric_entry import Limits, NumericEntry
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
-from cleave.viz.row_specs.common import bool_choice, lock_text, on_off_text, options_choice
+from cleave.viz.row_specs.common import (
+    POST_FX_LINE_HELP,
+    bool_choice,
+    lock_text,
+    on_off_text,
+    options_choice,
+)
 from cleave.viz.tuning_view_state import TuningViewState
 
 if TYPE_CHECKING:
@@ -521,6 +527,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Post FX",
         help_description=(
             "Finishing effects applied to the combined picture, each with its own switch: the fade in from black and out to black, bloom, a soft glow around bright areas, mirror, which reflects the picture or turns it into a kaleidoscope, and colour, a grade of brightness, contrast, and colour.",
+            "They change only the layers below the Post-FX line in the navigator, visualizers and text alike, and skip the ones above it. Drag the line, or a layer across it, to choose which.",
         ),
     ),
     RowKind.POST_FX_LOCKED: RowSpec(
@@ -544,6 +551,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Fade",
         help_description=(
             "Fades the picture up from black at the start of the song and down to black at the end.",
+            POST_FX_LINE_HELP,
         ),
         help_entries=(("E", "enable/disable"),),
         toggle_enabled=_toggle_post_fx_fade_enabled,
@@ -680,7 +688,8 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Bloom",
         help_description=(
             "A soft glow around the bright parts of the picture: waveforms, sparks and highlights spill light into the dark around them.",
-            "It runs on the finished picture, after the Washout Guards and before the fade and the text layers.",
+            "It runs after the Washout Guards and before the fade.",
+            POST_FX_LINE_HELP,
         ),
         help_entries=(("E", "enable/disable"),),
         toggle_enabled=_toggle_post_fx_bloom_enabled,
@@ -788,7 +797,8 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Mirror",
         help_description=(
             "Reflects the picture into a symmetric pattern: one half mirrored onto the other, all four corners, or a kaleidoscope of wedges around the centre.",
-            "It runs on the finished picture, after the Washout Guards and before bloom, the fade and the text layers.",
+            "It runs after the Washout Guards and before bloom and the fade.",
+            POST_FX_LINE_HELP,
         ),
         help_entries=(("E", "enable/disable"),),
         toggle_enabled=_toggle_post_fx_mirror_enabled,
@@ -923,7 +933,8 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Colour",
         help_description=(
             "Grades the colour of the finished picture: brightness, contrast, saturation, hue, and warmth, plus separate shadows, midtones, and highlights. Every setting starts neutral, so switching it on changes nothing until you move one.",
-            "It runs after bloom, so the glow is graded too, and before the fade and the text layers, so text keeps its own colours.",
+            "It runs after bloom, so the glow is graded too, and before the fade.",
+            POST_FX_LINE_HELP,
         ),
         help_entries=(("E", "enable/disable"),),
         toggle_enabled=_toggle_post_fx_colour_enabled,

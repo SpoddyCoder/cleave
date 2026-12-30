@@ -41,7 +41,13 @@ from cleave.viz.session import (
     is_preset_curation_mode,
     render_sections_active,
 )
-from cleave.viz.strip_rows import layer_rows, row_locked, text_row_keys
+from cleave.viz.strip_rows import (
+    layer_rows,
+    row_locked,
+    strip_line_row,
+    strip_row_keys,
+    text_row_keys,
+)
 from cleave.viz.text_items import text_layer_detail
 from cleave.viz.timeline_strip_flash import (
     prune_expired_arm_flashes,
@@ -427,8 +433,10 @@ def build_timeline_view_state(
         if (key := text_layer_key(text_layer.id)) in shown
     )
     return TimelineViewState(
-        layer_z_order=list(session.layer_z_order),
+        row_keys=strip_row_keys(session),
         text_rows=text_rows,
+        line_row=strip_line_row(session),
+        post_fx_on=session.post_fx.any_on,
         lanes={slot: copy_lane(rows[slot].lane) for slot in slots},
         derived_slots=derived_slots,
         empty_rows=_empty_row_texts(session, rows, text_rows, duration_sec),

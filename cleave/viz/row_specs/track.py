@@ -54,6 +54,7 @@ from cleave.config_schema.layers import PRESET_SWITCHING_TRIGGERS
 from cleave.viz.row_specs.common import (
     bool_choice,
     on_screen_row_spec,
+    post_fx_side_row_spec,
     options_choice,
 )
 from cleave.viz.session import active_stem_sources
@@ -997,6 +998,7 @@ SPECS: dict[RowKind, RowSpec] = {
     RowKind.TRACK_ON_SCREEN: on_screen_row_spec(
         lambda s, d: _track_block(s, d).on_screen, parent_group="track"
     ),
+    RowKind.TRACK_POST_FX: post_fx_side_row_spec(parent_group="track"),
     RowKind.TRACK_SOLO: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="solo",

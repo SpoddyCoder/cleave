@@ -88,6 +88,8 @@ class InspectorRow:
     divider: bool = False
     # A divider drawn as two close rules, setting off what follows.
     double_rule: bool = False
+    # A divider that is also the Post-FX line, between two Mixer cards.
+    post_fx_line: bool = False
     # Drawn in the page's button group, under the divider.
     with_commands: bool = False
     # Buttons that stay where the page lists them.
@@ -103,6 +105,9 @@ DIVIDER_ROW = InspectorRow(
     navigable=False,
     divider=True,
 )
+
+# The Post-FX line on the Mixer, where the cards either side are not on one side.
+POST_FX_LINE_ROW = replace(DIVIDER_ROW, post_fx_line=True)
 
 # Two close rules, before a row that sums up the ones above it.
 DOUBLE_DIVIDER_ROW = InspectorRow(
@@ -342,13 +347,15 @@ def _append_dynamic_rows(
         return
     dynamic: list[RowDescriptor] = []
     section.append_dynamic_children(dynamic, state, slot)
+    above = state.above_post_fx
     for index, desc in enumerate(dynamic):
         if index and section.divide_dynamic_children:
-            rows.append(
-                DOUBLE_DIVIDER_ROW
-                if row_spec(desc.kind).double_divider_before
-                else DIVIDER_ROW
-            )
+            if row_spec(desc.kind).double_divider_before:
+                rows.append(DOUBLE_DIVIDER_ROW)
+            elif dynamic[index - 1].slot in above and desc.slot not in above:
+                rows.append(POST_FX_LINE_ROW)
+            else:
+                rows.append(DIVIDER_ROW)
         rows.append(
             InspectorRow(
                 descriptor=desc,

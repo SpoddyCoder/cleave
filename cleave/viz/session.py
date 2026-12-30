@@ -277,6 +277,13 @@ class PostFxRuntime:
     colour: ColourRuntime
     locked: bool = DEFAULT_RENDER_POST_FX_LOCKED
 
+    @property
+    def any_on(self) -> bool:
+        """Whether any effect is switched on."""
+        return any(
+            effect.enabled for effect in (self.mirror, self.bloom, self.colour, self.fade)
+        )
+
 
 def _fade_runtime_from_values(values: dict[str, Any]) -> FadeRuntime:
     return FadeRuntime(

@@ -61,7 +61,7 @@ def _view_state() -> TuningViewState:
         paused=False,
         position_sec=0.0,
         focus_cursor=MainFocus(RowDescriptor(RowKind.POST_FX_HEADER)),
-        move_mode_slot=None,
+        moving_row=None,
     )
 
 
@@ -98,7 +98,7 @@ def _layer_view(
         paused=False,
         position_sec=0.0,
         focus_cursor=MainFocus(RowDescriptor(RowKind.TRACK_HEADER, slot=slots[0])),
-        move_mode_slot=None,
+        moving_row=None,
         settings=SettingsBlock(editor_mode=editor_mode),
     )
 
@@ -758,6 +758,7 @@ def test_layer_page_keeps_direct_rows_and_delete() -> None:
         RowKind.TRACK_LOCKED,
         RowKind.TRACK_NAME,
         RowKind.TRACK_ON_SCREEN,
+        RowKind.TRACK_POST_FX,
         RowKind.TRACK_STEM,
         RowKind.TRACK_AUDIO_GAIN,
         RowKind.TRACK_MIX_BLEND,

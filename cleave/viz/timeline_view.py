@@ -30,10 +30,10 @@ class RowsExtent:
     content_h: int = 0
     row_h: int = 0
     row_gap: int = 0
-    # Extra space above row ``group_row``, for the rule that parts the text rows
-    # from the visualizers. Both are 0 with no rule.
-    group_row: int = 0
-    group_gap: int = 0
+    # The Post-FX line is just above row ``line_row``, one past the last when it
+    # is at the bottom, and adds ``line_gap``. Both are 0 with no line.
+    line_row: int = 0
+    line_gap: int = 0
 
     @property
     def max_offset(self) -> int:
@@ -47,7 +47,7 @@ class RowsExtent:
 
     def row_top(self, row: int) -> int:
         """Top of *row*, down from the top of the first."""
-        return row * self.pitch + (self.group_gap if row >= self.group_row else 0)
+        return row * self.pitch + (self.line_gap if row >= self.line_row else 0)
 
     def clamp(self, offset: float) -> int:
         return max(0, min(self.max_offset, int(round(offset))))

@@ -30,7 +30,7 @@ from cleave.viz.material_icons import (
 from cleave.viz.overlay_primitives import overlay_font
 from cleave.viz.row_present_renderers import render_drag_handle
 from cleave.viz.theme import (
-    group_rule_margin_px,
+    line_margin_px,
     palette,
     set_ui_scale_percent,
     timeline_ui_metrics,
@@ -94,6 +94,7 @@ from cleave.viz.timeline_strip_static import (
 from tests.support.timeline import (
     make_lane,
     strip_view_state,
+    with_text_rows,
 )
 
 
@@ -160,7 +161,7 @@ def test_every_row_has_a_drag_handle_in_front_of_its_number(
 ) -> None:
     pygame.init()
     texts = (TextRow("text_layer:1", "Text", True),)
-    state = replace(strip_view_state(focus_row=9), text_rows=texts)
+    state = with_text_rows(strip_view_state(focus_row=9), texts)
     if locked:
         state = replace(state, locked_rows=frozenset(state.row_keys))
     surface, overlay = _header_snapshot(state)
@@ -698,13 +699,16 @@ def test_a_text_name_of_any_length_the_editor_takes_fits_its_row() -> None:
 
 
 @pytest.mark.parametrize("extra", [0, 100])
-def test_the_rule_under_the_text_rows_is_a_margin_clear_of_both(extra: int) -> None:
+@pytest.mark.parametrize("line_row", [0, 2, 6])
+def test_the_post_fx_line_is_a_margin_clear_of_the_rows(line_row: int, extra: int) -> None:
     pygame.init()
     overlay = TimelineOverlay()
     texts = tuple(TextRow(f"text_layer:{i}", "Text", True) for i in range(2))
-    state = replace(strip_view_state(), text_rows=texts)
+    state = with_text_rows(strip_view_state(), texts, line_row)
     rows = len(state.row_keys)
-    band_h = timeline_band_height_px(rows, text_rows=2) + extra
+    assert rows == 6
+    # The strip is as tall wherever the line is.
+    band_h = timeline_band_height_px(rows, line=True) + extra
     overlay.compose_panel(
         state,
         viewport_width=900,
@@ -712,16 +716,39 @@ def test_the_rule_under_the_text_rows_is_a_margin_clear_of_both(extra: int) -> N
         timeline_rect=(0, 700 - band_h, 900, band_h),
     )
     layout = overlay.layout
-    margin = group_rule_margin_px()
-    rule_y = layout.text_rule_y()
-    assert rule_y - (layout.row_y(1) + layout.row_h) == margin
-    assert layout.row_y(2) - (rule_y + 1) == margin
+    margin = line_margin_px()
+    line_y = layout.line_y()
+    if line_row > 0:
+        assert line_y - (layout.row_y(line_row - 1) + layout.row_h) >= margin
+    if line_row < rows:
+        assert layout.row_y(line_row) - (line_y + 1) == margin
+    assert layout.bar_top <= line_y < layout.bar_bottom
     # The strip grows for it, so every row still shows, down to the last pixel.
     assert layout.rows_scrollbar_rect is None
-    assert layout.row_y(rows - 1) + layout.row_h == layout.bar_bottom
-    # Nothing takes the pointer on the rule.
+    assert layout.row_y(rows - 1) + layout.row_h <= layout.bar_bottom
+    # It has a tooltip, and is no row to press.
     x = layout.panel_x + layout.padding + 1
-    assert overlay.hit_at(x, layout.panel_y + rule_y) is None
+    hit = overlay.hit_at(x, layout.panel_y + line_y)
+    assert (hit.target, hit.row, hit.t_sec) == ("post_fx_line", None, None)
+    top, bottom = overlay.line_span()
+    assert top <= layout.panel_y + line_y < bottom
+
+
+def test_a_row_is_drawn_by_its_own_type_wherever_it_is() -> None:
+    pygame.init()
+    overlay = TimelineOverlay()
+    surface = pygame.Surface((1280, 720), pygame.SRCALPHA)
+    text = TextRow("text_layer:1", "Text", True)
+    state = replace(
+        strip_view_state(layer_z_order=["layer_1", "layer_2"]),
+        row_keys=("layer_1", text.key, "layer_2"),
+        text_rows=(text,),
+        line_row=1,
+    )
+    _draw(overlay, surface, state)
+    layout = overlay.layout
+    x = layout.header_button_x("arm") + 1
+    assert [layout.header_target_at(row, x) for row in range(3)] == ["arm", "label", "arm"]
 
 
 def test_the_number_column_fits_text_and_visualizer_numbers() -> None:
@@ -729,7 +756,7 @@ def test_the_number_column_fits_text_and_visualizer_numbers() -> None:
     overlay = TimelineOverlay()
     surface = pygame.Surface((1280, 720), pygame.SRCALPHA)
     texts = tuple(TextRow(f"text_layer:{i}", "Text", True) for i in range(12))
-    _draw(overlay, surface, replace(strip_view_state(), text_rows=texts))
+    _draw(overlay, surface, with_text_rows(strip_view_state(), texts))
     font = overlay_font(timeline_ui_metrics().font_size)
     assert text_num_label(12) == " T12:"
     for label in (text_num_label(12), layer_num_label(4)):

@@ -48,6 +48,7 @@ from cleave.viz.row_specs.common import (
     lock_text,
     on_off_text,
     on_screen_row_spec,
+    post_fx_side_row_spec,
     options_choice,
 )
 from cleave.viz.strip_rows import row_locked
@@ -487,9 +488,9 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Layer",
         help_entries=(("E", "enable/disable"), ("L", "lock/unlock")),
         help_description=(
-            "Words on the picture, in one or more clips. This page has the layer's own settings and a list of its clips; open one to change it alone. The Style, Placement, and Animation pages beside this one change every clip on the layer at once, so every button beside Clips is ticked. Turn some off to go to the pages of the rest. Text always draws in front of the visualizers, and a text layer higher in the list draws in front of those below it.",
+            "Words on the picture, in one or more clips. This page has the layer's own settings and a list of its clips; open one to change it alone. The Style, Placement, and Animation pages beside this one change every clip on the layer at once, so every button beside Clips is ticked. Turn some off to go to the pages of the rest. A layer higher in the list draws in front of those below it, whether it is text or a visualizer.",
             "Add a clip for more words. It starts in the look and place of the clip before it, and can then have its own. Add a text layer for words on screen at the same time as others.",
-            "Drag the row to reorder it. Right-click it to rename, duplicate, or delete it. A name is optional: a layer without one shows how many clips it holds.",
+            "Drag the row to reorder it, past visualizers and the Post-FX line too. Right-click it to rename, duplicate, or delete it. A name is optional: a layer without one shows how many clips it holds.",
         ),
         toggle_enabled=_toggle_enabled,
         toggle_hold_text=_toggle_hold,
@@ -825,6 +826,7 @@ SPECS: dict[RowKind, RowSpec] = {
     RowKind.TEXT_LAYER_ON_SCREEN: on_screen_row_spec(
         lambda s, d: _block(s, d).on_screen, parent_group="text_layer"
     ),
+    RowKind.TEXT_LAYER_POST_FX: post_fx_side_row_spec(parent_group="text_layer"),
     RowKind.TEXT_LAYER_TRANSITION_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="Transition",

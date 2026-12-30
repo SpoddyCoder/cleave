@@ -85,7 +85,7 @@ class ComposedStrip:
             moving_row=self.controls.layer_rows.moving,
         )
         height = timeline_band_height_px(
-            len(state.row_keys), text_rows=len(state.text_rows)
+            len(state.row_keys), line=state.line_row is not None
         )
         if self.height is not None:
             height = self.height

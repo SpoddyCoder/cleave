@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
@@ -13,9 +13,9 @@ from cleave.viz.icon_button import icon_gap, icon_row, transport_button_gap
 from cleave.viz.material_icons import visibility_icon_slot_width
 from cleave.viz.row_paint import row_bar_px
 from cleave.viz.theme import (
-    group_rule_margin_px,
+    line_margin_px,
     palette,
-    strip_group_gap_px,
+    strip_line_gap_px,
     timeline_panel_height_px,
     timeline_ui_metrics,
     tuning_ui_metrics,
@@ -29,23 +29,23 @@ MIN_VISIBLE_ROWS: int = 2
 
 
 def timeline_band_min_height_px(
-    row_count: int, *, text_rows: int = 0, bar_lane: bool = False
+    row_count: int, *, line: bool = False, bar_lane: bool = False
 ) -> int:
     """The shortest shell band: ``MIN_VISIBLE_ROWS`` rows, or all of fewer."""
     return timeline_band_height_px(
-        min(row_count, MIN_VISIBLE_ROWS), text_rows=text_rows, bar_lane=bar_lane
+        min(row_count, MIN_VISIBLE_ROWS), line=line, bar_lane=bar_lane
     )
 
 
 def timeline_band_height_px(
-    row_count: int, *, text_rows: int = 0, bar_lane: bool = False
+    row_count: int, *, line: bool = False, bar_lane: bool = False
 ) -> int:
     """Shell band under the columns: the strip, and the badge row and bar lane above."""
     if row_count <= 0:
         return 0
     metrics = timeline_ui_metrics()
     return timeline_panel_height_px(
-        row_count, text_rows=text_rows
+        row_count, line=line
     ) + timeline_badge_reserve_px(
         font_size=metrics.font_size, bar_lane=bar_lane
     )
@@ -125,6 +125,7 @@ StripTarget = Literal[
     "scroll_track",
     "rows_thumb",
     "rows_track",
+    "post_fx_line",
 ]
 
 # A row's header buttons after its label, left to right, each a square icon
@@ -342,8 +343,10 @@ class StripLayout:
     padding: int
     row_gap: int
     row_count: int
-    # How many of the rows, from the top, are text rows.
-    text_rows: int
+    # Which of the rows are text rows.
+    text_rows: frozenset[int]
+    # The Post-FX line is just above this row, or one past the last. None with no line.
+    line_row: int | None
     row_h: int
     # Header button and transport glyph line height: the nominal row, centred
     # in a taller row when the band is dragged taller.
@@ -472,7 +475,7 @@ class StripLayout:
         return self.header_button_x("power") - int(icon_gap()) - self.padding
 
     def row_label_width(self, row: int) -> int:
-        return self.text_label_width if row < self.text_rows else self.label_width
+        return self.text_label_width if row in self.text_rows else self.label_width
 
     def label_hover_rect(self, row: int) -> tuple[int, int, int, int]:
         """Panel rect of the wash behind a row's label, which is its drag
@@ -482,16 +485,26 @@ class StripLayout:
         right = self.padding + self.row_label_width(row)
         return (left, self.icon_y(row_y), right - left, self.slot_w)
 
-    def text_rule_y(self) -> int | None:
-        """The rule between the text rows and the layer rows, a margin clear of
-        both, or None with no text rows."""
-        if not 0 < self.text_rows < self.row_count:
+    def line_y(self) -> int | None:
+        """The Post-FX line, a margin clear of the rows either side of it. None
+        with no line."""
+        if self.line_row is None:
             return None
-        return self.row_y(self.text_rows) - group_rule_margin_px() - 1
+        if self.line_row < self.row_count:
+            return self.row_y(self.line_row) - line_margin_px() - 1
+        return self.row_y(self.row_count - 1) + self.row_h + line_margin_px()
+
+    def line_span(self) -> tuple[int, int] | None:
+        """Top and bottom of the line and the margins either side of it."""
+        y = self.line_y()
+        if y is None:
+            return None
+        margin = line_margin_px()
+        return (y - margin, y + margin + 1)
 
     def header_target_at(self, row: int, local_x: float) -> StripTarget | None:
         """The label or header button of *row* under panel *local_x*, or None."""
-        text = row < self.text_rows
+        text = row in self.text_rows
         return row_header_target_at(
             local_x,
             padding=self.padding,
@@ -545,7 +558,7 @@ def strip_rows_extent(
     font_size: int,
     padding: int,
     row_gap: int,
-    text_rows: int = 0,
+    line_row: int | None = None,
     bar_lane: bool = False,
 ) -> RowsExtent:
     """Row height and rows area for *row_count* rows in a band *band_h* tall.
@@ -563,18 +576,18 @@ def strip_rows_extent(
             - timeline_badge_reserve_px(
                 font_size=font_size, padding=padding, bar_lane=bar_lane
             )
-            - timeline_panel_height_px(row_count, text_rows=text_rows)
+            - timeline_panel_height_px(row_count, line=line_row is not None)
         )
     row_h += max(0, spare) // row_count
-    group_gap = strip_group_gap_px(row_count, text_rows, row_gap)
-    content_h = row_count * row_h + (row_count - 1) * row_gap + group_gap
+    line_gap = 0 if line_row is None else strip_line_gap_px(row_gap)
+    content_h = row_count * row_h + (row_count - 1) * row_gap + line_gap
     return RowsExtent(
         viewport_h=max(1, content_h + min(0, spare)),
         content_h=content_h,
         row_h=row_h,
         row_gap=row_gap,
-        group_row=text_rows if group_gap else 0,
-        group_gap=group_gap,
+        line_row=line_row or 0,
+        line_gap=line_gap,
     )
 
 
@@ -591,13 +604,14 @@ def compute_strip_layout(
     recording: bool = False,
     bar_lane: bool = False,
     row_offset: int = 0,
-    text_rows: int = 0,
+    text_rows: Collection[int] = (),
+    line_row: int | None = None,
     layer_names: Iterable[str] = (),
 ) -> StripLayout | None:
     """Lay the strip out for *row_count* rows, or None when there is no room.
 
-    The first *text_rows* of them are text rows, and the rest layers. Rows
-    that do not fit the band scroll by *row_offset*, and a scrollbar
+    The rows *text_rows* names are text rows, and the rest visualizers, with
+    the Post-FX line above *line_row*. Rows that do not fit the band scroll by *row_offset*, and a scrollbar
     takes the right end of the bars.
 
     *layer_names* are what the labels call the layers.
@@ -627,12 +641,12 @@ def compute_strip_layout(
         font_size=font_size,
         padding=padding,
         row_gap=row_gap,
-        text_rows=text_rows,
+        line_row=line_row,
         bar_lane=bar_lane,
     )
     row_h = rows.row_h
     panel_h = (
-        timeline_panel_height_px(row_count, text_rows=text_rows)
+        timeline_panel_height_px(row_count, line=line_row is not None)
         + (row_h - icon_h) * row_count
         - rows.max_offset
     )
@@ -642,8 +656,8 @@ def compute_strip_layout(
     layer_num_width = max(
         font.render(prefix, True, palette().label).get_width()
         for prefix in (
-            layer_num_label(max(row_count - text_rows, 1)),
-            text_num_label(max(text_rows, 1)),
+            layer_num_label(max(row_count - len(text_rows), 1)),
+            text_num_label(max(len(text_rows), 1)),
         )
     )
     name_width = layer_name_width(font, layer_names)
@@ -662,7 +676,8 @@ def compute_strip_layout(
         padding=padding,
         row_gap=row_gap,
         row_count=row_count,
-        text_rows=text_rows,
+        text_rows=frozenset(text_rows),
+        line_row=line_row,
         row_h=row_h,
         icon_h=icon_h,
         bar_left=bar_left,

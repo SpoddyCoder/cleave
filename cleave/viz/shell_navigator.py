@@ -62,7 +62,7 @@ from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descript
 from cleave.viz.scroll_follow import ScrollFollow, reveal_band
 from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import ShellRegion
-from cleave.viz.strip_rows import row_place, rows_like
+from cleave.viz.strip_rows import row_place
 from cleave.viz.timeline_pointer import DOUBLE_CLICK_PX, DOUBLE_CLICK_SEC
 from cleave.viz.shell_widgets import (
     draw_button,
@@ -77,7 +77,7 @@ from cleave.viz.shell_widgets import (
     drag_glyph_lead,
 )
 from cleave.viz.text_fit import fit_text_to_width
-from cleave.viz.theme import group_rule_margin_px, group_rule_space_px, palette
+from cleave.viz.theme import palette
 from cleave.viz.tooltips import show_tooltip
 from cleave.viz.title_bar import paint_title_bar, title_bar_gap
 
@@ -424,20 +424,14 @@ def nav_handle_text(node: NavNode) -> str:
     return text if text and node.label.startswith(text) else ""
 
 
-def _rules_height_px(nodes: Sequence[NavNode]) -> int:
-    """What the rules between the rows add to the height of *nodes*."""
-    return sum(group_rule_space_px() for node in nodes if node.rule_above)
-
-
 def _draw_nav_tree_lines(
-    rails: tuple[bool, ...], left_x: float, row_x: float, space_above: float
+    rails: tuple[bool, ...], left_x: float, row_x: float
 ) -> None:
     """Connector lines in the gutter of the row just drawn.
 
     Selectable rects tile with no gap, so stems join up between rows. Each stem
     drops from the center of the parent's twisty, and the arm stops where the
     row's highlight starts. Coordinates land on pixel centers to stay one pixel wide.
-    *space_above* is a rule's space over the row, which the stems run through.
     """
     if not rails:
         return
@@ -454,22 +448,11 @@ def _draw_nav_tree_lines(
         first_stem_x + 0.5,
         _nav_indent(),
         elbow_right_x,
-        rect_min.y - space_above,
+        rect_min.y,
         mid_y,
         rect_max.y,
     ):
         draw.add_line(imgui.ImVec2(x1, y1), imgui.ImVec2(x2, y2), color)
-
-
-def _draw_group_rule(x0: float, x1: float) -> None:
-    """The rule between the text layers and the visualizers, in the space
-    left above the row just drawn, a margin clear of the rows either side."""
-    y = math.floor(imgui.get_item_rect_min().y) - group_rule_margin_px() - 0.5
-    imgui.get_window_draw_list().add_line(
-        imgui.ImVec2(x0, y),
-        imgui.ImVec2(x1, y),
-        imgui.get_color_u32(rgba(palette().transport_rule)),
-    )
 
 
 def _draw_nav_label_value(
@@ -514,7 +497,6 @@ class NavigatorPanel:
         # Drawn navigator list height, applied on the next frame. 0 until measured.
         self._content_height_px = 0
         self._measured_rows = 0
-        self._measured_rules_px = 0
         self._follow = ScrollFollow()
         # False on the first frame, when the panel does not have its height yet.
         self._sized = False
@@ -549,7 +531,6 @@ class NavigatorPanel:
             + padded_row_spacing_y(),
             spacing_px=padded_row_spacing_y(),
         )
-        rows_px += _rules_height_px(nodes) - self._measured_rules_px
         if not self._shows_back_to_editor():
             return rows_px
         return int(math.ceil(rows_px + _footer_height_px()))
@@ -595,12 +576,10 @@ class NavigatorPanel:
         # The rows alone: ``content_height_px`` adds the button below. Rows are
         # one band tall, so this holds even while the panel is too short to
         # show any, as on the first frame.
-        self._measured_rules_px = _rules_height_px(nodes)
         self._content_height_px = int(
             math.ceil(
                 _rows_top_px()
                 + len(nodes) * row_band_side()
-                + self._measured_rules_px
                 + imgui.get_style().window_padding.y
             )
         )
@@ -627,7 +606,10 @@ class NavigatorPanel:
                 half = 0.5 * padded_row_spacing_y()
                 imgui.set_cursor_pos_y(imgui.get_cursor_pos_y() + half)
                 for node, rails in zip(nodes, navigator_tree_rails(nodes)):
-                    self._draw_node(node, rails)
+                    if node.is_line:
+                        self._draw_line(node, rails)
+                    else:
+                        self._draw_node(node, rails)
                 imgui.set_cursor_pos_y(imgui.get_cursor_pos_y() - half)
                 # An empty item, so the space below the last row scrolls into view.
                 imgui.dummy(imgui.ImVec2(0.0, 0.0))
@@ -646,11 +628,55 @@ class NavigatorPanel:
         ):
             run_inspector_command(self._ctx.controls, _BACK_TO_EDITOR)
 
+    def _draw_line(self, node: NavNode, rails: tuple[bool, ...]) -> None:
+        """The Post-FX line: a drag handle, its words, and a rule to the row's
+        end. It is no page, so a click selects nothing and a double-click opens
+        Post-FX."""
+        indent = node.depth * _nav_indent()
+        left_x = imgui.get_cursor_screen_pos().x
+        imgui.indent(indent)
+        # Not a row to choose, so the pointer lights only its handle.
+        clear = imgui.ImVec4(0.0, 0.0, 0.0, 0.0)
+        imgui.push_style_color(imgui.Col_.header_hovered, clear)
+        imgui.push_style_color(imgui.Col_.header_active, clear)
+        try:
+            text_pos = imgui.get_cursor_screen_pos()
+            imgui.selectable(
+                f"##nav-{node.id}", False, imgui.SelectableFlags_.allow_overlap
+            )
+            if imgui.is_item_hovered():
+                show_tooltip(node.tooltip)
+                if imgui.is_mouse_double_clicked(0):
+                    self._ctx.controls.navigator.select("post_fx")
+            rect_min, rect_max = imgui.get_item_rect_min(), imgui.get_item_rect_max()
+            _draw_nav_tree_lines(rails, left_x, left_x + indent)
+            if self._is_moving(node):
+                colour = palette().move_mode
+            else:
+                colour = palette().muted if node.dimmed else palette().subheading
+            space = imgui.calc_text_size(" ").x
+            label_x = text_pos.x + imgui.calc_text_size(drag_glyph_lead()).x
+            right_x = rect_max.x - space
+            label = fit_text_to_width(
+                ImguiTextSizer(), node.label, int(max(0.0, right_x - label_x))
+            )
+            draw = imgui.get_window_draw_list()
+            draw.add_text(imgui.ImVec2(label_x, text_pos.y), packed_color(colour), label)
+            rule_x = label_x + imgui.calc_text_size(label).x + space
+            if rule_x < right_x:
+                mid_y = math.floor((rect_min.y + rect_max.y) * 0.5) + 0.5
+                draw.add_line(
+                    imgui.ImVec2(rule_x, mid_y),
+                    imgui.ImVec2(right_x, mid_y),
+                    packed_color(colour),
+                )
+            self._draw_drag_handle(node, text_pos.x, (rect_min.y, rect_max.y), colour)
+        finally:
+            imgui.pop_style_color(2)
+            imgui.unindent(indent)
+
     def _draw_node(self, node: NavNode, rails: tuple[bool, ...]) -> None:
         focus = self._ctx.controls.shell_focus
-        space_above = group_rule_space_px() if node.rule_above else 0
-        if space_above:
-            imgui.set_cursor_pos_y(imgui.get_cursor_pos_y() + space_above)
         # One icon column per level, so a child's twisty sits under its
         # parent's label and the stem from the parent's twisty has an arm.
         indent = node.depth * _nav_indent()
@@ -729,9 +755,7 @@ class NavigatorPanel:
                 finally:
                     if bright:
                         imgui.pop_style_color()
-            _draw_nav_tree_lines(rails, left_x, left_x + indent, space_above)
-            if node.rule_above:
-                _draw_group_rule(row_x, row_right_x)
+            _draw_nav_tree_lines(rails, left_x, left_x + indent)
             if node.toggles:
                 self._draw_toggles(node, row_right_x, span)
             if node.closed_marks:
@@ -880,6 +904,7 @@ class NavigatorPanel:
             for node in build_navigator(
                 self._ctx.controls.session, focus.nav_expanded
             )
+            if not node.is_line
         )
         focus.selected_id = selection_after_nav_collapse(
             visible,
@@ -891,8 +916,8 @@ class NavigatorPanel:
 
     def _is_moving(self, node: NavNode) -> bool:
         return (
-            node.row_key is not None
-            and node.row_key == self._ctx.controls.layer_rows.moving
+            node.drag_key is not None
+            and node.drag_key == self._ctx.controls.layer_rows.moving
         )
 
     def _draw_drag_handle(
@@ -903,7 +928,7 @@ class NavigatorPanel:
         text_color: tuple[int, int, int],
     ) -> None:
         session = self._ctx.controls.session
-        key = node.row_key
+        key = node.drag_key
         index = None if key is None else row_place(session, key)
         if key is None or index is None:
             return
@@ -915,14 +940,11 @@ class NavigatorPanel:
             lead=drag_glyph_lead(),
             text=nav_handle_text(node),
             text_color=text_color,
+            hint=self._ctx.controls.layer_rows.drag_refusal(key),
         ):
             self._row_drag.begin(DRAG_LAYER, key, index)
-            self._ctx.controls.navigator.select_row(node.id)
+            if not node.is_line:
+                self._ctx.controls.navigator.select_row(node.id)
         drag = self._row_drag.gesture
-        # Only rows of the dragged layer's kind, so it stops at the rule.
-        if (
-            drag is not None
-            and drag.kind == DRAG_LAYER
-            and key in rows_like(session, drag.slot)
-        ):
+        if drag is not None and drag.kind == DRAG_LAYER:
             drag.record_span(index, *span)

@@ -70,6 +70,7 @@ from cleave.viz.navigator import (
     page_toggles,
     PageStatus,
     PageToggle,
+    post_fx_line_tooltip,
     timeline_row_slot_of,
     timeline_row_title,
 )
@@ -95,6 +96,7 @@ from cleave.viz.row_spec import (
 )
 from cleave.viz.row_specs.track import preset_row_problem
 from cleave.viz.scroll_follow import ScrollFollow
+from cleave.viz.session import TuningSession
 from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_inspector_values import (
@@ -491,6 +493,23 @@ def _draw_inspector_divider(*, double: bool = False) -> None:
     step = float(round(ui_chrome_px(_DOUBLE_RULE_STEP_PX))) if double else 0.0
     stroke_h_gradient_rule(origin.x, x1, rule_y + step, left, right, thickness=step + 1.0)
     imgui.dummy(imgui.ImVec2(0.0, divider_height() + step))
+
+
+def _draw_post_fx_line(session: TuningSession) -> None:
+    """The Post-FX line between two Mixer cards, in a divider's place."""
+    origin = imgui.get_cursor_screen_pos()
+    y = divider_rule_y(origin.y)
+    colour = palette().subheading if session.post_fx.any_on else palette().muted
+    imgui.get_window_draw_list().add_line(
+        imgui.ImVec2(origin.x, y),
+        imgui.ImVec2(origin.x + imgui.get_content_region_avail().x, y),
+        packed_color(colour),
+    )
+    imgui.dummy(
+        imgui.ImVec2(max(1.0, imgui.get_content_region_avail().x), divider_height())
+    )
+    if imgui.is_item_hovered():
+        show_tooltip(post_fx_line_tooltip(session))
 
 
 def _button_text_role(
@@ -1060,7 +1079,10 @@ class InspectorPanel:
                 indent = _row_indent(row)
                 if indent:
                     imgui.indent(indent)
-                _draw_inspector_divider(double=row.double_rule)
+                if row.post_fx_line:
+                    _draw_post_fx_line(self._ctx.controls.session)
+                else:
+                    _draw_inspector_divider(double=row.double_rule)
                 if indent:
                     imgui.unindent(indent)
             else:

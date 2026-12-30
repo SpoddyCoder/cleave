@@ -21,9 +21,10 @@ Dragging the marker moves it between its neighbours (``StripMarkers``), and
 the seek waits for a release without a drag, so a drag leaves the playhead
 alone. A marker that cannot move scrubs from a ruler press instead. A
 press on a row's label (layer number and name) focuses it, clears the selection,
-and opens the layer's own page. Dragging it up or down reorders the layer among
-its own kind, as its handle in the navigator does (``StripRowOrder``), and Esc
-puts it back. Its header buttons act on one press: arm toggles arming,
+and opens the layer's own page. Dragging it up or down reorders the layer, past
+others of any type and the Post-FX line, as its handle in the navigator does
+(``StripRowOrder``), and Esc puts it back. The line itself is dragged only in
+the navigator. Its header buttons act on one press: arm toggles arming,
 solo solos the layer, and power turns it on or off. During a take the number
 at the left of a layer row is a button too, which shows and hides an armed
 layer as its number key does. A right-click on a row focuses it and
@@ -54,6 +55,7 @@ from __future__ import annotations
 import time
 from typing import Callable, Literal, Protocol
 
+from cleave.layer_order import POST_FX_LINE
 from cleave.timeline import ClipGrip
 
 from cleave.viz.context_menu import (
@@ -63,7 +65,7 @@ from cleave.viz.context_menu import (
 )
 from cleave.viz.drag_reorder import drop_index
 from cleave.viz.session import TuningSession
-from cleave.viz.strip_rows import row_place, rows_like, strip_row_of
+from cleave.viz.strip_rows import row_place, strip_row_of
 from cleave.viz.timeline_clip_edits import ClipEditor
 from cleave.viz.timeline_context_menu import TimelineRowMenuActions, timeline_row_menu
 from cleave.viz.timeline_strip_hit import StripHit
@@ -124,6 +126,8 @@ class StripGeometry(Protocol):
     def rows_px_per_px(self) -> float: ...
 
     def row_span(self, row: int) -> tuple[float, float] | None: ...
+
+    def line_span(self) -> tuple[float, float] | None: ...
 
     def rows_area(self) -> tuple[float, float] | None: ...
 
@@ -195,7 +199,7 @@ class StripRowOrder(Protocol):
     @property
     def moving(self) -> str | None: ...
 
-    def move_refusal(self, key: str) -> str | None: ...
+    def drag_refusal(self, key: str) -> str | None: ...
 
     def enter_move_mode(self, key: str) -> None: ...
 
@@ -351,7 +355,7 @@ class TimelinePointer:
         key = self._actions.row_key(row)
         if key is None or self._row_order is None:
             return ""
-        return self._row_order.move_refusal(key) or "Drag to reorder"
+        return self._row_order.drag_refusal(key) or "Drag to reorder"
 
     @property
     def panning(self) -> bool:
@@ -664,7 +668,7 @@ class TimelinePointer:
 
     def _can_move_row(self, key: str) -> bool:
         return self._row_order is not None and (
-            self._row_order.move_refusal(key) is None
+            self._row_order.drag_refusal(key) is None
         )
 
     def _begin_row_drag(self, key: str) -> None:
@@ -681,7 +685,8 @@ class TimelinePointer:
             self._row_edge_step_at = None
 
     def _drag_row(self) -> None:
-        """Move the dragged row under the pointer, among its own kind.
+        """Move the dragged row under the pointer, past rows of any type and the
+        Post-FX line.
 
         With rows out of view, a pointer past the edge of the rows area moves
         the row on one at a time, and the rows scroll with it.
@@ -711,9 +716,7 @@ class TimelinePointer:
             target = place + (-1 if y < top else 1)
         else:
             self._row_edge_step_at = None
-            keys = rows_like(self._session, key)
-            first = strip_row_of(self._session, keys[0]) or 0
-            spans = [self._geometry.row_span(first + i) for i in range(len(keys))]
+            spans = [self._place_span(other) for other in self._session.layer_order]
             target = drop_index(spans, place, y)
         if target != place:
             order.move_to(key, target)
@@ -721,6 +724,13 @@ class TimelinePointer:
         if row is not None:
             self._view.reveal_row(row)
             self._session.timeline.strip_hover = ("label", row)
+
+    def _place_span(self, key: str) -> tuple[float, float] | None:
+        """Screen top and bottom of the row *key* names, or of the Post-FX line."""
+        if key == POST_FX_LINE:
+            return self._geometry.line_span()
+        row = strip_row_of(self._session, key)
+        return None if row is None else self._geometry.row_span(row)
 
     def _marker_time(self, index: int) -> float | None:
         markers = self._session.song_markers.markers

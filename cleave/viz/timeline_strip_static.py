@@ -786,24 +786,26 @@ def build_static_panel(
 
     # A row partly scrolled out of view stops at the rows area.
     panel.set_clip(layout.rows_rect())
-    rule_y = layout.text_rule_y()
-    if rule_y is not None:
+    line_y = layout.line_y()
+    if line_y is not None:
         pygame.draw.line(
             panel,
-            palette().inspector_divider,
-            (layout.padding, rule_y),
-            (layout.rows_right - 1, rule_y),
+            palette().subheading if state.post_fx_on else palette().muted,
+            (layout.padding, line_y),
+            (layout.rows_right - 1, line_y),
             1,
         )
     row_keys = state.row_keys
+    text_rows = {
+        row.key: (number, row) for number, row in enumerate(state.text_rows, start=1)
+    }
+    layer_indexes = {
+        slot: index for index, slot in enumerate(state.layer_z_order)
+    }
     for row_index in range(row_count):
         if not layout.row_in_view(row_index):
             continue
         slot = row_keys[row_index]
-        text_row = (
-            state.text_rows[row_index] if row_index < layout.text_rows else None
-        )
-        layer_index = row_index - layout.text_rows
         row_y = layout.row_y(row_index)
         icon_y = layout.icon_y(row_y)
         row_rect = layout.row_rect(row_y)
@@ -844,13 +846,14 @@ def build_static_panel(
             panel, state, layout, slot, row_y=row_y, hovered=label_hovered
         )
 
-        if text_row is not None:
+        if slot in text_rows:
+            text_number, text_row = text_rows[slot]
             _draw_text_row_header(
                 panel,
                 text_row,
                 layout,
                 font,
-                number=row_index + 1,
+                number=text_number,
                 row_y=row_y,
                 lit=focused,
                 moving=slot == state.moving_row,
@@ -871,6 +874,7 @@ def build_static_panel(
                 draw_row_edge(panel, row_rect, _FOCUSED_LOOK)
             continue
 
+        layer_index = layer_indexes[slot]
         label_color = _row_label_color(
             lit=focused or browsed,
             armed=armed,

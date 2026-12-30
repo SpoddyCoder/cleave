@@ -13,6 +13,7 @@ from cleave.preset_playlist import PresetPlaylist
 from cleave.stems import StemSource
 from cleave.viz.editor_mode_controls import curation_focus_slot
 from cleave.viz.navigator import (
+    POST_FX_LINE_ID,
     TOGGLE_ADD,
     TOGGLE_ENABLED,
     TOGGLE_LAYOUT_MODE,
@@ -120,16 +121,38 @@ def test_tree_rails_mark_tees_and_closing_elbows() -> None:
     assert rails["post_fx.fade"] == (False,)
 
 
-def test_a_rule_parts_text_from_the_visualizers() -> None:
+def test_the_post_fx_line_has_a_row_wherever_it_is() -> None:
     session = _two_layers()
 
-    def ruled() -> list[str]:
-        nodes = build_navigator(session, _all_open(session))
-        return [node.id for node in nodes if node.rule_above]
+    def ids() -> list[str]:
+        return [node.id for node in build_navigator(session, {"layers"})]
 
-    assert ruled() == [layer_node_id(session.layer_z_order[0])]
-    put_text_layers(session, ())
-    assert ruled() == []
+    assert ids().index(POST_FX_LINE_ID) == ids().index(f"layers.{CARD_2}") + 1
+    set_layer_order(session, ["layer_2", CARD_1, "layer_1", CARD_2, POST_FX_LINE])
+    assert ids().index(POST_FX_LINE_ID) == ids().index(f"layers.{CARD_2}") + 1
+    line = next(node for node in build_navigator(session, {"layers"}) if node.is_line)
+    assert line.label == "Post-FX applies below"
+    assert (line.row_key, line.drag_key) == (None, POST_FX_LINE)
+    assert line.draggable and not line.drag_blocked
+    session.post_fx.locked = True
+    line = next(node for node in build_navigator(session, {"layers"}) if node.is_line)
+    assert line.drag_blocked
+    session.settings.editor_mode = "preset_curation"
+    assert POST_FX_LINE_ID not in ids()
+
+
+def test_the_line_is_dim_while_no_effect_is_on() -> None:
+    session = _two_layers()
+
+    def dimmed() -> bool:
+        nodes = build_navigator(session, {"layers"})
+        return next(node.dimmed for node in nodes if node.is_line)
+
+    for name in ("mirror", "bloom", "colour", "fade"):
+        getattr(session.post_fx, name).enabled = False
+    assert dimmed()
+    session.post_fx.bloom.enabled = True
+    assert not dimmed()
 
 
 def test_the_navigator_and_the_strip_list_the_same_layers() -> None:
@@ -216,6 +239,7 @@ def test_full_tree_order_and_labels() -> None:
         "Layers",
         "TXT 1",
         "TXT 2",
+        "Post-FX applies below",
         "VIZ 1: Drums",
         "Milkdrop Preset",
         "Preset List",
@@ -261,6 +285,7 @@ def test_default_tree_opens_only_layers() -> None:
         "layers",
         f"layers.{CARD_1}",
         f"layers.{CARD_2}",
+        POST_FX_LINE_ID,
         layer_node_id("layer_2"),
         layer_node_id("layer_1"),
         "timeline",
@@ -366,6 +391,8 @@ def test_roots_and_layer_rows_are_bright_but_not_their_children() -> None:
     nodes = build_navigator(_two_layers(), {"layers", "post_fx", open_id})
 
     for node in nodes:
+        if node.is_line:
+            continue
         expected = node.depth == 0 or node.parent_id == "layers"
         assert navigator_row_bright(node) is expected
     assert any(node.depth == 1 and not navigator_row_bright(node) for node in nodes)
@@ -598,7 +625,12 @@ def test_tree_up_down_does_not_wrap() -> None:
         seen.append(focus.selected_id)
         assert focus.region is ShellRegion.NAVIGATOR
 
-    assert seen == [node.id for node in build_navigator(controls.session, focus.nav_expanded)]
+    # The Post-FX line is no page, so the arrows step over it.
+    assert seen == [
+        node.id
+        for node in build_navigator(controls.session, focus.nav_expanded)
+        if not node.is_line
+    ]
     assert f"layers.{CARD_2}" in seen
     last = "post_fx.fade"
     assert seen[-1] == last

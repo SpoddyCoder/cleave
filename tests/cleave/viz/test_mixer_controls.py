@@ -170,11 +170,11 @@ def test_card_drag_moves_the_layer_through_layer_move_mode() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     drag = RowDrag(SimpleNamespace(controls=controls))
     drag.begin(DRAG_MIXER, "layer_1", 0)
-    lifecycle = controls.layer_lifecycle
-    assert lifecycle.move_mode_slot == "layer_1"
-    lifecycle.move_slot_to("layer_1", 1)
+    rows = controls.layer_rows
+    assert rows.moving == "layer_1"
+    rows.move_among_visualizers("layer_1", 1)
     assert list(controls.session.layer_z_order) == ["layer_2", "layer_1"]
-    lifecycle.cancel_move_mode()
+    rows.cancel_move_mode()
     assert list(controls.session.layer_z_order) == ["layer_1", "layer_2"]
 
 

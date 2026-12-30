@@ -302,7 +302,7 @@ class TuningControls:
             on_notification=self.show_notification,
             on_focus_after_add=self._focus_added_layer,
             on_focus_after_delete=self._focus_deleted_layer,
-            history=lambda: self.edit_history,
+            before_change=lambda: self.layer_rows.confirm_move_mode(),
         )
         self._config_save = ConfigSaveController(
             session,
@@ -450,7 +450,7 @@ class TuningControls:
             preset_root,
             self.library,
             get_focus_cursor=lambda: self.focus_cursor,
-            get_move_mode_slot=lambda: self.layer_lifecycle.move_mode_slot,
+            get_moving_row=lambda: self.layer_rows.moving,
             get_move_mode_preset=lambda: self.preset_list.move_mode_preset,
             config_save=self._config_save,
             get_notification=self._notification_host.active,
@@ -468,11 +468,13 @@ class TuningControls:
             on_open=self._show_text_layer,
             on_removed=self._leave_text_layer,
             on_notification=self.show_notification,
+            before_change=lambda: self.layer_rows.confirm_move_mode(),
         )
         self.layer_rows = LayerRowControls(
             session,
             self.layer_lifecycle,
             self.text_layers,
+            self.edit_history,
             on_notification=self.show_notification,
         )
         self.add_layer_menu = AddLayerMenu(self.context_menu, self.layer_rows)
@@ -1563,6 +1565,7 @@ class TuningControls:
             for node in build_navigator(
                 self.session, self.shell_focus.nav_expanded
             )
+            if not node.is_line
         )
         target = reconcile_nav_id(
             visible,

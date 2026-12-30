@@ -118,10 +118,10 @@ def test_arming_on_a_locked_timeline_says_to_unlock_it() -> None:
 
 def test_starting_finishes_a_reorder() -> None:
     strip = _stopped(ONE)
-    strip.controls.layer_lifecycle.enter_move_mode(TWO)
+    strip.controls.layer_rows.enter_move_mode(TWO)
     strip.key(pygame.K_r)
     assert strip.session.timeline.recording
-    assert strip.controls.layer_lifecycle.move_mode_slot is None
+    assert strip.controls.layer_rows.moving is None
 
 
 # --- the end of the song
@@ -411,11 +411,11 @@ def test_a_click_on_a_clip_in_a_take_says_nothing() -> None:
         (lambda t: t.controls.toggle_layer_locked(ONE), wait_text("lock visualizer 1")),
         (lambda t: t.strip.toggle_row_enabled(_row(t, ONE)), SWITCH_DURING_TAKE_REASON),
         (
-            lambda t: t.controls.layer_lifecycle.enter_move_mode(ONE),
+            lambda t: t.controls.layer_rows.enter_move_mode(ONE),
             wait_text("reorder visualizers"),
         ),
         (
-            lambda t: t.controls.layer_lifecycle.move_slot_to(ONE, 1),
+            lambda t: t.controls.layer_rows.move_to(ONE, 1),
             wait_text("reorder visualizers"),
         ),
         (lambda t: t.controls.song_markers.drop(), wait_text("drop markers")),

@@ -408,6 +408,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Washout Guards",
         help_description=(
             "Guards for when visualizers lie on top of one another and bright ones pile up toward white: highlight rolloff, chroma boost, and the visual limiter tame what piles up past white.",
+            "They work on the layers below the Post-FX line in the navigator, and leave the ones above it at full strength.",
         ),
         help_entries=(("E", "enable/disable"),),
         toggle_enabled=_toggle_washout_guards_enabled,

@@ -138,6 +138,10 @@ class TimelineOverlay:
         """Screen top and bottom of *row*, from the last compose."""
         return None if self._hits is None else self._hits.row_span(row)
 
+    def line_span(self) -> tuple[float, float] | None:
+        """Screen top and bottom of the Post-FX line, from the last compose."""
+        return None if self._hits is None else self._hits.line_span()
+
     def rows_area(self) -> tuple[float, float] | None:
         """Screen top and bottom of the area the rows show through."""
         return None if self._hits is None else self._hits.rows_area()
@@ -182,7 +186,7 @@ class TimelineOverlay:
             font_size=self._font_size,
             padding=self._padding,
             row_gap=self._row_gap,
-            text_rows=len(state.text_rows),
+            line_row=state.line_row,
             bar_lane=state.bar_lane,
         )
 
@@ -230,7 +234,8 @@ class TimelineOverlay:
             recording=state.recording,
             bar_lane=state.bar_lane,
             row_offset=state.row_offset,
-            text_rows=len(state.text_rows),
+            text_rows=state.text_row_numbers,
+            line_row=state.line_row,
             layer_names=state.layer_names.values(),
         )
         if layout is None:

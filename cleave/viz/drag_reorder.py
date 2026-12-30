@@ -42,9 +42,10 @@ class RowDragGesture:
     """One held drag handle and the row spans drawn this frame.
 
     *kind* is ``DRAG_PRESET`` (a row in *slot*'s preset list), or ``DRAG_LAYER``
-    (a navigator layer row) or ``DRAG_MIXER`` (a Layout > Mixer card), both
-    moving the layer whose row key is *slot*. *index* is the dragged row's
-    current position, among the layers of its own kind.
+    (a layer's row in the navigator, or the Post-FX line) or ``DRAG_MIXER`` (a
+    Layout > Mixer card), both moving what the row key *slot* names. *index* is
+    where the dragged row is now: in the whole order, or among the visualizers
+    for a card.
 
     The press lands partway through drawing the list, so that frame has spans
     only for the rows from the dragged one down. No target is given until the

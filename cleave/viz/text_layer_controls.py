@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import itertools
 import re
-from collections.abc import Callable, Hashable, Mapping, Sequence
+from collections.abc import Callable, Hashable, Mapping
 from dataclasses import replace
 from functools import partial
 from typing import Any
@@ -33,7 +33,7 @@ from cleave.config_schema.text_layers import (
     new_text_look,
 )
 from cleave.layer_names import LAYER_NAME_MAX, clean_layer_name
-from cleave.layer_order import moved_among, text_layer_key
+from cleave.layer_order import text_layer_key
 from cleave.placement import (
     ANY_SIZE,
     CardPlacement,
@@ -74,9 +74,7 @@ from cleave.viz.modal import ModalHost, TextAnswer, TextField
 from cleave.viz.session import (
     TuningSession,
     add_text_layer_to_session,
-    order_before,
     remove_text_layer_from_session,
-    set_layer_order,
 )
 from cleave.viz.strip_rows import keeping_focus_row
 from cleave.viz.take_waits import SELECT_CLIPS, waits_for_take
@@ -584,7 +582,8 @@ def clip_title_error(clip: TextClip, title: str) -> str | None:
 
 
 class TextLayersControls:
-    """Adds, names, orders, and removes text layers, and asks for their words."""
+    """Adds, names, and removes text layers, and asks for their words.
+    ``LayerRowControls`` moves them."""
 
     def __init__(
         self,
@@ -598,8 +597,10 @@ class TextLayersControls:
         on_open: Callable[[str], None] | None = None,
         on_removed: Callable[[str, str | None], None] | None = None,
         on_notification: Callable[[str], None] | None = None,
+        before_change: Callable[[], None] = lambda: None,
     ) -> None:
-        """``on_open`` shows a layer's page, with its first clip focused.
+        """``before_change`` runs before a layer comes or goes, so a move under
+        way is confirmed first. ``on_open`` shows a layer's page, with its first clip focused.
         ``on_removed`` runs after a delete with the layer's id and that of the
         layer now nearest, or None when it was the last."""
         self.session = session
@@ -612,9 +613,7 @@ class TextLayersControls:
         self._on_removed = on_removed
         self._on_notification = on_notification
         self._last_number = 0
-        self.move_mode_layer: str | None = None
-        # Every layer's order from before the move.
-        self._move_mode_order: list[str] = []
+        self._before_change = before_change
 
     @property
     def _layers(self) -> list[TextLayerConfig]:
@@ -768,7 +767,7 @@ class TextLayersControls:
         layer = find_text_layer(self.session.text, layer_id)
         if layer is None or self.layer(layer_id).refused("delete it"):
             return
-        self.confirm_move_mode()
+        self._before_change()
         self._note_ids()
         index = self._layers.index(layer)
         timeline = self.session.timeline
@@ -833,78 +832,16 @@ class TextLayersControls:
             start=_TITLE_FIELD if title and not body else _BODY_FIELD,
         )
 
-    def move_to(self, layer_id: str, target: int) -> None:
-        """Move the layer to *target* among the text layers, from the front, as
-        one undo step unless a drag or move mode holds it. Out of range is
-        ignored. It can pass a locked layer, but not be one."""
-        if self.index_of(layer_id) is None or not 0 <= target < len(self._layers):
-            return
-        if self.layer(layer_id).refused("move it"):
-            return
-        like = [text_layer_key(layer.id) for layer in self._layers]
-        order = moved_among(
-            self.session.layer_order, like, text_layer_key(layer_id), target
-        )
-        if self.move_mode_layer == layer_id:
-            self._reorder(order)
-            return
-        with recording_layer_edit(
-            self._history, "Reorder text layers", text_layer_scope(layer_id)
-        ):
-            self._reorder(order)
-
     def index_of(self, layer_id: str) -> int | None:
         order = [layer.id for layer in self._layers]
         return order.index(layer_id) if layer_id in order else None
-
-    def step(self, layer_id: str, delta: int) -> None:
-        index = self.index_of(layer_id)
-        if index is not None:
-            self.move_to(layer_id, index + delta)
-
-    def enter_move_mode(self, layer_id: str) -> None:
-        if self.index_of(layer_id) is None or self.layer(layer_id).refused("move it"):
-            return
-        self._move_mode_order = list(self.session.layer_order)
-        self.move_mode_layer = layer_id
-
-    def confirm_move_mode(self) -> None:
-        """Keep the new order, as one undo step."""
-        layer_id = self.move_mode_layer
-        if layer_id is None:
-            return
-        self.move_mode_layer = None
-        moved = list(self.session.layer_order)
-        # The step starts from the order the move began with.
-        self._reorder(order_before(self.session, self._move_mode_order))
-        with recording_layer_edit(
-            self._history, "Reorder text layers", text_layer_scope(layer_id)
-        ):
-            self._reorder(moved)
-
-    def cancel_move_mode(self) -> None:
-        if self.move_mode_layer is None:
-            return
-        self.move_mode_layer = None
-        self._reorder(order_before(self.session, self._move_mode_order))
-
-    def _reorder(self, order: Sequence[str]) -> None:
-        with keeping_focus_row(self.session):
-            set_layer_order(self.session, order)
-
-    def order_before_move(self) -> list[str] | None:
-        """Every layer's order from before the move under way, which is not an
-        edit until it is confirmed. None while no text is being moved."""
-        if self.move_mode_layer is None:
-            return None
-        return order_before(self.session, self._move_mode_order)
 
     def _insert(
         self, label: str, layer: TextLayerConfig, *, behind: str | None = None
     ) -> None:
         """Add *layer* just behind the layer the key *behind* names, or by
         default just above the Post-FX line."""
-        self.confirm_move_mode()
+        self._before_change()
         with (
             keeping_focus_row(self.session),
             recording_layer_edit(self._history, label, text_layer_scope(layer.id)),

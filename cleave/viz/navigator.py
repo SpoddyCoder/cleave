@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from cleave.effects.registry import effect_roster
 from cleave.layer_names import text_tag, visualizer_tag
-from cleave.layer_order import text_layer_id_of, text_layer_key
+from cleave.layer_order import POST_FX_LINE, text_layer_id_of, text_layer_key
 from cleave.stems import stem_phrase
 from cleave.viz.config_pages import is_config_page
 from cleave.viz.editor_mode_controls import curation_focus_slot, is_preset_curation_mode
@@ -29,6 +29,7 @@ from cleave.viz.strip_rows import (
     is_text_key,
     layer_rows,
     row_name,
+    strip_line_row,
     strip_row_keys,
 )
 from cleave.viz.text_items import (
@@ -227,8 +228,10 @@ class NavNode:
     # The layer whose own row this is, by its key (``strip_rows``). None on the
     # pages under it and on every other row.
     row_key: str | None = None
-    # A rule above the row, between the text layers and the visualizers.
-    rule_above: bool = False
+    # The Post-FX line among the layers: not a page, and no stop for the keys.
+    is_line: bool = False
+    # Drawn faint: the line while no Post-FX effect is on.
+    dimmed: bool = False
     # Drawn after the label in the value colour: Layout's mode, as in "Layout:
     # STACK", a text layer's name, and what a closed row hides, as in
     # "Post-FX: 2 on". The label itself stays the page's name.
@@ -253,6 +256,11 @@ class NavNode:
         return f"{self.label}: {self.label_value}" if self.is_text_row else self.label
 
     @property
+    def drag_key(self) -> str | None:
+        """What dragging the row moves: its layer, or the Post-FX line."""
+        return POST_FX_LINE if self.is_line else self.row_key
+
+    @property
     def value_mark(self) -> str:
         """What parts the label from its value: a comma after a visualizer's,
         which has a colon already."""
@@ -268,6 +276,10 @@ class NavNode:
         """A visualizer's own row, not a page under it."""
         return self.row_key is not None and not self.is_text_row
 
+
+# The Post-FX line's row, which has no page.
+POST_FX_LINE_ID = "layers.post_fx_line"
+POST_FX_LINE_LABEL = "Post-FX applies below"
 
 # The first page tab: the root or layer page the other tabs sit under.
 _MAIN_TAB_LABEL = "Main"
@@ -622,7 +634,9 @@ _EVERY_ID = _EveryId()
 
 def all_navigator_ids(session: TuningSession) -> frozenset[str]:
     """Every navigator id that would show with all of its ancestors open."""
-    return frozenset(node.id for node in build_navigator(session, _EVERY_ID))
+    return frozenset(
+        node.id for node in build_navigator(session, _EVERY_ID) if not node.is_line
+    )
 
 
 @dataclass(frozen=True)
@@ -878,24 +892,22 @@ def _visible_children(session: TuningSession, root: NavPage) -> tuple[NavPage, .
 def _layer_children(
     session: TuningSession, expanded: Collection[str], layer_pages: bool
 ) -> tuple[NavNode, ...]:
-    """A row for each layer, text first, and the pages of each open one."""
+    """A row for each layer, front to back, with the pages of each open one, and
+    the Post-FX line where it is among them."""
     curation = is_preset_curation_mode(session.settings.editor_mode)
     nodes: list[NavNode] = []
-    after_text = False
-    for row in _child_rows(session):
+    line_row = strip_line_row(session)
+    for index, row in enumerate(_child_rows(session)):
+        if index == line_row:
+            nodes.append(_line_node(session))
         if is_text_key(row.key):
-            after_text = True
             node = _text_node(session, row, expandable=layer_pages)
             nodes.append(node)
             if node.expandable and node.id in expanded:
                 nodes.extend(text_page_nodes(row.key))
             continue
         slot = row.key
-        node = replace(
-            _layer_node(session, row, expandable=not curation and layer_pages),
-            rule_above=after_text,
-        )
-        after_text = False
+        node = _layer_node(session, row, expandable=not curation and layer_pages)
         if node.expandable and node.id in expanded:
             nodes.append(node)
             nodes.extend(layer_page_nodes(session, slot))
@@ -903,7 +915,38 @@ def _layer_children(
             nodes.append(node)
         else:
             nodes.append(replace(node, label_value=_effects_on_text(session, slot)))
+    if line_row == len(strip_row_keys(session)):
+        nodes.append(_line_node(session))
     return tuple(nodes)
+
+
+def _line_node(session: TuningSession) -> NavNode:
+    return NavNode(
+        id=POST_FX_LINE_ID,
+        label=POST_FX_LINE_LABEL,
+        depth=1,
+        parent_id="layers",
+        is_line=True,
+        dimmed=not session.post_fx.any_on,
+        tooltip=post_fx_line_tooltip(session),
+        draggable=True,
+        drag_blocked=session.post_fx.locked,
+    )
+
+
+def post_fx_line_tooltip(session: TuningSession) -> str:
+    """Hover text for the Post-FX line, in the navigator and on the strip."""
+    lines = [
+        "Post-FX and the Washout Guards apply to the layers below this line,",
+        "and leave the ones above it alone",
+    ]
+    if session.layout.split:
+        lines.append(
+            "Visualizers above it leave the split, and text below it shows over the split"
+        )
+    if not session.post_fx.any_on:
+        lines.append("No Post-FX effect is on")
+    return "\n".join(lines)
 
 
 def _child_rows(session: TuningSession) -> tuple[LayerRow, ...]:
@@ -1130,8 +1173,7 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
 
     The first tab, Main, is the root or layer page itself. A root then lists its child pages the navigator shows (Layout's Mixer, then
     Guards in stack or Regions in split). Layers has no Main and lists one tab
-    per layer, in the navigator's order: text layers (TXT 1: Credits),
-    then visualizers (VIZ 1: Drums). They wrap onto as many lines as they need
+    per layer, in the navigator's order (TXT 1: Credits, VIZ 1: Drums). They wrap onto as many lines as they need
     (``page_tabs_wrap``). A visualizer lists its Milkdrop Preset
     page, its Preset List while preset switching is on, then its Effects and
     Placement pages. A text layer lists its Style, Placement, and Animation

@@ -19,7 +19,9 @@ from cleave.timeline import (
 from cleave.viz.controls import SEEK_LONG, SEEK_SHORT, SEEK_TINY
 from cleave.viz.placement_snap import snap_summary, toggle_snap
 from cleave.viz.session import TuningSession
+from cleave.viz.layer_lifecycle_controls import LayerLifecycleController
 from cleave.viz.layer_mutations import LayerMutations
+from cleave.viz.layer_row_controls import LayerRowControls
 from cleave.viz.key_repeat import (
     KeyRepeatController,
     delete_key_pressed,
@@ -128,6 +130,7 @@ class TimelineControls:
         clip_editor: ClipEditor | None = None,
         text_clip_editor: TextClipEditor | None = None,
         text_layers: TextLayersControls | None = None,
+        layer_rows: LayerRowControls | None = None,
         clip_clipboard: ClipClipboard | None = None,
         layer_mutations: LayerMutations | None = None,
         row_fill: RowFillController | None = None,
@@ -180,6 +183,17 @@ class TimelineControls:
             text_layers
             if text_layers is not None
             else TextLayersControls(session, duration_sec, self.clip_editor.history)
+        )
+        self.layer_rows = (
+            layer_rows
+            if layer_rows is not None
+            else LayerRowControls(
+                session,
+                LayerLifecycleController(session, None, self.clip_editor.modal, None),
+                self.text_layers,
+                self.clip_editor.history,
+                on_notification=lambda message: self._notify(message),
+            )
         )
         self.clip_clipboard = (
             clip_clipboard

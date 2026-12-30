@@ -471,7 +471,7 @@ def minimal_view_state(**kwargs: object) -> TuningViewState:
         "paused": False,
         "position_sec": 0.0,
         "focus_cursor": MainFocus(RowDescriptor(RowKind.POST_FX_HEADER)),
-        "move_mode_slot": None,
+        "moving_row": None,
         "notification_message": None,
         "notification_remaining_sec": 0.0,
     }

@@ -15,7 +15,7 @@ from cleave.viz.shell_layout import (
     splitter_request_width,
     splitter_width_bounds,
 )
-from cleave.viz.strip_rows import strip_row_count, text_row_keys
+from cleave.viz.strip_rows import strip_line_row, strip_row_count
 from cleave.viz.timeline_pointer import DOUBLE_CLICK_PX, DOUBLE_CLICK_SEC
 from cleave.viz.timeline_strip_layout import (
     timeline_band_height_px,
@@ -163,11 +163,11 @@ class SplitterDrag:
         if layout is None:
             return requested
         rows = strip_row_count(self._ctx.controls.session)
-        text_rows = len(text_row_keys(self._ctx.controls.session))
+        line = strip_line_row(self._ctx.controls.session) is not None
         bar_lane = self._ctx.controls.bar_lane_shown
-        fit_h = timeline_band_height_px(rows, text_rows=text_rows, bar_lane=bar_lane)
+        fit_h = timeline_band_height_px(rows, line=line, bar_lane=bar_lane)
         min_h = timeline_band_min_height_px(
-            rows, text_rows=text_rows, bar_lane=bar_lane
+            rows, line=line, bar_lane=bar_lane
         )
         top_h = layout.menu[3]
         display_h = layout.timeline[1] + layout.timeline[3]

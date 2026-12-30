@@ -329,42 +329,35 @@ def timeline_ui_metrics(*, scale: float | None = None) -> TimelineUiMetrics:
     )
 
 
-# Clear space above and below the rule between the text layers and the
-# visualizers, in the navigator and on the timeline strip.
-GROUP_RULE_MARGIN_PX = 2
+# Clear space above and below the Post-FX line on the timeline strip.
+LINE_MARGIN_PX = 2
 
 
-def group_rule_margin_px() -> int:
-    return ui_px(GROUP_RULE_MARGIN_PX)
+def line_margin_px() -> int:
+    return ui_px(LINE_MARGIN_PX)
 
 
-def group_rule_space_px() -> int:
-    """From the last text row to the first visualizer: the rule and its margins."""
-    return 2 * group_rule_margin_px() + 1
-
-
-def strip_group_gap_px(row_count: int, text_rows: int, row_gap: int) -> int:
-    """What the strip's rule adds to the *row_gap* it sits in. 0 with no rule:
-    it needs a text row above it and a visualizer's below."""
-    if not 0 < text_rows < row_count:
-        return 0
-    return max(0, group_rule_space_px() - row_gap)
+def strip_line_gap_px(row_gap: int) -> int:
+    """What the Post-FX line adds to the strip's rows. Between two rows it
+    shares the *row_gap* there; at either end it has this space alone, so the
+    strip is as tall wherever the line is."""
+    margin = line_margin_px()
+    return margin + max(1, margin + 1 - row_gap)
 
 
 def timeline_panel_height_px(
     row_count: int,
     *,
-    text_rows: int = 0,
+    line: bool = False,
     scale: float | None = None,
 ) -> int:
-    """Scaled bottom timeline strip height in pixels: rows, then the scrollbar.
-
-    The first *text_rows* rows are text, parted from the rest by a rule."""
+    """Scaled bottom timeline strip height in pixels: rows, and the Post-FX
+    *line* among them, then the scrollbar."""
     if row_count <= 0:
         return 0
     m = timeline_ui_metrics(scale=scale)
     rows_h = row_count * m.row_height + max(0, row_count - 1) * m.row_gap
-    rows_h += strip_group_gap_px(row_count, text_rows, m.row_gap)
+    rows_h += strip_line_gap_px(m.row_gap) if line else 0
     return m.padding * 2 + rows_h + m.scrollbar_gap + m.scrollbar_height
 
 

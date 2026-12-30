@@ -315,7 +315,7 @@ def _draw_row_live_flash(
         return tuple(pygame.Rect(x, upload_y, w, row_h).clip(rows_rect))
 
     # A text row has no arm button.
-    text = row_index < layout.text_rows
+    text = row_index in layout.text_rows
     dirty = [] if text else [in_rows(arm_x, slot_w)]
     for rect in dirty:
         static.restore(upload, rect)

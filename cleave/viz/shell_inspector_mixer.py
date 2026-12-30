@@ -439,7 +439,7 @@ class MixerCards:
 
         # Line 1: the layer's name after its drag handle, which draws the
         # tag itself, as a navigator layer row does.
-        moving = self._ctx.controls.layer_lifecycle.move_mode_slot == slot
+        moving = self._ctx.controls.layer_rows.moving == slot
         if moving:
             name_colour = pal.move_mode
         else:
@@ -844,6 +844,7 @@ class MixerCards:
             lead=drag_glyph_lead(),
             text=tag,
             text_color=colour,
+            hint=self._ctx.controls.layer_rows.drag_refusal(slot),
         ):
             self._row_drag.begin(DRAG_MIXER, slot, index)
             self._ctx.controls.inspector.focus_row(row)

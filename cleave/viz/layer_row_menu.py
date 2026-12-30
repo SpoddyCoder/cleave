@@ -1,5 +1,5 @@
 """Context menu items for every type of layer: what Add layer offers, Rename,
-and Move up and Move down."""
+Move up and Move down, and the move across the Post-FX line."""
 
 from __future__ import annotations
 
@@ -9,8 +9,7 @@ from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
 from cleave.viz.layer_row_controls import LayerRowControls
 from cleave.viz.session import TuningSession
-from cleave.viz.strip_rows import LayerType, is_text_key, row_place, rows_like
-from cleave.viz.take_waits import REORDER_LAYERS, take_hint
+from cleave.viz.strip_rows import LayerType, row_place
 
 # Each opens a dialog first, so they end in an ellipsis.
 _ADD_LABELS: tuple[tuple[LayerType, str], ...] = (
@@ -60,35 +59,41 @@ def rename_item(
 
 
 def move_items(
-    session: TuningSession,
-    key: str,
-    step: Callable[[int], None],
-    id_prefix: str,
+    layers: LayerRowControls, key: str, id_prefix: str
 ) -> tuple[ContextMenuItem, ...]:
-    """Move the layer *key* names among its own kind, through *step*. Empty
-    for a layer that is gone. A take holds the visualizers' order, since their
-    numbers play it."""
+    """Move the layer *key* names one place, or to the other side of the Post-FX
+    line. Empty for a layer that is gone. A take holds the visualizers' order,
+    since their numbers play it."""
+    session = layers.session
     place = row_place(session, key)
     if place is None:
         return ()
-    text = is_text_key(key)
-    held = row_lock_reason(session, key, "move it") or (
-        None if text else take_hint(session, REORDER_LAYERS)
-    )
-    noun = "text layer" if text else "visualizer"
-    last = place == len(rows_like(session, key)) - 1
+    held = layers.move_refusal(key)
+    last = place == len(session.layer_order) - 1
 
-    def item(label: str, delta: int, at_end: str | None) -> ContextMenuItem:
+    def item(
+        label: str, run: Callable[[], None], at_end: str | None = None
+    ) -> ContextMenuItem:
         hint = held or at_end
         return ContextMenuItem(
-            id=f"{id_prefix}.{label.lower().replace(' ', '_')}",
+            id=f"{id_prefix}.{label.lower().replace(' ', '_').replace('-', '_')}",
             label=label,
-            run=lambda: step(delta),
+            run=run,
             enabled=hint is None,
             hint=hint,
         )
 
+    other_side = "below" if session.above_post_fx(key) else "above"
     return (
-        item("Move up", -1, None if place else f"Already the first {noun}"),
-        item("Move down", 1, f"Already the last {noun}" if last else None),
+        item(
+            "Move up",
+            lambda: layers.step(key, -1),
+            None if place else "Already at the front",
+        ),
+        item(
+            "Move down",
+            lambda: layers.step(key, 1),
+            "Already at the back" if last else None,
+        ),
+        item(f"Move {other_side} Post-FX", lambda: layers.cross_line(key)),
     )

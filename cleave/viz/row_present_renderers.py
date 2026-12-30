@@ -53,7 +53,7 @@ def track_disabled(state: TuningViewState, slot: str) -> bool:
 
 
 def _descriptor_in_move_mode(state: TuningViewState, desc: RowDescriptor) -> bool:
-    if desc.slot is not None and state.move_mode_slot == desc.slot:
+    if desc.slot is not None and state.moving_row == desc.slot:
         return True
     move = state.move_mode_preset
     if move is None:

@@ -10,6 +10,7 @@ from cleave.viz.context_menu import (
     ContextMenuItem,
 )
 from cleave.viz.clip_presets import row_lock_reason
+from cleave.viz.layer_row_controls import LayerRowControls
 from cleave.viz.layer_row_menu import move_items, rename_item
 from cleave.viz.take_waits import EDIT_CLIPS, take_hint
 from cleave.viz.text_layer_controls import TextLayersControls
@@ -17,6 +18,7 @@ from cleave.viz.text_layer_controls import TextLayersControls
 
 def text_layer_items(
     layers: TextLayersControls,
+    order: LayerRowControls,
     key: str | None,
     id_prefix: str,
     *,
@@ -68,9 +70,7 @@ def text_layer_items(
             enabled=select_hint is None,
             hint=select_hint,
         ),
-        *move_items(
-            layers.session, layer.key, lambda delta: layers.step(layer_id, delta), id_prefix
-        ),
+        *move_items(order, layer.key, id_prefix),
         CONTEXT_SEPARATOR,
         *above_delete,
         ContextMenuItem(

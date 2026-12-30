@@ -8,6 +8,7 @@ import pygame
 import pytest
 
 from cleave.viz.navigator import (
+    POST_FX_LINE_ID,
     TOGGLE_SOLO,
     build_navigator,
     initial_expanded_ids,
@@ -93,6 +94,7 @@ def test_compact_lights_the_layer_for_a_page_it_does_not_list() -> None:
         "layers",
         f"layers.{CARD_1}",
         f"layers.{CARD_2}",
+        POST_FX_LINE_ID,
         layer_node_id("layer_1"),
         layer_node_id("layer_2"),
         *_ROOTS[2:],

@@ -135,7 +135,7 @@ def test_the_strip_stays_on_its_row_as_texts_come_and_go(strip: ComposedStrip) -
     assert focused() == "layer_2"
     assert strip.controls.shell_focus.selected_id == timeline_row_node_id("layer_2")
     strip.click(TOP, 5.0)
-    layers.move_to("text_1", 1)
+    strip.controls.layer_rows.move_to(TOP, 1)
     assert focused() == TOP
 
 

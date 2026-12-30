@@ -8,7 +8,7 @@
 
 ## Text layers
 
-Text layers are listed under **Layers** in the navigator, above a line, with your [visualizers](layers.md) below it. Text always sits in front of the visualizers. One text layer can hold many **clips**, such as one for each line of a verse. Each clip has its own text, which is a [title, a body](#titles-and-credits), or both, and its own timing, look, place, and animation:
+Text layers are listed under **Layers** in the navigator, with your [visualizers](layers.md). New text goes in front of them, just above [the Post-FX line](layers.md#the-post-fx-line), and you can [move it](#text-and-post-fx) behind a visualizer or below the line. One text layer can hold many **clips**, such as one for each line of a verse. Each clip has its own text, which is a [title, a body](#titles-and-credits), or both, and its own timing, look, place, and animation:
 
 - For more words, add a **clip**. It starts in the look and place of the clip before it, or of the one after when it is the first, so a run of lines matches until you change one.
 - For words on screen at the same time as others, add another **text layer**. Clips on one layer cannot overlap.
@@ -68,7 +68,8 @@ To go from one text layer to another, use the rows in the navigator, or the [tab
 
 | Do this | To |
 | --- | --- |
-| Drag a text layer's row up or down, in the navigator or by its handle on the timeline strip, or press M, move it with Up/Down, and press M again | Change which one is in front. The top row is in front of the ones under it. It stops at the line above the visualizers. Esc puts it back. |
+| Drag a text layer's row up or down, in the navigator or by its handle on the timeline strip, or press M, move it with Up/Down, and press M again | Change what it is in front of. The top row is in front of the ones under it, visualizers included. Esc puts it back. |
+| Right-click the row, then **Move below Post-FX** or **Move above Post-FX** | Choose whether [Post-FX changes it](#text-and-post-fx). |
 | Right-click the row, then **Rename** | [Name it](#naming-text), or change its name. |
 | Right-click the row, then **Duplicate** | Make a copy with the same clips, each in its own look and place, right after it in the list. |
 | Right-click the row, then **Select all clips** | Select them, to [change them together](#several-clips-at-once). |
@@ -165,9 +166,18 @@ When its words or scale change, text grows away from the edges it is near. Text 
 
 Text covers the same share of the frame in the preview and at any render size. Its font sizes, padding, and border are in pixels on a 1080p frame, so they double at 4K.
 
+## Text and Post-FX
+
+Text above [the Post-FX line](layers.md#the-post-fx-line), where new text goes, is drawn over the finished picture. It keeps its exact colours, and shows even while the picture is faded to black. Text below the line is part of the picture:
+
+- [Mirror](post-fx.md#mirror) reflects it, [Bloom](post-fx.md#bloom) makes it glow, [Colour](post-fx.md#colour) grades it, and [Fade](post-fx.md#fade) takes it to black. The preview shows the real picture, so while Fade covers it you cannot see the text you are editing: move the playhead, or turn Fade off while you work.
+- White comes out slightly dimmed, at about 85% with the [Washout Guards](layout-and-mixer.md#washout-guards) of a new project and 94% with them off, because it is fitted to the screen along with the rest of the picture. Keep text above the line if it has to be pure white.
+
+You can also put text between two visualizers, so the one in front moves over the words. Most blend modes only add light, so white text still shows through; set that visualizer to **solid** on the [Mixer](layout-and-mixer.md#mixer) to cover it. Under a split Layout, text below the line always shows in front of the visualizers in the split, wherever it is among them.
+
 ## Text on the strip
 
-Each text layer has a row on the [timeline strip](timeline.md#reading-the-strip), above the visualizers and in the same order as in the navigator. The row shows its [name](#naming-text) and a **power** icon that turns it on or off. Its clips show their words, after the title if they have one; point at one to read it in full. Clips on one row can touch but not overlap.
+Each text layer has a row on the [timeline strip](timeline.md#reading-the-strip) in the same order as in the navigator. The row shows its [name](#naming-text) and a **power** icon that turns it on or off. Its clips show their words, after the title if they have one; point at one to read it in full. Clips on one row can touch but not overlap.
 
 | To do this | Do this |
 | --- | --- |

@@ -257,13 +257,13 @@ def test_delete_layer_exits_move_mode() -> None:
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(RowKind.TRACK_HEADER, slot="layer_1")
     press_layer_row(controls, RowDescriptor(RowKind.TRACK_HEADER, slot="layer_1"), keydown(_MOVE_MODE_KEY))
-    assert controls.layer_lifecycle.move_mode_slot == "layer_1"
+    assert controls.layer_rows.moving == "layer_1"
 
     controls.layer_lifecycle.prompt_delete("layer_2")
     press_layer_row(controls, RowDescriptor(RowKind.TRACK_HEADER, slot="layer_1"), keydown(pygame.K_LEFT))
     press_layer_row(controls, RowDescriptor(RowKind.TRACK_HEADER, slot="layer_1"), keydown(pygame.K_RETURN))
 
-    assert controls.layer_lifecycle.move_mode_slot is None
+    assert controls.layer_rows.moving is None
     manager.remove_layer.assert_called_once_with("layer_2")
 
 
@@ -496,13 +496,13 @@ def test_move_mode_swaps_z_order() -> None:
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(RowKind.TRACK_HEADER, slot="layer_2")
     assert press_layer_row(controls, RowDescriptor(RowKind.TRACK_HEADER, slot="layer_2"), keydown(_MOVE_MODE_KEY)) is True
-    assert controls.layer_lifecycle.move_mode_slot == "layer_2"
+    assert controls.layer_rows.moving == "layer_2"
 
     assert controls.handle_move_mode_keydown(keydown(pygame.K_UP)) is True
     assert list(controls.session.layer_z_order) == ["layer_2", "layer_1", "layer_3"]
 
     assert controls.handle_move_mode_keydown(keydown(_MOVE_MODE_KEY)) is True
-    assert controls.layer_lifecycle.move_mode_slot is None
+    assert controls.layer_rows.moving is None
     assert list(controls.session.layer_z_order) == ["layer_2", "layer_1", "layer_3"]
     assert controls.config_dirty
 
@@ -517,7 +517,7 @@ def test_move_mode_esc_cancels_without_applying() -> None:
     assert list(controls.session.layer_z_order) == ["layer_2", "layer_1", "layer_3"]
 
     assert controls.handle_move_mode_keydown(keydown(pygame.K_ESCAPE)) is True
-    assert controls.layer_lifecycle.move_mode_slot is None
+    assert controls.layer_rows.moving is None
     assert list(controls.session.layer_z_order) == ["layer_1", "layer_2", "layer_3"]
     assert not controls.config_dirty
 
@@ -532,7 +532,7 @@ def test_move_mode_backspace_cancels_without_applying() -> None:
     assert list(controls.session.layer_z_order) == ["layer_1", "layer_3", "layer_2"]
 
     assert controls.handle_move_mode_keydown(keydown(pygame.K_BACKSPACE)) is True
-    assert controls.layer_lifecycle.move_mode_slot is None
+    assert controls.layer_rows.moving is None
     assert list(controls.session.layer_z_order) == ["layer_1", "layer_2", "layer_3"]
     assert not controls.config_dirty
 
@@ -732,9 +732,9 @@ def test_esc_in_move_mode_does_not_request_overlay_hide() -> None:
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(RowKind.TRACK_HEADER, slot="layer_1")
     press_layer_row(controls, RowDescriptor(RowKind.TRACK_HEADER, slot="layer_1"), keydown(_MOVE_MODE_KEY))
-    assert controls.layer_lifecycle.move_mode_slot == "layer_1"
+    assert controls.layer_rows.moving == "layer_1"
     assert controls.handle_move_mode_keydown(keydown(pygame.K_ESCAPE)) is True
-    assert controls.layer_lifecycle.move_mode_slot is None
+    assert controls.layer_rows.moving is None
 
 
 def test_ctrl_q_not_handled_by_main_controls() -> None:
@@ -3977,7 +3977,7 @@ def test_row_value_color_dim_for_focused_empty_preset() -> None:
         focus_cursor=MainFocus(
             RowDescriptor(RowKind.TRACK_PRESET, slot="layer_1")
         ),
-        move_mode_slot=None,
+        moving_row=None,
         notification_message=None,
         notification_remaining_sec=0.0,
     )
@@ -4203,7 +4203,7 @@ def test_locked_blocks_move_mode() -> None:
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(RowKind.TRACK_HEADER, slot="layer_1")
     press_layer_row(controls, RowDescriptor(RowKind.TRACK_HEADER, slot="layer_1"), keydown(_MOVE_MODE_KEY))
-    assert controls.layer_lifecycle.move_mode_slot is None
+    assert controls.layer_rows.moving is None
 
 
 def test_locked_sub_rows_use_locked_color() -> None:
@@ -4250,7 +4250,7 @@ def test_locked_not_toggleable_during_move_mode() -> None:
     assert controls.session.layers["layer_2"].locked is False
 
     press_layer_row(controls, RowDescriptor(RowKind.TRACK_HEADER, slot="layer_2"), keydown(_MOVE_MODE_KEY))
-    assert controls.layer_lifecycle.move_mode_slot == "layer_2"
+    assert controls.layer_rows.moving == "layer_2"
 
     controls.handle_move_mode_keydown(keydown(pygame.K_l))
     assert controls.session.layers["layer_2"].locked is False
@@ -4261,7 +4261,7 @@ def test_ctrl_quick_nav_blocked_during_move_mode() -> None:
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(RowKind.TRACK_HEADER, slot="layer_2")
     press_layer_row(controls, RowDescriptor(RowKind.TRACK_HEADER, slot="layer_2"), keydown(_MOVE_MODE_KEY))
-    assert controls.layer_lifecycle.move_mode_slot == "layer_2"
+    assert controls.layer_rows.moving == "layer_2"
 
     controls.handle_move_mode_keydown(keydown(pygame.K_UP, mod=pygame.KMOD_CTRL))
     assert list(controls.session.layer_z_order) == ["layer_2", "layer_1", "layer_3"]

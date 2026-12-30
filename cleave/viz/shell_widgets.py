@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from imgui_bundle import imgui
 
 from cleave.viz.button_paint import ButtonState, ButtonTone, button_text_role, paint_button
-from cleave.viz.drag_reorder import DRAG_PRESET, RowDragGesture
+from cleave.viz.drag_reorder import DRAG_MIXER, DRAG_PRESET, RowDragGesture
 from cleave.viz.icon_button import icon_gap, text_box
 from cleave.viz.imgui_icon_button import box_button, paint_box, paint_hover
 from cleave.viz.imgui_theme import rgba, row_band_side
@@ -445,7 +445,7 @@ def text_index_at_x(text: str, x: float) -> int:
 
 
 class RowDrag:
-    """A held reorder handle on a preset list item or a layer row."""
+    """A held reorder handle on a preset list item, a layer, or the Post-FX line."""
 
     def __init__(self, context: ShellContext) -> None:
         self._ctx = context
@@ -461,13 +461,15 @@ class RowDrag:
         lead: str,
         text: str = "",
         text_color: tuple[int, int, int] | None = None,
+        hint: str | None = None,
     ) -> bool:
         """Leading reorder handle on the row just drawn, with its left edge at *x*.
 
         The glyph fills the *lead* column. *text*, the start of the row's label,
         follows it inside the handle, so it washes and takes the press too; it
         keeps *text_color* until hovered. The row selectable allows overlap, so
-        the press reaches this button. True on the press that starts a drag; a
+        the press reaches this button. *hint* is the
+        hover text while it cannot move. True on the press that starts a drag; a
         blocked handle never starts one.
         """
         glyph_column = imgui.calc_text_size(lead).x
@@ -496,7 +498,9 @@ class RowDrag:
                 icon=False,
             )
         if state.hovered and not state.held:
-            show_tooltip("Locked: unlock to reorder" if blocked else "Drag to reorder")
+            if blocked and hint is None:
+                hint = "Locked: unlock to reorder"
+            show_tooltip(hint or "Drag to reorder")
         return state.activated and not blocked
 
     def begin(self, kind: str, slot: str, index: int) -> None:
@@ -544,6 +548,11 @@ class RowDrag:
             moved = controls.preset_list.move_mode_preset
             drag.index = drag.index if moved is None else moved[1]
         else:
-            controls.layer_rows.move_to(drag.slot, target)
-            place = row_place(controls.session, drag.slot)
+            session, rows = controls.session, controls.layer_rows
+            if kind == DRAG_MIXER:
+                rows.move_among_visualizers(drag.slot, target)
+                drag.index = session.layer_z_order.index(drag.slot)
+                return
+            rows.move_to(drag.slot, target)
+            place = row_place(session, drag.slot)
             drag.index = drag.index if place is None else place

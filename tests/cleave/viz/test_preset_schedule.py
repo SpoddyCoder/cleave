@@ -170,7 +170,7 @@ def test_the_strip_draws_names_and_redraws_when_they_change(trigger, monkeypatch
 
     def state(presets: RowPresets) -> TimelineViewState:
         return TimelineViewState(
-            layer_z_order=["layer_1"],
+            row_keys=("layer_1",),
             lanes={"layer_1": LANE},
             position_sec=0.0,
             duration_sec=100.0,

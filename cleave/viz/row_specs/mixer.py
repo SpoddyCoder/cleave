@@ -204,14 +204,14 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Output",
         help_entries=(("Enter", "open Washout Guards"),),
         help_description=(
-            "What the finished frame looks like after the Washout Guards, before Post-FX and the text layers. The guards' settings are on Layout > Washout Guards.",
+            "What the finished frame looks like after the Washout Guards, before Post-FX and the layers above the Post-FX line. The guards' settings are on Layout > Washout Guards.",
             "Light: how bright the frame is, with a tick that holds the recent peak and a red line that holds the highest until you right-click it to reset it; hover it for the percentage. The lamp before Output lights when more of the frame than the limiter threshold is bright and colourless.",
             "Limiter: the figure and the bar under it show how far the limiter is pulling the visualizers down. Drive shows how much of the frame is washed out (bright and grey) before the limiter dims it, against the limiter threshold in yellow; when it stays over the line, lower the visualizers' opacity rather than leaning on the limiter.",
             "WG opens the Washout Guards; M mutes them all (lit while they are off), to compare the visualizers raw against guarded. FX opens Post-FX, the effects on the finished frame.",
         ),
         split_help=SplitHelp(
             description=(
-                "What the finished frame looks like, before Post-FX and the text layers.",
+                "What the finished frame looks like, before Post-FX and the layers above the Post-FX line.",
                 "Light: how bright the frame is, with a tick that holds the recent peak and a red line that holds the highest until you right-click it to reset it; hover it for the percentage. The lamp before Output lights when more than a sliver of the frame is near white.",
                 "Regions: how much of the frame each visualizer holds, in its strip colour.",
                 "FX opens Post-FX, the effects on the finished frame.",

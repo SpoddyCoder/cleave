@@ -12,7 +12,7 @@ In the [screenshot of the editor](the-editor.md), the strip (number 7) has a cli
 
 ## Reading the strip
 
-Each row of the strip is a layer, in the same order as the Layers list in the navigator: text at the top, then a line, then the visualizers. Coloured blocks, called **clips**, show when the layer is in, and gaps show when it is out. Red lines are song markers, and the white line is the playhead.
+Each row of the strip is a layer, in the same order as the Layers list in the navigator. The thin line across the rows is [the Post-FX line](layers.md#the-post-fx-line): Post-FX applies to the layers below it. Coloured blocks, called **clips**, show when the layer is in, and gaps show when it is out. Red lines are song markers, and the white line is the playhead.
 
 The strip is short of room, so it shortens **VIZ** to **V** and **TXT** to **T**. Each row starts with a dotted handle for [reordering the layers](#reading-the-strip). A text row's header has its number and [name](text.md#naming-text), such as **T1: Credits**, and a power icon. Each visualizer row's header holds:
 
@@ -32,7 +32,7 @@ To move around the strip:
 
 - **Click the time ruler** to move the playhead, or drag along it to scrub.
 - **Click a row's name**, at its left, to open the layer's own page in the inspector. It also clears any clip selection. The **arm** and **Follow stem** buttons, and a click in a gap on a visualizer's row, do the same. **S** and the **power** icon do too, unless you already have one of that layer's pages open or a clip selected on its row; then both stay as they are, so you can check a layer while you work on it. A click on a clip opens [the clip's settings](clips.md#selecting-and-changing-clips).
-- **Drag the dotted handle** at the left of a row, or the row's name, up or down to reorder the layers, as you can in the navigator. Text stays above the line and visualizers below it. Press Esc before you let go to put the row back. A locked layer stays where it is, and visualizers cannot be reordered while you record a take.
+- **Drag the dotted handle** at the left of a row, or the row's name, up or down to reorder the layers, as you can in the navigator. A row can go past any other, and across the Post-FX line. To move the line itself, use the navigator. Press Esc before you let go to put the row back. A locked layer stays where it is, and visualizers cannot be reordered while you record a take.
 - **Scroll** to zoom. When zoomed in, drag a gap in a row sideways, use Shift+wheel, or drag the scrollbar to pan.
 - **Drag the strip's top edge** to make it taller or shorter, down to two rows. Double-click the edge to fit it to its rows again, up to half the window.
 - **When some rows are out of view**, scroll with the pointer over the row headers, use Ctrl+wheel anywhere on the strip, or drag the scrollbar at the right. Up/Down on the strip, and choosing a layer in the navigator, bring its row into view.
@@ -175,7 +175,7 @@ Some things wait until you stop, and a message says so, such as "Stop recording 
 - editing, filling, or snapping clips, and Generate timeline
 - changing preset lists
 - solo, and turning visualizers on or off
-- adding, deleting, or reordering visualizers
+- adding, deleting, or reordering visualizers, and moving the Post-FX line (text can still be reordered)
 - dropping song markers, and changing the bar phase
 - locking the timeline, or a visualizer in the take
 

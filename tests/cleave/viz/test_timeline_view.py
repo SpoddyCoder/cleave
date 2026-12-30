@@ -110,9 +110,9 @@ def test_follow_does_nothing_at_full_zoom() -> None:
 _ROWS = RowsExtent(viewport_h=60, content_h=174, row_h=20, row_gap=2)
 
 
-def test_rows_under_the_rule_start_lower() -> None:
+def test_rows_under_the_post_fx_line_start_lower() -> None:
     rows = RowsExtent(
-        viewport_h=60, content_h=179, row_h=20, row_gap=2, group_row=2, group_gap=5
+        viewport_h=60, content_h=179, row_h=20, row_gap=2, line_row=2, line_gap=5
     )
     assert [rows.row_top(row) for row in range(4)] == [0, 22, 49, 71]
     assert rows.offset_showing(7, 0) == rows.max_offset

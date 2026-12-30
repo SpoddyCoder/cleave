@@ -59,7 +59,7 @@ def test_draw_timeline_overlay_uses_display_target() -> None:
     _mock_timeline_compose(overlay)
     overlay_surface = _overlay_surface_mock()
     view_state = TimelineViewState(
-        layer_z_order=["layer_1"],
+        row_keys=("layer_1",),
         lanes={},
         position_sec=0.0,
         duration_sec=120.0,
@@ -96,7 +96,7 @@ def test_draw_timeline_overlay_applies_visibility_alpha() -> None:
     _mock_timeline_compose(overlay)
     overlay_surface = _overlay_surface_mock()
     view_state = TimelineViewState(
-        layer_z_order=["layer_1"],
+        row_keys=("layer_1",),
         lanes={},
         position_sec=0.0,
         duration_sec=120.0,

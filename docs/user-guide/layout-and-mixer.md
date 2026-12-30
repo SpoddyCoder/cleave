@@ -5,7 +5,7 @@
 The **Layout** page decides how your visualizers share the frame. Its **mode** is one of two:
 
 - **stack**: visualizers lie on top of one another, front to back in the Layers list. Each visualizer's blend mode and opacity, set on the [Mixer](#mixer) page, decide how it combines with the ones below.
-- **split** (how a new project starts): the frame is divided into regions, one per visible visualizer that is not a [placed visualizer](layers.md#placement), using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline, or [visualizers that follow their stems](timeline.md#visualizers-that-follow-their-stems), bring visualizers in and out, the regions resize to make room. Each visualizer fills its own region at full strength, so blend mode and opacity no longer apply to it: they are left off its Mixer card, and the clip rows on the timeline leave them out. Your settings are kept for when you switch back to stack. This is why a project can look brighter in split than in stack, where you may have lowered opacity to keep the visualizers from washing out.
+- **split** (how a new project starts): the frame is divided into regions, one per visible visualizer that is not a [placed visualizer](layers.md#placement) or above [the Post-FX line](layers.md#the-post-fx-line), using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline, or [visualizers that follow their stems](timeline.md#visualizers-that-follow-their-stems), bring visualizers in and out, the regions resize to make room. Each visualizer fills its own region at full strength, so blend mode and opacity no longer apply to it: they are left off its Mixer card, and the clip rows on the timeline leave them out. Your settings are kept for when you switch back to stack. This is why a project can look brighter in split than in stack, where you may have lowered opacity to keep the visualizers from washing out.
 
 Layout sits at the top of the navigator, with its current mode after its name, such as **Layout: SPLIT**. To switch mode, click the icon left of its lock (stacked sheets on blue while stack, side-by-side panels on magenta while split), click the same icon beside the lock at the top right of the Layout or Mixer page, use the Layout row's right-click menu, or choose **Layout** in the preview's right-click menu.
 
@@ -41,7 +41,7 @@ The **Mixer** page shows every visualizer on one card, in the same order as the 
 
 **S** (solo) shows only this visualizer; press it again to bring the others back. **M** (mute) turns the visualizer off, and lights yellow while it is off. It is the same switch as the visualizer's power icon in the navigator and on the timeline strip, so a muted visualizer stays out even when its stem plays or it has a clip at the playhead. **FX** opens the visualizer's Effects page, where its Cleave Effects are.
 
-To change the visualizer order, drag the handle in front of a card's number (or the number itself) up or down, the same as a visualizer row in the navigator. Press Esc while dragging to put the visualizer back. A locked visualizer's handle cannot be dragged.
+To change the visualizer order, drag the handle in front of a card's number (or the number itself) up or down, the same as a visualizer row in the navigator. The card lands next to the one it passed, and text layers stay where they are. When there are visualizers on both sides of [the Post-FX line](layers.md#the-post-fx-line), it shows between their cards. Press Esc while dragging to put the visualizer back. A locked visualizer's handle cannot be dragged.
 
 Keys on a selected card:
 
@@ -70,7 +70,7 @@ The Layout lock and the visualizer's own lock both stop the card being changed. 
 - **difference** inverts colours where bright visualizers overlap, for a psychedelic look.
 - **solid** covers the visualizers beneath it, black included. Use it for a [placed visualizer](layers.md#placement), or lower its opacity to let what is behind show through evenly.
 
-Highlight a card to see every mode described in the help column. Colour applies in stack and on placed visualizers; a visualizer in a split draws as screen.
+Highlight a card to see every mode described in the help column. Colour applies in stack, on placed visualizers, and on those above the Post-FX line; a visualizer in a split draws as screen.
 
 ### Opacity
 
@@ -96,13 +96,13 @@ Click the **audio** button at the right end of the headings row, or press A on a
 
 ### The Mixer in a split Layout
 
-While the Layout is split, each visualizer fills its own region at full strength, so the cards leave out the blend mode and opacity, and their headings go (your settings are kept for stack). A [placed visualizer](layers.md#placement) sits over the regions, so its card keeps both, and **Set all to** changes only placed visualizers. The audio and light meters move up to the first line in their place. Solo, mute, FX, and the meters still work. The light meter shows how bright the visualizer's own picture is, at full strength, however small its region, so a visualizer with a quarter of the frame can still read full. It measures the whole picture, not only the part its region shows, and reads empty while the visualizer has no region. The Output card's regions bar shows how much of the frame each visualizer holds.
+While the Layout is split, each visualizer fills its own region at full strength, so the cards leave out the blend mode and opacity, and their headings go (your settings are kept for stack). A [placed visualizer](layers.md#placement) sits over the regions, so its card keeps both, as does that of a visualizer above [the Post-FX line](layers.md#the-post-fx-line), and **Set all to** changes only those. The audio and light meters move up to the first line in their place. Solo, mute, FX, and the meters still work. The light meter shows how bright the visualizer's own picture is, at full strength, however small its region, so a visualizer with a quarter of the frame can still read full. It measures the whole picture, not only the part its region shows, and reads empty while the visualizer has no region. The Output card's regions bar shows how much of the frame each visualizer holds.
 
-Under split the headings row holds only **audio** unless there is a placed visualizer, and the cards of visualizers in the split stay two lines: the gain and mix faders sit on the second line, under the meters.
+Under split the headings row holds only **audio** unless a visualizer is placed or above the Post-FX line, and the cards of visualizers in the split stay two lines: the gain and mix faders sit on the second line, under the meters.
 
 ### Output
 
-The last card, **Output**, shows what the finished frame looks like after the Washout Guards, before [Post-FX](post-fx.md) (mirror, bloom, colour, and fade) and any text. Its one switch, **M**, mutes the guards; the guards' settings are on [Washout Guards](#washout-guards).
+The last card, **Output**, shows what the finished frame looks like after the Washout Guards, before [Post-FX](post-fx.md) (mirror, bloom, colour, and fade). It leaves out the layers above [the Post-FX line](layers.md#the-post-fx-line). Its one switch, **M**, mutes the guards; the guards' settings are on [Washout Guards](#washout-guards).
 
 Each bar starts with an icon so you can tell them apart at a glance: squeezing arrows for the limiter, a light bulb for light, a gauge for drive, and tiles for regions. The limiter figure sits right above its bar.
 
@@ -128,7 +128,7 @@ While the Layout is stack, its **Washout Guards** page holds what keeps bright v
 - **highlight rolloff:** compresses highlights so stacked visualizers do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour instead of a darker grey; it gives up colour only where the screen cannot show it. A gentle rolloff of its own always fits the finished picture to the screen, in every layout; this one adds to it, and is the one you tune.
 - **chroma boost:** increases colour intensity, to win back saturation that stacking visualizers drains out. It is off in a new project.
 
-The **enabled** row under **General**, at the top of the page, switches all three at once, as does the on/off icon on the Washout Guards row in the navigator (or E on the page). Turn the guards off to see the visualizers stacked raw; each guard keeps its own setting, so turning them back on restores them as they were.
+The **enabled** row under **General**, at the top of the page, switches all three at once, as does the on/off icon on the Washout Guards row in the navigator (or E on the page). They cover the layers below [the Post-FX line](layers.md#the-post-fx-line): a visualizer above it is never dimmed, and does not count as washout. Turn the guards off to see the visualizers stacked raw; each guard keeps its own setting, so turning them back on restores them as they were.
 
 None of these run while the Layout is split. Each pixel of a split is a mix of the visualizers that meet there, never brighter than the brightest of them, so there is nothing to pile up, no colour lost to win back, and dimming a visualizer would only darken its region. Their settings are kept, and come back when you switch to stack.
 

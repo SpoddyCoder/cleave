@@ -63,6 +63,7 @@ def test_layer_page_holds_only_its_own_rows() -> None:
         RowKind.TRACK_LOCKED,
         RowKind.TRACK_NAME,
         RowKind.TRACK_ON_SCREEN,
+        RowKind.TRACK_POST_FX,
         RowKind.TRACK_AUDIO_HEADER,
         RowKind.TRACK_STEM,
         RowKind.TRACK_AUDIO_GAIN,
@@ -75,7 +76,7 @@ def test_layer_page_holds_only_its_own_rows() -> None:
     )
     assert rows[stem - 1].is_heading
     assert rows[stem - 2].divider
-    assert rows[stem - 3].descriptor.kind is RowKind.TRACK_ON_SCREEN
+    assert rows[stem - 3].descriptor.kind is RowKind.TRACK_POST_FX
     assert rows[stem + 1].descriptor.kind is RowKind.TRACK_AUDIO_GAIN
 
 

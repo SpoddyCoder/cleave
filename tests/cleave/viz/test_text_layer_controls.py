@@ -15,7 +15,7 @@ from cleave.config_schema.persist import persisted_session_payload
 from cleave.config_schema.descriptors import ParseCtx
 from cleave.config_schema.layers import parse_layers_section
 from cleave.config_schema.text_layers import new_text_look
-from cleave.layer_order import text_layer_key
+from cleave.layer_order import POST_FX_LINE, text_layer_key
 from cleave.placement import CardPlacement, Handle
 from cleave.viz import imgui_theme, shell_inspector
 from cleave.viz.choice_list import ChoiceListState
@@ -912,6 +912,7 @@ def test_a_texts_menu_edits_it(controls) -> None:
         "navigator.text.select_clips",
         "navigator.text.move_up",
         "navigator.text.move_down",
+        "navigator.text.move_below_post_fx",
         "navigator.add",
         "navigator.text.delete",
     ]
@@ -952,8 +953,8 @@ def test_a_text_row_opens_onto_its_pages(controls) -> None:
     # The layer's own row carries the icons and the drag handle.
     assert not any(node.toggles or node.draggable for node in pages)
     assert next(node for node in rows if node.id == row.id).label_value == "2 clips"
-    # The rule stays above the first visualizer.
-    assert [node.id for node in rows if node.rule_above] == ["layer:layer_1"]
+    # The line follows the open pages.
+    assert rows[rows.index(pages[-1]) + 1].is_line
 
 
 def test_right_and_left_open_and_close_a_text_row(controls) -> None:
@@ -1210,30 +1211,36 @@ def test_undoing_an_added_text_ends_the_hold_and_leaves_its_page(controls) -> No
     assert build_inspector_rows(_view(controls), "layers")
 
 
-def test_the_move_keys_and_menus_stay_among_the_texts(controls) -> None:
+def test_the_move_keys_and_menus_go_past_the_line_and_the_visualizers(controls) -> None:
     put_text_layers(controls.session, [*_layers(controls), *(text_layer(ONE, layer_id=name) for name in "ab")])
     rows = controls.layer_rows
-    rows.step(text_layer_key("b"), 1)
-    rows.step("layer_1", -1)
-    assert _ids(controls) == ["a", "b"]
-    assert list(controls.session.layer_z_order) == ["layer_1"]
+    a, b = text_layer_key("a"), text_layer_key("b")
+    order = controls.session.layer_order
+    assert order == [a, b, POST_FX_LINE, "layer_1"]
     _open(controls, "b")
     controls.navigator.handle_hotkey(keydown(pygame.K_m))
     assert rows.moving == text_layer_key("b")
     for key in (pygame.K_DOWN, pygame.K_DOWN, pygame.K_UP, pygame.K_m):
         assert controls.handle_move_mode_keydown(keydown(key))
     assert rows.moving is None
-    assert _ids(controls) == ["b", "a"]
-    last = _menu(controls, "layers.text_layer:a")["navigator.text.move_down"]
-    assert (last.enabled, last.hint) == (False, "Already the last text layer")
+    # Down past the line, then the visualizer, and back up one.
+    assert controls.session.layer_order == [a, POST_FX_LINE, b, "layer_1"]
+    rows.step(b, 1)
+    items = _menu(controls, f"layers.{b}")
+    last = items["navigator.text.move_down"]
+    assert (last.enabled, last.hint) == (False, "Already at the back")
+    first = _menu(controls, f"layers.{a}")["navigator.text.move_up"]
+    assert (first.enabled, first.hint) == (False, "Already at the front")
+    items["navigator.text.move_above_post_fx"].run()
+    assert controls.session.layer_order == [a, b, POST_FX_LINE, "layer_1"]
 
 
 def test_a_drag_reorders_as_one_step_and_esc_puts_it_back(controls) -> None:
     put_text_layers(controls.session, [*_layers(controls), *(text_layer(ONE, layer_id=name) for name in "abc")])
-    layers = controls.text_layers
-    layers.enter_move_mode("a")
-    layers.move_to("a", 1)
-    layers.move_to("a", 2)
+    rows, a = controls.layer_rows, text_layer_key("a")
+    rows.enter_move_mode(a)
+    rows.move_to(a, 1)
+    rows.move_to(a, 2)
     assert _ids(controls) == ["b", "c", "a"]
     assert controls.handle_move_mode_keydown(keydown(pygame.K_ESCAPE))
     assert _ids(controls) == ["a", "b", "c"]
@@ -1402,14 +1409,14 @@ def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
         lambda: key(pygame.K_e),
         lambda: layers.delete("text_1"),
         lambda: layers.prompt_delete("text_1"),
-        lambda: layers.move_to("text_1", 1),
+        lambda: controls.layer_rows.move_to(text_layer_key("text_1"), 1),
         lambda: layers.rename("text_1", "x"),
         lambda: layers.prompt_rename("text_1"),
         lambda: layers.prompt_clip_text("text_1"),
         lambda: layers.layer("text_1").set_clip_words(clip, "x", "y"),
         lambda: layers.layer("text_1").trim_to("end", 1.5),
         lambda: layers.layer("text_1").set_number("body_font_size", 9),
-        lambda: layers.enter_move_mode("text_1"),
+        lambda: controls.layer_rows.enter_move_mode(text_layer_key("text_1")),
         lambda: controls.placement.begin_drag(None),
         lambda: apply_field_horizontal(controls, _row(RowKind.TEXT_LAYER_X), True, False),
         lambda: apply_field_horizontal(controls, _row(RowKind.TEXT_CLIP_END), True, False),
@@ -1421,7 +1428,7 @@ def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
         edit()
         assert _layers(controls) == before
         assert not controls.modal_host.active
-        assert layers.move_mode_layer is None
+        assert controls.layer_rows.moving is None
         assert not controls.placement.dragging
         said = controls.notification_active().message
         assert said.startswith("Unlock Words to "), said
@@ -1435,6 +1442,7 @@ def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
                 RowKind.TEXT_LAYER_CLIP,
                 RowKind.TEXT_CLIP_PICK,
                 RowKind.TEXT_LAYER_ON_SCREEN,
+                RowKind.TEXT_LAYER_POST_FX,
                 RowKind.TEXT_LAYER_LOCKED,
                 RowKind.TEXT_LAYER_HOLD,
             }
@@ -1462,11 +1470,11 @@ def test_another_text_stays_editable_beside_a_locked_one(controls) -> None:
     lock_text(controls.session, ids=("b",))
     layers = controls.text_layers
     # Past the locked one, down and back up.
-    layers.move_to("a", 2)
+    controls.layer_rows.move_to(text_layer_key("a"), 2)
     assert _ids(controls) == ["b", "c", "a"]
     controls.undo()
     assert _ids(controls) == ["a", "b", "c"]
-    layers.step("a", 1)
+    controls.layer_rows.step(text_layer_key("a"), 1)
     assert _ids(controls) == ["b", "a", "c"]
     controls.undo()
     layers.layer("a").set_number("y", 0.3)
@@ -1497,6 +1505,7 @@ def test_the_timeline_lock_holds_a_texts_clips_and_their_looks(controls) -> None
         RowKind.TEXT_LAYER_HOLD,
         RowKind.TEXT_LAYER_NAME,
         RowKind.TEXT_LAYER_ON_SCREEN,
+        RowKind.TEXT_LAYER_POST_FX,
     }
     for kind in _kinds(controls):
         if kind.name.endswith("_HEADER"):

@@ -261,7 +261,7 @@ class NavigatorControls:
             self.select("timeline")
             return
         row_id = self.lit_row_id() or focus.selected_id
-        ids = tuple(node.id for node in self.rows())
+        ids = tuple(node.id for node in self.rows() if not node.is_line)
         self.select(tree_nav_id(ids, row_id, delta))
         self._controls.navigator_follow.defer()
 
@@ -302,7 +302,7 @@ class NavigatorControls:
 
     def _first_child(self, parent_id: str) -> NavNode | None:
         for node in self.rows():
-            if node.parent_id == parent_id:
+            if node.parent_id == parent_id and not node.is_line:
                 return node
         return None
 
@@ -334,6 +334,7 @@ class NavigatorControls:
             for node in build_navigator(
                 self._controls.session, self._controls.shell_focus.nav_expanded
             )
+            if not node.is_line
         )
 
     def rows(self) -> tuple[NavNode, ...]:

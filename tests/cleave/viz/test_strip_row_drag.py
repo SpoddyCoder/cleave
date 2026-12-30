@@ -5,6 +5,7 @@ from __future__ import annotations
 import pygame
 import pytest
 
+from cleave.layer_order import POST_FX_LINE
 from cleave.viz.strip_rows import strip_row_keys, strip_row_of
 from cleave.viz.timeline_pointer import ROW_EDGE_STEP_SEC
 from tests.support.timeline_strip import LOW, TOP, ComposedStrip
@@ -44,12 +45,70 @@ def test_a_visualizer_goes_where_it_is_dropped_and_keeps_the_focus() -> None:
     assert strip.session.timeline.strip_hover == ("label", 4)
 
 
-def test_a_drag_stops_at_the_rule_between_text_and_visualizers() -> None:
+def test_a_row_drags_past_rows_of_the_other_type() -> None:
     strip = ComposedStrip()
     _drag(strip, TOP, 4)
-    assert _order(strip) == (LOW, TOP, "layer_1", "layer_2", "layer_3")
+    assert _order(strip) == (LOW, "layer_1", "layer_2", "layer_3", TOP)
+    assert strip.session.layer_order[:2] == [LOW, POST_FX_LINE]
+    assert not strip.session.above_post_fx(TOP)
     _drag(strip, "layer_3", 0)
-    assert _order(strip) == (LOW, TOP, "layer_3", "layer_1", "layer_2")
+    assert _order(strip) == ("layer_3", LOW, "layer_1", "layer_2", TOP)
+    assert strip.session.above_post_fx("layer_3")
+    strip.controls.undo()
+    strip.controls.undo()
+    assert _order(strip) == (TOP, LOW, "layer_1", "layer_2", "layer_3")
+
+
+def test_crossing_the_line_is_a_move_of_its_own_and_holds_steady() -> None:
+    strip = ComposedStrip()
+    _x, y = _grab(strip, LOW)
+    top, bottom = strip.overlay.line_span()
+    past = (top + bottom) / 2 + 1
+    # Down a pixel at a time: the row goes under the line once, before any row.
+    seen = []
+    at = y
+    while at < past + 2:
+        at += 1
+        strip.pointer.motion(20.0, at)
+        strip.compose()
+        seen.append(strip.session.above_post_fx(LOW))
+    assert seen == sorted(seen, reverse=True)
+    assert not seen[-1]
+    assert _order(strip) == (TOP, LOW, "layer_1", "layer_2", "layer_3")
+    # A held pointer moves nothing more, although the row is no longer under it.
+    order = list(strip.session.layer_order)
+    for _ in range(5):
+        strip.pointer.motion(20.0, at)
+        strip.pointer.tick()
+        strip.compose()
+        assert strip.session.layer_order == order
+    strip.pointer.release()
+    strip.controls.undo()
+    assert strip.session.above_post_fx(LOW)
+
+
+def test_the_line_shows_on_the_strip_but_does_not_drag_there() -> None:
+    strip = ComposedStrip()
+    before = list(strip.session.layer_order)
+    top, bottom = strip.overlay.line_span()
+    y = (top + bottom) / 2
+    selected = strip.controls.shell_focus.selected_id
+    strip.pointer.press(20.0, y)
+    strip.pointer.motion(20.0, strip.row_y(4))
+    strip.pointer.release()
+    assert strip.session.layer_order == before
+    assert strip.controls.layer_rows.moving is None
+    assert strip.controls.shell_focus.selected_id == selected
+
+
+def test_in_a_take_only_text_moves() -> None:
+    strip = ComposedStrip()
+    strip.session.timeline.recording = True
+    before = _order(strip)
+    _drag(strip, "layer_1", 4)
+    assert _order(strip) == before
+    _drag(strip, TOP, 4)
+    assert _order(strip) == (LOW, "layer_1", "layer_2", "layer_3", TOP)
 
 
 def test_a_text_drag_is_one_undo_step() -> None:

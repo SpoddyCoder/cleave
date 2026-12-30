@@ -76,8 +76,9 @@ def test_layer_row_has_pages_solo_move_and_delete() -> None:
         "Placement",
     ]
     assert items["navigator.toggle.solo"].shortcut == "S"
-    assert items["navigator.layer.move_up"].enabled is False
-    assert items["navigator.layer.move_up"].hint == "Already the first visualizer"
+    # The front visualizer still has the Post-FX line above it.
+    assert items["navigator.layer.move_up"].enabled
+    assert "navigator.layer.move_above_post_fx" in items
     assert items["navigator.layer.delete"].shortcut == "Delete"
 
     items["navigator.layer.move_down"].run()

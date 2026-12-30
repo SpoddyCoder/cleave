@@ -10,7 +10,7 @@ from cleave.song_markers import DEFAULT_SONG_MARKER_TYPE, format_marker_time
 from cleave.stems import StemSource, stem_phrase
 from cleave.config import TextLayerConfig
 from cleave.viz.layer_mutations import SWITCH_DURING_TAKE_REASON
-from cleave.viz.navigator import named_visualizer_tooltip
+from cleave.viz.navigator import named_visualizer_tooltip, post_fx_line_tooltip
 from cleave.viz.pointer_cursor import PointerShape
 from cleave.viz.row_fill_controls import RowFillState
 from cleave.viz.shell_context import ShellContext
@@ -213,6 +213,9 @@ class StripPointerRouter:
         target, row = hover
         if target == "grid":
             show_tooltip(pointer.snap_summary)
+            return
+        if target == "post_fx_line":
+            show_tooltip(post_fx_line_tooltip(session))
             return
         if target == "record":
             show_tooltip(

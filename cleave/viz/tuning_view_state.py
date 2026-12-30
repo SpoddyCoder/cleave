@@ -926,7 +926,7 @@ class TuningViewState:
     paused: bool
     position_sec: float
     focus_cursor: FocusCursor
-    move_mode_slot: str | None
+    moving_row: str | None
     move_mode_preset: tuple[str, int] | None = None
     persistent_notification_message: str | None = None
     persistent_notification_elapsed_sec: float = 0.0
@@ -1159,7 +1159,7 @@ class TuningViewStateBuilder:
         library: PresetLibrary,
         *,
         get_focus_cursor: Callable[[], FocusCursor],
-        get_move_mode_slot: Callable[[], str | None],
+        get_moving_row: Callable[[], str | None],
         get_move_mode_preset: Callable[[], tuple[str, int] | None],
         config_save: ConfigSaveController,
         get_notification: Callable[[], PanelNotificationActive],
@@ -1173,7 +1173,7 @@ class TuningViewStateBuilder:
         self.preset_root = preset_root
         self._library = library
         self._get_focus_cursor = get_focus_cursor
-        self._get_move_mode_slot = get_move_mode_slot
+        self._get_moving_row = get_moving_row
         self._get_move_mode_preset = get_move_mode_preset
         self._config_save = config_save
         self._get_notification = get_notification
@@ -1540,7 +1540,7 @@ class TuningViewStateBuilder:
             paused=paused,
             position_sec=position_sec,
             focus_cursor=self._get_focus_cursor(),
-            move_mode_slot=self._get_move_mode_slot(),
+            moving_row=self._get_moving_row(),
             move_mode_preset=self._get_move_mode_preset(),
             persistent_notification_message=persistent_notification_message,
             persistent_notification_elapsed_sec=persistent_notification_elapsed_sec,
@@ -1550,9 +1550,7 @@ class TuningViewStateBuilder:
             config_dirty=self._config_save.config_dirty,
             solo_slot=session.solo_slot,
             solo_active=session.solo_slot is not None,
-            above_post_fx=frozenset(
-                slot for slot in structure.layer_z_order if session.above_post_fx(slot)
-            ),
+            above_post_fx=frozenset(session.drawn_layers(above_post_fx=True)),
             text=TextLayersBlock.from_session(
                 session, self.duration_sec, position_sec
             ),

@@ -40,7 +40,9 @@ class TimelineStaticSignature:
     recording the playhead is live-patched only.
     """
 
-    layer_z_order: tuple[str, ...]
+    row_keys: tuple[str, ...]
+    line_row: int | None
+    post_fx_on: bool
     text_rows: tuple[TextRow, ...]
     lanes_fingerprint: tuple[
         tuple[
@@ -172,7 +174,9 @@ def timeline_static_signature(
     row_offset: int = 0,
 ) -> TimelineStaticSignature:
     return TimelineStaticSignature(
-        layer_z_order=tuple(state.layer_z_order),
+        row_keys=state.row_keys,
+        line_row=state.line_row,
+        post_fx_on=state.post_fx_on,
         text_rows=state.text_rows,
         lanes_fingerprint=_lanes_fingerprint(state.lanes),
         derived_slots=state.derived_slots,

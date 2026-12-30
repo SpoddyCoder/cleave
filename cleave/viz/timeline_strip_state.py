@@ -6,6 +6,7 @@ import bisect
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+from cleave.layer_order import text_layer_id_of, visualizer_slots
 from cleave.text_layers import TextClip
 from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
 from cleave.viz.preset_schedule import RowPresets
@@ -38,7 +39,8 @@ class TextRow:
 
 @dataclass
 class TimelineViewState:
-    layer_z_order: list[str]
+    # Every row's key, top to bottom.
+    row_keys: tuple[str, ...]
     lanes: dict[str, TimelineLane]
     position_sec: float
     duration_sec: float
@@ -107,17 +109,31 @@ class TimelineViewState:
     row_offset: int = 0
     # How each row's presets change, for the names on its clips.
     presets: dict[str, RowPresets] = field(default_factory=dict)
-    # Text rows, above the layer rows. Row numbers count these first.
+    # What the text rows show, front to back.
     text_rows: tuple[TextRow, ...] = ()
+    # The row the Post-FX line is just above, or one past the last. None with no
+    # line, in preset curation.
+    line_row: int | None = None
+    # Whether a Post-FX effect is on. The line is dimmed while none is.
+    post_fx_on: bool = False
 
     @property
-    def row_keys(self) -> tuple[str, ...]:
-        """Every row's key, top to bottom."""
-        return (*(row.key for row in self.text_rows), *self.layer_z_order)
+    def layer_z_order(self) -> tuple[str, ...]:
+        """The visualizer rows' keys, front to back."""
+        return visualizer_slots(self.row_keys)
+
+    @property
+    def text_row_numbers(self) -> frozenset[int]:
+        """Which of the rows are text rows."""
+        return frozenset(
+            row
+            for row, key in enumerate(self.row_keys)
+            if text_layer_id_of(key) is not None
+        )
 
     def label_drags(self, key: str) -> bool:
         """Whether dragging the row's label reorders it, so hover lights it. As
-        ``LayerRowControls.move_refusal``."""
+        ``LayerRowControls.drag_refusal``."""
         return key not in self.locked_rows and not (
             self.recording and key in self.layer_z_order
         )

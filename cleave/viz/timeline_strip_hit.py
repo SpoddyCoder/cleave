@@ -220,6 +220,11 @@ class StripHitMap:
                     clip_start=None if clip_hit is None else clip_hit[0],
                     clip_grip=None if clip_hit is None else clip_hit[1],
                 )
+        line = layout.line_span()
+        if line is not None and line[0] <= local_y < line[1]:
+            return StripHit(
+                row=None, t_sec=None, tolerance_sec=tolerance, target="post_fx_line"
+            )
         return None
 
     def grid_button_rect(self) -> tuple[int, int, int, int]:
@@ -235,6 +240,15 @@ class StripHitMap:
             return None
         top = layout.panel_y + layout.row_y(row)
         return (float(top), float(top + layout.row_h))
+
+    def line_span(self) -> tuple[float, float] | None:
+        """Screen top and bottom of the Post-FX line and its margins, which may
+        be scrolled out of view. None with no line."""
+        span = self.layout.line_span()
+        if span is None:
+            return None
+        top, bottom = span
+        return (float(self.layout.panel_y + top), float(self.layout.panel_y + bottom))
 
     def rows_area(self) -> tuple[float, float]:
         """Screen top and bottom of the area the rows show through."""

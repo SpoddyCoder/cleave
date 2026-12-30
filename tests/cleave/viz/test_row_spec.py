@@ -403,6 +403,7 @@ def test_track_sub_row_kinds() -> None:
             RowKind.TRACK_LOCKED,
             RowKind.TRACK_NAME,
             RowKind.TRACK_ON_SCREEN,
+            RowKind.TRACK_POST_FX,
             RowKind.TRACK_MILKDROP_PRESET_HEADER,
             RowKind.TRACK_PRESET_DIR,
             RowKind.TRACK_PRESET,

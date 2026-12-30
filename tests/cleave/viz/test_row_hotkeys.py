@@ -177,7 +177,7 @@ def test_inspector_preset_item_delete_and_move_stay_on_the_item() -> None:
 
     assert dispatch_keydown(keydown(pygame.K_m), runtime) is True
     assert controls.preset_list.move_mode_preset == ("layer_1", 0)
-    assert controls.layer_lifecycle.move_mode_slot is None
+    assert controls.layer_rows.moving is None
 
 
 def test_inspector_value_row_l_locks_the_page_layer() -> None:
@@ -200,20 +200,20 @@ def test_move_mode_up_reorders_layers_before_navigator_cursor() -> None:
     selected = layer_node_id("layer_2")
 
     assert dispatch_keydown(keydown(pygame.K_m), runtime) is True
-    assert controls.layer_lifecycle.move_mode_slot == "layer_2"
+    assert controls.layer_rows.moving == "layer_2"
     assert dispatch_keydown(keydown(pygame.K_UP), runtime) is True
     assert controls.shell_focus.selected_id == selected
     assert list(controls.session.layer_z_order) == ["layer_2", "layer_1", "layer_3"]
 
     assert dispatch_keydown(keydown(pygame.K_ESCAPE), runtime) is True
-    assert controls.layer_lifecycle.move_mode_slot is None
+    assert controls.layer_rows.moving is None
     assert list(controls.session.layer_z_order) == ["layer_1", "layer_2", "layer_3"]
     assert controls.shell_focus.selected_id == selected
 
     assert dispatch_keydown(keydown(pygame.K_m), runtime) is True
     assert dispatch_keydown(keydown(pygame.K_UP), runtime) is True
     assert dispatch_keydown(keydown(pygame.K_m), runtime) is True
-    assert controls.layer_lifecycle.move_mode_slot is None
+    assert controls.layer_rows.moving is None
     assert list(controls.session.layer_z_order) == ["layer_2", "layer_1", "layer_3"]
     assert controls.shell_focus.selected_id == selected
 
@@ -340,7 +340,7 @@ def test_curation_shell_allowlist() -> None:
     for key in (pygame.K_l, pygame.K_m, pygame.K_s, pygame.K_e, pygame.K_p):
         assert dispatch_keydown(keydown(key), runtime) is True
     assert layer.locked is False
-    assert controls.layer_lifecycle.move_mode_slot is None
+    assert controls.layer_rows.moving is None
     assert controls.session.solo_slot is None
     assert layer.enabled is True
     assert controls.modal_host.view_state() is None
@@ -369,7 +369,7 @@ def test_curation_shell_allowlist() -> None:
     assert controls.shell_focus.region is ShellRegion.NAVIGATOR
 
     order = list(controls.session.layer_z_order)
-    controls.layer_lifecycle.enter_move_mode("layer_2")
+    controls.layer_rows.enter_move_mode("layer_2")
     _select_layer(controls, "layer_2", region=ShellRegion.NAVIGATOR)
     assert dispatch_keydown(keydown(pygame.K_UP), runtime) is True
     assert list(controls.session.layer_z_order) == order

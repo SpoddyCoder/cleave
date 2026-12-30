@@ -51,9 +51,9 @@ def complete_layer_order(order: Iterable[str], text_ids: Iterable[str]) -> list[
 
 
 def moved_among(order: Sequence[str], like: Sequence[str], key: str, target: int) -> list[str]:
-    """*order* with *key* at *target* among the layers *like* it, which it is one
-    of. It lands next to the one now there, on the far side, and every other
-    layer and the line keep their places."""
+    """*order* with *key* at *target* among *like*, the part of the order that
+    counts as places: all of it, or the visualizers alone. It lands next to the
+    entry now there, on the far side, and every other one keeps its place."""
     index = like.index(key)
     if target == index:
         return list(order)

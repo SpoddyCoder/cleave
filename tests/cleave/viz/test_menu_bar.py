@@ -1113,7 +1113,7 @@ def test_focused_inspector_label_is_value() -> None:
         paused=False,
         position_sec=0.0,
         focus_cursor=MainFocus(RowDescriptor(RowKind.POST_FX_HEADER)),
-        move_mode_slot=None,
+        moving_row=None,
     )
     rows = build_inspector_rows(view, "post_fx.fade")
     group = next(row for row in rows if row.is_heading)

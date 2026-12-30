@@ -21,6 +21,7 @@ SOLO_LAYER = "solo a visualizer"
 ADD_VISUALIZER = "add a visualizer"
 DELETE_LAYERS = "delete visualizers"
 REORDER_LAYERS = "reorder visualizers"
+MOVE_POST_FX_LINE = "move the Post-FX line"
 
 
 def wait_text(verb: str) -> str:

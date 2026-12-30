@@ -365,6 +365,9 @@ def make_timeline_controls(
             if tuning_controls is not None
             else None
         ),
+        layer_rows=(
+            tuning_controls.layer_rows if tuning_controls is not None else None
+        ),
         clip_clipboard=(
             tuning_controls.clip_clipboard if tuning_controls is not None else None
         ),

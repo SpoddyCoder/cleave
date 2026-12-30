@@ -90,7 +90,7 @@ def navigator_node_menu_entries(
 ) -> tuple[ContextMenuEntry, ...]:
     nodes = controls.navigator.rows()
     node = next((candidate for candidate in nodes if candidate.id == node_id), None)
-    if node is None:
+    if node is None or node.is_line:
         return ()
     if _is_sub_row(node):
         return join_groups(
@@ -108,6 +108,7 @@ def navigator_node_menu_entries(
                 _page_action_items(controls, node),
                 text_layer_items(
                     controls.text_layers,
+                    controls.layer_rows,
                     node.row_key,
                     "navigator.text",
                     above_delete=(_add_submenu(controls),),
@@ -382,12 +383,7 @@ def _layer_items(
         rename_item(
             session, slot, lambda: lifecycle.prompt_rename(slot), "navigator.layer"
         ),
-        *move_items(
-            session,
-            slot,
-            lambda delta: controls.layer_rows.step(slot, delta),
-            "navigator.layer",
-        ),
+        *move_items(controls.layer_rows, slot, "navigator.layer"),
         CONTEXT_SEPARATOR,
         _add_submenu(controls),
         ContextMenuItem(

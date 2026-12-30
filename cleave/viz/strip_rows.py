@@ -1,7 +1,7 @@
 """The project's layers as one list, front to back, whatever their type.
 
-It is ``session.layer_order`` without the Post-FX line. A layer
-is named by a key: a visualizer's slot, or ``text_layer:<id>``
+It is ``session.layer_order`` without the Post-FX line, which
+``strip_line_row`` places. A layer is named by a key: a visualizer's slot, or ``text_layer:<id>``
 (``text_items.text_layer_key``), and ``layer_row`` reads what every type
 has. Its clips are read through ``row_lanes`` or the text layer, and edited
 through ``TimelineControls.editor_for``. What every type can do is in
@@ -22,7 +22,6 @@ from typing import Literal
 from cleave.layer_names import visualizer_label
 from cleave.layer_order import (
     POST_FX_LINE,
-    moved_among,
     text_layer_id_of,
     text_layer_key,
 )
@@ -109,21 +108,24 @@ def strip_row_keys(session: TuningSession) -> tuple[str, ...]:
 
 
 def rows_like(session: TuningSession, key: str) -> tuple[str, ...]:
-    """The rows of *key*'s kind: every text, or every layer. A selection, a
-    paste, and Select all stay within one kind."""
+    """The rows of *key*'s type, which may have others between them. A selection,
+    a paste, and Select all stay within one type."""
     return text_row_keys(session) if is_text_key(key) else session.layer_z_order
 
 
 def row_place(session: TuningSession, key: str) -> int | None:
-    """Where the layer is among those of its kind, from the front, or None
-    when it is gone."""
-    keys = rows_like(session, key)
-    return keys.index(key) if key in keys else None
+    """Where the layer *key* names, or the Post-FX line, is in the whole order,
+    from the front, or None when it is gone. The line has a place of its own."""
+    order = session.layer_order
+    return order.index(key) if key in order else None
 
 
-def order_with_place(session: TuningSession, key: str, place: int) -> list[str]:
-    """The order of every layer once *key* is at *place* among those of its kind."""
-    return moved_among(session.layer_order, rows_like(session, key), key, place)
+def strip_line_row(session: TuningSession) -> int | None:
+    """The strip row the Post-FX line is just above, which is one past the last
+    when the line is at the bottom. None in preset curation, which has no line."""
+    if is_preset_curation_mode(session.settings.editor_mode):
+        return None
+    return session.layer_order.index(POST_FX_LINE)
 
 
 def strip_row_count(session: TuningSession) -> int:
@@ -151,7 +153,7 @@ def strip_row_of(session: TuningSession, key: str) -> int | None:
 @contextmanager
 def keeping_focus_row(session: TuningSession) -> Iterator[None]:
     """Hold the strip lane on its row while a block adds, removes, or reorders
-    text layers, which moves the rows under it. A row that goes leaves the lane
+    layers, which moves the rows under it. A row that goes leaves the lane
     where it was, on the row that took its place."""
     timeline = session.timeline
     key = strip_row_key(session, timeline.focus_row)

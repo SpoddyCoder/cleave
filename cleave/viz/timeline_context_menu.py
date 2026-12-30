@@ -30,6 +30,7 @@ from cleave.viz.clip_context_menu import (
 from cleave.viz.row_fill_controls import RowFillController, whole_song_label
 from cleave.viz.strip_rows import is_text_key
 from cleave.viz.text_layer_controls import TextLayersControls
+from cleave.viz.layer_row_controls import LayerRowControls
 from cleave.viz.layer_row_menu import rename_item
 from cleave.viz.text_layer_menu import text_layer_items
 from cleave.viz.timeline_text_edits import TextClipEditor
@@ -48,6 +49,9 @@ class TimelineRowMenuActions(Protocol):
 
     @property
     def text_layers(self) -> TextLayersControls: ...
+
+    @property
+    def layer_rows(self) -> LayerRowControls: ...
 
     @property
     def row_fill(self) -> RowFillController: ...
@@ -175,7 +179,13 @@ def timeline_row_menu_entries(
                 if clip
                 else ()
             ),
-            *text_layer_items(actions.text_layers, slot, "timeline.text", on_off=True),
+            *text_layer_items(
+                actions.text_layers,
+                actions.layer_rows,
+                slot,
+                "timeline.text",
+                on_off=True,
+            ),
         )
     tl = session.timeline
     armed = slot in tl.armed_slots

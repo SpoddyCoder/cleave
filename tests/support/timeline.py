@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 from cleave.viz.clip_selection import ClipSelection
@@ -17,7 +18,7 @@ from cleave.timeline import (
 )
 from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.viz.timeline_controls import TimelineControls
-from cleave.viz.timeline_strip_state import TimelineViewState
+from cleave.viz.timeline_strip_state import TextRow, TimelineViewState
 from tests.support.config import TEST_LAYER_STEMS
 from tests.support.viz import make_playlist, scratch_preset_root, stub_playback_state
 
@@ -105,6 +106,19 @@ def make_timeline_controls(
     return controls, session, visibility_calls, exit_calls, seeks, notifications
 
 
+def with_text_rows(
+    state: TimelineViewState, texts: tuple[TextRow, ...], line_row: int | None = None
+) -> TimelineViewState:
+    """*state* with text rows on top, over the Post-FX line unless *line_row*
+    says where it is."""
+    return replace(
+        state,
+        row_keys=(*(text.key for text in texts), *state.row_keys),
+        text_rows=texts,
+        line_row=len(texts) if line_row is None else line_row,
+    )
+
+
 def strip_view_state(
     *,
     lanes: dict[str, TimelineLane] | None = None,
@@ -148,7 +162,7 @@ def strip_view_state(
     order = list(layer_z_order or list(DEFAULT_LAYER_SLOTS))
     lane_map = dict(lanes or {})
     return TimelineViewState(
-        layer_z_order=order,
+        row_keys=tuple(order),
         layer_names={
             slot: stem_overlay_header(TEST_LAYER_STEMS.get(slot, "drums"))
             for slot in order

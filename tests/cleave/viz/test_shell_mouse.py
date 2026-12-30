@@ -13,6 +13,7 @@ import pygame
 import pytest
 from imgui_bundle import imgui
 
+from cleave.layer_order import POST_FX_LINE
 from cleave.viz.inline_edit import InlineEditController
 from cleave.viz.modal import ModalHost
 from cleave.viz.context_menu import ContextMenuItem, ContextMenuState
@@ -648,12 +649,11 @@ def test_navigator_content_height_is_measured_for_the_next_frame() -> None:
         assert host.nav_content_height_px == measured
 
 
-def test_the_navigator_rule_is_a_margin_clear_of_the_rows() -> None:
+def test_the_post_fx_line_is_a_row_like_the_others_in_the_navigator() -> None:
     from cleave.viz import shell_navigator
     from cleave.viz.commands import command_context
     from cleave.viz.shell_host import draw_shell_frame
     from cleave.viz.text_items import blank_text_layer
-    from cleave.viz.theme import group_rule_space_px
 
     controls = make_controls(("layer_1",))
     controls.shell_focus.nav_expanded.add("layers")
@@ -666,7 +666,7 @@ def test_the_navigator_rule_is_a_margin_clear_of_the_rows() -> None:
 
         frame()
         put_text_layers(controls.session, [*controls.session.text.text_layers, blank_text_layer("text_1")])
-        # The height is right before the row and its rule are first drawn.
+        # The height is right before the row is first drawn.
         predicted = host.nav_content_height_px
         spans: list[tuple[float, float]] = []
         real = shell_navigator.drawn_row_rect
@@ -678,10 +678,11 @@ def test_the_navigator_rule_is_a_margin_clear_of_the_rows() -> None:
         with patch.object(shell_navigator, "drawn_row_rect", record):
             frame()
         assert host.nav_content_height_px == predicted
-        ids = [node.id for node in host.navigator.visible_nodes()]
-        first = ids.index("layer:layer_1")
         gaps = [below[0] - above[1] for above, below in zip(spans, spans[1:])]
-        assert gaps.pop(first - 1) == group_rule_space_px()
+        row_height = spans[0][1] - spans[0][0]
+        # Only pages report a rect here, so the line shows as one row's gap.
+        line = [node.is_line for node in host.navigator.visible_nodes()].index(True)
+        assert gaps.pop(line - 1) == row_height
         assert set(gaps) == {0.0}
 
 
@@ -1110,12 +1111,14 @@ def test_timeline_splitter_below_the_fit_saves_fit_to_rows() -> None:
 
 
 def test_timeline_splitter_keeps_a_height_shorter_than_the_rows() -> None:
-    fit, shortest = timeline_band_height_px(8), timeline_band_min_height_px(8)
+    fit = timeline_band_height_px(8, line=True)
+    shortest = timeline_band_min_height_px(8, line=True)
     between = (fit + shortest) // 2
     for height, saved in ((between, between), (5, shortest), (fit, 0)):
         with _host() as host:
             host.context.controls.session.layer_order = [
-                f"layer_{n}" for n in range(1, 9)
+                POST_FX_LINE,
+                *(f"layer_{n}" for n in range(1, 9)),
             ]
             host.set_layout(_open_strip_layout())
             top = host.layout.timeline[1]

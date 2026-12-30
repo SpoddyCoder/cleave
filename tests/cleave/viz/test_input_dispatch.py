@@ -414,14 +414,14 @@ def test_global_seek_from_move_mode() -> None:
         keydown(pygame.K_m),
         runtime,
     )
-    assert runtime.controls.layer_lifecycle.move_mode_slot == "layer_1"
+    assert runtime.controls.layer_rows.moving == "layer_1"
     player = runtime.playback.player
     player.seek(20.0)
     assert dispatch_keydown(
         keydown(pygame.K_RIGHT, mod=pygame.KMOD_CTRL), runtime
     ) is True
     assert player.file_position_sec() == 20.0 + SEEK_LONG
-    assert runtime.controls.layer_lifecycle.move_mode_slot == "layer_1"
+    assert runtime.controls.layer_rows.moving == "layer_1"
 
 
 def test_global_seek_ignored_while_modal_open() -> None:
