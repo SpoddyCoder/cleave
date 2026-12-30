@@ -7,7 +7,7 @@ the pointer into shares of the frame.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Hashable
+from collections.abc import Callable, Hashable, Iterable
 from dataclasses import dataclass, replace
 from typing import Protocol
 
@@ -32,11 +32,13 @@ from cleave.placement import (
     placement_at_spot,
     resize_box,
     resize_card,
+    scale_card,
     snap_lines,
 )
 from cleave.text_layers import TextClip, TextClips, text_clip_at
 from cleave.viz.card_placement import config_box_at_rest, config_size
 from cleave.viz.clip_presets import row_lock_reason, text_clips_lock_reason
+from cleave.viz.clip_selection import ClipKey
 from cleave.viz.edit_history import (
     TIMELINE_SCOPE,
     EditHistory,
@@ -51,7 +53,8 @@ from cleave.viz.text_items import (
     blank_text_clip,
     current_text_clip,
     find_text_layer,
-    swap_text_clip,
+    swap_text_clips,
+    text_clip_group,
     text_layer_card_config,
     text_layer_drawn,
     text_layer_id_of,
@@ -66,7 +69,8 @@ NUDGE_STEP = 0.001
 NUDGE_STEP_LARGE = 0.01
 
 
-PlacementState = Placement | CardPlacement
+# One card's fields, or those of each of several clips that move together.
+PlacementState = Placement | CardPlacement | tuple[CardPlacement, ...]
 
 
 class PlacementTarget(Protocol):
@@ -118,12 +122,12 @@ class PlacementTarget(Protocol):
         """True when its size is free, so it can be made to fill the frame."""
         ...
 
-    def box_of(self, state: PlacementState) -> Placement:
-        """The box it would have in *state*."""
-        ...
-
     def at_spot(self, spot: PlacementSpot) -> PlacementState:
         """Its state moved to one of the nine spots, at its own size."""
+        ...
+
+    def spot_box(self, spot: PlacementSpot) -> Placement:
+        """The box it would have at *spot*."""
         ...
 
     @property
@@ -198,11 +202,11 @@ class LayerPlacementTarget:
     def can_fill_frame(self) -> bool:
         return True
 
-    def box_of(self, state: Placement) -> Placement:
-        return state
-
     def at_spot(self, spot: PlacementSpot) -> Placement:
         return placement_at_spot(self.state, spot)
+
+    def spot_box(self, spot: PlacementSpot) -> Placement:
+        return self.at_spot(spot)
 
     @property
     def state(self) -> Placement:
@@ -268,12 +272,19 @@ class TextLayerPlacementTarget:
         return self._clip().look.placement
 
     def set_state(self, state: CardPlacement) -> None:
+        swap_text_clips(self.session.text, self.placed_at(state))
+
+    def placed_at(self, state: CardPlacement) -> dict[ClipKey, TextClip]:
+        """The clip in *state*, by its key. Empty once it is gone."""
         clip = self._clip()
-        if clip.start == self.start:
-            look = replace(clip.look, placement=state)
-            swap_text_clip(
-                self.session.text, self._text_layer(), replace(clip, look=look)
-            )
+        if clip.start != self.start:
+            return {}
+        return {self.clip_key: replace(clip, look=replace(clip.look, placement=state))}
+
+    @property
+    def clip_key(self) -> ClipKey:
+        """The clip by row and start, as the selection names it."""
+        return (self.row_key, self.start)
 
     def _config(self) -> TextCardConfig:
         """How the clip draws now, to measure it."""
@@ -283,7 +294,7 @@ class TextLayerPlacementTarget:
 
     @property
     def key(self) -> tuple[Hashable, ...]:
-        return text_clip_placement_key(self.layer_id, self.start)
+        return text_clip_placement_key(frozenset((self.clip_key,)))
 
     @property
     def scope(self) -> EditScope:
@@ -319,6 +330,9 @@ class TextLayerPlacementTarget:
         placed = card_at_spot(self.state, spot)
         return card_in_box(placed, self.box_of(placed))
 
+    def spot_box(self, spot: PlacementSpot) -> Placement:
+        return self.box_of(self.at_spot(spot))
+
     def moved(
         self,
         start: CardPlacement,
@@ -346,9 +360,152 @@ class TextLayerPlacementTarget:
         )
         if resized == start:
             return start, placed
+        return self._held(resized, box, handle), placed
+
+    def scaled(
+        self, start: CardPlacement, handle: Handle, factor: float
+    ) -> CardPlacement:
+        """*start* scaled by *factor*, as dragging the corner *handle* does."""
+        return self._held(scale_card(start, factor), self.box_of(start), handle)
+
+    def _held(
+        self, resized: CardPlacement, box: Placement, handle: Handle
+    ) -> CardPlacement:
+        """*resized* with what is opposite *handle* where *box* had it."""
         size = config_size(self.session, self._config(), resized)
         held = hold_card(resized, box, handle, *size)
-        return card_moved_to(held, card_box(held, *size)), placed
+        return card_moved_to(held, card_box(held, *size))
+
+
+@dataclass(frozen=True)
+class TextGroupPlacementTarget:
+    """Several selected clips, moved and resized together by the box of *lead*,
+    the one on show. The state is the place of each, the lead's first."""
+
+    lead: TextLayerPlacementTarget
+    others: tuple[TextLayerPlacementTarget, ...]
+
+    @property
+    def _all(self) -> tuple[TextLayerPlacementTarget, ...]:
+        return (self.lead, *self.others)
+
+    @property
+    def clip_keys(self) -> frozenset[ClipKey]:
+        return frozenset(target.clip_key for target in self._all)
+
+    @property
+    def key(self) -> tuple[Hashable, ...]:
+        return text_clip_placement_key(self.clip_keys)
+
+    @property
+    def noun(self) -> str:
+        return self.lead.noun
+
+    @property
+    def scope(self) -> EditScope:
+        return self.lead.scope
+
+    @property
+    def locked(self) -> bool:
+        return self.lock_reason is not None
+
+    @property
+    def lock_reason(self) -> str | None:
+        return text_clips_lock_reason(
+            self.lead.session, {target.row_key for target in self._all}
+        )
+
+    @property
+    def row_key(self) -> str:
+        return self.lead.row_key
+
+    def show(self) -> None:
+        self.lead.show()
+
+    @property
+    def handles(self) -> tuple[Handle, ...]:
+        return self.lead.handles
+
+    def box(self) -> Placement:
+        return self.lead.box()
+
+    @property
+    def can_fill_frame(self) -> bool:
+        return self.lead.can_fill_frame
+
+    def at_spot(self, spot: PlacementSpot) -> tuple[CardPlacement, ...]:
+        return tuple(target.at_spot(spot) for target in self._all)
+
+    def spot_box(self, spot: PlacementSpot) -> Placement:
+        return self.lead.spot_box(spot)
+
+    @property
+    def state(self) -> tuple[CardPlacement, ...]:
+        return tuple(target.state for target in self._all)
+
+    def set_state(self, state: tuple[CardPlacement, ...]) -> None:
+        changed: dict[ClipKey, TextClip] = {}
+        for target, placement in zip(self._all, state, strict=True):
+            changed.update(target.placed_at(placement))
+        swap_text_clips(self.lead.session.text, changed)
+
+    def moved(
+        self,
+        start: tuple[CardPlacement, ...],
+        box: Placement,
+        dx: float,
+        dy: float,
+        snap: SnapLines | None,
+    ) -> tuple[tuple[CardPlacement, ...], SnappedBox]:
+        """Each clip by as far as the lead went, once snapped and held on the
+        frame."""
+        lead, placed = self.lead.moved(start[0], box, dx, dy, snap)
+        dx, dy = placed.box.x - box.x, placed.box.y - box.y
+        others = (
+            target.moved(began, target.box_of(began), dx, dy, None)[0]
+            for target, began in zip(self.others, start[1:], strict=True)
+        )
+        return (lead, *others), placed
+
+    def resized(
+        self,
+        start: tuple[CardPlacement, ...],
+        box: Placement,
+        handle: Handle,
+        dx: float,
+        dy: float,
+        *,
+        frame_aspect: float,
+        snap: SnapLines | None,
+    ) -> tuple[tuple[CardPlacement, ...], SnappedBox]:
+        """A corner scales each clip by the lead's factor. A side moves by the
+        same distance on each."""
+        lead, placed = self.lead.resized(
+            start[0], box, handle, dx, dy, frame_aspect=frame_aspect, snap=snap
+        )
+        if lead == start[0]:
+            return start, placed
+        if handle.corner:
+            factor = lead.scale / start[0].scale
+            others = (
+                target.scaled(began, handle, factor)
+                for target, began in zip(self.others, start[1:], strict=True)
+            )
+        else:
+            wider = handle.x * (placed.box.width - box.width)
+            others = (
+                target.resized(
+                    began,
+                    target.box_of(began),
+                    handle,
+                    wider,
+                    0.0,
+                    frame_aspect=frame_aspect,
+                    snap=None,
+                )[0]
+                for target, began in zip(self.others, start[1:], strict=True)
+            )
+        return (lead, *others), placed
 
 
 @dataclass
@@ -364,8 +521,9 @@ class _Drag:
     guides: SnappedBox | None = None
 
 
-def _neighbours(clips: TextClips, start: float) -> TextClips:
-    """The clip before the one that starts at *start*, and the one after it."""
+def _neighbours(clips: Iterable[TextClip], start: float) -> TextClips:
+    """The last of *clips* before *start*, and the first after it."""
+    clips = tuple(clips)
     before = [clip for clip in clips if clip.start < start]
     after = [clip for clip in clips if clip.start > start]
     return (*before[-1:], *after[:1])
@@ -424,12 +582,24 @@ class PlacementControls:
         return text_layer
 
     def _text_target(self, text_layer: TextLayerConfig) -> PlacementTarget | None:
-        clip = current_text_clip(self._session.text, text_layer, self._now())
-        if clip is None:
-            return None
-        return TextLayerPlacementTarget(
-            self._session, text_layer.id, clip.start, self._duration_sec
+        group = text_clip_group(
+            self._session, text_layer, self._now(), self._duration_sec
         )
+        if group is None:
+            return None
+
+        def target(layer: TextLayerConfig, clip: TextClip) -> TextLayerPlacementTarget:
+            return TextLayerPlacementTarget(
+                self._session, layer.id, clip.start, self._duration_sec
+            )
+
+        lead = target(text_layer, group.lead)
+        others = tuple(
+            other
+            for other in (target(layer, clip) for layer, clip in group.clips)
+            if other.clip_key != lead.clip_key
+        )
+        return TextGroupPlacementTarget(lead, others) if others else lead
 
     def shown_target(self) -> PlacementTarget | None:
         """``target``, or None while the song plays through another clip of its
@@ -441,7 +611,7 @@ class PlacementControls:
         if self._session.hold_text:
             return target
         playing = text_clip_at(text_layer.clips, self._now())
-        shown = current_text_clip(self._session.text, text_layer, self._now())
+        shown = current_text_clip(self._session, text_layer, self._now())
         return target if playing is None or playing == shown else None
 
     def held_text_layer(self) -> str | None:
@@ -636,24 +806,36 @@ class PlacementControls:
         """Every other box on the frame, for a drag to line up with.
 
         Text counts while it is off screen too, so two layers can match, and
-        so can a clip and the ones before and after it on its own layer.
+        so can a clip and the ones before and after it on its own layer. Clips
+        that move with the box do not count.
         """
         now = self._now()
-        texts = self._session.text
+        lead = target.lead if isinstance(target, TextGroupPlacementTarget) else target
+        moving: frozenset[ClipKey] = frozenset()
+        if isinstance(target, TextGroupPlacementTarget):
+            moving = target.clip_keys
         items = tuple(
             config_box_at_rest(
                 self._session,
                 text_layer_card_config(text_layer, clip, self._duration_sec),
             )
-            for text_layer in texts.text_layers
+            for text_layer in self._session.text.text_layers
             if text_layer_drawn(self._session, text_layer)
             for clip in (
-                _neighbours(text_layer.clips, target.start)
-                if isinstance(target, TextLayerPlacementTarget)
-                and text_layer.id == target.layer_id
-                else (current_text_clip(texts, text_layer, now),)
+                _neighbours(
+                    (
+                        clip
+                        for clip in text_layer.clips
+                        if (text_layer_key(text_layer.id), clip.start) not in moving
+                    ),
+                    lead.start,
+                )
+                if isinstance(lead, TextLayerPlacementTarget)
+                and text_layer.id == lead.layer_id
+                else (current_text_clip(self._session, text_layer, now),)
             )
             if clip is not None
+            and (text_layer_key(text_layer.id), clip.start) not in moving
         )
         boxes = (
             placement_at(self._session, slot, now)

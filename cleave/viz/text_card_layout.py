@@ -92,6 +92,8 @@ def _break_line(line: str, font: pygame.font.Font, room: float) -> list[str]:
     return lines
 
 
+# Units do not change with a card's scale, so scaling one measures nothing again.
+@lru_cache(maxsize=1024)
 def _text_lines(
     block: TextBlockConfig, wrap_width: float | None, *, bold: bool
 ) -> TextLines:
@@ -108,7 +110,8 @@ def _text_lines(
     )
 
 
-@lru_cache(maxsize=32)
+# Room for every clip of a long selection, whose places a page compares.
+@lru_cache(maxsize=1024)
 def _card_layout(
     title: TextBlockConfig | None,
     body: TextBlockConfig,
@@ -121,7 +124,12 @@ def _card_layout(
     px_per_unit = min(frame_w, frame_h) / CARD_FRAME_UNITS * scale
     edges = 2 * (background.padding + background.border.width)
     # The wrap width is the whole card's, so its text gets what the edges leave.
-    room = None if wrap_width is None else wrap_width * frame_w / px_per_unit - edges
+    # Rounded, so that a card scaled with its wrap width keeps the same room.
+    room = (
+        None
+        if wrap_width is None
+        else round(wrap_width * frame_w / px_per_unit - edges, 3)
+    )
     title_lines = None if title is None else _text_lines(title, room, bold=True)
     body_lines = _text_lines(body, room, bold=False)
     content_width = body_lines.width

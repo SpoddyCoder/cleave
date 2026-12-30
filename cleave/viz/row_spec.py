@@ -81,6 +81,9 @@ class RowChoice:
     index: Callable[[TuningViewState, RowDescriptor], int]
     jump: ChoiceJump | None = None
     combo: bool = False
+    # Whether several things the row sets differ. ``index`` is then the one
+    # steps start from, no option draws as chosen, and picking any sets all.
+    mixed: Callable[[TuningViewState, RowDescriptor], bool] = lambda _s, _d: False
 
     def kind(self) -> ChoiceKind:
         return choice_kind(len(self.labels()), combo=self.combo)
@@ -578,10 +581,13 @@ def apply_field_choice(
     controls: TuningControls,
     desc: RowDescriptor,
     delta: int,
+    *,
+    mixed: bool = False,
 ) -> bool:
-    """Move a choice row ``delta`` options, as a segment click or a combo pick does."""
+    """Move a choice row ``delta`` options, as a segment click or a combo pick
+    does. On a *mixed* row no move is a change too, through its ``jump``."""
     spec = ROW_SPECS.get(desc.kind)
-    if spec is None or spec.choice is None or delta == 0:
+    if spec is None or spec.choice is None or (delta == 0 and not mixed):
         return False
     if refused_by_lock(controls, desc):
         return False

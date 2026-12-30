@@ -155,11 +155,11 @@ from cleave.preset_library import (
 from cleave.viz.preset_schedule import ClipPresetRow, clip_preset_row, timer_first_times
 from cleave.viz.row_fill_controls import row_clips_text
 from cleave.viz.text_items import (
+    TextClipGroup,
     TextLayerLook,
     blank_text_clip,
     blank_text_layer,
-    current_text_clip,
-    text_layer_card_config,
+    text_clip_group,
     text_layer_id_of,
     text_layer_key,
     text_clip_look,
@@ -187,7 +187,7 @@ from cleave.viz.on_screen import (
 from cleave.viz.playback import PlaybackState, current_sec
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_lanes import any_row_follows
-from cleave.config import TextCardConfig, TextLayerConfig
+from cleave.config import TextLayerConfig
 from cleave.text_layers import TextClip
 from cleave.viz.session import (
     BloomRuntime,
@@ -303,21 +303,30 @@ class TrackBlock:
 
 @dataclass
 class TextLayerBlock:
-    """A text layer, and the clip its pages show."""
+    """A text layer, and the clips its pages edit."""
 
     layer: TextLayerConfig
-    clip: TextClip | None
+    # None on a layer with no clips.
+    group: TextClipGroup | None
     song_duration: float
     on_screen: OnScreen = ON_SCREEN
 
     @property
-    def runtime(self) -> TextLayerLook:
-        """The clip's look, as the rows read it."""
-        return text_clip_look(self.clip or blank_text_clip())
+    def clip(self) -> TextClip | None:
+        """The clip on show."""
+        return None if self.group is None else self.group.lead
 
     @property
-    def config(self) -> TextCardConfig:
-        return text_layer_card_config(self.layer, self.clip, self.song_duration)
+    def runtime(self) -> TextLayerLook:
+        """The look the rows show."""
+        if self.group is None:
+            return text_clip_look(blank_text_clip())
+        return self.group.look
+
+    @property
+    def multiple(self) -> bool:
+        """Whether the pages edit several selected clips."""
+        return self.group is not None and self.group.multiple
 
 
 @dataclass
@@ -345,16 +354,18 @@ class TextLayersBlock:
     def from_session(
         cls, session: TuningSession, song_duration: float, position_sec: float
     ) -> TextLayersBlock:
-        ro = session.text
         return cls(
             text_layers={
                 text_layer_key(layer.id): TextLayerBlock(
                     layer,
-                    current_text_clip(ro, layer, position_sec),
+                    group,
                     song_duration,
                     text_on_screen(layer, position_sec),
                 )
-                for layer in ro.text_layers
+                for layer in session.text.text_layers
+                for group in (
+                    text_clip_group(session, layer, position_sec, song_duration),
+                )
             },
             hold=session.hold_text,
             song_duration=song_duration,
@@ -721,6 +732,10 @@ class TimelineBlock:
         )
 
 
+# What a row shows where several selected clips differ.
+MIXED_VALUE = "mixed"
+
+
 @dataclass(frozen=True)
 class ClipGroupView:
     """Several selected clips: the values they share, and where they differ."""
@@ -1040,7 +1055,6 @@ def view_state_structure_signature(
             "switching_paused": layer.switching_paused,
             "switching_list_index": layer.switching_list_index,
         }
-    ro = session.text
     layout = session.layout
     tl = session.timeline
     payload = {
@@ -1054,19 +1068,21 @@ def view_state_structure_signature(
         },
         "layers": layers,
         "text": {
-            # The rows follow the clip on show: its title and how it moves.
+            # The rows follow the clips the pages edit: whether any has a title
+            # or slides, and what belongs to one clip alone.
             "text_layers": [
                 {
                     "id": layer.id,
                     "enabled": layer.enabled,
-                    "has_clip": clip is not None,
-                    "has_title": clip is not None and bool(clip.title),
-                    "animation_type": (
-                        None if clip is None else clip.look.animation.type
-                    ),
+                    "has_clip": group is not None,
+                    "has_title": group is not None and group.has_title,
+                    "slides": group is not None and group.slides,
+                    "several": group is not None and group.multiple,
                 }
-                for layer in ro.text_layers
-                for clip in (current_text_clip(ro, layer, position_sec),)
+                for layer in session.text.text_layers
+                for group in (
+                    text_clip_group(session, layer, position_sec, duration_sec),
+                )
             ],
         },
         "layout": {

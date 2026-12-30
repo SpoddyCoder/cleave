@@ -265,7 +265,7 @@ def test_a_text_layer_moved_mid_take_joins_its_undo_step() -> None:
     text = take.controls.text_layers.layer("text_1")
     before = text.look().placement
     take.press(ONE, 30.0)
-    text.set_x(0.3)
+    text.set_number("x", 0.3)
     assert text.look().placement != before
     take.press(ONE, 35.0)
     take.stop(40.0)

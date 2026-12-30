@@ -44,7 +44,7 @@ from cleave.viz.row_fill_controls import (
 )
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.strip_rows import row_locked
-from cleave.viz.text_items import text_layer_id_of
+from cleave.viz.text_items import selected_text_clips, text_layer_id_of
 from cleave.viz.text_layer_controls import can_hold_text
 from cleave.viz.take_waits import (
     CHANGE_PRESETS,
@@ -127,6 +127,8 @@ class CommandContext:
     text_delete_lock: str | None = None
     # Which lock, the timeline's or the text's own, holds the page's clips.
     text_clips_lock: str | None = None
+    # Its pages edit several selected clips.
+    several_text_clips: bool = False
     # Hold text on screen, and whether any text layer is on for it to hold.
     hold_text: bool = False
     can_hold_text: bool = False
@@ -293,6 +295,9 @@ def command_context(controls: TuningControls) -> CommandContext:
         ),
         text_clips_lock=(
             None if text_key is None else text_clips_lock_reason(session, (text_key,))
+        ),
+        several_text_clips=(
+            text_key is not None and len(selected_text_clips(session, text_key)) > 1
         ),
         hold_text=session.hold_text,
         can_hold_text=can_hold_text(session),
@@ -740,6 +745,11 @@ def _run_delete_text_layer(controls: TuningControls) -> None:
 
 def _run_add_text_clip(controls: TuningControls) -> None:
     controls.add_text_clip(text_key_of(controls.shell_focus.selected_id) or "")
+
+
+def _run_select_text_clips(controls: TuningControls) -> None:
+    item = text_key_of(controls.shell_focus.selected_id)
+    controls.text_layers.select_all_clips(text_layer_id_of(item) or "")
 
 
 def _run_delete_text_clip(controls: TuningControls) -> None:
@@ -1272,11 +1282,25 @@ _ADD_TEXT_CLIP = _waits(
         lock_reason=lambda ctx: ctx.text_clips_lock,
     ),
 )
+# Selecting changes nothing, so no lock holds it.
+_SELECT_TEXT_CLIPS = _waits(
+    EDIT_CLIPS,
+    Command(
+        id="text_layer.select_clips",
+        label="Select all clips",
+        kind="command",
+        enabled=_text_shown,
+        run=_when_enabled(_text_shown, _run_select_text_clips),
+    ),
+)
 _DELETE_TEXT_CLIP = _waits(
     EDIT_CLIPS,
     Command(
         id="text_layer.delete_clip",
         label="Delete clip…",
+        live_label=lambda ctx: (
+            "Delete clips…" if ctx.several_text_clips else "Delete clip…"
+        ),
         kind="command",
         enabled=_text_clips_enabled,
         run=_when_enabled(_text_shown, _run_delete_text_clip),
@@ -2025,6 +2049,7 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _DELETE,
     _DELETE_TEXT_LAYER,
     _ADD_TEXT_CLIP,
+    _SELECT_TEXT_CLIPS,
     _DELETE_TEXT_CLIP,
     _GENERATE,
     _FILL_ALL_ROWS,

@@ -94,6 +94,7 @@ def options_choice(
     *,
     jump: ChoiceJump | None = None,
     combo: bool = False,
+    mixed: Callable[[TuningViewState, RowDescriptor], bool] = lambda _s, _d: False,
 ) -> RowChoice:
     """One of ``options`` (a sequence, or a function for a list found at run time)."""
 
@@ -105,6 +106,7 @@ def options_choice(
         index=lambda state, desc: choice_index(resolved(), value(state, desc)),
         jump=jump,
         combo=combo,
+        mixed=mixed,
     )
 
 
@@ -132,6 +134,7 @@ def colour_edit_action(
                 if target.optional
                 else validate_hex_colour
             ),
+            mixed=target.mixed(),
         )
 
     return action

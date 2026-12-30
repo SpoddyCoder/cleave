@@ -121,7 +121,7 @@ def test_the_check_for_unsaved_changes_does_not_write_out_every_clip() -> None:
     save.clear_config_dirty()
     with patch("cleave.config_schema.text_layers._dump_text_clip") as dump:
         assert not save.compute_config_dirty()
-        controls.text_layers.layer("card_1").set_opacity(12)
+        controls.text_layers.layer("card_1").set_number("opacity_pct", 12)
         assert save.compute_config_dirty()
         controls.undo()
         assert not save.compute_config_dirty()

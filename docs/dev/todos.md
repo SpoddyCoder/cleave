@@ -11,10 +11,6 @@ What is left of the [layers and clips proposal](plans-completed/layer-visibility
 - **Retake the user guide screenshots.** Most are from before phases 2 and 4. They show the Overlay section, the opening and closing cards, eye icons on the strip, **Override visibility**, Clip Cuts, and stem names in capitals, and the text page from before it was [split into four](plans/text-layer-pages.md). Use the `update-user-guide` skill. Its scripts have been brought up to date but not run since, so expect to fix some. Rename `overlay-card.png` while there, in the guide and in the skill's scripts.
 - **"6 clips on 3 layers" should say visualizers.** It is the inspector's title with clips selected on several visualizers (`timeline_row_title` in `cleave/viz/navigator.py`). Only visualizers reach it, so it is the one title that missed the new words. `docs/user-guide/clips.md` quotes it, and two tests check it.
 
-## Text clips with their own look
-
-Each text clip has its own style, placement, and animation. What is left is phase 2: an edit that applies to every selected clip, and **Select all clips**. Until then, restyling a verse means doing it line by line. Plan: [text-clip-looks.md](plans/text-clip-looks.md). It belongs in 0.6.0, before [Lyrics](#lyrics) and before the user guide screenshots are retaken.
-
 ## Bug Fixes
 
 Outstanding bugs and issues.
@@ -34,7 +30,7 @@ Outstanding bugs and issues.
 
 ## Lyrics
 
-Lyrics are a text layer with one clip for each line. [Text clips with their own look](#text-clips-with-their-own-look) comes first. After that, what is left is a quick way to get a song's words in and timed. From the [text layers plan](plans-completed/text-layers-plan.md). Ship the first two together, since pasted lyrics are little use until they are timed.
+Lyrics are a text layer with one clip for each line. What is left is a quick way to get a song's words in and timed. From the [text layers plan](plans-completed/text-layers-plan.md). Ship the first two together, since pasted lyrics are little use until they are timed.
 
 ### Paste lyrics
 

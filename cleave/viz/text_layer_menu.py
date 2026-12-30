@@ -10,6 +10,7 @@ from cleave.viz.context_menu import (
 )
 from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.layer_row_menu import move_items
+from cleave.viz.take_waits import EDIT_CLIPS, take_hint
 from cleave.viz.text_items import text_layer_id_of
 from cleave.viz.text_layer_controls import TextLayersControls
 
@@ -22,9 +23,10 @@ def text_layer_items(
     on_off: bool = False,
     above_delete: tuple[ContextMenuEntry, ...] = (),
 ) -> tuple[ContextMenuEntry, ...]:
-    """Name, copy, order, and remove the text *key* names, led by its switch
-    with *on_off*. *above_delete* goes just over Delete. Empty for a text that is gone. A locked one can still be
-    copied."""
+    """Name, copy, select the clips of, order, and remove the text *key* names,
+    led by its switch with *on_off*. *above_delete* goes just over Delete. Empty
+    for a text that is gone. A locked one can still be copied, and its clips
+    selected."""
     layer_id = text_layer_id_of(key)
     if layer_id is None or layers.index_of(layer_id) is None:
         return ()
@@ -37,6 +39,9 @@ def text_layer_items(
     delete_hint = hint("delete it")
     layer = layers.layer(layer_id)
     enabled = layer.enabled
+    select_hint = take_hint(layers.session, EDIT_CLIPS)
+    if not layer.clips():
+        select_hint = "No clips to select"
     switch = (
         ContextMenuItem(
             id=f"{id_prefix}.enabled",
@@ -60,6 +65,13 @@ def text_layer_items(
             id=f"{id_prefix}.duplicate",
             label="Duplicate text" if on_off else "Duplicate",
             run=lambda: layers.duplicate(layer_id),
+        ),
+        ContextMenuItem(
+            id=f"{id_prefix}.select_clips",
+            label="Select all clips",
+            run=lambda: layers.select_all_clips(layer_id),
+            enabled=select_hint is None,
+            hint=select_hint,
         ),
         *move_items(
             layers.session, layer.key, lambda delta: layers.step(layer_id, delta), id_prefix

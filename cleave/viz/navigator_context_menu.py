@@ -190,6 +190,8 @@ def _page_action_items(
         # A text layer's own items end with Delete, and its clip has a menu
         # on the strip.
         if command_id not in ("text_layer.delete", "text_layer.delete_clip")
+        # They select its clips too, where a page under it has only the button.
+        and not (node.is_text_row and command_id == "text_layer.select_clips")
     )
     return tuple(items)
 

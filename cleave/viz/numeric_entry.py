@@ -46,6 +46,8 @@ class NumericEntry:
     unit: str = ""
     clock: bool = False
     limits: Callable[[TuningControls, RowDescriptor], Limits] | None = None
+    # Whether it sets several numbers that differ. ``read`` is one of theirs.
+    mixed: Callable[[TuningControls, RowDescriptor], bool] = lambda _c, _d: False
     allowed: Callable[[TuningControls, RowDescriptor], tuple[float, ...]] | None = None
     unit_for: Callable[[TuningControls, RowDescriptor], str] | None = None
 
@@ -186,4 +188,5 @@ def begin_numeric_entry(
         initial,
         commit,
         validate=lambda text: entry_error(text, entry, limits, allowed, unit),
+        mixed=entry.mixed(controls, desc),
     )

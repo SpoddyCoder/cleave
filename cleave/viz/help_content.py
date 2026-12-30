@@ -308,6 +308,7 @@ _INSPECTOR_COMMAND_KINDS = {
     "project.render": RowKind.PROJECT_RENDER_RUN,
     "text_layer.delete": RowKind.TEXT_LAYER_DELETE,
     "text_layer.add_clip": RowKind.TEXT_CLIP_ADD,
+    "text_layer.select_clips": RowKind.TEXT_CLIP_SELECT_ALL,
     "text_layer.delete_clip": RowKind.TEXT_CLIP_DELETE,
     "presets.reset_screening": RowKind.PRESETS_RESET_SCREENING,
 }

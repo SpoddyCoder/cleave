@@ -639,6 +639,7 @@ class ValueControls:
         top = int(row_text_y(line_top)) - pad_y
         rect = (left, top, width, int(line) + pad_y * 2)
         index = choice.index(state, desc)
+        mixed = choice.mixed(state, desc)
         draw = imgui.get_window_draw_list()
         inline = self._ctx.controls.inline_edit
         list_view = inline.choice_view
@@ -658,7 +659,7 @@ class ValueControls:
                 draw,
                 measure,
                 labels,
-                index,
+                -1 if mixed else index,
                 x=rect[0],
                 y=rect[1],
                 height=rect[3],
@@ -672,7 +673,9 @@ class ValueControls:
             if not activated or not enabled or not hover or hit is None:
                 return
             self._ctx.controls.inspector.focus_row(row)
-            apply_field_choice(self._ctx.controls, desc, hit - index)
+            apply_field_choice(
+                self._ctx.controls, desc, hit - index, mixed=mixed
+            )
         else:
             draw_combo(
                 draw,

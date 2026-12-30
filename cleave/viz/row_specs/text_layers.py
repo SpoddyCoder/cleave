@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import TYPE_CHECKING
+import math
+from collections.abc import Callable, Iterator, Sequence
+from typing import TYPE_CHECKING, Any
 
 from cleave.config_schema.descriptors import rgb_to_hex
 from cleave.config_schema.text_layers import (
@@ -22,7 +23,6 @@ from cleave.placement import (
     CARD_SCALE_MIN,
     CARD_WRAP_WIDTH_MAX,
     CARD_WRAP_WIDTH_MIN,
-    Placement,
     card_wrap_width,
 )
 from cleave.song_markers import format_marker_time
@@ -31,7 +31,13 @@ from cleave.viz.fonts import text_font_display, text_system_fonts
 from cleave.viz.inline_edit import ColourTarget
 from cleave.viz.numeric_entry import Limits, NumericEntry, format_entry_number
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
-from cleave.viz.row_spec import FieldMutator, FitStrategy, RowPresentStyle, RowSpec
+from cleave.viz.row_spec import (
+    FieldMutator,
+    FitStrategy,
+    RowChoice,
+    RowPresentStyle,
+    RowSpec,
+)
 from cleave.viz.row_specs.common import (
     CLIP_EDGE_HELP_ENTRIES,
     bool_choice,
@@ -43,14 +49,20 @@ from cleave.viz.row_specs.common import (
     options_choice,
 )
 from cleave.viz.strip_rows import row_locked
-from cleave.viz.text_card_layout import card_rest_box
-from cleave.viz.text_items import find_text_layer, text_layer_id_of
+from cleave.viz.text_items import (
+    TextClipGroup,
+    blank_text_clip,
+    blank_text_layer,
+    find_text_layer,
+    look_value,
+    text_layer_id_of,
+)
 from cleave.viz.text_layer_controls import (
     TextColourPick,
     TextLayerControls,
     clip_title_error,
 )
-from cleave.viz.tuning_view_state import TextLayerBlock, TuningViewState
+from cleave.viz.tuning_view_state import MIXED_VALUE, TextLayerBlock, TuningViewState
 
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
@@ -97,137 +109,37 @@ def _edit_clip_title(controls: TuningControls, desc: RowDescriptor) -> None:
         )
 
 
-def _format_title_font_size(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return f"{_block(state, desc).runtime.title_font_size}px"
+Text = Callable[[TuningViewState, RowDescriptor], str]
 
-def _format_title_font(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return text_font_display(_block(state, desc).runtime.title_font)
 
-def _format_title_margin_bottom(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return f"{_block(state, desc).runtime.title_margin_bottom}px"
+def _shown(field: str, display: Callable[[Any], str] = str) -> Text:
+    """How the row for *field* of the look shows it."""
 
-def _format_colour(
-    state: TuningViewState, desc: RowDescriptor, field: str
-) -> str:
-    colour = getattr(_block(state, desc).runtime, field)
-    if colour is None:
-        return "none"
-    return rgb_to_hex(colour)
+    def text(state: TuningViewState, desc: RowDescriptor) -> str:
+        if _mixed(field)(state, desc):
+            return MIXED_VALUE
+        return display(look_value(_block(state, desc).runtime, field))
 
-def _format_title_colour(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return _format_colour(state, desc, "title_colour")
+    return text
 
-def _format_title_background_colour(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return _format_colour(state, desc, "title_background_colour")
 
-def _format_body_font_size(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return f"{_block(state, desc).runtime.body_font_size}px"
+def _mixed(field: str) -> Callable[[TuningViewState, RowDescriptor], bool]:
+    """Whether the selected clips differ in *field* of their looks."""
 
-def _format_body_font(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return text_font_display(_block(state, desc).runtime.body_font)
+    def mixed(state: TuningViewState, desc: RowDescriptor) -> bool:
+        group = _block(state, desc).group
+        return group is not None and group.mixed(field)
 
-def _format_body_colour(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return _format_colour(state, desc, "body_colour")
+    return mixed
 
-def _format_body_background_colour(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return _format_colour(state, desc, "body_background_colour")
 
-def _format_opacity(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return f"{_block(state, desc).runtime.opacity_pct}%"
+def _px(value: int) -> str:
+    return f"{value}px"
 
-def _format_border_width(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return f"{_block(state, desc).runtime.border_width}px"
 
-def _format_background_colour(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return _format_colour(state, desc, "background_colour")
+def _colour_text(colour: tuple[int, int, int] | None) -> str:
+    return "none" if colour is None else rgb_to_hex(colour)
 
-def _format_background_padding(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return f"{_block(state, desc).runtime.background_padding}px"
-
-def _format_border_colour(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return _format_colour(state, desc, "border_colour")
-
-def _format_animation_type(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return _block(state, desc).runtime.animation.type
-
-def _format_slide_direction(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return _block(state, desc).runtime.animation.slide_direction
-
-def _format_animation_duration(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return f"{_block(state, desc).runtime.animation.duration:.2f}s"
-
-def _format_easing(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return _block(state, desc).runtime.animation.easing
-
-def _apply_title_font_size(
-    controls: TuningControls,
-    desc: RowDescriptor,
-    forward: bool,
-    large: bool,
-) -> None:
-    step = 10 if large else 1
-    delta = step if forward else -step
-    look = _controls(controls, desc).look()
-    _controls(controls, desc).set_title_font_size(
-        look.title_font_size + delta
-    )
-
-def _apply_title_font(
-    controls: TuningControls,
-    desc: RowDescriptor,
-    forward: bool,
-    _large: bool,
-) -> None:
-    _controls(controls, desc).step_title_font(delta=1 if forward else -1)
-
-def _apply_title_margin_bottom(
-    controls: TuningControls,
-    desc: RowDescriptor,
-    forward: bool,
-    large: bool,
-) -> None:
-    step = 10 if large else 1
-    delta = step if forward else -step
-    look = _controls(controls, desc).look()
-    _controls(controls, desc).set_title_margin_bottom(
-        look.title_margin_bottom + delta
-    )
 
 def _colour_target(
     field: str, *, optional: bool = False
@@ -236,10 +148,12 @@ def _colour_target(
         layer = _controls(controls, desc)
         pick = TextColourPick(layer, field)
         return ColourTarget(
-            current=getattr(layer.look(), field),
+            current=look_value(layer.look(), field),
             apply=pick.apply,
             optional=optional,
             done=pick.done,
+            restore=pick.restore,
+            mixed=lambda: layer.mixed(field),
         )
 
     return target
@@ -251,103 +165,40 @@ def _colour_action(
     return colour_edit_action(_colour_target(field, optional=optional))
 
 
-def _apply_body_font_size(
-    controls: TuningControls,
-    desc: RowDescriptor,
-    forward: bool,
-    large: bool,
-) -> None:
-    step = 10 if large else 1
-    delta = step if forward else -step
-    look = _controls(controls, desc).look()
-    _controls(controls, desc).set_body_font_size(
-        look.body_font_size + delta
+def _number_step(field: str, small: float = 1, large: float = 10) -> FieldMutator:
+    """Left/Right move *field* of each clip's look by the same amount."""
+
+    def step(
+        controls: TuningControls, desc: RowDescriptor, forward: bool, fast: bool
+    ) -> None:
+        delta = large if fast else small
+        _controls(controls, desc).step_number(field, delta if forward else -delta)
+
+    return step
+
+
+def _option_step(field: str) -> FieldMutator:
+    def step(
+        controls: TuningControls, desc: RowDescriptor, forward: bool, _large: bool
+    ) -> None:
+        _controls(controls, desc).step_option(field, 1 if forward else -1)
+
+    return step
+
+
+def _option_choice(
+    field: str, options: Callable[[], Sequence[str]] | Sequence[str]
+) -> RowChoice:
+    def jump(controls: TuningControls, desc: RowDescriptor, delta: int) -> None:
+        _controls(controls, desc).step_option(field, delta)
+
+    return options_choice(
+        options,
+        lambda s, d: look_value(_block(s, d).runtime, field),
+        jump=jump,
+        mixed=_mixed(field),
     )
 
-def _apply_body_font(
-    controls: TuningControls,
-    desc: RowDescriptor,
-    forward: bool,
-    _large: bool,
-) -> None:
-    _controls(controls, desc).step_body_font(delta=1 if forward else -1)
-
-def _apply_opacity(
-    controls: TuningControls,
-    desc: RowDescriptor,
-    forward: bool,
-    large: bool,
-) -> None:
-    step = 10 if large else 1
-    delta = step if forward else -step
-    look = _controls(controls, desc).look()
-    _controls(controls, desc).set_opacity(look.opacity_pct + delta)
-
-def _apply_border_width(
-    controls: TuningControls,
-    desc: RowDescriptor,
-    forward: bool,
-    large: bool,
-) -> None:
-    step = 10 if large else 1
-    delta = step if forward else -step
-    look = _controls(controls, desc).look()
-    _controls(controls, desc).set_border_width(look.border_width + delta)
-
-def _apply_background_padding(
-    controls: TuningControls,
-    desc: RowDescriptor,
-    forward: bool,
-    large: bool,
-) -> None:
-    step = 10 if large else 1
-    delta = step if forward else -step
-    look = _controls(controls, desc).look()
-    _controls(controls, desc).set_background_padding(
-        look.background_padding + delta
-    )
-
-def _apply_animation_type(
-    controls: TuningControls,
-    desc: RowDescriptor,
-    forward: bool,
-    _large: bool,
-) -> None:
-    _controls(controls, desc).step_animation_type(delta=1 if forward else -1)
-
-def _apply_slide_direction(
-    controls: TuningControls,
-    desc: RowDescriptor,
-    forward: bool,
-    _large: bool,
-) -> None:
-    _controls(controls, desc).step_slide_direction(delta=1 if forward else -1)
-
-def _apply_animation_duration(
-    controls: TuningControls,
-    desc: RowDescriptor,
-    forward: bool,
-    large: bool,
-) -> None:
-    step = 0.25 if large else 0.05
-    delta = step if forward else -step
-    look = _controls(controls, desc).look()
-    _controls(controls, desc).set_animation_duration(
-        look.animation.duration + delta
-    )
-
-def _apply_easing(
-    controls: TuningControls,
-    desc: RowDescriptor,
-    forward: bool,
-    _large: bool,
-) -> None:
-    _controls(controls, desc).step_easing(delta=1 if forward else -1)
-
-def _jump_easing(
-    controls: TuningControls, desc: RowDescriptor, delta: int
-) -> None:
-    _controls(controls, desc).step_easing(delta=delta)
 
 def _format_enabled(
     state: TuningViewState, desc: RowDescriptor
@@ -383,41 +234,23 @@ def _apply_locked(
         controls.toggle_text_layer_locked(key)
 
 
-def _jump_animation_type(
-    controls: TuningControls, desc: RowDescriptor, delta: int
-) -> None:
-    _controls(controls, desc).step_animation_type(delta=delta)
-
-def _jump_slide_direction(
-    controls: TuningControls, desc: RowDescriptor, delta: int
-) -> None:
-    _controls(controls, desc).step_slide_direction(delta=delta)
-
-def _jump_title_font(
-    controls: TuningControls, desc: RowDescriptor, delta: int
-) -> None:
-    _controls(controls, desc).step_title_font(delta=delta)
-
-def _jump_body_font(
-    controls: TuningControls, desc: RowDescriptor, delta: int
-) -> None:
-    _controls(controls, desc).step_body_font(delta=delta)
-
 def _entry(
     field: str,
     *,
     minimum: float,
     maximum: float | None = None,
     unit: str = "px",
+    decimals: int = 0,
 ) -> NumericEntry:
-    """A whole-number field of the look, written through its ``set_<field>`` control."""
-    setter = "set_opacity" if field == "opacity_pct" else f"set_{field}"
+    """A number of the look, typed to give it to every clip the page edits."""
     return NumericEntry(
-        read=lambda c, d: float(getattr(_controls(c, d).look(), field)),
-        write=lambda c, d, v: getattr(_controls(c, d), setter)(int(v)),
+        read=lambda c, d: float(look_value(_controls(c, d).look(), field)),
+        write=lambda c, d, v: _controls(c, d).set_number(field, v),
         minimum=minimum,
         maximum=maximum,
+        decimals=decimals,
         unit=unit,
+        mixed=lambda c, d: _controls(c, d).mixed(field),
     )
 
 
@@ -425,99 +258,90 @@ def _wraps(state: TuningViewState, desc: RowDescriptor) -> bool:
     return _block(state, desc).runtime.placement.wrap
 
 
-LookRows = tuple[
-    Callable[[TuningViewState, RowDescriptor], str], FieldMutator, NumericEntry
-]
+def _wraps_mixed(state: TuningViewState, desc: RowDescriptor) -> bool:
+    group = _block(state, desc).group
+    return group is not None and group.mixed_wrap
 
 
-def _percent_rows(
-    field: str,
-    shown: Callable[[TuningViewState, RowDescriptor], float],
-    read: Callable[[TuningControls, RowDescriptor], float],
-    minimum: float,
-    maximum: float,
-) -> LookRows:
-    """How the row that sets *field* shows, steps, and types it, in percent.
-    *shown*, *read*, and the limits are shares."""
+def _any_wraps(state: TuningViewState, desc: RowDescriptor) -> bool:
+    group = _block(state, desc).group
+    return group is not None and group.wraps
 
-    def read_pct(controls: TuningControls, desc: RowDescriptor) -> float:
-        return read(controls, desc) * 100.0
 
-    def write(controls: TuningControls, desc: RowDescriptor, pct: float) -> None:
-        getattr(_controls(controls, desc), f"set_{field}")(pct / 100.0)
+def _jump_wrap(controls: TuningControls, desc: RowDescriptor, delta: int) -> None:
+    layer = _controls(controls, desc)
+    layer.set_wrap(layer.look().placement.wrap if delta == 0 else delta > 0)
+
+
+def _percent(share: float) -> str:
+    return f"{format_entry_number(share * 100.0, 1)}%"
+
+
+def _placement_shares(
+    group: TextClipGroup | None, field: str, width: int, height: int
+) -> Iterator[float]:
+    """*field* of each clip's place: the one on show first, and for the wrap
+    width only the clips that wrap, if any does."""
+    if group is None:
+        blank = blank_text_clip()
+        layer = blank_text_layer("blank")
+        group = TextClipGroup(blank, ((layer, blank),), math.inf)
+    boxes = zip(group.clips, group.boxes(width, height), strict=True)
+    for (_, clip), box in sorted(boxes, key=lambda item: item[0][1] is not group.lead):
+        placement = clip.look.placement
+        if field in ("x", "y"):
+            yield getattr(box, field)
+        elif field == "scale":
+            yield placement.scale
+        elif placement.wrap or not group.wraps:
+            yield card_wrap_width(placement, box.width)
+
+
+LookRows = tuple[Text, FieldMutator, NumericEntry]
+
+
+def _placement_rows(field: str, minimum: float, maximum: float) -> LookRows:
+    """How the row for *field* of a clip's place shows, steps, and types it, in
+    percent. The limits are shares."""
 
     def display(state: TuningViewState, desc: RowDescriptor) -> str:
-        return f"{format_entry_number(shown(state, desc) * 100.0, 1)}%"
+        shares = _placement_shares(
+            _block(state, desc).group, field, state.project.width, state.project.height
+        )
+        first = _percent(next(shares))
+        if any(_percent(share) != first for share in shares):
+            return MIXED_VALUE
+        return first
 
-    def step(
-        controls: TuningControls, desc: RowDescriptor, forward: bool, large: bool
-    ) -> None:
-        delta = 10 if large else 1
-        write(controls, desc, read_pct(controls, desc) + (delta if forward else -delta))
+    def shares_now(controls: TuningControls, desc: RowDescriptor) -> list[float]:
+        resolution = controls.session.project.resolution
+        group = _controls(controls, desc).group()
+        return list(
+            _placement_shares(group, field, resolution.width, resolution.height)
+        )
 
     entry = NumericEntry(
-        read=read_pct,
-        write=write,
+        read=lambda c, d: shares_now(c, d)[0] * 100.0,
+        write=lambda c, d, pct: _controls(c, d).set_number(field, pct / 100.0),
         minimum=minimum * 100.0,
         maximum=maximum * 100.0,
         decimals=1,
         unit="%",
+        mixed=lambda c, d: len({_percent(share) for share in shares_now(c, d)}) > 1,
     )
-    return display, step, entry
+    return display, _number_step(field, 0.01, 0.1), entry
 
 
-def _rest_box(state: TuningViewState, desc: RowDescriptor) -> Placement:
-    cfg = _block(state, desc).config
-    return card_rest_box(cfg, state.project.width, state.project.height)
-
-
-def _position_rows(field: str) -> LookRows:
-    """The middle of the text, as a layer's x and y are the middle of its box."""
-
-    def shown(state: TuningViewState, desc: RowDescriptor) -> float:
-        return getattr(_rest_box(state, desc), field)
-
-    return _percent_rows(
-        field,
-        shown,
-        lambda c, d: getattr(_controls(c, d).box(), field),
-        0.0,
-        1.0,
-    )
-
-
-def _scale_rows() -> LookRows:
-    return _percent_rows(
-        "scale",
-        lambda s, d: _block(s, d).runtime.placement.scale,
-        lambda c, d: _controls(c, d).look().placement.scale,
-        CARD_SCALE_MIN,
-        CARD_SCALE_MAX,
-    )
-
-
-def _wrap_width_rows() -> LookRows:
-    """The width wrap uses, or would once on."""
-
-    def shown(state: TuningViewState, desc: RowDescriptor) -> float:
-        placement = _block(state, desc).runtime.placement
-        return card_wrap_width(placement, _rest_box(state, desc).width)
-
-    def read(controls: TuningControls, desc: RowDescriptor) -> float:
-        placement = _controls(controls, desc).look().placement
-        return card_wrap_width(
-            placement, _controls(controls, desc).size()[0]
-        )
-
-    return _percent_rows(
-        "wrap_width", shown, read, CARD_WRAP_WIDTH_MIN, CARD_WRAP_WIDTH_MAX
-    )
-
-
-_FORMAT_X, _APPLY_X, _X_ENTRY = _position_rows("x")
-_FORMAT_Y, _APPLY_Y, _Y_ENTRY = _position_rows("y")
-_FORMAT_SCALE, _APPLY_SCALE, _SCALE_ENTRY = _scale_rows()
-_FORMAT_WRAP_WIDTH, _APPLY_WRAP_WIDTH, _WRAP_WIDTH_ENTRY = _wrap_width_rows()
+# The middle of the text, as a layer's x and y are the middle of its box.
+_FORMAT_X, _APPLY_X, _X_ENTRY = _placement_rows("x", 0.0, 1.0)
+_FORMAT_Y, _APPLY_Y, _Y_ENTRY = _placement_rows("y", 0.0, 1.0)
+_FORMAT_SCALE, _APPLY_SCALE, _SCALE_ENTRY = _placement_rows(
+    "scale", CARD_SCALE_MIN, CARD_SCALE_MAX
+)
+# The width wrap uses, or would once on.
+_FORMAT_WRAP_WIDTH, _APPLY_WRAP_WIDTH, _WRAP_WIDTH_ENTRY = _placement_rows(
+    "wrap_width", CARD_WRAP_WIDTH_MIN, CARD_WRAP_WIDTH_MAX
+)
 
 _TITLE_FONT_SIZE_ENTRY = _entry("title_font_size", minimum=1)
 _TITLE_MARGIN_BOTTOM_ENTRY = _entry("title_margin_bottom", minimum=0)
@@ -525,19 +349,9 @@ _BODY_FONT_SIZE_ENTRY = _entry("body_font_size", minimum=1)
 _OPACITY_ENTRY = _entry("opacity_pct", minimum=0, maximum=100, unit="%")
 _BACKGROUND_PADDING_ENTRY = _entry("background_padding", minimum=0)
 _BORDER_WIDTH_ENTRY = _entry("border_width", minimum=0)
-_ANIMATION_DURATION_ENTRY = NumericEntry(
-    read=lambda c, d: _controls(c, d).look().animation.duration,
-    write=lambda c, d, v: _controls(c, d).set_animation_duration(v),
-    minimum=TEXT_ANIMATION_DURATION_MIN,
-    decimals=2,
-    unit="s",
+_ANIMATION_DURATION_ENTRY = _entry(
+    "duration", minimum=TEXT_ANIMATION_DURATION_MIN, unit="s", decimals=2
 )
-
-
-def _step_align(controls: TuningControls, desc: RowDescriptor, delta: int) -> None:
-    layer = _controls(controls, desc)
-    index = TEXT_ALIGNS.index(layer.look().align) + delta
-    layer.set_align(TEXT_ALIGNS[index % len(TEXT_ALIGNS)])
 
 
 def _format_clip_text(state: TuningViewState, desc: RowDescriptor) -> str:
@@ -547,6 +361,8 @@ def _format_clip_text(state: TuningViewState, desc: RowDescriptor) -> str:
 
 def _format_clip_index(state: TuningViewState, desc: RowDescriptor) -> str:
     block = _block(state, desc)
+    if block.group is not None and block.multiple:
+        return f"{len(block.group.clips)} selected"
     clips = block.layer.clips
     if block.clip not in clips:
         return "-"
@@ -608,7 +424,8 @@ def _toggle_hold(controls: TuningControls, _desc: RowDescriptor) -> None:
 
 
 _CLIP_ON_SHOW_HELP = (
-    "Everything here changes one clip: the one selected on the timeline strip, or else the one at the playhead or nearest it. Changing a clip selects it. The layer's other clips stay as they are."
+    "Everything here changes the clips selected on the timeline strip, on any text layer, or else the one at the playhead or nearest it. Changing a clip selects it. Clips that are not selected stay as they are.",
+    "With several selected, a setting they do not share reads mixed. Changing it changes only that setting, on all of them: a number you step moves each by the same amount, and one you type, or a choice, goes to every clip.",
 )
 
 SPECS: dict[RowKind, RowSpec] = {
@@ -696,7 +513,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Text Clip",
         help_description=(
-            "One clip of this text layer: its words and when they are on screen. The Style, Placement, and Animation pages have how it looks. Nothing here changes the other clips.",
+            "One clip of this text layer: its words and when they are on screen. The Style, Placement, and Animation pages have how it looks. Nothing here changes the other clips. With several clips selected, their words and times are left out.",
             "This is the clip selected on the timeline strip, or else the one at the playhead or nearest it.",
         ),
         parent_group="text_layer",
@@ -719,7 +536,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Clip",
         help_entries=(("Left/Right", "previous/next clip"),),
         help_description=(
-            "Which of the layer's clips you are editing, and how many it holds. Step to another to show it on the preview and select it on the timeline strip.",
+            "Which of the layer's clips you are editing, and how many it holds, or how many are selected. Step to another to show it on the preview and select only it on the timeline strip.",
         ),
         repeatable=True,
         parent_group="text_layer",
@@ -738,6 +555,21 @@ SPECS: dict[RowKind, RowSpec] = {
         parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
+    RowKind.TEXT_CLIP_SELECT_ALL: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Select all clips",
+        present_style=RowPresentStyle.FULL_LINE,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Select All Clips",
+        help_entries=(("Enter", "select every clip on this text layer"),),
+        help_description=(
+            "Selects every clip on this text layer, so the next change to how they look, where they sit, or how they move applies to them all.",
+            "To pick only some, Ctrl+click or Shift+click clips on the timeline strip. Ctrl+A there selects the clips on every text layer.",
+        ),
+        parent_group="text_layer",
+        # Selecting clips changes nothing.
+        blocked_by_section_lock=False,
+    ),
     RowKind.TEXT_CLIP_DELETE: RowSpec(
         affordance=RowAffordance.COMMAND,
         panel_label="Delete clip…",
@@ -745,7 +577,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Delete Clip",
         help_entries=(("Enter", "delete this clip"),),
-        help_description=("Removes the clip shown above, once you confirm. The other clips stay where they are.",),
+        help_description=("Removes the clip shown above, or every selected clip, once you confirm. The other clips stay where they are.",),
         parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
@@ -757,7 +589,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Style",
         help_description=(
             "How the words and titles look, and the panel and border behind them.",
-            _CLIP_ON_SHOW_HELP,
+            *_CLIP_ON_SHOW_HELP,
         ),
         toggle_enabled=_toggle_enabled,
         toggle_hold_text=_toggle_hold,
@@ -771,7 +603,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Placement",
         help_description=(
             "Where the text sits on the frame, how big it is, and where its lines break.",
-            _CLIP_ON_SHOW_HELP,
+            *_CLIP_ON_SHOW_HELP,
         ),
         toggle_enabled=_toggle_enabled,
         toggle_hold_text=_toggle_hold,
@@ -785,7 +617,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Animation",
         help_description=(
             "How the text comes on screen and goes off again.",
-            _CLIP_ON_SHOW_HELP,
+            *_CLIP_ON_SHOW_HELP,
         ),
         toggle_enabled=_toggle_enabled,
         toggle_hold_text=_toggle_hold,
@@ -848,13 +680,9 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_STEP,
         panel_label="align",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=lambda s, d: _block(s, d).runtime.align,
-        apply_horizontal=lambda c, d, forward, _large: _step_align(
-            c, d, 1 if forward else -1
-        ),
-        choice=options_choice(
-            TEXT_ALIGNS, lambda s, d: _block(s, d).runtime.align, jump=_step_align
-        ),
+        format_value=_shown("align"),
+        apply_horizontal=_option_step("align"),
+        choice=_option_choice("align", TEXT_ALIGNS),
         help_title="Align",
         help_description=(
             "How lines of different lengths line up with each other: by their left ends, their middles, or their right ends.",
@@ -907,9 +735,9 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_STEP,
         panel_label="type",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_animation_type,
-        apply_horizontal=_apply_animation_type,
-        choice=options_choice(TEXT_ANIMATION_TYPES, lambda s, d: _block(s, d).runtime.animation.type, jump=_jump_animation_type),
+        format_value=_shown("type"),
+        apply_horizontal=_option_step("type"),
+        choice=_option_choice("type", TEXT_ANIMATION_TYPES),
         help_title="Animation Type",
         help_entries=(("Left/Right", "choose type"),),
         help_description=(
@@ -923,9 +751,9 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_STEP,
         panel_label="slide direction",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_slide_direction,
-        apply_horizontal=_apply_slide_direction,
-        choice=options_choice(TEXT_SLIDE_DIRECTIONS, lambda s, d: _block(s, d).runtime.animation.slide_direction, jump=_jump_slide_direction),
+        format_value=_shown("slide_direction"),
+        apply_horizontal=_option_step("slide_direction"),
+        choice=_option_choice("slide_direction", TEXT_SLIDE_DIRECTIONS),
         help_title="Slide Direction",
         help_entries=(("Left/Right", "choose direction"),),
         help_description=(
@@ -939,8 +767,8 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_STEP,
         panel_label="duration",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_animation_duration,
-        apply_horizontal=_apply_animation_duration,
+        format_value=_shown("duration", lambda sec: f"{sec:.2f}s"),
+        apply_horizontal=_number_step("duration", 0.05, 0.25),
         numeric=_ANIMATION_DURATION_ENTRY,
         help_title="Animation Duration",
         help_description=(
@@ -953,9 +781,9 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_STEP,
         panel_label="easing",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_easing,
-        apply_horizontal=_apply_easing,
-        choice=options_choice(TEXT_ANIMATION_EASINGS, lambda s, d: _block(s, d).runtime.animation.easing, jump=_jump_easing),
+        format_value=_shown("easing"),
+        apply_horizontal=_option_step("easing"),
+        choice=_option_choice("easing", TEXT_ANIMATION_EASINGS),
         help_title="Animation Easing",
         help_entries=(("Left/Right", "choose easing"),),
         help_description=(
@@ -973,7 +801,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Position And Size",
         help_description=(
             "Where the text sits on the frame and how big it is. It covers the same share of the frame in the preview and at any render size.",
-            "You can also drag the text on the preview: inside it to move it, a corner to scale it, or its left or right side to set its width. Hold Alt to ignore snap.",
+            "You can also drag the text on the preview: inside it to move it, a corner to scale it, or its left or right side to set its width. Hold Alt to ignore snap. Several selected clips move and scale together.",
             "The grid button on this heading moves the text to a corner, an edge, or the centre.",
             "When its words or scale change, the text grows away from the edges it is near, so text in the bottom right grows up and to the left.",
             "The text stays on screen while any page of its layer is open. When the song plays through one of the layer's clips, you see that clip and its animation instead. The outline and handles go while the clip is another than the one shown here.",
@@ -1037,11 +865,15 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_STEP,
         panel_label="wrap text",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=lambda s, d: on_off_text(_wraps(s, d)),
+        format_value=lambda s, d: (
+            MIXED_VALUE if _wraps_mixed(s, d) else on_off_text(_wraps(s, d))
+        ),
         apply_horizontal=lambda c, d, forward, _large: _controls(
             c, d
         ).set_wrap(forward),
-        choice=bool_choice(_wraps),
+        choice=options_choice(
+            (False, True), _wraps, on_off_text, jump=_jump_wrap, mixed=_wraps_mixed
+        ),
         help_title="Wrap Text",
         help_description=(
             "On holds the text to a set width and breaks longer lines to fit. Off makes it as wide as its longest line, and keeps the width for when you turn it on again. Dragging the text's side on the preview turns it on.",
@@ -1056,10 +888,10 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_FORMAT_WRAP_WIDTH,
         apply_horizontal=_APPLY_WRAP_WIDTH,
         numeric=_WRAP_WIDTH_ENTRY,
-        available=_wraps,
+        available=_any_wraps,
         help_title="Wrap Width",
         help_description=(
-            "How much of the frame's width the text covers. Dimmed while wrap text is off.",
+            "How much of the frame's width the text covers. Dimmed while wrap text is off. With several clips selected, it changes those that wrap.",
         ),
         repeatable=True,
         parent_group="text_layer",
@@ -1071,7 +903,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Title",
         help_description=(
-            "A line above the words, in a style of its own. These settings show while the clip has a title, and are kept when it has none.",
+            "A line above the words, in a style of its own. These settings show while a clip you are editing has a title, and are kept when it has none.",
             "The title itself is set on the text layer's own page.",
         ),
         parent_group="text_layer",
@@ -1080,8 +912,8 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_STEP,
         panel_label="font size",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_title_font_size,
-        apply_horizontal=_apply_title_font_size,
+        format_value=_shown("title_font_size", _px),
+        apply_horizontal=_number_step("title_font_size"),
         numeric=_TITLE_FONT_SIZE_ENTRY,
         help_title="Title Font Size",
         help_description=(
@@ -1094,9 +926,9 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_STEP,
         panel_label="font",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_title_font,
-        apply_horizontal=_apply_title_font,
-        choice=options_choice(text_system_fonts, lambda s, d: _block(s, d).runtime.title_font, jump=_jump_title_font),
+        format_value=_shown("title_font", text_font_display),
+        apply_horizontal=_option_step("title_font"),
+        choice=_option_choice("title_font", text_system_fonts),
         fit_strategy=FitStrategy.NONE,
         help_title="Title Font",
         help_description=(
@@ -1109,8 +941,8 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_STEP,
         panel_label="margin bottom",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_title_margin_bottom,
-        apply_horizontal=_apply_title_margin_bottom,
+        format_value=_shown("title_margin_bottom", _px),
+        apply_horizontal=_number_step("title_margin_bottom"),
         numeric=_TITLE_MARGIN_BOTTOM_ENTRY,
         help_title="Title Margin Bottom",
         help_description=(
@@ -1123,7 +955,7 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_COLOUR,
         panel_label="colour",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_title_colour,
+        format_value=_shown("title_colour", _colour_text),
         apply_action=_colour_action("title_colour"),
         colour_target=_colour_target("title_colour"),
         help_title="Title Colour",
@@ -1138,7 +970,7 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_COLOUR,
         panel_label="background",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_title_background_colour,
+        format_value=_shown("title_background_colour", _colour_text),
         apply_action=_colour_action("title_background_colour", optional=True),
         colour_target=_colour_target("title_background_colour", optional=True),
         help_title="Title Background",
@@ -1153,8 +985,8 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_STEP,
         panel_label="font size",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_body_font_size,
-        apply_horizontal=_apply_body_font_size,
+        format_value=_shown("body_font_size", _px),
+        apply_horizontal=_number_step("body_font_size"),
         numeric=_BODY_FONT_SIZE_ENTRY,
         help_title="Font Size",
         help_description=(
@@ -1167,9 +999,9 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_STEP,
         panel_label="font",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_body_font,
-        apply_horizontal=_apply_body_font,
-        choice=options_choice(text_system_fonts, lambda s, d: _block(s, d).runtime.body_font, jump=_jump_body_font),
+        format_value=_shown("body_font", text_font_display),
+        apply_horizontal=_option_step("body_font"),
+        choice=_option_choice("body_font", text_system_fonts),
         fit_strategy=FitStrategy.NONE,
         help_title="Font",
         help_description=(
@@ -1182,7 +1014,7 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_COLOUR,
         panel_label="colour",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_body_colour,
+        format_value=_shown("body_colour", _colour_text),
         apply_action=_colour_action("body_colour"),
         colour_target=_colour_target("body_colour"),
         help_title="Text Colour",
@@ -1197,7 +1029,7 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_COLOUR,
         panel_label="background",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_body_background_colour,
+        format_value=_shown("body_background_colour", _colour_text),
         apply_action=_colour_action("body_background_colour", optional=True),
         colour_target=_colour_target("body_background_colour", optional=True),
         help_title="Text Background",
@@ -1223,8 +1055,8 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_STEP,
         panel_label="opacity",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_opacity,
-        apply_horizontal=_apply_opacity,
+        format_value=_shown("opacity_pct", lambda pct: f"{pct}%"),
+        apply_horizontal=_number_step("opacity_pct"),
         numeric=_OPACITY_ENTRY,
         help_title="Background Opacity",
         help_description=(
@@ -1237,7 +1069,7 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_COLOUR,
         panel_label="colour",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_background_colour,
+        format_value=_shown("background_colour", _colour_text),
         apply_action=_colour_action("background_colour"),
         colour_target=_colour_target("background_colour"),
         help_title="Background Colour",
@@ -1252,8 +1084,8 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_STEP,
         panel_label="padding",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_background_padding,
-        apply_horizontal=_apply_background_padding,
+        format_value=_shown("background_padding", _px),
+        apply_horizontal=_number_step("background_padding"),
         numeric=_BACKGROUND_PADDING_ENTRY,
         help_title="Background Padding",
         help_description=(
@@ -1278,8 +1110,8 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_STEP,
         panel_label="width",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_border_width,
-        apply_horizontal=_apply_border_width,
+        format_value=_shown("border_width", _px),
+        apply_horizontal=_number_step("border_width"),
         numeric=_BORDER_WIDTH_ENTRY,
         help_title="Border Width",
         help_description=(
@@ -1292,7 +1124,7 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.VALUE_COLOUR,
         panel_label="colour",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_border_colour,
+        format_value=_shown("border_colour", _colour_text),
         apply_action=_colour_action("border_colour"),
         colour_target=_colour_target("border_colour"),
         help_title="Border Colour",

@@ -43,8 +43,10 @@ from cleave.viz.strip_rows import text_row_keys
 from cleave.viz.text_items import (
     clip_words,
     find_text_layer,
+    selected_text_clips,
     swap_text_layer,
     text_layer_id_of,
+    text_layer_key,
 )
 from cleave.viz.timeline_clip_edits import (
     ClipEditor,
@@ -133,16 +135,10 @@ class TextClipEditor:
     def targets(self, key: str) -> list[tuple[str, TextClip]]:
         """The selected clips an edit from *key*'s row acts on, in time order:
         all of them, on any text rows, when one is on *key*."""
-        selection = self.session.timeline.clip_selection
-        if not selection.on_slot(key):
-            return []
-        found = [
-            (row, clip)
-            for row in text_row_keys(self.session)
-            for clip in self.clips(row)
-            if selection.contains(row, clip.start)
+        return [
+            (text_layer_key(layer.id), clip)
+            for layer, clip in selected_text_clips(self.session, key)
         ]
-        return sorted(found, key=lambda item: (item[1].start, item[0]))
 
     def select_all(self) -> None:
         """Select every clip on every text row (Ctrl+A)."""

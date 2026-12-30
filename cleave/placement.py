@@ -485,6 +485,28 @@ def card_at_spot(card: CardPlacement, spot: CardAnchor) -> CardPlacement:
     return replace(card, anchor=spot, x=lines[ax], y=lines[ay])
 
 
+def _card_scale_limits(card: CardPlacement) -> tuple[float, float]:
+    """The least and most *card* can be scaled by, with the width it wraps to."""
+    low, high = CARD_SCALE_MIN / card.scale, CARD_SCALE_MAX / card.scale
+    held = card.held_width
+    if held is not None:
+        low = max(low, CARD_WRAP_WIDTH_MIN / held)
+        high = min(high, CARD_WRAP_WIDTH_MAX / held)
+    return low, high
+
+
+def scale_card(card: CardPlacement, factor: float) -> CardPlacement:
+    """*card* scaled by *factor*, line breaks and all, as far as it can go. A
+    width kept while wrap is off scales too."""
+    factor = _clamp(factor, *_card_scale_limits(card))
+    width = card.held_width or card.wrap_width
+    return replace(
+        card,
+        scale=clamp_card_scale(card.scale * factor),
+        wrap_width=None if width is None else clamp_card_wrap_width(width * factor),
+    )
+
+
 def resize_card(
     card: CardPlacement,
     box: Placement,
@@ -498,15 +520,11 @@ def resize_card(
     """*card*, drawn in *box*, with *handle* dragged by a share of the frame.
 
     A corner scales the card, line breaks and all; a side sets its wrap width
-    and turns wrap on. A width kept while wrap is off scales too.
+    and turns wrap on.
     The card's new size is for the caller to measure: see ``hold_card``.
     """
     if handle.corner:
-        low, high = CARD_SCALE_MIN / card.scale, CARD_SCALE_MAX / card.scale
-        held = card.held_width
-        if held is not None:
-            low = max(low, CARD_WRAP_WIDTH_MIN / held)
-            high = min(high, CARD_WRAP_WIDTH_MAX / held)
+        low, high = _card_scale_limits(card)
         sizes = SizeLimits(
             (box.width * low, box.width * high), (box.height * low, box.height * high)
         )
@@ -524,16 +542,7 @@ def resize_card(
             ),
             resized,
         )
-    grown = resized.box.width / box.width
-    width = card.held_width or card.wrap_width
-    return (
-        replace(
-            card,
-            scale=clamp_card_scale(card.scale * grown),
-            wrap_width=None if width is None else clamp_card_wrap_width(width * grown),
-        ),
-        resized,
-    )
+    return scale_card(card, resized.box.width / box.width), resized
 
 
 def hold_card(

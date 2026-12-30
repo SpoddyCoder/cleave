@@ -23,7 +23,14 @@ from cleave.viz.tuning_view_state import (
     TimelineFadeGroupBlock,
     TuningViewState,
 )
-from tests.support.text_cards import CARD_1, CARD_2, card_layers, text_look, text_page_ids
+from tests.support.text_cards import (
+    CARD_1,
+    CARD_2,
+    card_layers,
+    one_clip_group,
+    text_look,
+    text_page_ids,
+)
 from tests.support.viz import (
     make_track_block,
     minimal_view_state,
@@ -79,7 +86,7 @@ def _card_blocks(animation_type: str = "fade") -> dict[str, TextLayerBlock]:
     look = text_look(animation_type=animation_type)
     return {
         text_layer_key(layer.id): TextLayerBlock(
-            layer, replace(layer.clips[0], look=look), 100.0
+            layer, one_clip_group(layer, replace(layer.clips[0], look=look)), 100.0
         )
         for layer in card_layers()
     }

@@ -6,7 +6,10 @@ pages, strip rows, undo steps, and the box on the preview all use it.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
+from functools import cached_property
+from typing import Any
 
 from cleave.config import (
     TextCardConfig,
@@ -19,10 +22,12 @@ from cleave.config_schema.text_layers import (
     new_text_layer,
     new_text_look,
 )
-from cleave.placement import CardPlacement
+from cleave.placement import CardPlacement, Placement
 from cleave.text_layers import TextClip, nearest_text_clip, text_clip_at
+from cleave.viz.clip_selection import ClipKey
 from cleave.viz.editor_mode_controls import render_sections_active
 from cleave.viz.session import TextLayersRuntime, TuningSession
+from cleave.viz.text_card_layout import card_rest_box
 from cleave.viz.text_cards import text_clip_card_config
 
 _TEXT_LAYER_PREFIX = "text_layer:"
@@ -87,17 +92,20 @@ def text_layer_in_words(layer: TextLayerConfig) -> str:
 
 
 def current_text_clip(
-    texts: TextLayersRuntime, layer: TextLayerConfig, t_sec: float
+    session: TuningSession, layer: TextLayerConfig, t_sec: float
 ) -> TextClip | None:
-    """The clip on show, which the layer's pages and box are about: the selected
-    one, else the one at the playhead, else the nearest. None on a layer with no
-    clips."""
-    selected = texts.selected_text_clip
+    """The clip on show, which the layer's pages and box are about: the one
+    selected last, else the one at the playhead, else the nearest. While the
+    one selected last is on another layer, only this layer's selected clips
+    count, if it has any. None on a layer with no clips."""
+    selected = session.text.selected_text_clip
     if selected is not None and selected[0] == layer.id:
         for clip in layer.clips:
             if clip.start == selected[1]:
                 return clip
-    return nearest_text_clip(layer.clips, t_sec)
+    starts = session.timeline.clip_selection.on_slot(text_layer_key(layer.id))
+    chosen = [clip for clip in layer.clips if clip.start in starts]
+    return nearest_text_clip(chosen or layer.clips, t_sec)
 
 
 @dataclass(frozen=True)
@@ -150,6 +158,21 @@ def text_clip_look(clip: TextClip) -> TextLayerLook:
     )
 
 
+# The parts of a look that are its animation's.
+_ANIMATION_FIELDS = frozenset({"type", "slide_direction", "duration", "easing"})
+
+
+def look_value(look: TextLayerLook, field: str) -> Any:
+    """The part *field* of *look*, one of its own or of its animation."""
+    return getattr(look.animation if field in _ANIMATION_FIELDS else look, field)
+
+
+def look_with(look: TextLayerLook, field: str, value: Any) -> TextLayerLook:
+    if field in _ANIMATION_FIELDS:
+        return replace(look, animation=replace(look.animation, **{field: value}))
+    return replace(look, **{field: value})
+
+
 def with_look(clip: TextClip, look: TextLayerLook) -> TextClip:
     """*clip* with *look*. Its words and times stay."""
     current = clip.look
@@ -197,20 +220,170 @@ def swap_text_layer(
             texts.text_layers[index] = layer
 
 
-def swap_text_clip(
-    texts: TextLayersRuntime, layer: TextLayerConfig, clip: TextClip
+def swap_text_clips(
+    texts: TextLayersRuntime, clips: Mapping[ClipKey, TextClip]
 ) -> None:
-    """Put *clip* in place of the one on *layer* with its start. Nothing when
-    that is gone."""
-    swap_text_layer(
-        texts,
-        replace(
-            layer,
-            clips=tuple(
-                clip if other.start == clip.start else other for other in layer.clips
-            ),
-        ),
-    )
+    """Put each of *clips* in place of the one its key names, by row and start.
+    Nothing for one that is gone."""
+    rows = {row for row, _ in clips}
+    for index, layer in enumerate(texts.text_layers):
+        row = text_layer_key(layer.id)
+        if row in rows:
+            texts.text_layers[index] = replace(
+                layer,
+                clips=tuple(clips.get((row, clip.start), clip) for clip in layer.clips),
+            )
+
+
+def selected_text_clips(
+    session: TuningSession, key: str
+) -> list[tuple[TextLayerConfig, TextClip]]:
+    """The selected text clips, on any layers and in time order, when one is on
+    the layer *key*."""
+    selection = session.timeline.clip_selection
+    if not selection.on_slot(key):
+        return []
+    found = [
+        (layer, clip)
+        for layer in session.text.text_layers
+        for clip in layer.clips
+        if selection.contains(text_layer_key(layer.id), clip.start)
+    ]
+    return sorted(found, key=lambda item: (item[1].start, item[0].id))
+
+
+@dataclass(frozen=True)
+class TextClipGroup:
+    """The clips an edit on a layer's pages changes: the one on show, with every
+    other selected clip when it is one of several."""
+
+    # The one on show. Choices step from its value.
+    lead: TextClip
+    clips: tuple[tuple[TextLayerConfig, TextClip], ...]
+    song_duration: float
+
+    @property
+    def multiple(self) -> bool:
+        return len(self.clips) > 1
+
+    @cached_property
+    def keys(self) -> frozenset[ClipKey]:
+        return frozenset(
+            (text_layer_key(layer.id), clip.start) for layer, clip in self.clips
+        )
+
+    @property
+    def rows(self) -> frozenset[str]:
+        return frozenset(row for row, _ in self.keys)
+
+    @property
+    def has_title(self) -> bool:
+        """Whether any of them has a title, whose style then shows."""
+        return any(clip.title for _, clip in self.clips)
+
+    @property
+    def slides(self) -> bool:
+        """Whether any of them comes from a side, which can then be set."""
+        return any(_slides(clip) for _, clip in self.clips)
+
+    @property
+    def wraps(self) -> bool:
+        return any(clip.look.placement.wrap for _, clip in self.clips)
+
+    @property
+    def mixed_wrap(self) -> bool:
+        return len({clip.look.placement.wrap for _, clip in self.clips}) > 1
+
+    @cached_property
+    def look(self) -> TextLayerLook:
+        """The lead's look. What does not show on it, as the title's style on a
+        clip with no title, comes from the first clip where it does."""
+        look = text_clip_look(self.lead)
+        titled = self._first(lambda clip: bool(clip.title))
+        if titled is not None:
+            style = text_clip_look(titled)
+            look = replace(
+                look, **{name: getattr(style, name) for name in _TITLE_FIELDS}
+            )
+        sliding = self._first(_slides)
+        if sliding is not None:
+            direction = sliding.look.animation.slide_direction
+            look = look_with(look, "slide_direction", direction)
+        return look
+
+    def _first(self, shows: Callable[[TextClip], bool]) -> TextClip | None:
+        """The first clip that *shows*, or None when the lead does, or none."""
+        if shows(self.lead):
+            return None
+        return next((clip for _, clip in self.clips if shows(clip)), None)
+
+    @cached_property
+    def _looks(self) -> tuple[tuple[TextClip, TextLayerLook], ...]:
+        return tuple((clip, text_clip_look(clip)) for _, clip in self.clips)
+
+    def mixed(self, field: str) -> bool:
+        """Whether the clips that show *field* of a look differ in it."""
+        if not self.multiple:
+            return False
+        values = (
+            look_value(look, field)
+            for clip, look in self._looks
+            if (clip.title or field not in _TITLE_FIELDS)
+            and (_slides(clip) or field != "slide_direction")
+        )
+        first = next(values, None)
+        return any(value != first for value in values)
+
+    @cached_property
+    def _boxes(self) -> dict[tuple[int, int], tuple[Placement, ...]]:
+        return {}
+
+    def boxes(self, width: int, height: int) -> tuple[Placement, ...]:
+        """Where each clip sits at rest on a frame of this size."""
+        if (width, height) not in self._boxes:
+            self._boxes[width, height] = tuple(
+                card_rest_box(
+                    text_clip_card_config(layer, clip, self.song_duration),
+                    width,
+                    height,
+                )
+                for layer, clip in self.clips
+            )
+        return self._boxes[width, height]
+
+
+# The parts of a look that show only on a clip with a title.
+_TITLE_FIELDS = frozenset(
+    {
+        "title_font",
+        "title_font_size",
+        "title_colour",
+        "title_background_colour",
+        "title_margin_bottom",
+    }
+)
+
+
+def _slides(clip: TextClip) -> bool:
+    return clip.look.animation.type != "fade"
+
+
+def text_clip_group(
+    session: TuningSession,
+    layer: TextLayerConfig,
+    t_sec: float,
+    song_duration: float,
+) -> TextClipGroup | None:
+    """What an edit on *layer*'s pages changes. None on a layer with no clips."""
+    lead = current_text_clip(session, layer, t_sec)
+    if lead is None:
+        return None
+    key = text_layer_key(layer.id)
+    clips = [(layer, lead)]
+    # An edit made during a take can show a clip that is not selected.
+    if session.timeline.clip_selection.contains(key, lead.start):
+        clips = selected_text_clips(session, key)
+    return TextClipGroup(lead, tuple(clips), song_duration)
 
 
 def blank_text_layer(layer_id: str) -> TextLayerConfig:
@@ -246,7 +419,7 @@ def clip_words(clip: TextClip) -> str:
 
 
 def held_text_clip(
-    texts: TextLayersRuntime,
+    session: TuningSession,
     layer: TextLayerConfig,
     t_sec: float,
     *,
@@ -254,7 +427,7 @@ def held_text_clip(
 ) -> TextClip | None:
     """The clip *layer* shows at *t_sec*, or its current one while *held*."""
     if held:
-        return current_text_clip(texts, layer, t_sec)
+        return current_text_clip(session, layer, t_sec)
     return text_clip_at(layer.clips, t_sec)
 
 

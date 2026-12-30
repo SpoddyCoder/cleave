@@ -56,6 +56,8 @@ class InlineTextState:
     caret_blink_sec: float = 0.0
     anchor_index: int | None = None
     max_length: int | None = None
+    # Enter commits the draft even as it opened.
+    mixed: bool = False
     single_line: ClassVar[bool] = True
 
 
@@ -74,13 +76,17 @@ class ColourTarget:
     """A colour property. ``current`` is None when an optional colour is unset.
 
     ``apply`` runs for every colour picked on the way, then ``done`` once the
-    edit ends, after Esc has put the first colour back.
+    edit ends, after Esc has put the first colour back, through ``restore`` if
+    that is set. ``mixed`` says it sets several things whose colours differ, and
+    ``current`` is one of theirs.
     """
 
     current: Rgb | None
     apply: Callable[[Rgb | None], None]
     optional: bool = False
     done: Callable[[], None] = lambda: None
+    restore: Callable[[], None] | None = None
+    mixed: Callable[[], bool] = lambda: False
 
 
 @dataclass
@@ -148,7 +154,10 @@ class InlineEditController:
         *,
         validate: Callable[[str], str | None] | None = None,
         max_length: int | None = None,
+        mixed: bool = False,
     ) -> None:
+        """Edit *initial* in place. *mixed* says the text stands for several
+        things that differ, so Enter gives it to them all even unchanged."""
         self._begin(target)
         self._text = InlineTextState(
             target=target,
@@ -158,6 +167,7 @@ class InlineEditController:
             on_commit=on_commit,
             validate=validate,
             max_length=max_length,
+            mixed=mixed,
         )
         select_all(self._text)
         if self._on_start_text_input is not None:
@@ -219,7 +229,9 @@ class InlineEditController:
         colour = self._colour
         if colour is not None:
             self._colour = None
-            if colour.value != colour.target.current:
+            if colour.target.restore is not None:
+                colour.target.restore()
+            elif colour.value != colour.target.current:
                 colour.target.apply(colour.target.current)
             colour.target.done()
         if self._text is not None:
@@ -295,6 +307,10 @@ class InlineEditController:
         if error is not None:
             state.error = error
             reset_caret_blink(state)
+            return
+        if state.mixed and state.draft == state.initial:
+            self._end_text()
+            state.on_commit(state.draft)
             return
         self.finish()
 

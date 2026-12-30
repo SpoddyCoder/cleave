@@ -44,7 +44,7 @@ from cleave.viz.post_fx import (
     live_frame_fade_alpha,
 )
 from cleave.viz.editor_mode_controls import render_sections_active
-from cleave.viz.session import TextLayersRuntime, TuningSession
+from cleave.viz.session import TuningSession
 from cleave.viz.text_cards import (
     CardLayerSet,
     build_card_layers,
@@ -101,7 +101,7 @@ class _TimedCard:
 
 
 def _text_cards(
-    texts: TextLayersRuntime,
+    session: TuningSession,
     t_sec: float,
     *,
     hold_text: bool,
@@ -112,11 +112,11 @@ def _text_cards(
     """The clip each text layer shows at *t_sec*, back to front. A held layer
     shows its current clip."""
     cards: list[_TimedCard] = []
-    for layer in reversed(texts.text_layers):
+    for layer in reversed(session.text.text_layers):
         if not layer.enabled:
             continue
         held = hold_text or held_layer == layer.id
-        clip = held_text_clip(texts, layer, t_sec, held=held)
+        clip = held_text_clip(session, layer, t_sec, held=held)
         if clip is None:
             continue
         cards.append(
@@ -144,7 +144,7 @@ def _composite_text(
     resolution = session.project.resolution
     output_size = (resolution.width, resolution.height)
     for card in _text_cards(
-        session.text,
+        session,
         t_sec,
         hold_text=hold_text,
         held_layer=held_layer,

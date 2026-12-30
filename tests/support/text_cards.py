@@ -27,10 +27,12 @@ from cleave.text_layers import TextClip, TextLook
 from cleave.viz.navigator import TEXT_PAGES, row_node_id, text_page_node_id
 from cleave.viz.session import TuningSession
 from cleave.viz.text_items import (
+    TextClipGroup,
     find_text_layer,
-    swap_text_clip,
+    swap_text_clips,
     swap_text_layer,
     text_clip_look,
+    text_layer_key,
     with_look,
 )
 
@@ -168,7 +170,8 @@ class CardEdit:
             if name == "animation_type":
                 name, value = "animation", replace(clip.look.animation, type=value)
             clip = with_look(clip, replace(text_clip_look(clip), **{name: value}))
-        swap_text_clip(self._session.text, layer, clip)
+        key = (text_layer_key(layer.id), clip.start)
+        swap_text_clips(self._session.text, {key: clip})
 
 
 def card(session: TuningSession, layer_id: str = "card_1") -> CardEdit:
@@ -240,3 +243,11 @@ def lock_text(session: TuningSession, locked: bool = True, *, ids: tuple[str, ..
         replace(layer, locked=locked) if not ids or layer.id in ids else layer
         for layer in layers
     ]
+
+
+def one_clip_group(
+    layer: TextLayerConfig, clip: TextClip | None = None
+) -> TextClipGroup:
+    """What the layer's pages edit with nothing selected: *clip*, or its first."""
+    clip = clip or layer.clips[0]
+    return TextClipGroup(clip, ((layer, clip),), 100.0)

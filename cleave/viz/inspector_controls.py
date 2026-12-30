@@ -167,13 +167,21 @@ class InspectorControls:
         if choice.kind() is not ChoiceKind.COMBO:
             return
         start = choice.index(view, desc)
-        apply = apply_field_second_choice if second else apply_field_choice
+        mixed = choice.mixed(view, desc)
+
+        def pick(index: int) -> None:
+            if second:
+                apply_field_second_choice(self._controls, desc, index - start)
+            else:
+                apply_field_choice(self._controls, desc, index - start, mixed=mixed)
+
         self._controls.inline_edit.begin_choice(
             ChoiceListState(
                 target=second_choice_target(desc) if second else desc,
                 options=labels,
                 start=start,
-                on_pick=lambda index: apply(self._controls, desc, index - start),
+                on_pick=pick,
+                mixed=mixed,
             )
         )
 

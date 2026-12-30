@@ -224,7 +224,7 @@ def test_view_state_reflects_session_mutation_without_block_writes() -> None:
     }
     assert {field.name for field in fields(TextLayerBlock)} == {
         "layer",
-        "clip",
+        "group",
         "song_duration",
         "on_screen",
     }

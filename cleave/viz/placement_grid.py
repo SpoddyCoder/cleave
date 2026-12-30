@@ -91,8 +91,8 @@ class PlacementGrid:
         target = self._target()
         if target is None or target.locked:
             return frozenset()
-        centre = target.box_of(target.at_spot("centre"))
-        corner = target.box_of(target.at_spot("top-left"))
+        centre = target.spot_box("centre")
+        corner = target.spot_box("top-left")
         across = abs(corner.x - centre.x) >= _SAME
         down = abs(corner.y - centre.y) >= _SAME
         live: set[GridChoice] = set()
@@ -117,7 +117,7 @@ class PlacementGrid:
             return FILL
         live = self.live_choices()
         for spot in PLACEMENT_SPOTS:
-            if spot in live and _same_place(target.box_of(target.at_spot(spot)), box):
+            if spot in live and _same_place(target.spot_box(spot), box):
                 return spot
         return None
 
@@ -132,7 +132,7 @@ class PlacementGrid:
             or choice == self.current()
         ):
             return None
-        return FULL_FRAME if choice == FILL else target.box_of(target.at_spot(choice))
+        return FULL_FRAME if choice == FILL else target.spot_box(choice)
 
     def pick(self, choice: GridChoice) -> None:
         """Put the box there. Picks up to ``release`` undo as one step."""

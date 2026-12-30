@@ -236,7 +236,9 @@ def test_a_text_layers_line_agrees_with_its_card() -> None:
         assert line in [row.descriptor for row in rows]
         assert format_row_value(view, line) == text
         cards = _text_cards(
-            SimpleNamespace(text_layers=[session.text.text_layers[0]]),
+            SimpleNamespace(
+                text=SimpleNamespace(text_layers=[session.text.text_layers[0]])
+            ),
             t_sec,
             hold_text=False,
             held_layer=None,

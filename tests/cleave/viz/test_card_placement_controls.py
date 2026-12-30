@@ -266,7 +266,7 @@ def test_the_timelines_lock_holds_where_a_clip_sits(controls: TuningControls) ->
     assert target is not None and target.locked
     assert target.lock_reason == "Unlock the timeline to change clips"
     assert not controls.placement.begin_drag(None)
-    controls.text_layers.layer("card_1").set_scale(2.0)
+    controls.text_layers.layer("card_1").set_number("scale", 2.0)
     assert _card(controls) == START
 
 
@@ -282,8 +282,8 @@ def test_a_card_grows_away_from_the_edges_it_was_moved_near(
     controls: TuningControls, x: float, y: float, anchor: str, held: tuple[int, ...]
 ) -> None:
     layer = controls.text_layers.layer("card_1")
-    layer.set_x(x)
-    layer.set_y(y)
+    layer.set_number("x", x)
+    layer.set_number("y", y)
     before = _box(controls)
     assert (before.x, before.y) == pytest.approx((x, y), abs=2e-4)
     assert _card(controls).anchor == anchor
@@ -306,9 +306,9 @@ def test_x_stops_with_the_middle_of_the_card_on_the_frame(
     controls: TuningControls,
 ) -> None:
     layer = controls.text_layers.layer("card_1")
-    layer.set_x(5.0)
+    layer.set_number("x", 5.0)
     assert _box(controls).x == pytest.approx(1.0, abs=1e-4)
-    layer.set_x(-5.0)
+    layer.set_number("x", -5.0)
     assert _box(controls).x == pytest.approx(0.0, abs=1e-4)
     assert _edges(_box(controls))[0] < 0.0
 
@@ -339,12 +339,12 @@ def test_wrap_leaves_the_lines_of_a_narrow_card_whole(controls: TuningControls) 
 def test_wrap_comes_back_at_the_width_it_had(controls: TuningControls) -> None:
     layer, before = controls.text_layers.layer("card_1"), _box(controls)
     layer.set_wrap(True)
-    layer.set_wrap_width(0.12)
+    layer.set_number("wrap_width", 0.12)
     wrapped = _box(controls)
     assert wrapped.height > before.height
     layer.set_wrap(False)
     assert _box(controls).width == pytest.approx(before.width)
-    layer.set_wrap_width(0.3)
+    layer.set_number("wrap_width", 0.3)
     assert _card(controls).wrap_width == 0.12
     layer.set_wrap(True)
     assert _box(controls).width == pytest.approx(wrapped.width)
@@ -364,6 +364,6 @@ def test_a_corner_scales_the_width_kept_while_wrap_is_off(
 
 def test_steps_on_the_page_fold_into_one_undo(controls: TuningControls) -> None:
     for step in range(1, 5):
-        controls.text_layers.layer("card_1").set_x(0.3 + step / 100)
+        controls.text_layers.layer("card_1").set_number("x", 0.3 + step / 100)
     controls.edit_history.undo()
     assert _card(controls) == START

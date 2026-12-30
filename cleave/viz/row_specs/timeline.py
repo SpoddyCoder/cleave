@@ -93,6 +93,7 @@ from cleave.viz.row_specs.track import (
     PRESET_LIST_MARKER_HELP_ENTRIES,
 )
 from cleave.viz.tuning_view_state import (
+    MIXED_VALUE,
     ClipGroupView,
     TimelineFadeGroupBlock,
     TuningViewState,
@@ -598,10 +599,6 @@ def _clip_group(state: TuningViewState, desc: RowDescriptor) -> ClipGroupView | 
 def _clip_mixed(state: TuningViewState, desc: RowDescriptor, name: str) -> bool:
     group = _clip_group(state, desc)
     return group is not None and name in group.mixed
-
-
-# A group row whose clips do not all share the value.
-MIXED_VALUE = "mixed"
 
 
 def _clip_edits_available(state: TuningViewState, _desc: RowDescriptor) -> bool:

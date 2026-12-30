@@ -91,6 +91,7 @@ You don't need to read this guide cover to cover before starting. Open a song, p
   - [Washout Guards](layout-and-mixer.md#washout-guards)
 - **[Text](text.md)** - titles, credits, captions, and lyrics.
   - [Text layers](text.md#text-layers)
+  - [Several clips at once](text.md#several-clips-at-once)
   - [Naming text](text.md#naming-text)
   - [Titles and credits](text.md#titles-and-credits)
   - [Placing text](text.md#placing-text)

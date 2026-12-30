@@ -128,7 +128,7 @@ from cleave.viz.timeline_clip_edits import (
     ClipEditor,
     follows_stem,
     row_clips,
-    select_clip,
+    show_text_clip,
 )
 from cleave.viz.timeline_preset_controls import TimelinePresetController
 from cleave.viz.timeline_cut_controls import TimelineCutController
@@ -1327,11 +1327,12 @@ class TuningControls:
         self.text_layers.prompt_clip_text(layer_id, new=True)
 
     def delete_text_clip(self, key: str) -> None:
-        """Ask, then remove the clip the text layer's page shows."""
+        """Ask, then remove the clip the text layer's page shows, or every
+        selected one when it is one of several."""
         clip = self._current_text_clip(key)
         if clip is None or self.text_clip_editor.refused((key,)):
             return
-        select_clip(self.session, key, clip.start)
+        show_text_clip(self.session, key, clip.start)
         self.text_clip_editor.prompt_delete_selected(key)
 
     def _show_text_layer(self, layer_id: str) -> None:

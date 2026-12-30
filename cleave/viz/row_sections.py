@@ -156,18 +156,23 @@ def _general_section(
     *rows: RowKind | ConditionalRowsDef,
     context: Literal["global", "per_slot"] = "global",
     text_layer: str | None = None,
+    commands: tuple[str, ...] = (),
 ) -> SectionNode:
-    """The General group that heads a page: its switches, then lone settings."""
+    """The General group that heads a page: its switches, then lone settings,
+    then a row of buttons for *commands*."""
     return SectionNode(
         subsection=SectionDef(
             header_kind=RowKind.PAGE_GENERAL_HEADER,
             context=context,
             text_layer=text_layer,
-            children=tuple(
-                SectionNode(conditional=row)
-                if isinstance(row, ConditionalRowsDef)
-                else SectionNode(leaf_kind=row)
-                for row in rows
+            children=(
+                *(
+                    SectionNode(conditional=row)
+                    if isinstance(row, ConditionalRowsDef)
+                    else SectionNode(leaf_kind=row)
+                    for row in rows
+                ),
+                *((SectionNode(commands=commands),) if commands else ()),
             ),
         )
     )
@@ -533,16 +538,21 @@ def _text_page(item: str, header: RowKind, *groups: SectionNode) -> SectionDef:
     )
 
 
-def _clip_has_title(state: TuningViewState, item: str) -> bool:
-    clip = state.text.text_layer(item).clip
-    return clip is not None and bool(clip.title)
+def _any_has_title(state: TuningViewState, item: str) -> bool:
+    group = state.text.text_layer(item).group
+    return group is not None and group.has_title
+
+
+def _any_slides(state: TuningViewState, item: str) -> bool:
+    group = state.text.text_layer(item).group
+    return group is not None and group.slides
 
 
 def _text_look_page(
     item: str, header: RowKind, *groups: SectionNode, has_clips: bool
 ) -> SectionDef:
-    """A page of the look of the clip on show, led by which clip that is. With
-    no clips there is only a button to add one."""
+    """A page of the look of the clip on show, or of every selected one, led by
+    which that is. With no clips there is only a button to add one."""
     if not has_clips:
         return _text_page(
             item, header, SectionNode(commands=("text_layer.add_clip",))
@@ -550,17 +560,21 @@ def _text_look_page(
     return _text_page(
         item,
         header,
-        _general_section(RowKind.TEXT_CLIP_INDEX, text_layer=item),
+        _general_section(
+            RowKind.TEXT_CLIP_INDEX,
+            text_layer=item,
+            commands=("text_layer.select_clips",),
+        ),
         *groups,
     )
 
 
 def _text_title_section(item: str) -> SectionNode:
-    """The title's style, while the clip on show has a title."""
+    """The title's style, while a clip the page edits has a title."""
     return SectionNode(
         conditional=ConditionalRowsDef(
             name=f"text_{item}_title",
-            predicate=lambda state, _desc: _clip_has_title(state, item),
+            predicate=lambda state, _desc: _any_has_title(state, item),
             children=(
                 _text_item_section(
                     item,
@@ -582,20 +596,31 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
 
     The layer's own settings, then the words and times of the clip on show. How
     that clip looks is on the pages under it. The clip rows show while there is
-    a clip.
+    a clip, and what belongs to one clip alone while several are not selected.
     """
-    clip_rows = (
-        *(
+    one_clip = ConditionalRowsDef(
+        name=f"text_{item}_one_clip",
+        predicate=lambda state, _desc: not state.text.text_layer(item).multiple,
+        children=tuple(
             SectionNode(leaf_kind=kind)
             for kind in (
-                RowKind.TEXT_CLIP_INDEX,
                 RowKind.TEXT_CLIP_TITLE,
                 RowKind.TEXT_CLIP_TEXT,
                 RowKind.TEXT_CLIP_START,
                 RowKind.TEXT_CLIP_END,
             )
         ),
-        SectionNode(commands=("text_layer.add_clip", "text_layer.delete_clip")),
+    )
+    clip_rows = (
+        SectionNode(leaf_kind=RowKind.TEXT_CLIP_INDEX),
+        SectionNode(conditional=one_clip),
+        SectionNode(
+            commands=(
+                "text_layer.add_clip",
+                "text_layer.select_clips",
+                "text_layer.delete_clip",
+            )
+        ),
     )
     clip = SectionDef(
         header_kind=RowKind.TEXT_CLIP_HEADER,
@@ -684,8 +709,7 @@ def text_animation_section(item: str, *, has_clips: bool) -> SectionDef:
     slides = ConditionalRowsDef(
         name=f"text_{item}_animation_slide_direction",
         predicate=(
-            lambda state, _desc: state.text.text_layer(item).runtime.animation.type
-            != "fade"
+            lambda state, _desc: _any_slides(state, item)
         ),
         children=(
             SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION),
@@ -1644,6 +1668,7 @@ TEXT_LAYER_SECTION_KINDS = (
     | {
         RowKind.TEXT_LAYER_DELETE,
         RowKind.TEXT_CLIP_ADD,
+        RowKind.TEXT_CLIP_SELECT_ALL,
         RowKind.TEXT_CLIP_DELETE,
     }
 )

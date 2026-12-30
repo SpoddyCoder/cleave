@@ -1,6 +1,6 @@
 # Text clips: each with its own look and place
 
-Phase 1 is built. Phase 2 is not started. Aimed at 0.6.0, both together.
+Both phases are built, for 0.6.0.
 
 A text layer's style, placement, and animation move from the layer to its clips. The layer becomes a row that holds clips, as a title track does in other editors. This replaces the part of [text-layer-pages.md](text-layer-pages.md) that says the Style, Placement, and Animation pages apply to every clip.
 

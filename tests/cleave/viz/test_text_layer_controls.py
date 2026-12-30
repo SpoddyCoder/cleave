@@ -439,9 +439,9 @@ def test_messages_name_an_unnamed_layer_by_its_words(controls) -> None:
 def test_a_label_survives_a_save(controls) -> None:
     _seek(controls, 1 / 3)
     controls.text_layers.add("Line one\nLine two")
-    controls.text_layers.layer("text_1").set_x(0.123)
-    controls.text_layers.layer("text_1").set_opacity(35)
-    controls.text_layers.layer("text_1").set_align("right")
+    controls.text_layers.layer("text_1").set_number("x", 0.123)
+    controls.text_layers.layer("text_1").set_number("opacity_pct", 35)
+    controls.text_layers.layer("text_1").step_option("align", 1)
     payload = persisted_session_payload(controls.cfg, controls.session)
     _visualizers, saved = parse_layers_section(
         payload, ParseCtx(preset_root=controls.cfg.paths.preset_root)
@@ -607,7 +607,7 @@ def test_the_page_groups_run_in_order(controls) -> None:
     ]
     kinds = _kinds(controls)
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION not in kinds
-    controls.text_layers.layer("text_1").step_animation_type(delta=1)
+    controls.text_layers.layer("text_1").step_option("type", 1)
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION in _kinds(controls)
     _layers(controls)[0] = replace(_layers(controls)[0], clips=())
     assert RowKind.TEXT_CLIP_TEXT not in _kinds(controls)
@@ -692,9 +692,9 @@ def test_clips_on_one_layer_each_have_their_own_look(controls) -> None:
     _layers(controls).append(text_layer(ONE, TWO, FAR))
     layer = controls.text_layers.layer("text_1")
     controls.text_clip_editor.select_index("text_layer:text_1", 1)
-    layer.set_body_font_size(50)
-    layer.set_y(0.2)
-    layer.step_animation_type(delta=1)
+    layer.set_number("body_font_size", 50)
+    layer.set_number("y", 0.2)
+    layer.step_option("type", 1)
     first, second, third = _layers(controls)[0].clips
     assert (first, third) == (ONE, FAR)
     assert second.look.text.font_size == 50
@@ -924,6 +924,7 @@ def test_a_texts_menu_edits_it(controls) -> None:
         "navigator.page.text_layer.add_clip",
         "navigator.text.rename",
         "navigator.text.duplicate",
+        "navigator.text.select_clips",
         "navigator.text.move_up",
         "navigator.text.move_down",
         "navigator.add",
@@ -1078,7 +1079,7 @@ def test_the_strip_opens_a_texts_own_page(controls) -> None:
     assert controls.shell_focus.selected_id == PAGE
 
 
-def test_help_on_each_page_says_it_is_for_one_clip(controls) -> None:
+def test_help_on_each_page_says_which_clips_it_changes(controls) -> None:
     _layers(controls).append(text_layer(ONE))
     for name in SUB_PAGES:
         controls.navigator.select(f"{PAGE}:{name}")
@@ -1088,7 +1089,7 @@ def test_help_on_each_page_says_it_is_for_one_clip(controls) -> None:
             shell_focus=controls.shell_focus,
         )[0]
         assert section.title == f"Text {name.title()}"
-        assert "changes one clip" in " ".join(section.lines)
+        assert "changes the clips selected" in " ".join(section.lines)
 
 
 def test_delete_moves_to_the_nearest_text_and_then_layers(controls) -> None:
@@ -1356,7 +1357,7 @@ def test_the_open_text_is_held_until_playback_runs_through_it(controls) -> None:
 def test_a_name_and_switch_are_not_undone_and_do_not_stop_undo(controls) -> None:
     _layers(controls).extend([text_layer(ONE), text_layer(TWO, layer_id="b")])
     layer = controls.text_layers.layer("text_1")
-    layer.set_body_font_size(77)
+    layer.set_number("body_font_size", 77)
     controls.text_layers.rename("text_1", "Chorus")
     layer.set_enabled(False)
     assert controls.edit_history.undo_scopes == {
@@ -1372,7 +1373,7 @@ def test_a_name_and_switch_are_not_undone_and_do_not_stop_undo(controls) -> None
 def test_a_deleted_layer_comes_back_with_its_style(controls) -> None:
     _layers(controls).append(text_layer(ONE))
     layers = controls.text_layers
-    layers.layer("text_1").set_body_font_size(77)
+    layers.layer("text_1").set_number("body_font_size", 77)
     layers.delete("text_1")
     controls.undo()
     assert _sizes(controls) == [77]
@@ -1399,7 +1400,7 @@ def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
     layers = controls.text_layers
     layers.rename("text_1", "Words")
     header = _open(controls)
-    layers.layer("text_1").set_y(0.3)
+    layers.layer("text_1").set_number("y", 0.3)
     lock_text(controls.session, ids=("text_1",))
     before = list(_layers(controls))
     clip = layers.layer("text_1").clip()
@@ -1425,7 +1426,7 @@ def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
         lambda: layers.prompt_clip_text("text_1"),
         lambda: layers.layer("text_1").set_clip_words(clip, "x", "y"),
         lambda: layers.layer("text_1").trim_to("end", 1.5),
-        lambda: layers.layer("text_1").set_body_font_size(9),
+        lambda: layers.layer("text_1").set_number("body_font_size", 9),
         lambda: layers.enter_move_mode("text_1"),
         lambda: controls.placement.begin_drag(None),
         lambda: apply_field_horizontal(controls, _row(RowKind.TEXT_LAYER_X), True, False),
@@ -1457,7 +1458,11 @@ def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
             assert blocked == (kind not in looks), kind
     items = _menu(controls, controls.shell_focus.selected_id)
     enabled = [name for name, item in items.items() if ".text." in name and item.enabled]
-    assert enabled == ["navigator.text.hold", "navigator.text.duplicate"]
+    assert enabled == [
+        "navigator.text.hold",
+        "navigator.text.duplicate",
+        "navigator.text.select_clips",
+    ]
     controls.navigator.select(f"{PAGE}:placement")
     items = _menu(controls, f"{PAGE}:placement")
     assert items["navigator.placement_grid"].hint == "Unlock Words to change its clips"
@@ -1481,7 +1486,7 @@ def test_another_text_stays_editable_beside_a_locked_one(controls) -> None:
     layers.step("a", 1)
     assert _ids(controls) == ["b", "a", "c"]
     controls.undo()
-    layers.layer("a").set_y(0.3)
+    layers.layer("a").set_number("y", 0.3)
     layers.delete("c")
     controls.undo()
     controls.undo()
@@ -1520,8 +1525,8 @@ def test_the_timeline_lock_holds_a_texts_clips_and_their_looks(controls) -> None
         lambda: layers.layer("text_1").trim_to("end", 1.5),
         lambda: run_inspector_command(controls, "text_layer.add_clip"),
         lambda: run_inspector_command(controls, "text_layer.delete_clip"),
-        lambda: layers.layer("text_1").set_body_font_size(77),
-        lambda: layers.layer("text_1").set_y(0.3),
+        lambda: layers.layer("text_1").set_number("body_font_size", 77),
+        lambda: layers.layer("text_1").set_number("y", 0.3),
         lambda: controls.placement.begin_drag(None),
         lambda: controls.placement.nudge(0.1, 0.0),
     ):
@@ -1544,7 +1549,7 @@ def test_the_timeline_lock_holds_a_texts_clips_and_their_looks(controls) -> None
 
 def test_the_lock_is_not_undone(controls) -> None:
     _layers(controls).extend(text_layer(ONE, layer_id=name) for name in "ab")
-    controls.text_layers.layer("a").set_y(0.3)
+    controls.text_layers.layer("a").set_number("y", 0.3)
     lock = _row(RowKind.TEXT_LAYER_LOCKED, "b")
     assert apply_field_horizontal(controls, lock, True, False)
     assert format_row_value(_view(controls), lock) == "locked"

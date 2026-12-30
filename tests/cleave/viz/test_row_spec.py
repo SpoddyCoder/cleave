@@ -67,6 +67,7 @@ from cleave.viz.tuning_view_state import (
 )
 from tests.support.config import TEST_LAYER_STEMS
 from tests.support.text_cards import (
+    one_clip_group,
     CARD_1,
     CARD_2,
     add_cards,
@@ -700,7 +701,7 @@ def test_format_row_value_track_and_render() -> None:
             )
         },
         text=TextLayersBlock(
-            text_layers={CARD_1: TextLayerBlock(layer, layer.clips[0], 100.0)}
+            text_layers={CARD_1: TextLayerBlock(layer, one_clip_group(layer), 100.0)}
         ),
         post_fx=PostFxBlock(
             fade=FadeBlock(fade_in=FadeSideBlock(start=2.5))),

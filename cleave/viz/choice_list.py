@@ -23,7 +23,8 @@ class ChoiceListState:
     """An open combo list.
 
     ``start`` is the option chosen when the list opened. ``on_pick`` gets the
-    picked index and runs only when it differs from ``start``.
+    picked index and runs only when it differs from ``start``, or the row is
+    ``mixed``: several things it sets differ, and ``start`` is one of theirs.
     """
 
     target: Hashable
@@ -31,6 +32,7 @@ class ChoiceListState:
     start: int
     on_pick: Callable[[int], None]
     highlighted: int = -1
+    mixed: bool = False
 
     def __post_init__(self) -> None:
         if self.highlighted < 0:
@@ -45,7 +47,7 @@ class ChoiceListState:
 
     def pick(self, index: int | None = None) -> None:
         chosen = self.highlighted if index is None else index
-        if chosen != self.start and 0 <= chosen < len(self.options):
+        if (chosen != self.start or self.mixed) and 0 <= chosen < len(self.options):
             self.on_pick(chosen)
 
 
@@ -60,7 +62,8 @@ class ChoiceListView:
 def choice_list_view(state: ChoiceListState | None) -> ChoiceListView | None:
     if state is None:
         return None
-    return ChoiceListView(state.target, state.options, state.highlighted, state.start)
+    chosen = -1 if state.mixed else state.start
+    return ChoiceListView(state.target, state.options, state.highlighted, chosen)
 
 
 class ChoiceListKey:

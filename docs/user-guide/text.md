@@ -29,13 +29,13 @@ New text starts in the middle of the frame, in the look of a new project's credi
 | Main | What you set |
 | --- | --- |
 | General | Whether the text layer is on (off hides all its clips), its lock, **hold all text** (below), and its [**layer name**](#naming-text). |
-| Text clip | One clip's words and times: which clip you are editing (**2 of 5**), its title, its words, and when it starts and ends. Step **clip** to go to another, or double-click it to type a number. **Add clip** and **Delete clip**, which asks first, are here too. |
+| Text clip | One clip's words and times: which clip you are editing (**2 of 5**), its title, its words, and when it starts and ends. Step **clip** to go to another, or double-click it to type a number. **Add clip**, **Select all clips**, and **Delete clip**, which asks first, are here too. |
 
-The other three pages set how that same clip looks. The layer's other clips stay as they are.
+The other three pages set how that same clip looks. The layer's other clips stay as they are, unless you [select several](#several-clips-at-once).
 
 | Page | Heading | What you set |
 | --- | --- | --- |
-| All three | General | **clip**, as on Main, so you can go from one clip to the next without leaving the page. |
+| All three | General | **clip**, as on Main, so you can go from one clip to the next without leaving the page, and **Select all clips**. |
 | Style | Title | The title's colour, background, font, size, and the gap under it. It shows while the clip has a title. |
 | Style | Text | Font, size, colour, and background, and **align**: which side the lines, and the title, line up on. |
 | Style | Background, Border | The panel behind the words. While you set the border, the outline and handles on the preview hide so you can see it; point at the text to bring them back. |
@@ -55,7 +55,32 @@ To go from one text layer to another, use the rows in the navigator, or the [tab
 | Drag a text layer's row up or down, or press M, move it with Up/Down, and press M again | Change which one is in front. The top row is in front of the ones under it. It stops at the line above the visualizers. Esc puts it back. |
 | Right-click the row, then **Rename** | [Name it](#naming-text), or change its name. |
 | Right-click the row, then **Duplicate** | Make a copy with the same clips, each in its own look and place, right after it in the list. |
+| Right-click the row, then **Select all clips** | Select them, to [change them together](#several-clips-at-once). |
 | Choose **Delete text layer** at the bottom of its own page, or right-click the row, then **Delete**, or press Delete on the row | Remove it and all its clips, once you confirm. Ctrl+Z brings it back. |
+
+## Several clips at once
+
+To restyle a whole verse, or move every line of a song, select the clips and change them together:
+
+- **Select all clips**, on each of a text layer's pages and in the right-click menu of its row, selects every clip on that layer.
+- On the [strip](#text-on-the-strip), Ctrl+click adds a clip to the selection, Shift+click extends it, and Ctrl+A takes the clips of every text layer. The clips can be on different layers.
+
+While the open layer holds one of them, **clip** reads **5 selected**, and a change on the Style, Placement, or Animation page goes to them all, on every layer, as one undo step. Only the setting you change is written, so the clips keep their other differences. The clip selected last is the one on the preview.
+
+| Setting | With several clips selected |
+| --- | --- |
+| One the clips do not share | Reads **mixed**. |
+| A choice or a colour | Starts from the clip selected last, and goes to all of them. |
+| A number you step or drag | Moves each clip by the same amount, as far as its range allows. |
+| A number you type | Goes to all of them. Enter on a **mixed** number gives them all the one in the box. |
+| Dragging the text on the preview | Moves each clip by the same distance. A corner scales each by the same factor. |
+| A square on the placement grid | Moves all of them to that spot. |
+
+A clip's title, words, start, and end belong to one clip, so they are hidden. **Delete clips** removes every selected clip, once you confirm. The **Title** settings show when any of the clips has a title. **wrap width** changes only the clips that wrap.
+
+If any of the clips is on a locked text layer, nothing changes, and a message says what to unlock.
+
+Step **clip**, or click a clip on the strip, to go back to one.
 
 ## Naming text
 
@@ -80,7 +105,7 @@ A clip that does not fit is left out: a song under 65 seconds has no Credits cli
 
 ## Placing text
 
-With any page of a text layer open, drag the text on the preview. This moves the one clip the page shows. The outline and handles go while the song plays through another clip of the layer; pause, or select the clip that is playing, to get them back. It works like a [placed visualizer](layers.md#drag-it-on-the-preview), with these differences:
+With any page of a text layer open, drag the text on the preview. This moves the one clip the page shows, or [every selected clip](#several-clips-at-once). The outline and handles go while the song plays through another clip of the layer; pause, or select the clip that is playing, to get them back. It works like a [placed visualizer](layers.md#drag-it-on-the-preview), with these differences:
 
 | Do this | To |
 | --- | --- |
@@ -128,7 +153,7 @@ Selecting, rolling a join, copying, pasting, and [snapping](timeline.md#snapping
 
 Generate timeline, Fill all rows, Set visualizer cuts, and recording a take all leave text alone. The [bar phase](timeline.md#beats-and-bars) does too, unless **bar phase moves** is on **all layers**. [Snap clips](timeline.md#snapping-clips-in-bulk) moves the text layers you tick, and they start unticked. Moving a song marker takes along the start or end of any text clip sitting on it, as it does for visualizers (see [Moving clips with markers](song-markers-and-generate.md#moving-clips-with-markers)).
 
-Click a clip while a page of a text layer is open and you stay on that page, so you can set the style of one clip after another. From anywhere else, a click opens Main.
+Click a clip while a page of a text layer is open and you stay on that page, so you can set the style of one clip after another, or of [several at once](#several-clips-at-once). From anywhere else, a click opens Main.
 
 Undo steps back through changes to a clip's look and place as well as its words and times. Holding a key, dragging, or trying colours in the picker counts as one step. Deleted text comes back with its look.
 
