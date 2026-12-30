@@ -183,6 +183,24 @@ def test_title_style_and_slide_direction_show_when_any_clip_uses_them(controls) 
     assert RowKind.TEXT_LAYER_TITLE_FONT_SIZE not in kinds
 
 
+def test_speed_shows_when_any_clip_has_a_transition(controls) -> None:
+    def animated(clip, **parts):
+        look = text_clip_look(clip)
+        return with_look(clip, replace(look, animation=replace(look.animation, **parts)))
+
+    still = animated(TWO, type="none", duration=3.0)
+    controls.session.text.text_layers[0] = text_layer(
+        animated(ONE, type="fade", duration=1.5), still, THREE
+    )
+    _select(controls, (A, 1.0), (A, 3.0))
+    assert RowKind.TEXT_LAYER_SPEED_HEADER in _kinds(controls)
+    assert _shown(controls, RowKind.TEXT_LAYER_ANIMATION_TYPE) == "mixed"
+    # From the clip that uses it, not the one selected last.
+    assert _shown(controls, RowKind.TEXT_LAYER_ANIMATION_DURATION) == "1.50s"
+    select_clip(controls.session, A, 3.0)
+    assert RowKind.TEXT_LAYER_SPEED_HEADER not in _kinds(controls)
+
+
 def test_body_style_shows_when_any_clip_has_a_body(controls) -> None:
     text = controls.session.text
     bare = replace(_styled(TWO, body_font_size=70), body="", title="Name")

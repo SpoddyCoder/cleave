@@ -618,7 +618,8 @@ def test_the_page_groups_run_in_order(controls) -> None:
         "Border",
         "Placement",
         "Text wrapping",
-        "Enter and exit",
+        "Transition",
+        "Speed",
     ]
     kinds = _kinds(controls)
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION not in kinds

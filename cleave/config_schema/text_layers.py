@@ -37,10 +37,11 @@ from cleave.placement import (
 from cleave.text_layers import TextClip, TextClips, TextLook, ordered_clips
 
 TextAnimationType = Literal[
-    "fade", "slide", "slide-fade", "cascade", "wipe", "cascade-wipe"
+    "none", "fade", "slide", "slide-fade", "cascade", "wipe", "cascade-wipe"
 ]
 
 TEXT_ANIMATION_TYPES: tuple[TextAnimationType, ...] = (
+    "none",
     "fade",
     "slide",
     "slide-fade",
@@ -52,6 +53,7 @@ TEXT_ANIMATION_TYPES: tuple[TextAnimationType, ...] = (
 TEXT_ANIMATION_TYPE_HELP_ENTRIES: tuple[
     tuple[TextAnimationType, str], ...
 ] = (
+    ("none", "appears and disappears at once."),
     ("fade", "fades in and out."),
     ("slide", "slides in from an edge."),
     ("slide-fade", "slides and fades."),

@@ -55,7 +55,8 @@ Click a clip in the layer's list, or on the [strip](#text-on-the-strip), to open
 | Style | Body | The body's colour, background, font, and size, and **align**: which side the lines, and the title, line up on. It shows while the clip has a body; with only a title, **align** is under Title. |
 | Style | Background, Border | The panel behind the words. While you set the border, the outline and handles on the preview hide so you can see it; point at the text to bring them back. |
 | Placement | Placement, Text wrapping | Where the text sits, how big it is, and where long lines break (see [Placing text](#placing-text)). |
-| Animation | Enter and exit | How the clip comes on and goes off: fade, slide, wipe, cascade, and more. **duration** is how long that takes (0.8 seconds unless you change it), and **easing** is how it speeds up and slows down: **linear**, **smooth**, **cubic**, **expo** (the default, fast then settling), or **back** (overshoots a little, then settles). When the clip is on screen for less time than the animation takes, it speeds up to fit. |
+| Animation | Transition | How the clip comes on and goes off. **type** is fade, slide, wipe, cascade, and more, or **none** for text that appears and disappears at once. All but none and fade have a **slide direction** too. |
+| Animation | Speed | **duration** is how long the transition takes (0.8 seconds unless you change it), and **easing** is how it speeds up and slows down: **linear**, **smooth**, **cubic**, **expo** (the default, fast then settling), or **back** (overshoots a little, then settles). When the clip is on screen for less time than the animation takes, it speeds up to fit. It shows unless **type** is none. |
 
 The layer's Style, Placement, and Animation pages have the same settings. Go between the pages of a layer, or of a clip, with the [tabs](the-editor.md#page-tabs) in the inspector title. To go from a clip back to its layer, click the layer's name in the title, as in Layers > **TXT: Credits** > Clip 2 > Style, or its row in the navigator.
 
@@ -103,7 +104,7 @@ With several selected, the pages are for all of them. The buttons of the selecte
 | Dragging the text on the preview | Moves each clip by the same distance. A corner scales each by the same factor. |
 | A square on the placement grid | Moves all of them to that spot. |
 
-A title, body, start, and end belong to one clip, so with several selected, Main asks you to select one clip instead. With every clip on the layer selected, Main is the layer's own page. **Delete clips** removes every selected clip, once you confirm. The **Title** settings show when any of the clips has a title, and the **Body** settings when any has a body. **wrap width** changes only the clips that wrap.
+A title, body, start, and end belong to one clip, so with several selected, Main asks you to select one clip instead. With every clip on the layer selected, Main is the layer's own page. **Delete clips** removes every selected clip, once you confirm. The **Title** settings show when any of the clips has a title, the **Body** settings when any has a body, and the **Speed** settings when any has a transition. **wrap width** changes only the clips that wrap.
 
 If any of the clips is on a locked text layer, nothing changes, and a message says what to unlock.
 

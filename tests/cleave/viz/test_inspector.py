@@ -589,7 +589,7 @@ def test_text_pages_have_headings_and_text_identity() -> None:
             RowKind.TEXT_LAYER_PLACEMENT_BOX_HEADER,
             RowKind.TEXT_LAYER_WRAP_HEADER,
         ],
-        [RowKind.TEXT_LAYER_ENTER_EXIT_HEADER],
+        [RowKind.TEXT_LAYER_TRANSITION_HEADER, RowKind.TEXT_LAYER_SPEED_HEADER],
     ]
     for key in (CARD_1, CARD_2):
         for page in text_page_ids(key):

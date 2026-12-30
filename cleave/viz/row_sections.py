@@ -557,6 +557,11 @@ def _any_has_title_gap(state: TuningViewState, item: str) -> bool:
     return group is not None and group.has_title_gap
 
 
+def _any_animates(state: TuningViewState, item: str) -> bool:
+    group = state.text.text_layer(item).group
+    return group is not None and group.animates
+
+
 def _any_slides(state: TuningViewState, item: str) -> bool:
     group = state.text.text_layer(item).group
     return group is not None and group.slides
@@ -761,7 +766,8 @@ def text_placement_section(item: str, *, has_clips: bool) -> SectionDef:
 
 @lru_cache(maxsize=64)
 def text_animation_section(item: str, *, has_clips: bool) -> SectionDef:
-    """How the clip comes on and goes off."""
+    """How the clip comes on and goes off, and how fast while it has a
+    transition."""
     slides = ConditionalRowsDef(
         name=f"text_{item}_animation_slide_direction",
         predicate=(
@@ -771,22 +777,33 @@ def text_animation_section(item: str, *, has_clips: bool) -> SectionDef:
             SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION),
         ),
     )
+    speed = ConditionalRowsDef(
+        name=f"text_{item}_animation_speed",
+        predicate=lambda state, _desc: _any_animates(state, item),
+        children=(
+            _text_item_section(
+                item,
+                RowKind.TEXT_LAYER_SPEED_HEADER,
+                RowKind.TEXT_LAYER_ANIMATION_DURATION,
+                RowKind.TEXT_LAYER_ANIMATION_EASING,
+            ),
+        ),
+    )
     return _text_look_page(
         item,
         RowKind.TEXT_LAYER_ANIMATION_HEADER,
         SectionNode(
             subsection=SectionDef(
-                header_kind=RowKind.TEXT_LAYER_ENTER_EXIT_HEADER,
+                header_kind=RowKind.TEXT_LAYER_TRANSITION_HEADER,
                 context="global",
                 text_layer=item,
                 children=(
                     SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_TYPE),
                     SectionNode(conditional=slides),
-                    SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_DURATION),
-                    SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_EASING),
                 ),
             )
         ),
+        SectionNode(conditional=speed),
         has_clips=has_clips,
     )
 
@@ -1731,6 +1748,7 @@ TEXT_LAYER_SECTION_KINDS = (
         RowKind.TEXT_CLIP_TEXT_HEADER,
         RowKind.TEXT_CLIP_TIMING_HEADER,
         RowKind.TEXT_LAYER_BODY_HEADER,
+        RowKind.TEXT_LAYER_SPEED_HEADER,
         RowKind.TEXT_LAYER_CLIP,
         RowKind.TEXT_CLIP_PICK,
         RowKind.TEXT_LAYER_DELETE,

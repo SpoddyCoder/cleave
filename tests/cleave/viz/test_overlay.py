@@ -105,7 +105,8 @@ def test_text_inspector_includes_header_and_sub_rows_when_expanded() -> None:
     state = minimal_view_state(text=TextLayersBlock(text_layers=_card_blocks()))
     first = _inspector_kinds(state, *clip_page_ids(CARD_1))
     for kind in (
-        RowKind.TEXT_LAYER_ENTER_EXIT_HEADER,
+        RowKind.TEXT_LAYER_TRANSITION_HEADER,
+        RowKind.TEXT_LAYER_SPEED_HEADER,
         RowKind.TEXT_LAYER_SCALE,
         RowKind.TEXT_LAYER_TITLE_HEADER,
         RowKind.TEXT_LAYER_BODY_HEADER,
@@ -142,6 +143,23 @@ def test_text_animation_hides_slide_direction_for_fade() -> None:
     kinds = _inspector_kinds(state, *clip_page_ids(CARD_1))
     assert RowKind.TEXT_LAYER_ANIMATION_TYPE in kinds
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION not in kinds
+
+
+def test_text_animation_none_shows_only_the_type() -> None:
+    state = minimal_view_state(
+        text=TextLayersBlock(
+            text_layers=_card_blocks(animation_type="none")
+        ),
+    )
+    kinds = _inspector_kinds(state, *clip_page_ids(CARD_1))
+    assert RowKind.TEXT_LAYER_ANIMATION_TYPE in kinds
+    for kind in (
+        RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION,
+        RowKind.TEXT_LAYER_SPEED_HEADER,
+        RowKind.TEXT_LAYER_ANIMATION_DURATION,
+        RowKind.TEXT_LAYER_ANIMATION_EASING,
+    ):
+        assert kind not in kinds
 
 
 def test_text_title_and_body_font_rows_when_expanded() -> None:

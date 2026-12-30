@@ -292,6 +292,11 @@ class TextClipGroup:
         return any(_has_title_gap(clip) for _, clip in self.clips)
 
     @property
+    def animates(self) -> bool:
+        """Whether any of them has a transition, whose speed can then be set."""
+        return any(_animates(clip) for _, clip in self.clips)
+
+    @property
     def slides(self) -> bool:
         """Whether any of them comes from a side, which can then be set."""
         return any(_slides(clip) for _, clip in self.clips)
@@ -313,14 +318,13 @@ class TextClipGroup:
             (_TITLE_FIELDS, self._first(lambda clip: bool(clip.title))),
             (_BODY_FIELDS, self._first(lambda clip: bool(clip.body))),
             (("title_margin_bottom",), self._first(_has_title_gap)),
+            (_SPEED_FIELDS, self._first(_animates)),
+            (("slide_direction",), self._first(_slides)),
         ):
             if shown is not None:
                 style = text_clip_look(shown)
-                look = replace(look, **{name: getattr(style, name) for name in fields})
-        sliding = self._first(_slides)
-        if sliding is not None:
-            direction = sliding.look.animation.slide_direction
-            look = look_with(look, "slide_direction", direction)
+                for name in fields:
+                    look = look_with(look, name, look_value(style, name))
         return look
 
     def _first(self, shows: Callable[[TextClip], bool]) -> TextClip | None:
@@ -383,6 +387,9 @@ _BODY_FIELDS = frozenset(
     }
 )
 
+# The parts that show only on a clip with a transition.
+_SPEED_FIELDS = frozenset({"duration", "easing"})
+
 
 def _shows_field(clip: TextClip, field: str) -> bool:
     """Whether *field* of a look makes a difference on *clip*."""
@@ -392,6 +399,8 @@ def _shows_field(clip: TextClip, field: str) -> bool:
         return bool(clip.body)
     if field == "title_margin_bottom":
         return _has_title_gap(clip)
+    if field in _SPEED_FIELDS:
+        return _animates(clip)
     return field != "slide_direction" or _slides(clip)
 
 
@@ -399,8 +408,12 @@ def _has_title_gap(clip: TextClip) -> bool:
     return bool(clip.title and clip.body)
 
 
+def _animates(clip: TextClip) -> bool:
+    return clip.look.animation.type != "none"
+
+
 def _slides(clip: TextClip) -> bool:
-    return clip.look.animation.type != "fade"
+    return clip.look.animation.type not in ("none", "fade")
 
 
 def text_clip_group(

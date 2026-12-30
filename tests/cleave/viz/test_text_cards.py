@@ -73,6 +73,16 @@ def test_text_visible_alpha_fade_out() -> None:
     assert text_visible_alpha(end, cfg) == 0.0
 
 
+def test_no_animation_is_settled_from_start_to_end() -> None:
+    cfg = card_cfg(animation_type="none", appear_at=10.0, display_time=30.0)
+    for t_sec in (10.0, 10.01, 25.0, 39.99):
+        assert text_visible_alpha(t_sec, cfg) == 1.0
+        state = card_animation_state(t_sec - 10.0, cfg, panel_w=200, panel_h=100)
+        assert state.visible and state.settled
+    for t_sec in (9.99, 40.01):
+        assert text_visible_alpha(t_sec, cfg) == 0.0
+
+
 def test_text_visible_alpha_after_window() -> None:
     cfg = card_cfg(appear_at=10.0, display_time=30.0)
     assert text_visible_alpha(41.0, cfg) == 0.0

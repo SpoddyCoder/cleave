@@ -413,6 +413,9 @@ def card_animation_state(
         layers=settled_layers,
     )
 
+    if anim_type == "none":
+        return settled
+
     if anim_type == "fade":
         alpha = _fade_alpha(local_t, display_time, anim.duration, anim.easing)
         return CardAnimationState(

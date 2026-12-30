@@ -825,14 +825,25 @@ SPECS: dict[RowKind, RowSpec] = {
     RowKind.TEXT_LAYER_ON_SCREEN: on_screen_row_spec(
         lambda s, d: _block(s, d).on_screen, parent_group="text_layer"
     ),
-    RowKind.TEXT_LAYER_ENTER_EXIT_HEADER: RowSpec(
+    RowKind.TEXT_LAYER_TRANSITION_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Enter and exit",
+        panel_label="Transition",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Enter And Exit",
+        help_title="Text Transition",
         help_description=(
-            "The transition the clip comes on with and goes off with, how long it takes, and how it speeds up and slows down.",
+            "How the clip comes on and goes off again.",
+        ),
+        parent_group="text_layer",
+    ),
+    RowKind.TEXT_LAYER_SPEED_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Speed",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Transition Speed",
+        help_description=(
+            "How long the transition takes, and how it speeds up and slows down. These settings show while a clip you are editing has a transition.",
         ),
         parent_group="text_layer",
     ),
