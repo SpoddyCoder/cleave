@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 import moderngl
 import numpy as np
+from cleave.blend_modes import BlendMode
 from cleave.gl_color_format import RGBA8, RGBA16F, GlColorFormat
 from cleave.gl_meter_grids import MeterGridReadback, MeterGridSource
 from cleave.layer_colour import LayerColour
@@ -33,11 +34,16 @@ from OpenGL.GL import (
     GL_BLEND,
     GL_DEPTH_TEST,
     GL_FRAMEBUFFER,
+    GL_FUNC_ADD,
+    GL_ONE,
+    GL_ONE_MINUS_SRC_ALPHA,
     GL_SCISSOR_TEST,
     GL_TEXTURE0,
     GL_TEXTURE_2D,
     glActiveTexture,
     glBindFramebuffer,
+    glBlendEquation,
+    glBlendFunc,
     glColorMask,
     glDisable,
     glEnable,
@@ -483,20 +489,34 @@ void main() {
 }
 """
 
-_COLOUR_BLEND_FRAG = """
-#version 330
-uniform sampler2D image;
-uniform sampler2D layer;
+_LAYER_IN_BOX_GLSL = """
 uniform vec3 rgb_scale;
 // The layer's box as shares of the content, from the bottom left: x, y, width,
 // height. box_px is its size in pixels.
 uniform vec4 box;
 uniform vec2 box_px;
 uniform float edge_softness_px;
+
+// The layer's colour at uv, with its tint, opacity, and soft edges.
+vec3 layer_in_box(sampler2D tex, vec2 uv) {
+    vec2 in_box = (uv - box.xy) / box.zw;
+    vec3 rgb = texture(tex, in_box).rgb * rgb_scale;
+    if (edge_softness_px > 0.0) {
+        vec2 inset = min(in_box, 1.0 - in_box) * box_px;
+        rgb *= clamp(min(inset.x, inset.y) / edge_softness_px, 0.0, 1.0);
+    }
+    return rgb;
+}
+"""
+
+_COLOUR_BLEND_FRAG = """
+#version 330
+uniform sampler2D image;
+uniform sampler2D layer;
 uniform bool hdr;
 in vec2 uv;
 out vec4 fragColor;
-""" + _OKLAB_GLSL + """
+""" + _LAYER_IN_BOX_GLSL + _OKLAB_GLSL + """
 // How hard the stronger layer leads an overlap: higher hands it more of the
 // pixel's colour.
 const float LEAD_POWER = 4.0;
@@ -532,12 +552,7 @@ vec2 weighted_ab(vec3 dst, vec3 src) {
 
 void main() {
     vec4 dst = texture(image, uv);
-    vec2 in_box = (uv - box.xy) / box.zw;
-    vec3 src_rgb = texture(layer, in_box).rgb * rgb_scale;
-    if (edge_softness_px > 0.0) {
-        vec2 inset = min(in_box, 1.0 - in_box) * box_px;
-        src_rgb *= clamp(min(inset.x, inset.y) / edge_softness_px, 0.0, 1.0);
-    }
+    vec3 src_rgb = layer_in_box(layer, uv);
     vec3 d = linear_to_oklab(signed_pow(dst.rgb, DISPLAY_GAMMA));
     vec3 s = linear_to_oklab(signed_pow(src_rgb, DISPLAY_GAMMA));
     float l_dst = max(d.x, 0.0);
@@ -554,6 +569,27 @@ void main() {
     vec3 out_rgb = signed_pow(fit_gamut(vec3(lightness, ab)), 1.0 / DISPLAY_GAMMA);
     fragColor = hdr ? vec4(out_rgb, dst.a) : vec4(clamp(out_rgb, 0.0, 1.0), dst.a);
 }
+"""
+
+# The brightness of a layer's strongest channel from which ``cover`` hides
+# everything behind it. Below 1 so cover rises faster than brightness: were they
+# equal, a grey shape over white would add up to white and hide nothing.
+COVER_FULL_AT = 0.5
+
+# Outputs how much each pixel covers as alpha, for the GL blend ``solid`` uses,
+# so it reads no copy of what is behind. smoothstep stops at 1, past which HDR
+# goes.
+_COVER_BLEND_FRAG = f"""
+#version 330
+uniform sampler2D image;
+in vec2 uv;
+out vec4 fragColor;
+{_LAYER_IN_BOX_GLSL}
+void main() {{
+    vec3 rgb = layer_in_box(image, uv);
+    float brightest = max(max(rgb.r, rgb.g), rgb.b);
+    fragColor = vec4(rgb, smoothstep(0.0, {COVER_FULL_AT}, brightest));
+}}
 """
 
 _TONE_DOWNSAMPLE_FRAG = """
@@ -816,6 +852,7 @@ class GlPostProcess:
         self._highlight_rolloff_prog: moderngl.Program | None = None
         self._chroma_boost_prog: moderngl.Program | None = None
         self._colour_blend_prog: moderngl.Program | None = None
+        self._cover_blend_prog: moderngl.Program | None = None
         self._tone_downsample_prog: moderngl.Program | None = None
         self._dither_prog: moderngl.Program | None = None
         self._hdr_encode_prog: moderngl.Program | None = None
@@ -920,6 +957,10 @@ class GlPostProcess:
         self._colour_blend_prog = self._ctx.program(
             vertex_shader=_QUAD_VERT,
             fragment_shader=_COLOUR_BLEND_FRAG,
+        )
+        self._cover_blend_prog = self._ctx.program(
+            vertex_shader=_QUAD_VERT,
+            fragment_shader=_COVER_BLEND_FRAG,
         )
         self._tone_downsample_prog = self._ctx.program(
             vertex_shader=_QUAD_VERT,
@@ -1126,8 +1167,15 @@ class GlPostProcess:
         extra_uniforms: dict[str, object] | None = None,
         extra_textures: dict[str, moderngl.Texture] | None = None,
         scissor: tuple[int, int, int, int] | None = None,
+        over: bool = False,
     ) -> None:
+        """Draw *program* over all of *fbo*, or its *scissor*. With *over* its
+        alpha hides what is there, and its RGB is added as it is."""
         _ensure_moderngl_draw_state()
+        if over:
+            glEnable(GL_BLEND)
+            glBlendEquation(GL_FUNC_ADD)
+            glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
         fbo.use()
         if scissor is not None:
             glEnable(GL_SCISSOR_TEST)
@@ -1144,6 +1192,8 @@ class GlPostProcess:
         self._quad_vao_for(program).render(moderngl.TRIANGLE_STRIP)
         if scissor is not None:
             glDisable(GL_SCISSOR_TEST)
+        if over:
+            glDisable(GL_BLEND)
 
     def queue_tone_grid(
         self,
@@ -1744,8 +1794,9 @@ class GlPostProcess:
 
         return texture_id
 
-    def apply_colour_blend(
+    def apply_shader_blend(
         self,
+        mode: BlendMode,
         content_texture_id: int,
         width: int,
         height: int,
@@ -1757,14 +1808,17 @@ class GlPostProcess:
         box: PixelBox | None = None,
         edge_softness_px: float = 0.0,
     ) -> None:
-        """Blend one layer onto the content in Oklab, in place (``colour``).
+        """Draw one layer onto the content, in place, in a shader blend *mode*.
 
-        Luminance screens, so overlaps glow about as screen does; hue and
-        chroma come mostly from the stronger, more colourful layer.
+        ``colour`` works in Oklab. Luminance screens, so overlaps glow about as
+        screen does; hue and chroma come mostly from the stronger, more
+        colourful layer. ``cover`` hides what is behind the layer's bright
+        parts and lets it show through the dark ones.
+
         *rgb_scale* is the layer's tint times its opacity. The layer texture
         may be smaller than the content; it is stretched over *box*, or over
         the whole content without one, as the fixed-function stack draw does.
-        Pixels outside *box* are neither copied nor drawn. The layer fades out
+        Pixels outside *box* are left alone. The layer fades out
         over *edge_softness_px* at the edges of its box.
         """
         if content_texture_id == 0 or layer_texture_id == 0:
@@ -1788,34 +1842,48 @@ class GlPostProcess:
         assert self._ctx is not None
         assert self._copy_prog is not None
         assert self._colour_blend_prog is not None
+        assert self._cover_blend_prog is not None
 
+        layer_uniforms = {
+            "rgb_scale": rgb_scale,
+            "box": (
+                box.x / width,
+                box_bottom / height,
+                box.width / width,
+                box.height / height,
+            ),
+            "box_px": (box.width, box.height),
+            "edge_softness_px": edge_softness_px,
+        }
         with self._gl_pass():
-            content = self._external_layer_texture(content_texture_id, width, height)
             layer = self._external_layer_texture(
                 layer_texture_id, layer_width, layer_height
             )
+            dest_fbo = self._dest_fbo_for(content_texture_id, width, height)
+            if mode == "cover":
+                self._draw_quad(
+                    self._cover_blend_prog,
+                    dest_fbo,
+                    texture=layer,
+                    extra_uniforms=layer_uniforms,
+                    scissor=scissor,
+                    over=True,
+                )
+                return
+
+            content = self._external_layer_texture(content_texture_id, width, height)
             buffers = self._ensure_buffers(width, height)
 
             # Copy the content out first: the pass writes back into it.
             self._draw_quad(
                 self._copy_prog, buffers.copy_fbo, texture=content, scissor=scissor
             )
-
-            dest_fbo = self._dest_fbo_for(content_texture_id, width, height)
             self._draw_quad(
                 self._colour_blend_prog,
                 dest_fbo,
                 texture=buffers.copy_tex,
                 extra_uniforms={
-                    "rgb_scale": rgb_scale,
-                    "box": (
-                        box.x / width,
-                        box_bottom / height,
-                        box.width / width,
-                        box.height / height,
-                    ),
-                    "box_px": (box.width, box.height),
-                    "edge_softness_px": edge_softness_px,
+                    **layer_uniforms,
                     "hdr": self._color_format is RGBA16F,
                 },
                 extra_textures={"layer": layer},
@@ -1849,6 +1917,7 @@ class GlPostProcess:
         self._highlight_rolloff_prog = None
         self._chroma_boost_prog = None
         self._colour_blend_prog = None
+        self._cover_blend_prog = None
         self._tone_downsample_prog = None
         self._dither_prog = None
         self._hdr_encode_prog = None

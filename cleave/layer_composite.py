@@ -8,8 +8,8 @@ its own draw direction.
 ``mask`` is ``None`` on the unmasked path. Wipes are an explicit
 ``MaskTransition`` on the request; compositors do not infer them from slot diffs.
 
-``shader_blend`` draws the shader blend mode (``colour``) on the unmasked
-path; without it, it draws as screen.
+``shader_blend`` draws the shader blend modes (``colour`` and ``cover``) on the
+unmasked path; without it, they draw as screen.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
+from cleave.blend_modes import BlendMode
 from cleave.gl_color_format import GlColorFormat
 from cleave.placement import PixelBox
 from cleave.split_mask import SplitMaskParams
@@ -50,8 +51,9 @@ class LayerCompositeRequest:
 class LayerShaderBlend(Protocol):
     """Draws one layer onto the content with a shader blend (``GlPostProcess``)."""
 
-    def apply_colour_blend(
+    def apply_shader_blend(
         self,
+        mode: BlendMode,
         content_texture_id: int,
         width: int,
         height: int,

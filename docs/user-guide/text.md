@@ -173,7 +173,7 @@ Text above [the Post-FX line](layers.md#the-post-fx-line), where new text goes, 
 - [Mirror](post-fx.md#mirror) reflects it, [Bloom](post-fx.md#bloom) makes it glow, [Colour](post-fx.md#colour) grades it, and [Fade](post-fx.md#fade) takes it to black. The preview shows the real picture, so while Fade covers it you cannot see the text you are editing: move the playhead, or turn Fade off while you work.
 - White comes out slightly dimmed, at about 85% with the [Washout Guards](layout-and-mixer.md#washout-guards) of a new project and 94% with them off, because it is fitted to the screen along with the rest of the picture. Keep text above the line if it has to be pure white.
 
-You can also put text between two visualizers, so the one in front moves over the words. Most blend modes only add light, so white text still shows through; set that visualizer to **solid** on the [Mixer](layout-and-mixer.md#mixer) to cover it. Under a split Layout, text below the line always shows in front of the visualizers in the split, wherever it is among them.
+You can also put text between two visualizers, so the one in front moves over the words. Most blend modes only add light, so white text still shows through; set that visualizer to **cover** on the [Mixer](layout-and-mixer.md#blend-modes) so its bright parts hide the words and its black lets them show, or to **solid** to hide them completely. Under a split Layout, text below the line always shows in front of the visualizers in the split, wherever it is among them.
 
 ## Text on the strip
 

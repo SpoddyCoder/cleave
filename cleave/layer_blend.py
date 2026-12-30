@@ -45,9 +45,9 @@ def apply_layer_blend_mode(mode: BlendMode) -> None:
     leaves the layers below untouched instead of turning them black. ``solid``
     covers by that alpha; draw it inside :func:`opacity_as_alpha`.
 
-    The shader blend mode ``colour`` has no GL blend equation. The stack draws
-    it with a shader pass; anywhere else, such as the split compositor, it
-    draws as screen.
+    The shader blend modes, ``colour`` and ``cover``, need more than a GL blend
+    of that fragment. The stack draws them with a shader pass; anywhere else,
+    such as the split compositor, they draw as screen.
     """
     if mode == "add":
         glBlendEquation(GL_FUNC_ADD)
@@ -68,7 +68,7 @@ def apply_layer_blend_mode(mode: BlendMode) -> None:
         glBlendEquation(GL_FUNC_ADD)
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
     else:
-        # screen, and colour outside the stack: src + dst * (1 - src).
+        # screen, and the shader blends outside the stack: src + dst * (1 - src).
         glBlendEquation(GL_FUNC_ADD)
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_COLOR)
 

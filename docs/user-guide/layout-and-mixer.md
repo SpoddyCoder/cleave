@@ -60,7 +60,7 @@ The Layout lock and the visualizer's own lock both stop the card being changed. 
 
 ### Blend modes
 
-**Blend mode** controls how a visualizer combines with everything beneath it. There are seven:
+**Blend mode** controls how a visualizer combines with everything beneath it. There are eight:
 
 - **colour** (the default) keeps stacked visualizers vivid. Overlaps still glow, but each pixel takes its colour mostly from the strongest, most colourful visualizer there, and a visualizer on its own keeps its exact colour. The other modes work on each colour channel separately, so as visualizers pile up the colours drain towards a pale grey.
 - **screen** is the plain overlay, the classic Milkdrop look: black is see-through and overlaps brighten.
@@ -68,6 +68,7 @@ The Layout lock and the visualizer's own lock both stop the card being changed. 
 - **lighten** keeps whichever visualizer is brighter, so overlaps never get brighter than either visualizer on its own.
 - **multiply** darkens the visualizers beneath it: white leaves them alone and black blacks them out. On the bottom visualizer it shows nothing, since there is nothing beneath it to darken. Lowering its opacity fades the darkening away.
 - **difference** inverts colours where bright visualizers overlap, for a psychedelic look.
+- **cover** hides what is behind the visualizer's bright parts and lets it show through the dark ones, so shapes pass in front of [text](text.md#text-and-post-fx) or another visualizer instead of glowing over it. Anything from about half brightness up covers completely. Lowering its opacity darkens the bright parts first, then makes them see-through.
 - **solid** covers the visualizers beneath it, black included. Use it for a [placed visualizer](layers.md#placement), or lower its opacity to let what is behind show through evenly.
 
 Highlight a card to see every mode described in the help column. Colour applies in stack, on placed visualizers, and on those above the Post-FX line; a visualizer in a split draws as screen.

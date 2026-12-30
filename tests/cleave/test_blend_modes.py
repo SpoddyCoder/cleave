@@ -15,6 +15,7 @@ def test_blend_modes_cycle_order() -> None:
         "lighten",
         "multiply",
         "difference",
+        "cover",
         "solid",
     )
 
@@ -60,8 +61,8 @@ def test_step_blend_recovers_from_unknown_mode() -> None:
     assert layer.blend_mode == "screen"
 
 
-def test_shader_blend_modes_are_the_colour_modes() -> None:
-    assert SHADER_BLEND_MODES == {"colour"}
+def test_shader_blend_modes() -> None:
+    assert SHADER_BLEND_MODES == {"colour", "cover"}
     assert SHADER_BLEND_MODES <= set(BLEND_MODES)
     assert not is_shader_blend("screen")
     assert not is_shader_blend("legacy")

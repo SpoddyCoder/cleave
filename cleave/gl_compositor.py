@@ -916,8 +916,8 @@ class GlCompositor:
 
         Both are drawn only inside the layer's box, and fade at its soft edges.
 
-        A shader blend mode goes through *shader_blend* (an Oklab pass that
-        writes the content texture); without one it draws as screen.
+        A shader blend mode goes through *shader_blend* (a pass that writes the
+        content texture); without one it draws as screen.
         """
         if not layer.enabled:
             return
@@ -939,7 +939,8 @@ class GlCompositor:
         ):
             tint_rgb = self._lerp_tint_rgb(layer.hue_rgb, layer.hue_mix)
             r, g, b, _ = self._layer_gl_color(tint_rgb, layer.opacity)
-            shader_blend.apply_colour_blend(
+            shader_blend.apply_shader_blend(
+                layer.blend_mode,
                 self._content_texture_id,
                 self.content_width,
                 self.content_height,

@@ -153,7 +153,7 @@ The grid stays open so you can try several spots: click outside it, click the bu
 
 Turning **placed visualizer** off fills the frame again and remembers the box for next time.
 
-In a stack [Layout](layout-and-mixer.md), a placed visualizer keeps its position in the Layers list, so move it to the top if it should sit in front of everything. Its picture is still see-through where it is black: set its blend mode to **solid** on the [Mixer](layout-and-mixer.md#mixer) to cover what is behind it, which keeps an equalizer readable over a bright background. Its beat flash stays inside the box.
+In a stack [Layout](layout-and-mixer.md), a placed visualizer keeps its position in the Layers list, so move it to the top if it should sit in front of everything. Its picture is still see-through where it is black: set its blend mode to **solid** on the [Mixer](layout-and-mixer.md#mixer) to cover what is behind it, which keeps an equalizer readable over a bright background, or to **cover** to hide only what is behind its bright parts. Its beat flash stays inside the box.
 
 The preset renders at the size of its box, so a small visualizer costs little to draw. Many presets draw lines and dots at a fixed pixel size, though, and can look brighter and fuller in a small box than they do full frame, more so in a small preview. Set **View > Preview quality** to **Output** to see what the render will look like. A preset starts its picture again when its box changes size: while you drag, the picture stretches to fit, and it blinks briefly when you let go.
 

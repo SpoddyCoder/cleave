@@ -77,6 +77,7 @@ What was found while building text layers:
 
 ## Backlog
 
-Agreed, but not part of the work in hand. Both follow [phase 4 of layers and clips](plans-completed/layer-visibility-phase-4.md).
+Agreed, but not part of the work in hand.
 
-- **Undo for adding and deleting visualizers.** Undo covers both for text layers but neither for visualizers, which stands out once they share a list. `EditSnapshot` in `cleave/viz/edit_history.py` does not hold which visualizers there are. Bringing back a deleted one also means rebuilding its live projectM layer (`LayerManager` in `cleave/viz/wiring.py`), its preset list, and its clips.
+- **Undo for adding and deleting visualizers.** Follows [phase 4 of layers and clips](plans-completed/layer-visibility-phase-4.md). Undo covers both for text layers but neither for visualizers, which stands out once they share a list. `EditSnapshot` in `cleave/viz/edit_history.py` does not hold which visualizers there are. Bringing back a deleted one also means rebuilding its live projectM layer (`LayerManager` in `cleave/viz/wiring.py`), its preset list, and its clips.
+- **Investigate opacity on a cover visualizer.** The **cover** blend mode works out how much a pixel hides from its brightness after opacity, as [the plan](plans/free-layer-order.md#part-3-the-cover-blend-mode) says. So a bright shape at 50% opacity still hides everything behind it but turns dark, and a white shape fading in over white text dips to mid-grey halfway. The alternative is to measure brightness before opacity and multiply the cover by opacity, so the visualizer turns see-through evenly, as **solid** does. Nothing changes at 100% opacity. Try both on real presets, with clip fades and soft edges, which act as opacity does. The shader is `_COVER_BLEND_FRAG` in `cleave/gl_post_process.py`; the **cover** entry in `docs/user-guide/layout-and-mixer.md` describes the current behaviour.

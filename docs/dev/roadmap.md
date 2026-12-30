@@ -194,7 +194,7 @@ From [plans-completed/colour-preserving-compositing-proposal.md](plans-completed
 
 #### Prerequisite: one-pass stack shader
 
-Ducking needs every layer at the same pixel, so it belongs in a one-pass shader that samples every `StemLayer.fbo` texture at once (as the masked compositor reads a `sampler2DArray` for split). Today `GlCompositor.composite` draws layers one at a time with fixed-function blending, and the `colour` mode is a pairwise ping-pong pass (`GlPostProcess.apply_colour_blend`). The one-pass shader would:
+Ducking needs every layer at the same pixel, so it belongs in a one-pass shader that samples every `StemLayer.fbo` texture at once (as the masked compositor reads a `sampler2DArray` for split). Today `GlCompositor.composite` draws layers one at a time with fixed-function blending, and the `colour` mode is a pairwise ping-pong pass (`GlPostProcess.apply_shader_blend`). The one-pass shader would:
 
 - Reproduce every blend mode in z-order, so projects can mix modes, and retire the fixed-function stack draw (split stays on the masked compositor).
 - Give `colour` exact N-way weighting instead of pairwise.
