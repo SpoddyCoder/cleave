@@ -15,6 +15,7 @@ What is left of the [layers and clips proposal](plans-completed/layer-visibility
 
 Outstanding bugs and issues.
 
+- **High priority: the preview dims while a project render runs.** The preview holds its last frame during a render, but Post-FX, the Washout Guards, and text are applied to that held frame again on every tick, so it slowly darkens and its effects build up. In a test, average brightness fell from 0.71 to 0.61 after 120 ticks. The rendered file is not affected. `LiveFrameLoop.render` in `cleave/viz/live_frame_loop.py` calls `draw_live_overlay` while `project_render.busy`, and that calls `finish_content_frame` on the content texture, which is already finished. While busy, only present the held frame and draw the strip.
 - **Text fades apply their opacity twice.** A text layer with the **fade** animation is drawn at the square of its fade, so halfway through a linear fade it shows at 25%, not 50%. `live_text_alpha` returns the fade, and `composite_card_with_alpha` in `cleave/viz/text_cards.py` multiplies it by `panel_alpha`, which is the same fade. Apply it once. This changes how fades look in existing projects, so it needs a changelog entry.
 
 ## Editor
