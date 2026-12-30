@@ -127,7 +127,6 @@ _EXPECTED_REPEAT_ROW_KINDS = frozenset(
         RowKind.TEXT_LAYER_WRAP,
         RowKind.TEXT_LAYER_WRAP_WIDTH,
         RowKind.TEXT_LAYER_ALIGN,
-        RowKind.TEXT_CLIP_INDEX,
         RowKind.TEXT_CLIP_START,
         RowKind.TEXT_CLIP_END,
         RowKind.TEXT_LAYER_ANIMATION_TYPE,

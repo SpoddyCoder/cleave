@@ -306,13 +306,15 @@ def draw_button(
     selected: bool = False,
     enabled: bool = True,
     off: bool = False,
+    chosen: bool = False,
 ) -> bool:
     """A framed panel button at the cursor. Returns whether it was clicked.
 
     Painted by ``button_paint``: it lights violet under the pointer and sinks
     while held. A button that is not *enabled* stays at rest and keeps the
     arrow pointer. An *off* button (on a switched-off or locked page, or not
-    enabled) rests in the darker OFF tone. Text after ``##`` is the id only.
+    enabled) rests in the darker OFF tone. A *chosen* one, an on/off button that
+    is on, is filled like a chosen segment. Text after ``##`` is the id only.
     """
     text = label.split("##", 1)[0]
     pad = imgui.get_style().frame_padding
@@ -328,7 +330,12 @@ def draw_button(
     elif enabled and imgui.is_item_hovered():
         state = ButtonState.HOVER
     draw = imgui.get_window_draw_list()
-    tone = ButtonTone.OFF if off and state is ButtonState.REST else ButtonTone.PLAIN
+    if chosen:
+        tone = ButtonTone.OFF_CHOSEN if off else ButtonTone.PRIMARY
+    elif off and state is ButtonState.REST:
+        tone = ButtonTone.OFF
+    else:
+        tone = ButtonTone.PLAIN
     paint_button(draw, (rect_min.x, rect_min.y, size.x, size.y), tone, state)
     role = button_text_role(tone, state) or text_role or palette().value
     draw.add_text(

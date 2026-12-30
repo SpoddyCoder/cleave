@@ -314,9 +314,9 @@ def test_the_title_style_shows_while_the_clip_on_show_has_a_title(controls) -> N
     _type_title(controls, "Name")
     assert [clip.title for clip in _layers(controls)[0].clips] == ["Name", ""]
     assert styled()
-    controls.step_text_clip("text_layer:text_1", 1)
+    controls.text_clip_editor.select_index("text_layer:text_1", 1)
     assert not styled()
-    controls.step_text_clip("text_layer:text_1", -1)
+    controls.text_clip_editor.select_index("text_layer:text_1", 0)
     assert styled()
     controls.undo()
     assert not styled()
@@ -595,17 +595,17 @@ def test_the_page_groups_run_in_order(controls) -> None:
     assert [row_spec(kind).panel_label for kind in headings] == [
         "General",
         "Clips",
-        "General",
+        "Select clips to apply styles to",
         "Words and times",
-        "General",
+        "Select clips to apply styles to",
         "Title",
         "Text",
         "Background",
         "Border",
-        "General",
+        "Select clips to apply styles to",
         "Placement",
         "Text wrapping",
-        "General",
+        "Select clips to apply styles to",
         "Enter and exit",
     ]
     kinds = _kinds(controls)
@@ -624,10 +624,10 @@ def test_with_no_clips_the_look_pages_only_add_one(controls) -> None:
         assert row.command_ids == ("text_layer.add_clip",)
 
 
-def test_every_clip_page_steps_to_another_clip(controls) -> None:
+def test_every_clip_page_has_the_clip_buttons(controls) -> None:
     _layers(controls).append(text_layer(ONE, TWO))
     _open(controls)
-    assert _kinds(controls).count(RowKind.TEXT_CLIP_INDEX) == 4
+    assert _kinds(controls).count(RowKind.TEXT_CLIP_PICK) == 4
 
 
 def test_every_value_row_shows_steps_and_styles_the_layer(controls) -> None:
@@ -732,42 +732,6 @@ def test_a_layer_keeps_no_look_once_its_last_clip_is_gone(controls) -> None:
     assert _layers(controls)[0].clips == (big,)
 
 
-def _index(controls: TuningControls) -> str:
-    return format_row_value(_view(controls), _row(RowKind.TEXT_CLIP_INDEX))
-
-
-def test_the_page_says_which_clip_it_shows_of_how_many(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
-    _open(controls)
-    assert _index(controls) == "1 of 1"
-    _layers(controls)[0] = replace(_layers(controls)[0], clips=(ONE, TWO, FAR))
-    assert _index(controls) == "1 of 3"
-
-
-def test_stepping_the_clip_selects_it_on_the_strip_too(controls) -> None:
-    _layers(controls).append(text_layer(ONE, TWO, FAR))
-    _open(controls)
-    desc = _row(RowKind.TEXT_CLIP_INDEX)
-    # Looking at another clip is fine while it is locked.
-    lock_text(controls.session)
-    for forward, index, clip in (
-        (True, "2 of 3", TWO),
-        (True, "3 of 3", FAR),
-        (True, "3 of 3", FAR),
-        (False, "2 of 3", TWO),
-    ):
-        apply_field_horizontal(controls, desc, forward, False)
-        assert _index(controls) == index
-        selection = controls.session.timeline.clip_selection
-        assert selection.sole_start(desc.text_layer) == clip.start
-    entry = row_spec(RowKind.TEXT_CLIP_INDEX).numeric
-    assert entry.read(controls, desc) == 2
-    assert entry.range(controls, desc) == (1, 3)
-    entry.write(controls, desc, 3)
-    assert _index(controls) == "3 of 3"
-    assert controls.edit_history.undo_label is None
-
-
 @pytest.mark.parametrize(
     ("playhead", "start"), [(10.0, 10.0), (2.0, 5.0), (19.5, 25.0)]
 )
@@ -783,7 +747,7 @@ def test_add_clip_uses_the_playhead_or_the_next_gap(
     assert len(clips) == 4
     (added,) = [clip for clip in clips if clip.text == "new"]
     assert (added.start, added.end) == (start, start + 5.0)
-    assert _index(controls) == f"{clips.index(added) + 1} of 4"
+    assert controls.text_layers.layer("text_1").clip() == added
     controls.undo()
     controls.undo()
     assert _layers(controls)[0].clips == (ONE, TWO, FAR)
@@ -830,7 +794,7 @@ def test_delete_clip_removes_the_one_shown(controls) -> None:
     delete.run(controls)
     confirm(controls.modal_host)
     assert _layers(controls)[0].clips == (ONE, FAR)
-    assert _index(controls) == "2 of 2"
+    assert controls.text_layers.layer("text_1").clip() == FAR
     controls.undo()
     assert _layers(controls)[0].clips == (ONE, TWO, FAR)
 
@@ -1049,7 +1013,7 @@ def test_the_text_moves_and_stays_on_screen_from_every_page(controls, page: str)
 def test_changing_page_keeps_the_clip(controls) -> None:
     _layers(controls).append(text_layer(ONE, TWO, FAR))
     _open(controls)
-    controls.step_text_clip("text_layer:text_1", 1)
+    controls.text_clip_editor.select_index("text_layer:text_1", 1)
     clip = controls.text_layers.layer("text_1").clip()
     assert clip == TWO
     for name in (*SUB_PAGES, ""):
@@ -1450,11 +1414,11 @@ def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
         assert kind in TEXT_LAYER_SECTION_KINDS or kind is RowKind.PAGE_GENERAL_HEADER
         if not kind.name.endswith("_HEADER"):
             blocked = section_lock_blocks_mutation(controls.session, _row(kind))
-            # Stepping to another clip only looks at it, and the on screen now
+            # Selecting clips only looks at them, and the on screen now
             # line only tells. Holding text on screen changes nothing saved.
             looks = {
                 RowKind.TEXT_LAYER_CLIP,
-                RowKind.TEXT_CLIP_INDEX,
+                RowKind.TEXT_CLIP_PICK,
                 RowKind.TEXT_LAYER_ON_SCREEN,
                 RowKind.TEXT_LAYER_LOCKED,
                 RowKind.TEXT_LAYER_HOLD,
@@ -1512,7 +1476,7 @@ def test_the_timeline_lock_holds_a_texts_clips_and_their_looks(controls) -> None
     layers = controls.text_layers
     of_the_layer = {
         RowKind.TEXT_LAYER_CLIP,
-        RowKind.TEXT_CLIP_INDEX,
+        RowKind.TEXT_CLIP_PICK,
         RowKind.TEXT_LAYER_ENABLED,
         RowKind.TEXT_LAYER_LOCKED,
         RowKind.TEXT_LAYER_HOLD,

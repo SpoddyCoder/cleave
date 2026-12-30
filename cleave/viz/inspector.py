@@ -76,6 +76,9 @@ class InspectorRow:
     depth: int
     navigable: bool
     command_ids: tuple[str, ...] = ()
+    # On/off buttons that wrap onto more lines, each focused by its own
+    # descriptor. ``descriptor`` is the first, or the focused one.
+    buttons: tuple[RowDescriptor, ...] = ()
     status: str | None = None
     # The last button sits flush right.
     last_right: bool = False
@@ -84,6 +87,8 @@ class InspectorRow:
     double_rule: bool = False
     # Drawn in the page's button group, under the divider.
     with_commands: bool = False
+    # Buttons that stay where the page lists them.
+    in_place: bool = False
 
 
 # A thin rule between rows. It is not a row: no cursor, no click, and less
@@ -138,8 +143,7 @@ _LAYER_PAGE_SECTIONS: dict[str, SectionDef] = {
     LAYER_PAGE_PLACEMENT: TRACK_PLACEMENT_SECTION,
 }
 
-# Built for each text layer, from its row key, whether it has clips, and whether
-# the page is for every clip on it or the ones selected.
+# Built for each text layer, from its row key and whether it has clips.
 _TEXT_PAGE_SECTIONS: dict[str, Callable[..., SectionDef]] = {
     TEXT_PAGE_STYLE: text_style_section,
     TEXT_PAGE_PLACEMENT: text_placement_section,
@@ -163,7 +167,7 @@ def page_section(state: TuningViewState, node_id: str) -> SectionDef | None:
             build = _TEXT_PAGE_SECTIONS.get(text_page)
             if build is None:
                 return None
-            return build(item, has_clips=has_clips, every_clip=not on_clip)
+            return build(item, has_clips=has_clips)
         if on_clip:
             return text_clip_section(item) if has_clips else None
         return text_layer_section(item)
@@ -206,8 +210,6 @@ def build_inspector_rows(
         return ()
     rows: list[InspectorRow] = []
     _append_section_children(rows, section, state, 0, slot)
-    if section.commands_in_place:
-        return tuple(rows)
     return _commands_last(rows)
 
 
@@ -220,7 +222,7 @@ def _commands_last(rows: list[InspectorRow]) -> tuple[InspectorRow, ...]:
 
 
 def _in_command_group(row: InspectorRow) -> bool:
-    return bool(row.command_ids) or row.with_commands
+    return not row.in_place and (bool(row.command_ids) or row.with_commands)
 
 
 def _inspector_row(
@@ -268,6 +270,7 @@ def _append_section_children(
     section_slot = slot if section.context == "per_slot" else None
     section_text_layer = section.text_layer
     probe = RowDescriptor(RowKind.TRACK_HEADER, slot=section_slot, text_layer=section_text_layer)
+    start = len(rows)
     if section.dynamic_children_first:
         _append_dynamic_rows(rows, section, state, depth, slot)
     _append_nodes(
@@ -282,6 +285,11 @@ def _append_section_children(
     )
     if not section.dynamic_children_first:
         _append_dynamic_rows(rows, section, state, depth, slot)
+    if section.commands_in_place:
+        rows[start:] = [
+            replace(row, in_place=True) if _in_command_group(row) else row
+            for row in rows[start:]
+        ]
 
 
 def _append_dynamic_rows(
@@ -295,6 +303,18 @@ def _append_dynamic_rows(
         return
     dynamic: list[RowDescriptor] = []
     section.append_dynamic_children(dynamic, state, slot)
+    if section.dynamic_children_as_buttons:
+        if dynamic:
+            rows.append(
+                InspectorRow(
+                    descriptor=dynamic[0],
+                    is_heading=False,
+                    depth=depth,
+                    navigable=True,
+                    buttons=tuple(dynamic),
+                )
+            )
+        return
     for index, desc in enumerate(dynamic):
         if index and section.divide_dynamic_children:
             rows.append(

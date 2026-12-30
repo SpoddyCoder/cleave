@@ -138,7 +138,7 @@ def draw_segments(
             rx, ry, rw, rh = rect
             border = button_look(ButtonTone.PLAIN, state).border
             draw.add_rect(_vec(rx, ry), _vec(rx + rw, ry + rh), _u32(border))
-        role = _segment_text_role(index == chosen, enabled=enabled, tone=tone)
+        role = segment_text_role(index == chosen, enabled=enabled, tone=tone)
         if state is not ButtonState.REST:
             role = palette().on_hover
         _centred_text(draw, measure, rect, labels[index], role)
@@ -162,7 +162,7 @@ def _chosen_tone(*, enabled: bool, tone: ChoiceTone) -> ButtonTone:
     return ButtonTone.PRIMARY
 
 
-def _segment_text_role(
+def segment_text_role(
     chosen: bool, *, enabled: bool, tone: ChoiceTone
 ) -> tuple[int, int, int]:
     """Chosen and unchosen option text. A lock tints even a refused control."""

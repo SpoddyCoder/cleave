@@ -932,3 +932,21 @@ def test_structure_signature_invalidates_on_layer_placed() -> None:
     sig_before = view_state_structure_signature(session, config_save)
     session.layers["layer_1"].placed = True
     assert view_state_structure_signature(session, config_save) != sig_before
+
+
+def test_structure_signature_invalidates_on_clips_selected_on_another_text_layer() -> None:
+    controls = make_controls(("layer_1",))
+    session, config_save = controls.session, controls._config_save
+    session.text.text_layers = [
+        text_layer(text_clip(1.0, 2.0, "a"), text_clip(3.0, 4.0, "b")),
+        text_layer(text_clip(1.0, 2.0, "c"), layer_id="text_2"),
+    ]
+    first = ("text_layer:text_1", 1.0)
+    session.timeline.clip_selection = ClipSelection.of(
+        (first, ("text_layer:text_1", 3.0)), first
+    )
+    sig_before = view_state_structure_signature(session, config_save)
+    session.timeline.clip_selection = ClipSelection.of(
+        (first, ("text_layer:text_2", 1.0)), first
+    )
+    assert view_state_structure_signature(session, config_save) != sig_before

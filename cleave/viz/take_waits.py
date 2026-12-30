@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from cleave.viz.session import TuningSession
 
 EDIT_CLIPS = "edit clips"
+SELECT_CLIPS = "select clips"
 FILL_ROWS = "fill or clear rows"
 CHANGE_PRESETS = "change presets"
 SOLO_LAYER = "solo a visualizer"

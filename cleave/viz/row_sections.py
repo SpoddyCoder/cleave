@@ -86,6 +86,8 @@ class SectionDef:
     divide_dynamic_children: bool = False
     # True: the dynamic rows go above ``children`` instead of below them.
     dynamic_children_first: bool = False
+    # True: the dynamic rows are the buttons of one row, which wraps.
+    dynamic_children_as_buttons: bool = False
     text_layer: str | None = None
     # True: buttons stay where the page lists them, under the row they act
     # on, instead of moving to the bottom of the page.
@@ -549,33 +551,48 @@ def _any_slides(state: TuningViewState, item: str) -> bool:
 
 
 def _text_look_page(
-    item: str,
-    header: RowKind,
-    *groups: SectionNode,
-    has_clips: bool,
-    every_clip: bool,
+    item: str, header: RowKind, *groups: SectionNode, has_clips: bool
 ) -> SectionDef:
-    """A page of how clips look, led by which clips those are: all of the
-    layer's with *every_clip*, else the clip on show or the selected ones. With
-    no clips there is only a button to add one."""
+    """A page of how clips look, led by which clips those are. With no clips
+    there is only a button to add one."""
     if not has_clips:
         return _text_page(
             item, header, SectionNode(commands=("text_layer.add_clip",))
         )
-    which = (
-        _general_section(RowKind.TEXT_LAYER_EVERY_CLIP, text_layer=item)
-        if every_clip
-        else _which_clip_section(item)
+    return _text_page(item, header, _pick_clips_section(item), *groups)
+
+
+def _pick_clips_section(item: str) -> SectionNode:
+    """Which clips the page changes: a button for each of the layer's, lit while
+    it is one of them, then one that takes them all."""
+
+    def append_clips(
+        rows: list[RowDescriptor], state: TuningViewState, _slot: str | None
+    ) -> None:
+        rows.extend(
+            RowDescriptor(RowKind.TEXT_CLIP_PICK, text_layer=item, clip_index=index)
+            for index in range(len(state.text.text_layer(item).layer.clips))
+        )
+
+    elsewhere = ConditionalRowsDef(
+        name=f"text_{item}_clips_elsewhere",
+        predicate=lambda state, _desc: state.text.text_layer(item).elsewhere > 0,
+        children=(SectionNode(leaf_kind=RowKind.TEXT_CLIP_PICK_ELSEWHERE),),
     )
-    return _text_page(item, header, which, *groups)
-
-
-def _which_clip_section(item: str) -> SectionNode:
-    """The General group of a clip's pages: which clip it is, or how many."""
-    return _general_section(
-        RowKind.TEXT_CLIP_INDEX,
-        text_layer=item,
-        commands=("text_layer.select_clips",),
+    return SectionNode(
+        subsection=SectionDef(
+            header_kind=RowKind.TEXT_CLIP_PICK_HEADER,
+            context="global",
+            text_layer=item,
+            children=(
+                SectionNode(conditional=elsewhere),
+                SectionNode(commands=("text_layer.select_clips",)),
+            ),
+            append_dynamic_children=append_clips,
+            dynamic_children_first=True,
+            dynamic_children_as_buttons=True,
+            commands_in_place=True,
+        )
     )
 
 
@@ -659,7 +676,7 @@ def text_clip_section(item: str) -> SectionDef:
     return _text_page(
         item,
         RowKind.TEXT_CLIP_PAGE_HEADER,
-        _which_clip_section(item),
+        _pick_clips_section(item),
         SectionNode(conditional=one_clip),
         SectionNode(divider=True),
         SectionNode(commands=("text_layer.add_clip", "text_layer.delete_clip")),
@@ -667,9 +684,7 @@ def text_clip_section(item: str) -> SectionDef:
 
 
 @lru_cache(maxsize=64)
-def text_style_section(
-    item: str, *, has_clips: bool, every_clip: bool
-) -> SectionDef:
+def text_style_section(item: str, *, has_clips: bool) -> SectionDef:
     """How the clip's words and title, and the panel behind them, look."""
     return _text_look_page(
         item,
@@ -698,14 +713,11 @@ def text_style_section(
             RowKind.TEXT_LAYER_BORDER_COLOUR,
         ),
         has_clips=has_clips,
-        every_clip=every_clip,
     )
 
 
 @lru_cache(maxsize=64)
-def text_placement_section(
-    item: str, *, has_clips: bool, every_clip: bool
-) -> SectionDef:
+def text_placement_section(item: str, *, has_clips: bool) -> SectionDef:
     """Where the clip sits, and where its lines break."""
     return _text_look_page(
         item,
@@ -724,14 +736,11 @@ def text_placement_section(
             RowKind.TEXT_LAYER_WRAP_WIDTH,
         ),
         has_clips=has_clips,
-        every_clip=every_clip,
     )
 
 
 @lru_cache(maxsize=64)
-def text_animation_section(
-    item: str, *, has_clips: bool, every_clip: bool
-) -> SectionDef:
+def text_animation_section(item: str, *, has_clips: bool) -> SectionDef:
     """How the clip comes on and goes off."""
     slides = ConditionalRowsDef(
         name=f"text_{item}_animation_slide_direction",
@@ -759,7 +768,6 @@ def text_animation_section(
             )
         ),
         has_clips=has_clips,
-        every_clip=every_clip,
     )
 
 
@@ -1687,13 +1695,12 @@ TIMELINE_PAGE_SECTION = SectionDef(
 
 _TEXT_LOOK_KINDS = frozenset().union(
     *(
-        kinds_in_section(build("", has_clips=True, every_clip=every_clip))
+        kinds_in_section(build("", has_clips=True))
         for build in (
             text_style_section,
             text_placement_section,
             text_animation_section,
         )
-        for every_clip in (False, True)
     )
 )
 TEXT_LAYER_SECTION_KINDS = (
@@ -1703,6 +1710,7 @@ TEXT_LAYER_SECTION_KINDS = (
     | {
         RowKind.TEXT_CLIP_HEADER,
         RowKind.TEXT_LAYER_CLIP,
+        RowKind.TEXT_CLIP_PICK,
         RowKind.TEXT_LAYER_DELETE,
         RowKind.TEXT_CLIP_ADD,
         RowKind.TEXT_CLIP_SELECT_ALL,
@@ -1710,13 +1718,12 @@ TEXT_LAYER_SECTION_KINDS = (
     }
 )
 # The rows that change a text clip, which the timeline's lock holds too. The
-# pages' own headings and the row that says which clip it is change none.
+# pages' own headings and the rows that pick clips change none.
 TEXT_CLIP_EDIT_KINDS = (
     _TEXT_LOOK_KINDS
     - {
-        RowKind.PAGE_GENERAL_HEADER,
-        RowKind.TEXT_CLIP_INDEX,
-        RowKind.TEXT_LAYER_EVERY_CLIP,
+        RowKind.TEXT_CLIP_PICK_HEADER,
+        RowKind.TEXT_CLIP_PICK_ELSEWHERE,
         RowKind.TEXT_LAYER_STYLE_HEADER,
         RowKind.TEXT_LAYER_PLACEMENT_HEADER,
         RowKind.TEXT_LAYER_ANIMATION_HEADER,

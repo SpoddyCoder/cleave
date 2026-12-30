@@ -31,9 +31,7 @@ _PAGES: dict[str, SectionDef] = {
     "text layer": text_layer_section("text_layer:text_1"),
     "text clip": text_clip_section("text_layer:text_1"),
     **{
-        f"{of} {page}": build(
-            "text_layer:text_1", has_clips=True, every_clip=of == "text layer"
-        )
+        f"{of} {page}": build("text_layer:text_1", has_clips=True)
         for page, build in inspector._TEXT_PAGE_SECTIONS.items()
         for of in ("text layer", "text clip")
     },
@@ -179,9 +177,14 @@ def test_each_text_setting_is_on_the_layers_pages_or_its_clips() -> None:
 
     layer, clip = rows_of("text layer"), rows_of("text clip")
     # Which clips it changes leads every page of a look, and the clip's own.
-    assert layer.count(RowKind.TEXT_LAYER_EVERY_CLIP) == len(TEXT_PAGES)
-    assert clip.count(RowKind.TEXT_CLIP_INDEX) == 1 + len(TEXT_PAGES)
-    which = {RowKind.TEXT_LAYER_EVERY_CLIP, RowKind.TEXT_CLIP_INDEX}
+    which = {RowKind.TEXT_CLIP_PICK_ELSEWHERE}
+    for prefix, count in (("text layer", len(TEXT_PAGES)), ("text clip", 1 + len(TEXT_PAGES))):
+        firsts = [
+            _groups(page)[0].header_kind
+            for name, page in _PAGES.items()
+            if name.startswith(prefix)
+        ]
+        assert firsts.count(RowKind.TEXT_CLIP_PICK_HEADER) == count
     for rows in (layer, clip):
         settings = [kind for kind in rows if kind not in which]
         assert len(settings) == len(set(settings))
@@ -199,6 +202,6 @@ def test_each_text_setting_is_on_the_layers_pages_or_its_clips() -> None:
         for kind in TEXT_LAYER_SECTION_KINDS
         if row_spec(kind).affordance in (RowAffordance.HEADING, RowAffordance.COMMAND)
     }
-    # The clips on the layer's page are a list, one row for each.
-    listed = {RowKind.TEXT_LAYER_CLIP}
+    # Made for each clip: the list on the layer's page, and the buttons.
+    listed = {RowKind.TEXT_LAYER_CLIP, RowKind.TEXT_CLIP_PICK}
     assert {*layer, *clip} == TEXT_LAYER_SECTION_KINDS - headers_and_buttons - listed

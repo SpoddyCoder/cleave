@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pygame
@@ -206,6 +207,9 @@ class InspectorControls:
         if row is not None and row.command_ids:
             self._step_button(row, forward=forward)
             return
+        if row is not None and row.buttons:
+            self._step_wrapped_button(row, forward=forward)
+            return
         if row is None or row.descriptor is None:
             return
         desc = row.descriptor
@@ -233,12 +237,22 @@ class InspectorControls:
         index = max(0, min(len(ids) - 1, index + (1 if forward else -1)))
         self.focus_command(row, ids[index])
 
+    def _step_wrapped_button(self, row: InspectorRow, *, forward: bool) -> None:
+        """As ``_step_button``, along every line the row wraps onto."""
+        assert row.descriptor is not None
+        index = row.buttons.index(row.descriptor) + (1 if forward else -1)
+        index = max(0, min(len(row.buttons) - 1, index))
+        self.focus_row(replace(row, descriptor=row.buttons[index]))
+
     def _current_row(self) -> InspectorRow | None:
+        """The focused row, or the first. One of buttons names the focused one."""
         rows = self._navigable_rows()
         index = _cursor_index(rows, self._controls.shell_focus)
         if index is None:
             return rows[0] if rows else None
-        return rows[index]
+        row = rows[index]
+        cursor = self._controls.shell_focus.inspector_cursor
+        return replace(row, descriptor=cursor) if row.buttons else row
 
     def _navigable_rows(self) -> tuple[InspectorRow, ...]:
         view = self._view()
@@ -259,7 +273,7 @@ def _cursor_index(rows: tuple[InspectorRow, ...], focus: ShellFocusState) -> int
             continue
         if (
             focus.inspector_command_id is None
-            and focus.inspector_cursor == row.descriptor
+            and focus.inspector_cursor in (row.buttons or (row.descriptor,))
         ):
             return index
     return None

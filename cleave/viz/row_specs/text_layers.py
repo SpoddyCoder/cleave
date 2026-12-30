@@ -361,16 +361,6 @@ def _format_clip_text(state: TuningViewState, desc: RowDescriptor) -> str:
     return "" if clip is None else " ".join(clip.text.split())
 
 
-def _format_clip_index(state: TuningViewState, desc: RowDescriptor) -> str:
-    block = _block(state, desc)
-    if block.group is not None and block.multiple:
-        return f"{len(block.group.clips)} selected"
-    clips = block.layer.clips
-    if block.clip not in clips:
-        return "-"
-    return f"{clips.index(block.clip) + 1} of {len(clips)}"
-
-
 def _clip_at(state: TuningViewState, desc: RowDescriptor) -> TextClip | None:
     """The clip a row of the layer's list is for. None once it has gone."""
     clips = _block(state, desc).layer.clips
@@ -393,27 +383,32 @@ def _open_list_clip(controls: TuningControls, desc: RowDescriptor) -> None:
     controls.open_text_clip(desc.text_layer or "", desc.clip_index or 0)
 
 
-def _format_every_clip(state: TuningViewState, desc: RowDescriptor) -> str:
-    """How many clips the page changes. During a take, which holds the
-    selection, that can be fewer than all."""
-    block = _block(state, desc)
-    total = len(block.layer.clips)
-    changed = 0 if block.group is None else len(block.group.clips)
-    if changed != total:
-        return f"{changed} of {total}"
-    return f"all {total}" if total > 1 else str(total)
+def _pick_label(_state: TuningViewState, desc: RowDescriptor) -> str:
+    return str((desc.clip_index or 0) + 1)
 
 
-def _step_clip(
-    controls: TuningControls, desc: RowDescriptor, forward: bool, _large: bool
-) -> None:
-    controls.step_text_clip(desc.text_layer or "", 1 if forward else -1)
+def _format_picked(state: TuningViewState, desc: RowDescriptor) -> str:
+    """Whether the page changes this clip."""
+    clip, group = _clip_at(state, desc), _block(state, desc).group
+    if clip is None or group is None:
+        return "off"
+    return "on" if (desc.text_layer, clip.start) in group.keys else "off"
 
 
-def _clip_number(controls: TuningControls, desc: RowDescriptor) -> float:
-    layer = _controls(controls, desc)
-    clip = layer.clip()
-    return 0.0 if clip is None else layer.clips().index(clip) + 1
+def _pick_tooltip(state: TuningViewState, desc: RowDescriptor) -> str:
+    clip = _clip_at(state, desc)
+    return "" if clip is None else f"{format_marker_time(clip.start)}  {clip_words(clip)}"
+
+
+def _toggle_pick(controls: TuningControls, desc: RowDescriptor) -> None:
+    controls.text_layers.toggle_clip(
+        text_layer_id_of(desc.text_layer) or "", desc.clip_index or 0
+    )
+
+
+def _format_elsewhere(state: TuningViewState, desc: RowDescriptor) -> str:
+    count = _block(state, desc).elsewhere
+    return "1 clip" if count == 1 else f"{count} clips"
 
 
 def _edit_clip_text(controls: TuningControls, desc: RowDescriptor) -> None:
@@ -459,7 +454,7 @@ def _toggle_hold(controls: TuningControls, _desc: RowDescriptor) -> None:
 
 
 _CLIP_ON_SHOW_HELP = (
-    "Opened from the text layer, this page selects and changes every clip on it. Opened from a clip, it changes that clip, or all the clips selected on the timeline strip, on any text layer. General says which.",
+    "Opened from the text layer, this page selects and changes every clip on it. Opened from a clip, it changes that clip, or all the clips selected on the timeline strip, on any text layer. The lit buttons at the top say which, and you can turn clips on and off there.",
     "With several selected, a setting they do not share reads mixed. Changing it changes only that setting, on all of them: a number you step moves each by the same amount, and one you type, or a choice, goes to every clip.",
 )
 
@@ -596,36 +591,45 @@ SPECS: dict[RowKind, RowSpec] = {
         # Opening a clip changes nothing.
         blocked_by_section_lock=False,
     ),
-    RowKind.TEXT_LAYER_EVERY_CLIP: RowSpec(
+    RowKind.TEXT_CLIP_PICK_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Select clips to apply styles to",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Select Clips",
+        help_description=(
+            "The clips of this text layer, by number. The lit ones take every change to style, placement, and animation.",
+        ),
+        parent_group="text_layer",
+    ),
+    RowKind.TEXT_CLIP_PICK: RowSpec(
         affordance=RowAffordance.DISPLAY,
-        panel_label="clips",
+        panel_label="",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_every_clip,
+        format_label=_pick_label,
+        format_value=_format_picked,
+        tooltip=_pick_tooltip,
+        apply_action=_toggle_pick,
+        # Selecting clips changes nothing.
+        blocked_by_section_lock=False,
+        help_title="Select Clips",
+        help_entries=(
+            ("Left/Right", "previous/next clip"),
+            ("Enter", "select or deselect the clip"),
+        ),
+        help_description=(
+            "One button for each clip on this text layer, in the order they play. The lit ones are selected, and take every change to style, placement, and animation. At least one always is.",
+            "Point at a button to see when its clip starts, and its words. The timeline strip outlines the same clips.",
+        ),
+        parent_group="text_layer",
+    ),
+    RowKind.TEXT_CLIP_PICK_ELSEWHERE: RowSpec(
+        affordance=RowAffordance.DISPLAY,
+        panel_label="on other text layers",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_elsewhere,
         parent_group="text_layer",
         navigable=False,
-    ),
-    RowKind.TEXT_CLIP_INDEX: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="clip",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_clip_index,
-        apply_horizontal=_step_clip,
-        numeric=NumericEntry(
-            read=_clip_number,
-            write=lambda c, d, value: c.text_clip_editor.select_index(
-                d.text_layer or "", int(value) - 1
-            ),
-            limits=lambda c, d: (1, max(1, len(_controls(c, d).clips()))),
-        ),
-        # Looking at another clip changes nothing.
-        blocked_by_section_lock=False,
-        help_title="Clip",
-        help_entries=(("Left/Right", "previous/next clip"),),
-        help_description=(
-            "Which of the layer's clips you are editing, and how many it holds, or how many are selected. Step to another to show it on the preview and select only it on the timeline strip.",
-        ),
-        repeatable=True,
-        parent_group="text_layer",
     ),
     RowKind.TEXT_CLIP_ADD: RowSpec(
         affordance=RowAffordance.COMMAND,
@@ -650,7 +654,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Enter", "select every clip on this text layer"),),
         help_description=(
             "Selects every clip on this text layer, so the next change to how they look, where they sit, or how they move applies to them all.",
-            "To pick only some, Ctrl+click or Shift+click clips on the timeline strip. Ctrl+A there selects the clips on every text layer.",
+            "To pick only some, use the numbered buttons, or Ctrl+click or Shift+click clips on the timeline strip. Ctrl+A there selects the clips on every text layer.",
         ),
         parent_group="text_layer",
         # Selecting clips changes nothing.

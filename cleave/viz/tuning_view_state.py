@@ -328,6 +328,13 @@ class TextLayerBlock:
         """Whether the pages edit several selected clips."""
         return self.group is not None and self.group.multiple
 
+    @property
+    def elsewhere(self) -> int:
+        """How many of the clips the pages edit are on other text layers."""
+        if self.group is None:
+            return 0
+        return sum(layer.id != self.layer.id for layer, _ in self.group.clips)
+
 
 @dataclass
 class TextLayersBlock:
@@ -1078,6 +1085,8 @@ def view_state_structure_signature(
                     "has_title": group is not None and group.has_title,
                     "slides": group is not None and group.slides,
                     "several": group is not None and group.multiple,
+                    "elsewhere": group is not None
+                    and group.rows != {text_layer_key(layer.id)},
                 }
                 for layer in session.text.text_layers
                 for group in (

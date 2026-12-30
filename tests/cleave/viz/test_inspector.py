@@ -577,18 +577,18 @@ def test_text_pages_have_headings_and_text_identity() -> None:
     assert [_headings(rows) for rows in pages] == [
         [RowKind.PAGE_GENERAL_HEADER, RowKind.TEXT_LAYER_CLIPS_HEADER],
         [
-            RowKind.PAGE_GENERAL_HEADER,
+            RowKind.TEXT_CLIP_PICK_HEADER,
             RowKind.TEXT_LAYER_TITLE_HEADER,
             RowKind.TEXT_LAYER_TEXT_HEADER,
             RowKind.TEXT_LAYER_BACKGROUND_HEADER,
             RowKind.TEXT_LAYER_BORDER_HEADER,
         ],
         [
-            RowKind.PAGE_GENERAL_HEADER,
+            RowKind.TEXT_CLIP_PICK_HEADER,
             RowKind.TEXT_LAYER_PLACEMENT_BOX_HEADER,
             RowKind.TEXT_LAYER_WRAP_HEADER,
         ],
-        [RowKind.PAGE_GENERAL_HEADER, RowKind.TEXT_LAYER_ENTER_EXIT_HEADER],
+        [RowKind.TEXT_CLIP_PICK_HEADER, RowKind.TEXT_LAYER_ENTER_EXIT_HEADER],
     ]
     for key in (CARD_1, CARD_2):
         for page in text_page_ids(key):

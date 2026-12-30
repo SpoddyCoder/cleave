@@ -116,11 +116,21 @@ def _step(controls: TuningControls, kind: RowKind, forward: bool = True) -> None
     apply_field_horizontal(controls, _row(kind), forward, False)
 
 
+def _picked(controls: TuningControls) -> list[bool]:
+    """Which of the first layer's clip buttons are lit."""
+    view = controls.build_view_state(paused=True)
+    return [
+        format_row_value(view, replace(_row(RowKind.TEXT_CLIP_PICK), clip_index=index))
+        == "on"
+        for index in range(len(_clips(controls)))
+    ]
+
+
 # --- what the pages show
 
 
 def test_the_pages_name_how_many_are_selected_and_what_differs(controls) -> None:
-    assert _shown(controls, RowKind.TEXT_CLIP_INDEX) == "2 selected"
+    assert _picked(controls) == [True, True, False]
     for kind in (
         RowKind.TEXT_LAYER_BODY_FONT_SIZE,
         RowKind.TEXT_LAYER_ALIGN,
@@ -132,7 +142,7 @@ def test_the_pages_name_how_many_are_selected_and_what_differs(controls) -> None
     assert _shown(controls, RowKind.TEXT_LAYER_WRAP) == "off"
     # Alone, each reads its own.
     select_clip(controls.session, A, 1.0)
-    assert _shown(controls, RowKind.TEXT_CLIP_INDEX) == "1 of 3"
+    assert _picked(controls) == [True, False, False]
     assert _shown(controls, RowKind.TEXT_LAYER_BODY_FONT_SIZE) == "30px"
 
 
@@ -179,7 +189,8 @@ def test_a_layer_whose_clips_were_not_selected_last_shows_a_selected_one(
     layer = controls.text_layers.layer("text_1")
     # Not the clip at the playhead, which an edit would leave out.
     assert layer.clip() == THREE
-    assert _shown(controls, RowKind.TEXT_CLIP_INDEX) == "2 selected"
+    assert _picked(controls) == [False, False, True]
+    assert _shown(controls, RowKind.TEXT_CLIP_PICK_ELSEWHERE) == "1 clip"
     layer.set_number("body_font_size", 44)
     assert _looks(controls, "body_font_size") == [30, 50, 44]
     assert _looks(controls, "body_font_size", 1) == [44]
@@ -507,12 +518,6 @@ def test_delete_asks_about_every_selected_clip(controls) -> None:
     controls.modal_host.handle_keydown(keydown(pygame.K_ESCAPE))
     select_clip(controls.session, A, 1.0)
     assert delete.label_in(command_context(controls)).startswith("Delete clip…")
-
-
-def test_stepping_leaves_the_group(controls) -> None:
-    controls.step_text_clip(A, 1)
-    assert controls.session.timeline.clip_selection.sole_start(A) == 20.0
-    assert _shown(controls, RowKind.TEXT_CLIP_INDEX) == "3 of 3"
 
 
 def test_an_empty_layer_still_reads_and_does_nothing(controls) -> None:

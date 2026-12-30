@@ -299,14 +299,14 @@ def _text_pages(title: str) -> list[RowKind]:
 
 def test_a_text_layers_pages_style_titles_while_a_clip_has_one() -> None:
     words = [
-        RowKind.TEXT_CLIP_INDEX,
+        RowKind.TEXT_CLIP_PICK,
         RowKind.TEXT_CLIP_HEADER,
         RowKind.TEXT_CLIP_TITLE,
         RowKind.TEXT_CLIP_TEXT,
         RowKind.TEXT_CLIP_START,
     ]
     off, on = _text_pages(""), _text_pages("Name")
-    start = off.index(RowKind.TEXT_CLIP_INDEX)
+    start = off.index(RowKind.TEXT_CLIP_PICK)
     assert off[start : start + 5] == words
     style = [
         RowKind.TEXT_LAYER_TITLE_COLOUR,

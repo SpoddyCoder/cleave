@@ -1226,6 +1226,9 @@ class TuningControls:
         self.text_clip_editor.select_index(key, index)
         self.navigator.select(text_clip_node_id(key))
         self.navigator.activate()
+        self.shell_focus.inspector_cursor = RowDescriptor(
+            RowKind.TEXT_CLIP_PICK, text_layer=key, clip_index=index
+        )
 
     def _every_clip_selected(self, key: str) -> bool:
         """Whether the selection is every clip on the text layer, and no other."""
@@ -1374,10 +1377,6 @@ class TuningControls:
             if layer_id is None
             else self.text_layers.layer(layer_id).clip()
         )
-
-    def step_text_clip(self, key: str, delta: int) -> None:
-        """Show the text layer's next or previous clip, selected on the strip."""
-        self.text_clip_editor.select_next(key, self._current_text_clip(key), delta)
 
     def add_text_clip(self, key: str) -> None:
         """Add a clip to the text layer at the playhead, or in the next gap,

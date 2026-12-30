@@ -187,13 +187,6 @@ class TextClipEditor:
             select_clip(self.session, key, start)
         return True
 
-    def select_next(self, key: str, clip: TextClip | None, delta: int) -> None:
-        """Select the clip *delta* places after *clip*, stopping at the ends."""
-        clips = self.clips(key)
-        if clip not in clips:
-            return
-        self.select_index(key, clips.index(clip) + delta)
-
     def select_index(self, key: str, index: int) -> None:
         """Select the row's clip at *index* from the first, or the nearest end."""
         clips = self.clips(key)

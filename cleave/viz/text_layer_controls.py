@@ -73,6 +73,7 @@ from cleave.viz.fonts import step_text_font
 from cleave.viz.modal import ModalHost, TextAnswer, TextField
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import keeping_focus_row
+from cleave.viz.take_waits import SELECT_CLIPS, waits_for_take
 from cleave.viz.text_items import (
     TextClipGroup,
     TextLayerLook,
@@ -95,6 +96,7 @@ from cleave.viz.timeline_clip_edits import (
     clip_selection_allowed,
     set_clip_selection,
     show_text_clip,
+    toggle_clip_selected,
 )
 
 # How far an edge steps with no grid to step by.
@@ -654,6 +656,25 @@ class TextLayersControls:
                 (layer.key, shown.start),
             ),
         )
+
+    def toggle_clip(self, layer_id: str, index: int) -> None:
+        """Select the layer's clip at *index* too, or take it out. One of them
+        always stays selected, since the pages are about some clip."""
+        layer = self.layer(layer_id)
+        shown, clips = layer.clip(), layer.clips()
+        if shown is None or index >= len(clips):
+            return
+        if waits_for_take(self.session, SELECT_CLIPS, self._on_notification):
+            return
+        start = clips[index].start
+        # The clip at the playhead reads as selected before it is.
+        if not self.session.timeline.clip_selection.on_slot(layer.key):
+            show_text_clip(self.session, layer.key, shown.start)
+        if self.session.timeline.clip_selection.on_slot(layer.key) == (start,):
+            if self._on_notification is not None:
+                self._on_notification("Select another clip before deselecting this one")
+            return
+        toggle_clip_selected(self.session, layer.key, start)
 
     def toggle_locked(self, layer_id: str) -> None:
         """Lock or unlock the layer. Not an undo step."""
