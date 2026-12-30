@@ -1508,3 +1508,76 @@ def test_a_dialog_with_fields_validates_them_together() -> None:
     view = modal.view_state()
     assert view is not None and view.error == "Type"
     assert confirmed == []
+
+
+def _open_choice(modal: ModalHost) -> list[TextAnswer]:
+    answers: list[TextAnswer] = []
+    modal.prompt_text_fields(
+        "Add",
+        (
+            TextField("name", "One", single_line=True, follow=lambda a: a[1].title()),
+            TextField("pick", "one", options=("one", "two", "three", "four")),
+        ),
+        answers.append,
+        select_all=True,
+    )
+    return answers
+
+
+def _drafts(modal: ModalHost) -> list[str]:
+    view = modal.view_state()
+    assert view is not None
+    return [field.draft for field in view.text_fields]
+
+
+def _press(modal: ModalHost, *keys: int) -> None:
+    for key in keys:
+        assert modal.handle_keydown(_keydown(key))
+
+
+def test_enter_passes_over_a_choice_since_it_has_an_answer() -> None:
+    modal = ModalHost()
+    answers = _open_choice(modal)
+    _press(modal, pygame.K_RETURN, pygame.K_RETURN)
+    assert answers == [("One", "one")]
+
+
+def test_arrows_step_a_choice_and_the_text_that_follows_it() -> None:
+    modal = ModalHost()
+    answers = _open_choice(modal)
+    _press(modal, pygame.K_TAB)
+    assert not modal.typing_text
+    _press(modal, pygame.K_LEFT)
+    assert _drafts(modal) == ["One", "one"]
+    _press(modal, pygame.K_RIGHT, pygame.K_RIGHT)
+    assert _drafts(modal) == ["Three", "three"]
+    # Typed characters go nowhere while the choice has focus.
+    modal.handle_text_input("x")
+    assert _drafts(modal) == ["Three", "three"]
+    _press(modal, pygame.K_RETURN, pygame.K_RETURN)
+    assert answers == [("Three", "three")]
+
+
+def test_a_choice_opens_its_list_and_esc_closes_only_that() -> None:
+    modal = ModalHost()
+    _open_choice(modal)
+    _press(modal, pygame.K_TAB, pygame.K_SPACE)
+    assert modal.view_state().form_choice is not None
+    _press(modal, pygame.K_ESCAPE)
+    assert modal.active and modal.view_state().form_choice is None
+    _press(modal, pygame.K_SPACE, pygame.K_DOWN, pygame.K_RETURN)
+    assert modal.view_state().form_choice is None
+    assert _drafts(modal) == ["Two", "two"]
+
+
+def test_typed_text_stops_following_until_it_is_cleared_or_put_back() -> None:
+    modal = ModalHost()
+    _open_choice(modal)
+    modal.handle_text_input("Mine")
+    modal.set_form_value(1, 1)
+    assert _drafts(modal) == ["Mine", "two"]
+    modal.focus_text_field(0, field=0)
+    _press(modal, pygame.K_ESCAPE)
+    assert _drafts(modal) == ["Two", "two"]
+    modal.set_form_value(1, 2)
+    assert _drafts(modal) == ["Three", "three"]

@@ -160,7 +160,7 @@ def test_add_layer_save_round_trip_leaves_cfg_layers_untouched(
         projectm_fps=30,
         texture_paths=[],
     )
-    slot = manager.add_layer()
+    slot = manager.add_layer("full_mix", "")
 
     assert slot == "layer_2"
     assert cfg.layers == cfg_layers_before

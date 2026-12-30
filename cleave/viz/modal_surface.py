@@ -39,6 +39,7 @@ from cleave.viz.modal import (
     ModalKind,
     ModalLabeledLine,
     ModalViewState,
+    TextFieldView,
     TextFocusRegion,
     list_detail_text,
 )
@@ -1251,6 +1252,11 @@ class ModalSurface:
                 y += form_heading_height(line_h, first=index == 0)
                 heading_y = y - form_row_height(line_h) + form_row_pad_y()
                 _text(draw, x, heading_y, heading, palette().subheading)
+            if block.field.choice is not None:
+                y = self._draw_text_choice(
+                    draw, block.field, (ox, oy, panel_w), (x, y, content_w), line_gap
+                )
+                continue
             hit, y = self._draw_text_field(
                 draw, block, (ox, oy, panel_w), (x, y, content_w), line_gap
             )
@@ -1272,6 +1278,46 @@ class ModalSurface:
             y=y,
             line_h=line_h,
         )
+
+    def _draw_text_choice(
+        self,
+        draw: imgui.ImDrawList,
+        field: TextFieldView,
+        panel: tuple[int, int, int],
+        at: tuple[int, int, int],
+        line_gap: int,
+    ) -> int:
+        """A field that is a choice, from *at* (x, y, width): its label, then
+        its options, as tall as a text field's box. Returns the y under it."""
+        view = self.view
+        row = field.choice
+        assert row is not None
+        x, y, width = at
+        line_h = self.measure.get_linesize()
+        _text(draw, x, y, field.label, palette().label)
+        y += line_h + line_gap
+        height = line_h + text_box_pad() * 2
+        if row.focused:
+            ox, oy, panel_w = panel
+            hx, hy, hw, hh = focus_highlight_rect(
+                self.measure, panel_width=panel_w, y=y - oy, line_h=height
+            )
+            _highlight_option(draw, (ox + hx, oy + hy, hw, hh))
+        rect = (x, y, width, height)
+        open_row = None if view.form_choice is None else view.form_choice.target
+        self._form_controls[field.index] = rect
+        self._form_hits += tuple(
+            _draw_form_control(
+                draw,
+                self.measure,
+                row,
+                field.index,
+                rect=rect,
+                open_=open_row == field.index,
+                hover=open_row is None,
+            )
+        )
+        return y + height
 
     def _draw_text_field(
         self,
@@ -1452,6 +1498,8 @@ class ModalSurface:
             None,
         )
         button = _index_at(self.text_button_rects, x, y)
+        if clicked and self._record_form_click(x, y):
+            return
         if field is not None:
             request_pointer(PointerShape.TEXT)
         elif button is not None:

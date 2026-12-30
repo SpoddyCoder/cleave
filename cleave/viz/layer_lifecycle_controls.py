@@ -10,9 +10,11 @@ from cleave.layer_names import (
     own_visualizer_name,
     visualizer_name,
 )
+from cleave.config_schema.layers import DEFAULT_NEW_LAYER_STEM
+from cleave.stems import StemSource, stem_control_label
 from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.live_layer_bindings import LiveLayerBindings
-from cleave.viz.modal import ModalHost
+from cleave.viz.modal import ModalHost, TextAnswer, TextField
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import row_name
 from cleave.viz.take_waits import (
@@ -122,18 +124,53 @@ class LayerLifecycleController:
             return False
         return bool(self._layer_manager.can_remove())
 
-    def add(self) -> None:
+    def prompt_add(self) -> None:
+        """Ask for a new visualizer's name and stem, then add it. The name is
+        the stem's until the user types one. Nothing is added until it is
+        confirmed."""
+        if not self.can_add() or self._waits(ADD_VISUALIZER):
+            return
+        stems = {stem_control_label(stem): stem for stem in self.session.stem_sources}
+
+        def add(answer: TextAnswer) -> None:
+            name, stem = answer
+            self.add(stems[stem], name)
+
+        self._modal.prompt_text_fields(
+            "Add visualizer",
+            (
+                TextField(
+                    "layer name",
+                    visualizer_name("", DEFAULT_NEW_LAYER_STEM),
+                    single_line=True,
+                    max_length=LAYER_NAME_MAX,
+                    follow=lambda answer: visualizer_name("", stems[answer[1]]),
+                ),
+                TextField(
+                    "driving stem",
+                    stem_control_label(DEFAULT_NEW_LAYER_STEM),
+                    single_line=True,
+                    tip="the visualizer shows only while it plays",
+                    options=tuple(stems),
+                ),
+            ),
+            add,
+            select_all=True,
+        )
+
+    def add(self, stem: StemSource = DEFAULT_NEW_LAYER_STEM, name: str = "") -> None:
+        """Add a visualizer behind the others, driven by *stem*."""
         if self._layer_manager is None or not self.can_add():
             return
         if self._waits(ADD_VISUALIZER):
             return
-        self._layer_manager.add_layer()
+        slot = self._layer_manager.add_layer(stem, own_visualizer_name(name, stem))
         if self._on_rebuild_view is not None:
             self._on_rebuild_view()
         if self._on_focus_after_add is not None:
             self._on_focus_after_add()
         if self._on_notification is not None:
-            self._on_notification(f"Added visualizer {len(self.session.layer_z_order)}")
+            self._on_notification(f"Added {row_name(self.session, slot)}")
 
     def _rename_refused(self, slot: str) -> bool:
         """Whether the visualizer's lock keeps its name. Says so."""

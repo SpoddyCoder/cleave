@@ -8,7 +8,7 @@ from enum import Enum
 
 import pygame
 
-from cleave.choice import ChoiceKind, choice_kind, step_index
+from cleave.choice import ChoiceKind, choice_index, choice_kind, step_index
 from cleave.viz.brand import Logo
 from cleave.viz.choice_list import (
     ChoiceListKey,
@@ -282,6 +282,21 @@ def _form_row_views(
     return tuple(rows)
 
 
+def _text_choice_view(state: TextModalState, index: int) -> FormRowView | None:
+    """The field at *index* as a form's row, when it is a choice."""
+    field = state.fields[index]
+    options = field.spec.options
+    if not options:
+        return None
+    return FormRowView(
+        field.spec.label,
+        choice_kind(len(options)),
+        options,
+        choice_index(options, field.draft),
+        state.focus_region is TextFocusRegion.FIELD and index == state.field_index,
+    )
+
+
 # Rows a list dialog shows at once; more scroll.
 LIST_VISIBLE_ROWS = 10
 
@@ -424,9 +439,14 @@ class ModalLabeledLine:
         return f"{self.label}: {self.value}"
 
 
+# Every field's text.
+TextAnswer = tuple[str, ...]
+
+
 @dataclass(frozen=True)
 class TextField:
-    """One text field of a dialog that has several."""
+    """One field of a dialog that has several: text, or with ``options`` a
+    choice, whose text is always one of them."""
 
     label: str
     initial: str = ""
@@ -439,15 +459,15 @@ class TextField:
     tip: str = ""
     # A heading drawn above the field, which starts a section of the dialog.
     heading: str | None = None
+    options: tuple[str, ...] = ()
+    # Its text while the user has not typed any, from what the other fields
+    # hold, so that it follows a choice.
+    follow: Callable[[TextAnswer], str] | None = None
 
     @property
     def shown_label(self) -> str:
         notes = ", ".join(filter(None, ("optional" if self.optional else "", self.tip)))
         return f"{self.label} ({notes})" if notes else self.label
-
-
-# Every field's text.
-TextAnswer = tuple[str, ...]
 
 
 @dataclass
@@ -456,6 +476,9 @@ class TextFieldState:
     draft: str
     caret_index: int
     anchor_index: int | None = None
+    # What Esc goes back to: the text it opened with, or the one that follows
+    # the other fields.
+    initial: str = ""
 
 
 @dataclass
@@ -505,7 +528,11 @@ class TextModalState:
 
     @property
     def initial(self) -> str:
-        return self.field.spec.initial
+        return self.field.initial
+
+    @property
+    def options(self) -> tuple[str, ...]:
+        return self.field.spec.options
 
     @property
     def single_line(self) -> bool:
@@ -521,8 +548,11 @@ class TextModalState:
 
     def next_field(self) -> int | None:
         """Where Enter goes: the field after one that has to be filled in, or
-        after an optional one the next that has to be. None when it is done."""
+        after an optional one the next that has to be. A choice always has an
+        answer, so it is passed over. None when it is done."""
         for index in range(self.field_index + 1, len(self.fields)):
+            if self.fields[index].spec.options:
+                continue
             if not (self.field.spec.optional and self.fields[index].spec.optional):
                 return index
         return None
@@ -538,6 +568,8 @@ class TextFieldView:
     single_line: bool
     caret_index: int
     heading: str | None = None
+    # Drawn like a form's row when the field is a choice.
+    choice: FormRowView | None = None
 
 
 @dataclass
@@ -706,12 +738,14 @@ class ModalHost:
                         field.spec.single_line,
                         field.caret_index,
                         field.spec.heading,
+                        _text_choice_view(text, index),
                     )
                     for index, field in enumerate(text.fields)
                     if len(text.fields) > 1
                 ),
                 text_field_index=text.field_index,
                 selection=selection_range(text) if text.editing else None,
+                form_choice=choice_list_view(self._form_choice),
             )
         form = self._form_state
         form_rows: tuple[FormRowView, ...] = ()
@@ -1026,6 +1060,7 @@ class ModalHost:
                     spec.initial,
                     len(spec.initial),
                     0 if select_all and spec.initial else None,
+                    spec.initial,
                 )
                 for spec in fields
             ),
@@ -1242,7 +1277,12 @@ class ModalHost:
         return (ModalHelpSection(title, request.help, keys=tuple(keys)),)
 
     def set_form_value(self, row: int, value: int) -> None:
-        """Focus row ``row`` and choose option ``value``."""
+        """Focus row ``row`` and choose option ``value``. In a text dialog the
+        row is a field that is a choice."""
+        text = self._text_state_or_none()
+        if text is not None:
+            self._choose_text_option(text, row, value)
+            return
         state = self._form_state
         if state is None:
             return
@@ -1287,7 +1327,12 @@ class ModalHost:
         self._form_key_repeat.disarm()
 
     def open_form_choice(self, row: int) -> None:
-        """Focus row ``row`` and open its option list, when it is a combo."""
+        """Focus row ``row`` and open its option list, when it is a combo. In a
+        text dialog the row is a field that is a choice."""
+        text = self._text_state_or_none()
+        if text is not None:
+            self._open_text_choice(text, row)
+            return
         state = self._form_state
         if state is None:
             return
@@ -1715,6 +1760,12 @@ class ModalHost:
         state = self._text_state
         if state is None:
             return True
+        choice = self._form_choice
+        if choice is not None:
+            outcome = handle_choice_list_key(choice, event.key)
+            if outcome in (ChoiceListKey.PICKED, ChoiceListKey.CLOSED):
+                self._form_choice = None
+            return True
         if event.key == pygame.K_TAB:
             self.enter_keyboard_modality()
             self._step_text_focus(state, -1 if mod_shift(event.mod) else 1, edit=True)
@@ -1804,14 +1855,65 @@ class ModalHost:
             delta = -1 if event.key == pygame.K_LEFT else 1
             if state.focus_region == TextFocusRegion.BUTTONS:
                 state.button_index = (state.button_index + delta) % 2
+            elif state.options:
+                at = choice_index(state.options, state.draft)
+                self._choose_text_option(state, state.field_index, at + delta)
+            return True
+        if (
+            event.key == pygame.K_SPACE
+            and state.focus_region == TextFocusRegion.FIELD
+            and state.options
+        ):
+            self.enter_keyboard_modality()
+            self._open_text_choice(state, state.field_index)
             return True
         if event.key == pygame.K_RETURN:
+            if state.focus_region == TextFocusRegion.FIELD and state.options:
+                self._leave_text_edit(state, focus_region=TextFocusRegion.BUTTONS)
+                return True
             if state.focus_region == TextFocusRegion.FIELD:
                 self.focus_text_field(state.caret_index)
                 return True
             self.activate_text_button(state.button_index)
             return True
         return True
+
+    def _choose_text_option(
+        self, state: TextModalState, index: int, value: int
+    ) -> None:
+        """Focus the choice at *index* and choose option *value*, stopping at
+        either end. Text that follows it and was not typed changes with it."""
+        self._go_to_field(state, index)
+        self._leave_text_edit(state)
+        options = state.options
+        if not options:
+            return
+        state.draft = options[max(0, min(value, len(options) - 1))]
+        state.error = None
+        answer = state.answer
+        for field in state.fields:
+            if field.spec.follow is None:
+                continue
+            untouched = field.draft in ("", field.initial)
+            field.initial = field.spec.follow(answer)
+            if untouched:
+                field.draft = field.initial
+                field.caret_index = len(field.draft)
+                field.anchor_index = 0 if field.draft else None
+
+    def _open_text_choice(self, state: TextModalState, index: int) -> None:
+        """Focus the choice at *index* and open its list, when it is a combo."""
+        self._go_to_field(state, index)
+        self._leave_text_edit(state)
+        options = state.options
+        if not options or choice_kind(len(options)) is not ChoiceKind.COMBO:
+            return
+        self._form_choice = ChoiceListState(
+            target=index,
+            options=options,
+            start=choice_index(options, state.draft),
+            on_pick=lambda value: self._choose_text_option(state, index, value),
+        )
 
     def _confirm_text(self, state: TextModalState) -> None:
         if self._show_text_validation_error(state):
@@ -1849,6 +1951,10 @@ class ModalHost:
         *,
         extend: bool = False,
     ) -> None:
+        """Type in the current field. One that is a choice only takes focus."""
+        if state.options:
+            self._leave_text_edit(state)
+            return
         if not state.editing:
             extend = False
         state.editing = True
@@ -1889,6 +1995,7 @@ class ModalHost:
         self.stop_text_input()
         state = self._text_state
         self._text_state = None
+        self._form_choice = None
         self._request = None
         self._focus_index = 0
         if invoke_cancel and state is not None and state.on_cancel is not None:

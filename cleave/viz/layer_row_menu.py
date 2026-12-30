@@ -12,9 +12,9 @@ from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import LayerType, is_text_key, row_place, rows_like
 from cleave.viz.take_waits import REORDER_LAYERS, take_hint
 
-# Text asks for its words first, so it ends in an ellipsis.
+# Each opens a dialog first, so they end in an ellipsis.
 _ADD_LABELS: tuple[tuple[LayerType, str], ...] = (
-    ("visualizer", "Visualizer"),
+    ("visualizer", "Visualizer…"),
     ("text", "Text…"),
 )
 

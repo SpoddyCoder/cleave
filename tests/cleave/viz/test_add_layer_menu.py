@@ -130,7 +130,7 @@ def test_each_button_and_the_shortcut_open_the_same_menu(
         _open_menu(source, controls, host, frame)
         assert _open_ids(controls) == ADD_IDS
         assert [entry.label for entry in controls.context_menu.items()] == [
-            "Visualizer",
+            "Visualizer\u2026",
             "Text\u2026",
         ]
         menu = controls.add_layer_menu
@@ -140,7 +140,10 @@ def test_each_button_and_the_shortcut_open_the_same_menu(
         # From the keyboard, Enter is enough.
         assert controls.context_menu.highlight == (0 if source == "shortcut" else None)
         assert controls.context_menu.activate(0)
-        manager.add_layer.assert_called_once_with()
+        assert controls.modal_host.view_state().cta == "Add visualizer"
+        controls.modal_host.cancel()
+        controls.modal_host.cancel()
+        manager.add_layer.assert_not_called()
         _open_menu(source, controls, host, frame)
         controls.context_menu.activate(1)
         assert controls.modal_host.view_state().cta == "Add text layer"
@@ -158,7 +161,8 @@ def test_every_row_in_the_list_has_the_same_submenu(node_id: str) -> None:
     assert [item.id for item in items] == SUBMENU_IDS
     assert all(item.enabled for item in items)
     items[0].run()
-    manager.add_layer.assert_called_once_with()
+    assert controls.modal_host.view_state().cta == "Add visualizer"
+    manager.add_layer.assert_not_called()
     items[1].run()
     assert controls.modal_host.view_state().cta == "Add text layer"
 

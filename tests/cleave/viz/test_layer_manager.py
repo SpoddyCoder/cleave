@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from cleave.config_schema.layers import (
+    DEFAULT_BLEND_MODE,
     MAX_LAYER_COUNT,
     MIN_LAYER_COUNT,
 )
@@ -109,19 +110,21 @@ def test_add_layer_updates_session_and_collections_not_cfg(
     )
     build_single.return_value = stem_layer
 
-    slot = manager.add_layer()
+    slot = manager.add_layer("drums", "Kick")
 
     assert slot == "layer_2"
     assert manager.cfg.layers == cfg_layers_before
     assert manager.cfg.layer_z_order == cfg_order_before
     assert manager.session.layer_z_order == ["layer_1", "layer_2"]
-    assert manager.session.layers["layer_2"].stem == "full_mix"
+    added = manager.session.layers["layer_2"]
+    assert (added.stem, added.name) == ("drums", "Kick")
+    assert added.blend_mode == DEFAULT_BLEND_MODE["drums"]
     assert manager.layers_by_slot["layer_2"] is stem_layer
     assert manager.playlists["layer_2"] is playlist
     assert stem_layer in manager.layers
     build_single.assert_called_once()
     runtime = build_single.call_args.args[1]
-    assert runtime.audio_gain == manager.session.project.full_mix_audio_gain
+    assert runtime.audio_gain == manager.session.project.stem_audio_gain
     compositor.resize_layer_fbo.assert_called()
 
 

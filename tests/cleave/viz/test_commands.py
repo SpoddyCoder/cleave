@@ -849,7 +849,7 @@ def test_add_selects_new_layer_and_delete_selects_neighbour() -> None:
     controls.shell_focus.selected_id = "layers"
     controls.shell_focus.nav_expanded.discard("layers")
 
-    def add_layer() -> str:
+    def add_layer(_stem: str, _name: str) -> str:
         slot = "layer_3"
         controls.session.layer_z_order.append(slot)
         controls.session.layers[slot] = LayerRuntime(

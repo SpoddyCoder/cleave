@@ -1632,6 +1632,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Add Layer",
         help_description=(
             "Opens a menu of what to add: a visualizer or text. The new layer goes behind the others of its kind, and its page opens.",
+            "A visualizer asks for its name and the stem that drives it. The name is the stem's until you type one, and the visualizer shows only while its stem plays.",
             "Text puts words on the video, such as a caption or the credits. Type a title, a body, or both, and they start at the playhead. You can also name the layer, to tell it from others in the editor.",
             "For more words with the same look and place, such as the next line of a verse, use Add clip on the layer's page instead.",
             "A project can hold up to eight visualizers, and as much text as you like.",

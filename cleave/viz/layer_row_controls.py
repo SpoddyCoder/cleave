@@ -52,9 +52,10 @@ class LayerRowControls:
         return take_hint(self.session, ADD_VISUALIZER)
 
     def add(self, layer_type: LayerType) -> None:
-        """Add a visualizer at once, or ask for the words of a text layer."""
+        """Ask for a visualizer's name and stem, or a text layer's words, then
+        add it."""
         if layer_type == "visualizer":
-            self._visualizers.add()
+            self._visualizers.prompt_add()
         else:
             self._text.prompt_add()
 

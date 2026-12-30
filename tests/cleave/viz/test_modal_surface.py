@@ -1390,3 +1390,35 @@ def test_checklist_click_on_a_row_flips_its_tick() -> None:
     assert view is not None
     assert [row.checked for row in view.list_rows] == [False, False]
     assert view.list_rows[1].focused
+
+
+def test_a_choice_field_draws_in_the_panel_and_opens_its_list() -> None:
+    dialog = ModalHost()
+    dialog.prompt_text_fields(
+        "Add",
+        (
+            TextField("name", "One", single_line=True),
+            TextField("pick", "one", options=("one", "two", "three", "four")),
+        ),
+        lambda _answer: None,
+    )
+    view = dialog.view_state()
+    assert view is not None
+    with headless_shell_host() as host:
+        surface = ModalSurface(view, ImGuiTextMeasure())
+        _idle(host, surface)
+        assert surface.panel_rect is not None
+        left, top, width, height = surface.panel_rect
+        x, y, w, h = surface._form_controls[1]
+        name = surface._text_field_hits[0].press_rect
+        assert left <= x and x + w <= left + width
+        assert name[1] + name[3] < y
+        assert y + h < surface.text_button_rects[0][1] < top + height
+        _pointer(host, surface, (x + w // 2, y + h // 2), click=True)
+        assert surface.intent == ModalPointerIntent(
+            ModalPointerKind.OPEN_FORM_CHOICE, index=1
+        )
+        apply_modal_pointer(dialog, surface.intent)
+        surface.view = dialog.view_state()
+        _idle(host, surface)
+        assert len(surface.choice_list_rows) == 4

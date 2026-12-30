@@ -167,7 +167,7 @@ def test_delete_layer_at_min_shows_toast() -> None:
 def test_adding_a_visualizer_calls_the_manager() -> None:
     controls, manager = make_controls_with_manager(("layer_1",))
 
-    def add_layer() -> None:
+    def add_layer(_stem: str, _name: str) -> str:
         controls.session.layer_z_order.append("layer_2")
         controls.session.layers["layer_2"] = LayerRuntime(
             playlist=make_playlist("layer_2"),
@@ -175,11 +175,15 @@ def test_adding_a_visualizer_calls_the_manager() -> None:
             stem="bass",
             opacity_pct=50,
         )
+        return "layer_2"
 
     manager.add_layer.side_effect = add_layer
     controls.layer_rows.add("visualizer")
+    manager.add_layer.assert_not_called()
+    controls.modal_host.activate_text_button(0)
 
-    manager.add_layer.assert_called_once()
+    manager.add_layer.assert_called_once_with("full_mix", "")
+    assert _toast(controls) == "Added VIZ 2: Bass"
     assert "layer_2" in controls.session.layer_z_order
 
 

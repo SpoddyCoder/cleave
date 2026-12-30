@@ -7,7 +7,6 @@ from pathlib import Path
 
 from cleave.config import CleaveConfig
 from cleave.config_schema.layers import (
-    DEFAULT_NEW_LAYER_STEM,
     MAX_LAYER_COUNT,
     MIN_LAYER_COUNT,
     next_layer_slot,
@@ -43,6 +42,7 @@ from cleave.viz.visualiser_resolution import CanvasSizes
 from cleave.viz.mix_player import MixPlayer
 from cleave.viz.preset_switching import advance_preset_switching
 from cleave.stem_pcm import StemPcmBank
+from cleave.stems import StemSource
 from cleave.viz.playback import PlaybackState, current_sec, seek
 
 
@@ -91,7 +91,9 @@ class LayerManager:
     def can_remove(self) -> bool:
         return len(self.session.layer_z_order) > MIN_LAYER_COUNT
 
-    def add_layer(self) -> str:
+    def add_layer(self, stem: StemSource, name: str) -> str:
+        """Add a visualizer driven by *stem*, behind the others. An empty
+        *name* lets it go by its stem."""
         slot = next_layer_slot(self.session.layer_z_order)
         playlist = scan_single_layer(
             slot, self.preset_root, self.project_dir, catalog=self.catalog
@@ -100,7 +102,9 @@ class LayerManager:
             slot,
             playlist,
             self.preset_root,
-            self.session.project.default_audio_gain(DEFAULT_NEW_LAYER_STEM),
+            self.session.project.default_audio_gain(stem),
+            stem,
+            name,
         )
         z_index = len(self.session.layer_z_order)
         width, height = preview_layer_size(

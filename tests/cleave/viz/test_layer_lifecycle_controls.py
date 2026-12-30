@@ -57,7 +57,50 @@ def _make_controller(
     return controller, session, modal, manager
 
 
-def test_add_runs_at_once_without_a_prompt() -> None:
+def test_the_dialog_asks_for_a_name_and_a_stem() -> None:
+    controller, session, modal, manager = _make_controller()
+    controller.prompt_add()
+    view = modal.view_state()
+    assert view is not None
+    assert view.cta == "Add visualizer"
+    assert [field.draft for field in view.text_fields] == ["Mix", "full-mix"]
+    choice = view.text_fields[1].choice
+    assert choice is not None
+    assert len(choice.options) == len(session.stem_sources)
+    manager.add_layer.assert_not_called()
+
+    modal.set_form_value(1, choice.options.index("drums"))
+    assert modal.view_state().text_fields[0].draft == "Drums"
+    modal.activate_text_button(0)
+    # The stem's own name is kept as none, so it goes on following the stem.
+    manager.add_layer.assert_called_once_with("drums", "")
+
+
+def test_a_typed_name_outlasts_the_stem() -> None:
+    controller, session, modal, manager = _make_controller()
+    controller.prompt_add()
+    modal.handle_text_input("Kick")
+    modal.set_form_value(1, session.stem_sources.index("drums"))
+    assert modal.view_state().text_fields[0].draft == "Kick"
+    modal.activate_text_button(0)
+    manager.add_layer.assert_called_once_with("drums", "Kick")
+
+
+def test_cancelling_adds_nothing() -> None:
+    controller, _session, modal, manager = _make_controller()
+    controller.prompt_add()
+    modal.activate_text_button(1)
+    assert not modal.active
+    manager.add_layer.assert_not_called()
+
+
+def test_a_full_project_opens_no_dialog() -> None:
+    controller, _session, modal, _manager = _make_controller(can_add=False)
+    controller.prompt_add()
+    assert not modal.active
+
+
+def test_add_rebuilds_and_focuses() -> None:
     rebuilt: list[str] = []
     focused: list[str] = []
     controller, _session, modal, manager = _make_controller(

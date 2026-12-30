@@ -713,7 +713,15 @@ def measure_text_panel(
             for field in state.text_fields
             for text in (field.label, field.heading or "")
         )
-        field_w = max(field_w, label_w)
+        choice_w = max(
+            (
+                form_control_width(measure, field.choice)
+                for field in state.text_fields
+                if field.choice is not None
+            ),
+            default=0,
+        )
+        field_w = max(field_w, label_w, choice_w)
         fields_h += text_fields_overhead(state.text_fields, line_h, line_gap)
     error_line = text_error_line(state)
 

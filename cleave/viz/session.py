@@ -989,6 +989,8 @@ def new_layer_runtime(
     playlist: PresetPlaylist,
     preset_root: Path,
     audio_gain: float,
+    stem: StemSource = DEFAULT_NEW_LAYER_STEM,
+    name: str = "",
 ) -> LayerRuntime:
     """Session runtime for a newly added layer (not YAML LayerConfig)."""
     del slot
@@ -997,9 +999,10 @@ def new_layer_runtime(
         playlist=playlist,
         layer_preset=playlist.anchor,
         browse_floor=preset_browse_floor(preset, preset_root),
-        stem=DEFAULT_NEW_LAYER_STEM,
+        name=name,
+        stem=stem,
         audio_gain=audio_gain,
-        blend_mode=DEFAULT_BLEND_MODE[DEFAULT_NEW_LAYER_STEM],
+        blend_mode=DEFAULT_BLEND_MODE[stem],
     )
 
 
