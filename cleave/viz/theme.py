@@ -331,7 +331,7 @@ def timeline_ui_metrics(*, scale: float | None = None) -> TimelineUiMetrics:
 
 # Clear space above and below the rule between the text layers and the
 # visualizers, in the navigator and on the timeline strip.
-GROUP_RULE_MARGIN_PX = 3
+GROUP_RULE_MARGIN_PX = 2
 
 
 def group_rule_margin_px() -> int:
