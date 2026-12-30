@@ -29,7 +29,7 @@ from tests.support.text_cards import text_clip
 def _layers(*layers: Any) -> tuple[TextLayerConfig, ...]:
     """*layers* as read from a project with one visualizer behind them."""
     visualizer = {"id": "layer_1", "type": "visualizer", "preset": "a.milk"}
-    _visualizers, texts = parse_layers_section(
+    _visualizers, texts, _order = parse_layers_section(
         {"layers": [*layers, visualizer]}, ParseCtx(preset_root=Path("/presets"))
     )
     return texts

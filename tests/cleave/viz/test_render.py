@@ -115,7 +115,7 @@ def _session_with_enable_cue_at(beat_t: float) -> TuningSession:
     cues = canonicalize(0.0, [SlotCue(t=beat_t, level=1.0)])
     lane = TimelineLane(baseline=0.0, cues=cues)
     return TuningSession(
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
         timeline=TimelineRuntime(lanes=own_lanes(DEFAULT_LAYER_SLOTS) | {"layer_1": lane}),
         layers={
             slot: LayerRuntime(
@@ -161,7 +161,7 @@ def _mock_render_runtime(
     seed.cfg.render_fps = fps
     seed.cfg.render = RenderConfig()
     seed.session = TuningSession(
-        layer_z_order=[],
+        layer_order=[],
         post_fx=_post_fx_runtime(
             enabled=False, fade_in_end=0.0, fade_out_start=0.0
         ),
@@ -1055,11 +1055,11 @@ def test_render_prores_output_must_be_mov(
 
 
 @patch(
-    "cleave.viz.frame_finish.live_text_alpha",
+    "cleave.viz.layer_stack.live_text_alpha",
     side_effect=lambda *a, enabled=True, preview=False, **k: (1.0 if enabled else 0.0),
 )
-@patch("cleave.viz.frame_finish.build_card_layers")
-@patch("cleave.viz.frame_finish.composite_card_with_alpha")
+@patch("cleave.viz.layer_stack.build_card_layers")
+@patch("cleave.viz.layer_stack.composite_card_with_alpha")
 @patch.object(render_mod, "pygame")
 @patch.object(render_mod, "ffmpeg_executable", return_value="/usr/bin/ffmpeg")
 @patch.object(render_mod, "subprocess")
@@ -1140,8 +1140,8 @@ def test_render_calls_text_compositing_when_enabled(
         assert "t_sec" in call.kwargs
 
 
-@patch("cleave.viz.frame_finish.build_card_layers")
-@patch("cleave.viz.frame_finish.composite_card_with_alpha")
+@patch("cleave.viz.layer_stack.build_card_layers")
+@patch("cleave.viz.layer_stack.composite_card_with_alpha")
 @patch.object(render_mod, "pygame")
 @patch.object(render_mod, "ffmpeg_executable", return_value="/usr/bin/ffmpeg")
 @patch.object(render_mod, "subprocess")
@@ -1200,10 +1200,10 @@ def test_render_skips_text_when_disabled(
 
 
 @patch(
-    "cleave.viz.frame_finish.live_text_alpha",
+    "cleave.viz.layer_stack.live_text_alpha",
     side_effect=lambda *a, enabled=True, preview=False, **k: (1.0 if enabled else 0.0),
 )
-@patch("cleave.viz.frame_finish.composite_card_with_alpha")
+@patch("cleave.viz.layer_stack.composite_card_with_alpha")
 @patch.object(render_mod, "pygame")
 @patch.object(render_mod, "ffmpeg_executable", return_value="/usr/bin/ffmpeg")
 @patch.object(render_mod, "subprocess")
@@ -1366,10 +1366,10 @@ def test_render_present_content_every_frame(
 
 
 @patch(
-    "cleave.viz.frame_finish.live_text_alpha",
+    "cleave.viz.layer_stack.live_text_alpha",
     side_effect=lambda *a, enabled=True, preview=False, **k: (1.0 if enabled else 0.0),
 )
-@patch("cleave.viz.frame_finish.build_card_layers")
+@patch("cleave.viz.layer_stack.build_card_layers")
 @patch.object(render_mod, "pygame")
 @patch.object(render_mod, "ffmpeg_executable", return_value="/usr/bin/ffmpeg")
 @patch.object(render_mod, "subprocess")
@@ -1450,7 +1450,7 @@ def test_render_text_frame_order_uses_content_dims(
     _attach_session_from_cfg(runtime, mock_load_config.return_value)
 
     with patch(
-        "cleave.viz.frame_finish.composite_card_with_alpha",
+        "cleave.viz.layer_stack.composite_card_with_alpha",
         side_effect=lambda *args, **kwargs: call_order.append(
             "composite_card"
         ),

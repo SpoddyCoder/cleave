@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from cleave.effects.registry import effect_roster
 from cleave.layer_names import text_tag, visualizer_tag
+from cleave.layer_order import text_layer_id_of, text_layer_key
 from cleave.stems import stem_phrase
 from cleave.viz.config_pages import is_config_page
 from cleave.viz.editor_mode_controls import curation_focus_slot, is_preset_curation_mode
@@ -36,8 +37,6 @@ from cleave.viz.text_items import (
     first_words,
     selected_text_clips,
     text_layer_detail,
-    text_layer_id_of,
-    text_layer_key,
 )
 from cleave.viz.theme import palette
 

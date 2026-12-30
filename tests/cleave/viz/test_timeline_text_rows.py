@@ -13,6 +13,7 @@ from cleave.config_schema.text_layers import (
     NEW_TEXT_CLIP_SEC,
     NEW_TEXT_CLIP_BODY,
 )
+from cleave.layer_order import text_layer_key
 from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
 from cleave.viz.edit_history import TIMELINE_SCOPE, text_layer_scope
@@ -27,7 +28,7 @@ from cleave.viz.placement_snap import marker_snap_start
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_strip import StripPointerRouter
 from cleave.viz.strip_rows import strip_row_key, strip_row_keys, strip_row_layer
-from cleave.viz.text_items import clip_words, text_layer_key
+from cleave.viz.text_items import clip_words
 from cleave.viz.timeline_clip_edits import select_clip
 from cleave.viz.timeline_pointer import MARKER_SNAP_PX
 from tests.support.confirm import confirm

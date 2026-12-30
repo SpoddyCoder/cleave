@@ -305,7 +305,7 @@ class LiveLayerBindingsFactory:
             return
         hr = ctx.session.layout.highlight_rolloff
         for layer in ctx.layers:
-            if not layer.fbo.enabled:
+            if not layer.fbo.enabled or not layer.guarded:
                 continue
             fbo = layer.fbo
             if per_layer:
@@ -334,7 +334,7 @@ class LiveLayerBindingsFactory:
             return
         cb = ctx.session.layout.chroma_boost
         for layer in ctx.layers:
-            if not layer.fbo.enabled:
+            if not layer.fbo.enabled or not layer.guarded:
                 continue
             fbo = layer.fbo
             if per_layer:

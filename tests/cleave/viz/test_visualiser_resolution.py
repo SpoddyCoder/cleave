@@ -21,7 +21,7 @@ def _sync(
 ) -> tuple[VisualiserResolutionSync, MagicMock, TuningSession]:
     cfg = make_test_cfg(("layer_1",))
     cfg = replace(cfg, editor=replace(cfg.editor, preview_quality="full-quality"))
-    session = TuningSession(layer_z_order=[], layers={})
+    session = TuningSession(layer_order=[], layers={})
     session.project.resolution.width, session.project.resolution.height = project
     apply = MagicMock()
     return VisualiserResolutionSync(session, cfg, apply), apply, session

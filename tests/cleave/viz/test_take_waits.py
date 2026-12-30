@@ -218,7 +218,7 @@ def test_a_saved_take_opens_again(tmp_path) -> None:
     )
     command_by_id("file.save").run(take.controls)
     _assert_kept(take)
-    layers, _texts = parse_layers_section(
+    layers, _texts, _order = parse_layers_section(
         yaml.safe_load(path.read_text()), ParseCtx(preset_root=cfg.paths.preset_root)
     )
     lane = layers[ONE].lane

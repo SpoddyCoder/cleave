@@ -58,6 +58,7 @@ from tests.support.viz import make_controls
 from tests.support.following_strip import MIDDLE, SLOT, SLOTS, FollowingStrip
 from tests.support.preset_list import entries
 from tests.support.shell import closed_placement_grid, no_placement
+from tests.support.text_cards import put_text_layers
 
 
 _OPACITY = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
@@ -375,7 +376,8 @@ def _host() -> Iterator[ShellHost]:
             set_timeline_height=MagicMock(),
         ),
         session=SimpleNamespace(
-            layer_z_order=["layer_1", "layer_2"],
+            layer_order=["post_fx", "layer_1", "layer_2"],
+            layer_z_order=("layer_1", "layer_2"),
             settings=SimpleNamespace(editor_mode="visualizer"),
             text=SimpleNamespace(text_layers=[]),
         ),
@@ -663,7 +665,7 @@ def test_the_navigator_rule_is_a_margin_clear_of_the_rows() -> None:
             draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
 
         frame()
-        controls.session.text.text_layers.append(blank_text_layer("text_1"))
+        put_text_layers(controls.session, [*controls.session.text.text_layers, blank_text_layer("text_1")])
         # The height is right before the row and its rule are first drawn.
         predicted = host.nav_content_height_px
         spans: list[tuple[float, float]] = []
@@ -1112,7 +1114,7 @@ def test_timeline_splitter_keeps_a_height_shorter_than_the_rows() -> None:
     between = (fit + shortest) // 2
     for height, saved in ((between, between), (5, shortest), (fit, 0)):
         with _host() as host:
-            host.context.controls.session.layer_z_order = [
+            host.context.controls.session.layer_order = [
                 f"layer_{n}" for n in range(1, 9)
             ]
             host.set_layout(_open_strip_layout())
@@ -1256,6 +1258,7 @@ def _strip_host(
         hover_pressable=hover is not None and hover != ("power", 3),
     )
     host.context.controls.session = SimpleNamespace(
+        layer_order=["post_fx"],
         layer_z_order=(),
         settings=SimpleNamespace(editor_mode="visualizer"),
         text=SimpleNamespace(text_layers=[]),

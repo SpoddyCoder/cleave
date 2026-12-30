@@ -1,16 +1,17 @@
 """Shared content-frame finish for live play and offline render.
 
-After layer compositing, both paths run the same sequence: the output
+``LayerFramePipeline.composite`` has drawn the layers below the Post-FX line.
+Both paths then run the same sequence: the output
 display transform (always), optional user highlight rolloff, chroma boost,
 the visual limiter's washout sample, post-FX mirror, post-FX bloom, post-FX
 colour, post-FX fade, the output dither (16-bit buffers only; 8-bit steps
-live, 10-bit steps for a 10-bit render), text composite (the text
-layers), then present to the display
-framebuffer.
+live, 10-bit steps for a 10-bit render), the layers above the Post-FX line, then
+present to the display framebuffer. With a visualizer above the line, the dither
+runs after it instead, so its gradients do not band.
 
 An HDR render (``OutputEncoding.hdr``) scales the display transform to its
-peak, and ends fade -> text -> HDR encode -> 10-bit dither, so the
-dither works on code values and the cards sit at SDR white.
+peak, and ends fade -> layers above the line -> HDR encode -> 10-bit dither, so
+the dither works on code values. Those layers draw with 1.0 at SDR white.
 
 Text layers are drawn from ``session.text``. Config is YAML
 bootstrap via ``session_from_cfg``. Offline render uses the frozen bootstrap
@@ -19,16 +20,13 @@ session; live play may mutate ``session.text`` at runtime.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol
 
-import pygame
-
-from cleave.config import TextCardConfig
 from cleave.output_encoding import SDR_OUTPUT, OutputEncoding
 
 if TYPE_CHECKING:
     from cleave.viz.app import VisualizerCore
+    from cleave.viz.layer import StemLayer
 from cleave.viz.post_fx import (
     apply_display_transform,
     apply_post_fx_bloom,
@@ -43,134 +41,9 @@ from cleave.viz.post_fx import (
     highlight_rolloff_curve_index,
     live_frame_fade_alpha,
 )
-from cleave.viz.editor_mode_controls import render_sections_active
-from cleave.viz.session import TuningSession
-from cleave.viz.text_cards import (
-    CardLayerSet,
-    build_card_layers,
-    composite_card_with_alpha,
-    live_text_alpha,
-    panel_surface_key,
-    text_clip_card_config,
-)
-from cleave.viz.text_items import held_text_clip
+from cleave.viz.layer_stack import FrameText, draw_layers
+from cleave.viz.session import TuningSession, render_sections_active
 from cleave.viz.visual_limiter import LimiterFrameState, observe_frame_washout
-
-
-@dataclass
-class CardPanelCache:
-    panel: pygame.Surface | None = None
-    layers: CardLayerSet | None = None
-    key: tuple | None = None
-
-
-@dataclass
-class CardPanelCaches:
-    text_layers: dict[str, CardPanelCache] = field(default_factory=dict)
-
-    def text_layer(self, layer_id: str) -> CardPanelCache:
-        return self.text_layers.setdefault(layer_id, CardPanelCache())
-
-
-def ensure_card_layers(
-    cache: CardPanelCache, cfg: TextCardConfig, frame_w: int, frame_h: int
-) -> CardLayerSet:
-    key = panel_surface_key(cfg, frame_w, frame_h)
-    if cache.layers is not None and cache.key == key:
-        return cache.layers
-    layers = build_card_layers(cfg, frame_w, frame_h)
-    cache.layers = layers
-    cache.panel = layers.settled_panel
-    cache.key = key
-    return layers
-
-
-def ensure_card_panel(
-    cache: CardPanelCache, cfg: TextCardConfig, frame_w: int, frame_h: int
-) -> pygame.Surface:
-    return ensure_card_layers(cache, cfg, frame_w, frame_h).settled_panel
-
-
-@dataclass(frozen=True)
-class _TimedCard:
-    """One text layer's clip that may draw this frame. Its config holds its times."""
-
-    cfg: TextCardConfig
-    held: bool
-    cache: CardPanelCache | None
-
-
-def _text_cards(
-    session: TuningSession,
-    t_sec: float,
-    *,
-    hold_text: bool,
-    held_layer: str | None,
-    panel_cache: CardPanelCaches | None,
-    song_duration: float | None,
-) -> list[_TimedCard]:
-    """The clip each text layer shows at *t_sec*, back to front. A held layer
-    shows its current clip."""
-    cards: list[_TimedCard] = []
-    for layer in reversed(session.text.text_layers):
-        if not layer.enabled:
-            continue
-        held = hold_text or held_layer == layer.id
-        clip = held_text_clip(session, layer, t_sec, held=held)
-        if clip is None:
-            continue
-        cards.append(
-            _TimedCard(
-                text_clip_card_config(layer, clip, song_duration),
-                held=held,
-                cache=None if panel_cache is None else panel_cache.text_layer(layer.id),
-            )
-        )
-    return cards
-
-
-def _composite_text(
-    core: VisualizerCore,  # noqa: F821 — TYPE_CHECKING import
-    t_sec: float,
-    session: TuningSession,
-    *,
-    hold_text: bool,
-    held_layer: str | None,
-    panel_cache: CardPanelCaches | None,
-    song_duration: float | None,
-) -> None:
-    if not render_sections_active(session):
-        return
-    resolution = session.project.resolution
-    output_size = (resolution.width, resolution.height)
-    for card in _text_cards(
-        session,
-        t_sec,
-        hold_text=hold_text,
-        held_layer=held_layer,
-        panel_cache=panel_cache,
-        song_duration=song_duration,
-    ):
-        alpha = live_text_alpha(
-            t_sec,
-            card.cfg,
-            enabled=True,
-            preview=card.held,
-        )
-        if alpha <= 0.01:
-            continue
-        layers = None
-        if card.cache is not None:
-            layers = ensure_card_layers(card.cache, card.cfg, *output_size)
-        composite_card_with_alpha(
-            core.compositor,
-            card.cfg,
-            alpha,
-            *output_size,
-            layers=layers,
-            t_sec=t_sec,
-            preview=card.held,
-        )
 
 
 class ContentProbe(Protocol):
@@ -186,24 +59,25 @@ def finish_content_frame(
     duration_sec: float | None = None,
     session: TuningSession | None = None,
     post_fx_solo: bool = False,
-    hold_text: bool = False,
-    held_layer: str | None = None,
-    panel_cache: CardPanelCaches | None = None,
+    text: FrameText | None = None,
+    blank_visualizers: bool = False,
     output_probe: ContentProbe | None = None,
     output: OutputEncoding = SDR_OUTPUT,
 ) -> None:
-    """Apply post-FX mirror, bloom, colour and fade, text layers, and present
-    content.
+    """Apply post-FX mirror, bloom, colour and fade, draw the layers above the
+    Post-FX line, and present content.
 
-    *hold_text* holds each text layer on screen at rest, and *held_layer* one
-    of them. *output_probe* (the live Mixer's light meters) reads the frame
-    after the Washout Guards and before Post-FX and the text layers. *output* is
-    the encoding the frame is written in: SDR at 8 bits live and for SDR
-    (H.264) renders; 10 bits, and PQ or HLG for HDR, for the other render
-    formats.
+    *text* is what the layers below the line were drawn with.
+    *blank_visualizers* leaves out the visualizers. *output_probe* (the live
+    Mixer's light meters) reads the frame after the Washout Guards and before
+    Post-FX and the layers above the line. *output* is the encoding the frame is
+    written in: SDR at 8 bits live and for SDR (H.264) renders; 10 bits, and PQ
+    or HLG for HDR, for the other render formats.
     """
     session = core.seed.session if session is None else session
     duration_sec = core.seed.duration_sec if duration_sec is None else duration_sec
+
+    text = FrameText(duration_sec) if text is None else text
 
     compositor = core.compositor
     pp = session.post_fx
@@ -259,7 +133,12 @@ def finish_content_frame(
             )
         # The limiter reads the frame the guards have finished, as the Mixer's
         # washout lamp does, so it acts on the washout the lamp shows.
-        observe_frame_washout(core, t_sec, LimiterFrameState.from_session(session))
+        observe_frame_washout(
+            core,
+            t_sec,
+            LimiterFrameState.from_session(session),
+            blank_visualizers=blank_visualizers,
+        )
         if output_probe is not None:
             output_probe(
                 compositor.content_texture_id,
@@ -301,19 +180,16 @@ def finish_content_frame(
         solo=post_fx_solo,
     )
     core.compositor.apply_frame_fade(frame_fade_alpha)
-    if not output.hdr:
+    above = session.drawn_layers(above_post_fx=True)
+    visualizers = {} if blank_visualizers else core.layers_by_slot
+    dither_last = output.hdr or any(
+        key in visualizers and _on_show(visualizers[key]) for key in above
+    )
+    if not dither_last:
         # Last pass on the picture before it is quantised for the window,
         # the render, or a still; the text layers draw crisp on top.
         _apply_output_dither(core, output)
-    _composite_text(
-        core,
-        t_sec,
-        session,
-        hold_text=hold_text,
-        held_layer=held_layer,
-        panel_cache=panel_cache,
-        song_duration=duration_sec,
-    )
+    draw_layers(compositor, core.post_process, session, visualizers, above, t_sec, text)
     if output.hdr:
         # The cards' white lands at SDR white; the dither then breaks up
         # bands in the code values the file stores.
@@ -323,8 +199,13 @@ def finish_content_frame(
             compositor.content_height,
             output,
         )
+    if dither_last:
         _apply_output_dither(core, output)
     core.compositor.present_content()
+
+
+def _on_show(layer: StemLayer) -> bool:
+    return bool(layer.fbo.enabled) and layer.fbo.opacity > 0.0
 
 
 def _apply_output_dither(

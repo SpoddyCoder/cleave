@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Literal
@@ -55,6 +56,12 @@ from cleave.config_schema.layers import (
     DEFAULT_PRESET_START_CLEAN,
     PresetSwitchingMode,
     PresetSwitchingTrigger,
+)
+from cleave.layer_order import (
+    POST_FX_LINE,
+    complete_layer_order,
+    text_layer_key,
+    visualizer_slots,
 )
 from cleave.stem_presence import StemPresenceCache, StemSnap
 from cleave.config_schema.render import (
@@ -649,7 +656,10 @@ class LayerAudition:
 
 @dataclass
 class TuningSession:
-    layer_z_order: list[str]
+    # Every layer and the Post-FX line, front to back: see ``cleave.layer_order``.
+    # What the list given leaves out is filled in. Only ``set_layer_order`` and
+    # the functions that add and remove a layer change it.
+    layer_order: list[str]
     layers: dict[str, LayerRuntime] = field(default_factory=dict)
     solo_slot: str | None = None
     audition: LayerAudition | None = None
@@ -698,24 +708,110 @@ class TuningSession:
         field(default_factory=dict, repr=False)
     )
 
+    def __post_init__(self) -> None:
+        self.layer_order = complete_layer_order(
+            self.layer_order, (layer.id for layer in self.text.text_layers)
+        )
+
+    @property
+    def layer_z_order(self) -> tuple[str, ...]:
+        """The visualizers, front to back."""
+        return visualizer_slots(self.layer_order)
+
     @property
     def borrowed_slot(self) -> str | None:
         """The layer lent to the preset browser while it has none of its own."""
         audition = self.audition
         return audition.slot if audition is not None and audition.borrowed else None
 
+    def above_post_fx(self, key: str) -> bool:
+        """Whether the layer *key* names is above the Post-FX line, so Post-FX
+        and the Washout Guards leave it alone. None is while one preset is judged
+        plainly."""
+        if not render_sections_active(self) or key not in self.layer_order:
+            return False
+        order = self.layer_order
+        return order.index(key) < order.index(POST_FX_LINE)
+
+    def drawn_layers(self, *, above_post_fx: bool) -> tuple[str, ...]:
+        """The layers on one side of the Post-FX line, front to back. While one
+        preset is judged plainly, the visualizers alone, all below it."""
+        if not render_sections_active(self):
+            return () if above_post_fx else self.layer_z_order
+        line = self.layer_order.index(POST_FX_LINE)
+        if above_post_fx:
+            return tuple(self.layer_order[:line])
+        return tuple(self.layer_order[line + 1 :])
+
+    def stands_apart(self, slot: str) -> bool:
+        """Whether *slot* sits over the picture instead of building it: in a box
+        of its own, or above the Post-FX line."""
+        return self.layers[slot].placed or self.above_post_fx(slot)
+
     def layer_in_split(self, slot: str) -> bool:
         """Whether *slot* fills a region of the split layout.
 
-        A placed layer never does: it sits in its box over the regions, with
-        its own blend mode, opacity, and clip fades, as in stack.
+        A layer that is placed or above the Post-FX line never does: it draws
+        over the regions, with its own blend mode, opacity, and clip fades, as
+        in stack.
         """
-        return self.layout.split and not self.layers[slot].placed
+        return self.layout.split and not self.stands_apart(slot)
 
     @property
     def has_bar_grid(self) -> bool:
         """Whether the song's analysis found bars."""
         return self.signals is not None and bool(self.signals.downbeat_times)
+
+
+def is_preset_curation_mode(editor_mode: str) -> bool:
+    return editor_mode == "preset_curation"
+
+
+def render_sections_active(session: TuningSession) -> bool:
+    """False while one preset is judged plainly: in preset curation, and on a
+    layer the preset browser borrows. Text, post-FX, and timeline must not
+    affect output then."""
+    return (
+        not is_preset_curation_mode(session.settings.editor_mode)
+        and session.borrowed_slot is None
+    )
+
+
+def set_layer_order(session: TuningSession, order: Sequence[str]) -> None:
+    """Put the layers and the Post-FX line in *order*, front to back, which has
+    each of them once. The text layers' own list follows it."""
+    if sorted(order) != sorted(session.layer_order):
+        raise ValueError(f"not an order of this session's layers: {list(order)}")
+    session.layer_order[:] = order
+    place = {key: index for index, key in enumerate(order)}
+    session.text.text_layers.sort(key=lambda layer: place[text_layer_key(layer.id)])
+
+
+def order_before(session: TuningSession, saved: Sequence[str]) -> list[str]:
+    """*saved*, the order from before a move began, or the order now when a layer
+    has come or gone since."""
+    if sorted(saved) == sorted(session.layer_order):
+        return list(saved)
+    return list(session.layer_order)
+
+
+def add_text_layer_to_session(
+    session: TuningSession, layer: TextLayerConfig, *, behind: str | None = None
+) -> None:
+    """Add *layer* just behind the one the key *behind* names, or by default
+    just above the Post-FX line."""
+    order = session.layer_order
+    at = order.index(POST_FX_LINE) if behind is None else order.index(behind) + 1
+    order.insert(at, text_layer_key(layer.id))
+    session.text.text_layers.append(layer)
+    set_layer_order(session, list(order))
+
+
+def remove_text_layer_from_session(
+    session: TuningSession, layer: TextLayerConfig
+) -> None:
+    session.text.text_layers.remove(layer)
+    session.layer_order.remove(text_layer_key(layer.id))
 
 
 def text_layers_runtime_from_cfg(cfg: CleaveConfig) -> TextLayersRuntime:
@@ -911,7 +1007,7 @@ def session_from_cfg(
     _active_stem_sources = stem_sources(cfg.stem_count)
     return TuningSession(
         stem_sources=_active_stem_sources,
-        layer_z_order=list(cfg.layer_z_order),
+        layer_order=list(cfg.layer_order),
         text=text_layers_runtime_from_cfg(cfg),
         post_fx=post_fx_runtime_from_cfg(cfg),
         layout=layout_runtime_from_cfg(cfg),
@@ -981,7 +1077,7 @@ def add_layer_to_session(
     runtime: LayerRuntime,
 ) -> None:
     session.layers[slot] = runtime
-    session.layer_z_order.append(slot)
+    session.layer_order.append(slot)
 
 
 def new_layer_runtime(
@@ -1007,7 +1103,7 @@ def new_layer_runtime(
 
 
 def remove_layer_from_session(session: TuningSession, slot: str) -> None:
-    session.layer_z_order.remove(slot)
+    session.layer_order.remove(slot)
     del session.layers[slot]
     session.timeline.lanes.pop(slot, None)
     session.timeline.record_buffer.pop(slot, None)

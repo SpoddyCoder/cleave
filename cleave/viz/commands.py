@@ -28,6 +28,7 @@ from cleave.config_schema.editor import (
 )
 from cleave.config_schema.layers import MAX_LAYER_COUNT
 from cleave.layer_names import visualizer_tag
+from cleave.layer_order import text_layer_id_of
 from cleave.viz.config_pages import CONFIG_PAGES, ConfigPage
 from cleave.viz.context_menu import ContextMenuItem
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
@@ -45,7 +46,7 @@ from cleave.viz.row_fill_controls import (
 )
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.strip_rows import row_locked
-from cleave.viz.text_items import selected_text_clips, text_layer_id_of
+from cleave.viz.text_items import selected_text_clips
 from cleave.viz.text_layer_controls import can_hold_text
 from cleave.viz.take_waits import (
     CHANGE_PRESETS,

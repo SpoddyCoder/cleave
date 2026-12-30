@@ -64,7 +64,7 @@ class _Frames:
         self.masked.init()
         playlist = PresetPlaylist(current_dir=Path("/tmp"), paths=(), index=0)
         self.session = TuningSession(
-            layer_z_order=list(SLOTS),
+            layer_order=list(SLOTS),
             layers={
                 slot: LayerRuntime(
                     playlist=playlist, browse_floor=Path("/tmp"), stem="drums"

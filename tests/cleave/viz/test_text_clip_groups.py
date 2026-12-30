@@ -8,6 +8,7 @@ from dataclasses import replace
 import pygame
 import pytest
 
+from cleave.layer_order import text_layer_key
 from cleave.placement import CardPlacement, Handle, scale_card
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.commands import command_by_id, command_context
@@ -25,13 +26,14 @@ from cleave.viz.row_spec import (
     row_available,
     row_spec,
 )
-from cleave.viz.text_items import text_clip_look, text_layer_key, with_look
+from cleave.viz.text_items import text_clip_look, with_look
 from cleave.viz.timeline_clip_edits import select_clip, set_clip_selection
 from tests.support.text_cards import (
+    clip_page_ids,
     lock_text,
+    put_text_layers,
     text_clip,
     text_layer,
-    clip_page_ids,
 )
 from tests.support.viz import keydown, make_controls
 
@@ -63,9 +65,7 @@ FAR = _styled(text_clip(30.0, 35.0, "far"), body_font_size=80)
 def controls() -> TuningControls:
     """ONE and TWO selected, TWO last, with THREE left out."""
     made = make_controls(("layer_1",))
-    made.session.text.text_layers.extend(
-        [text_layer(ONE, TWO, THREE), text_layer(FAR, layer_id="text_2")]
-    )
+    put_text_layers(made.session, [*made.session.text.text_layers, *[text_layer(ONE, TWO, THREE), text_layer(FAR, layer_id="text_2")]])
     made.navigator.select(f"layers.{A}")
     _select(made, (A, 1.0), (A, 3.0))
     return made
@@ -575,7 +575,7 @@ def test_delete_asks_about_every_selected_clip(controls) -> None:
 
 
 def test_an_empty_layer_still_reads_and_does_nothing(controls) -> None:
-    controls.session.text.text_layers.append(text_layer(layer_id="text_3"))
+    put_text_layers(controls.session, [*controls.session.text.text_layers, text_layer(layer_id="text_3")])
     layer = controls.text_layers.layer("text_3")
     layer.step_number("x", 0.1)
     layer.set_wrap(True)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import replace
 from typing import Any
 
@@ -11,6 +12,7 @@ from cleave.config_schema.text_layers import (
     new_credits_look,
     new_text_layer,
 )
+from cleave.layer_order import complete_layer_order, text_layer_id_of, text_layer_key
 from cleave.placement import CardPlacement
 from cleave.config import (
     TextAnimationConfig,
@@ -37,7 +39,6 @@ from cleave.viz.text_items import (
     swap_text_clips,
     swap_text_layer,
     text_clip_look,
-    text_layer_key,
     with_look,
 )
 
@@ -141,7 +142,19 @@ def clip_page_ids(key: str) -> tuple[str, ...]:
 
 def add_cards(session: TuningSession) -> None:
     """Put ``card_layers`` in front of the text layers in *session*."""
-    session.text.text_layers[:0] = card_layers()
+    put_text_layers(session, (*card_layers(), *session.text.text_layers))
+
+
+def put_text_layers(
+    session: TuningSession, layers: Iterable[TextLayerConfig]
+) -> None:
+    """Give *session* the text layers *layers* and no others, in front of the rest."""
+    layers = list(layers)
+    session.text.text_layers = layers
+    session.layer_order = complete_layer_order(
+        (key for key in session.layer_order if text_layer_id_of(key) is None),
+        (layer.id for layer in layers),
+    )
 
 
 class CardEdit:

@@ -14,13 +14,13 @@ _TEMPO = SongTempo(beat_sec=0.5, bar_sec=2.0)
 
 
 def _controls() -> LayoutControls:
-    session = TuningSession(layer_z_order=[])
+    session = TuningSession(layer_order=[])
     session.song_tempo = _TEMPO
     return LayoutControls(session)
 
 
 def test_default_transition_is_one_beat() -> None:
-    pm = TuningSession(layer_z_order=[]).layout
+    pm = TuningSession(layer_order=[]).layout
     assert (pm.transition_unit, pm.transition) == ("beats", 1.0)
 
 
@@ -94,7 +94,7 @@ def test_per_layer_rolloff_follows_the_mode_while_paused() -> None:
 
     from cleave.viz.stack_bindings import StackBindings
 
-    session = TuningSession(layer_z_order=[])
+    session = TuningSession(layer_order=[])
     session.layout.highlight_rolloff.mode = "per_layer"
     changes = MagicMock()
     controls = LayoutControls(
@@ -119,7 +119,7 @@ def test_per_layer_chroma_boost_follows_the_mode_while_paused() -> None:
 
     from cleave.viz.stack_bindings import StackBindings
 
-    session = TuningSession(layer_z_order=[])
+    session = TuningSession(layer_order=[])
     session.layout.chroma_boost.mode = "per_layer"
     rolloff = MagicMock()
     chroma = MagicMock()

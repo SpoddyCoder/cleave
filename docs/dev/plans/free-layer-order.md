@@ -1,6 +1,6 @@
 # Free layer order, and a movable Post-FX line
 
-Not started. Any layer can go anywhere in the stack, whatever its type, and the user decides which layers Post-FX applies to by putting them above or below a line in the list.
+Part 1 is done; parts 2 to 4 are not started. Any layer can go anywhere in the stack, whatever its type, and the user decides which layers Post-FX applies to by putting them above or below a line in the list.
 
 Today text always sits in front of the visualizers, and Post-FX always covers every visualizer and no text. Two examples of what this plan allows:
 
@@ -271,6 +271,7 @@ Look at in the editor: the border example, a caption behind a **cover** visualiz
 ## Docs to update
 
 - [CHANGELOG.md](../../../CHANGELOG.md): a bullet for each part.
+- User guide, with the line in part 2: white text below the line comes out slightly dimmed, since the display transform and Highlight rolloff treat it as part of the picture (about 85% white with the default guards, 94% with them off; text above the line stays pure white). Text below the line is also covered by Fade while you edit it, since the preview shows the real picture.
 - User guide: [layers.md](../../user-guide/layers.md) and [text.md](../../user-guide/text.md) both say that text always sits in front. [post-fx.md](../../user-guide/post-fx.md) says that text is never reflected, faded, or graded. [layout-and-mixer.md](../../user-guide/layout-and-mixer.md) covers blend modes, the guards, and the split. [the-editor.md](../../user-guide/the-editor.md) describes the Layers page's tabs, and [timeline.md](../../user-guide/timeline.md) the strip.
 - Help column: Add layer, the blend modes, and every Post-FX page.
 - [AGENTS.md](../../../AGENTS.md): the Layers bullet ("text layers in front of them") and the file map.

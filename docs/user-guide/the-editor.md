@@ -116,13 +116,13 @@ The same icons, in the same order, also sit at the right of the icon line under 
 
 ## Undo
 
-**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, bar phase, and timeline commands such as Generate timeline), whether a visualizer [follows its stem](timeline.md#visualizers-that-follow-their-stems), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), Randomize presets, and any change to a visualizer's preset switching setting or its [placement](layers.md#placement), and to [text layers](text.md#text-layers): adding, duplicating, deleting, reordering, and the words, times, look, and place of its clips (a quick run of arrow presses is one step). A [take](timeline.md#recording-a-take) is one step too, and Undo waits until you stop recording.
+**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, bar phase, and timeline commands such as Generate timeline), whether a visualizer [follows its stem](timeline.md#visualizers-that-follow-their-stems), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), Randomize presets, and any change to a visualizer's preset switching setting or its [placement](layers.md#placement), and to [text layers](text.md#text-layers): adding, duplicating, deleting, and the words, times, look, and place of its clips (a quick run of arrow presses is one step). Reordering layers of either kind is a step too. A [take](timeline.md#recording-a-take) is one step too, and Undo waits until you stop recording.
 
 The menu item names the step it would undo, and you can go back up to 100 steps.
 
-A step that changes a locked layer's clips, presets, or placement, a locked text layer, or the clips or song markers of a locked timeline, waits until you unlock it; one that changes several waits for them all. Ctrl+Z then tells you which to unlock.
+A step that changes a locked layer's clips, presets, placement, or place in the order, a locked text layer, or the clips or song markers of a locked timeline, waits until you unlock it; one that changes several waits for them all. Ctrl+Z then tells you which to unlock.
 
-Adding, deleting, and reordering visualizers are not steps, though they are for text. Neither are other settings, or turning a layer on or off: they apply as you change them, so save when you are happy, or close without saving to discard your changes.
+Adding and deleting visualizers are not steps, though they are for text, and Undo cannot go back past one. Neither are other settings, or turning a layer on or off: they apply as you change them, so save when you are happy, or close without saving to discard your changes.
 
 ---
 

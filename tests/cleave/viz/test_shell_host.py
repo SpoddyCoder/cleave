@@ -103,7 +103,7 @@ def _layer(
 
 def _session() -> TuningSession:
     session = TuningSession(
-        layer_z_order=["layer_1", "layer_2", "layer_3"],
+        layer_order=["layer_1", "layer_2", "layer_3"],
         layers={
             "layer_1": _layer("drums", locked=True),
             "layer_2": _layer("bass", enabled=False),

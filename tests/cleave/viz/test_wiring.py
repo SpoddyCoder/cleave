@@ -33,7 +33,7 @@ def _session(
         index=0,
     )
     return TuningSession(
-        layer_z_order=["layer_1"],
+        layer_order=["layer_1"],
         layers={
             "layer_1": LayerRuntime(
                 playlist=playlist,

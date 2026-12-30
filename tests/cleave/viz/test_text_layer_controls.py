@@ -15,6 +15,7 @@ from cleave.config_schema.persist import persisted_session_payload
 from cleave.config_schema.descriptors import ParseCtx
 from cleave.config_schema.layers import parse_layers_section
 from cleave.config_schema.text_layers import new_text_look
+from cleave.layer_order import text_layer_key
 from cleave.placement import CardPlacement, Handle
 from cleave.viz import imgui_theme, shell_inspector
 from cleave.viz.choice_list import ChoiceListState
@@ -56,9 +57,10 @@ from cleave.viz.shell_inspector_title import page_title, title_crumb_targets
 from cleave.viz.shell_navigator import NavigatorPanel
 from cleave.viz.shell_widgets import RowDrag
 from cleave.viz.theme import palette, tuning_ui_metrics
-from cleave.viz.text_items import text_layer_key, text_layer_label
+from cleave.viz.text_items import text_layer_label
 from tests.support.confirm import confirm
 from tests.support.text_cards import (
+    put_text_layers,
     card,
     card_layer,
     lock_text,
@@ -238,7 +240,7 @@ def test_add_text_takes_a_title_and_a_name_too(controls) -> None:
 def test_add_text_fills_in_the_first_free_name(controls, names, expected) -> None:
     for index, name in enumerate(names, 1):
         layer = replace(text_layer(ONE), id=f"text_{index}", name=name)
-        _layers(controls).append(layer)
+        put_text_layers(controls.session, [*_layers(controls), layer])
     controls.text_layers.prompt_add()
     assert _drafts(controls)["layer name"] == expected
 
@@ -285,7 +287,7 @@ def test_new_text_needs_a_name_and_a_title_or_a_body(controls) -> None:
 
 
 def test_a_new_clip_can_have_only_a_title(controls) -> None:
-    _layers(controls).append(text_layer())
+    put_text_layers(controls.session, [*_layers(controls), text_layer()])
     _open(controls)
     controls.add_text_clip("text_layer:text_1")
     _press(controls, pygame.K_TAB, mod=pygame.KMOD_SHIFT)
@@ -317,7 +319,7 @@ def _type_title(controls: TuningControls, title: str) -> None:
 
 
 def test_the_title_style_shows_while_the_clip_on_show_has_a_title(controls) -> None:
-    _layers(controls).append(text_layer(ONE, FAR))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE, FAR)])
     _open(controls)
 
     def styled() -> bool:
@@ -348,7 +350,7 @@ def test_the_title_style_shows_while_the_clip_on_show_has_a_title(controls) -> N
 
 def test_a_clip_with_no_body_keeps_its_title(controls) -> None:
     clip = replace(ONE, body="", title="Name")
-    _layers(controls).append(text_layer(clip))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(clip)])
     _open(controls)
     _type_title(controls, " ")
     edit = controls.inline_edit
@@ -391,7 +393,7 @@ def _type_name(controls: TuningControls, name: str) -> None:
 
 
 def test_the_name_row_names_the_layer_and_clears_its_name(controls) -> None:
-    _layers(controls).append(replace(text_layer(ONE, FAR), name=""))
+    put_text_layers(controls.session, [*_layers(controls), replace(text_layer(ONE, FAR), name="")])
     _open(controls)
     row = _row(RowKind.TEXT_LAYER_NAME)
 
@@ -440,10 +442,10 @@ def test_a_copys_name_fits_and_no_name_stays_none(controls) -> None:
 
 def test_messages_name_an_unnamed_layer_by_its_words(controls) -> None:
     long = replace(ONE, body="Midnight drive through the city")
-    _layers(controls).extend(
+    put_text_layers(controls.session, [*_layers(controls), *(
         replace(text_layer(*clips, layer_id=layer_id), name="")
         for layer_id, clips in (("a", (long,)), ("b", ()))
-    )
+    )])
     controls.text_layers.prompt_delete("a")
     message = controls.modal_host.view_state().message
     assert message == 'Delete text "Midnight drive through\u2026"?'
@@ -459,7 +461,7 @@ def test_a_label_survives_a_save(controls) -> None:
     controls.text_layers.layer("text_1").set_number("opacity_pct", 35)
     controls.text_layers.layer("text_1").step_option("align", 1)
     payload = persisted_session_payload(controls.cfg, controls.session)
-    _visualizers, saved = parse_layers_section(
+    _visualizers, saved, _order = parse_layers_section(
         payload, ParseCtx(preset_root=controls.cfg.paths.preset_root)
     )
     assert saved == tuple(_layers(controls))
@@ -469,7 +471,7 @@ def test_a_label_survives_a_save(controls) -> None:
 
 
 def test_the_current_clip_is_selected_then_at_the_playhead_then_nearest(controls) -> None:
-    _layers(controls).append(text_layer(ONE, TWO, FAR))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE, TWO, FAR)])
     layer = controls.text_layers.layer("text_1")
     for t_sec, expected in ((0.0, ONE), (3.0, TWO), (10.0, TWO), (18.0, FAR)):
         _seek(controls, t_sec)
@@ -483,7 +485,7 @@ def test_the_current_clip_is_selected_then_at_the_playhead_then_nearest(controls
 
 
 def test_an_edit_holds_its_clip_as_the_song_plays_into_the_next(controls) -> None:
-    _layers(controls).append(text_layer(ONE, TWO))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE, TWO)])
     _open(controls)
     size = _row(RowKind.TEXT_LAYER_BODY_FONT_SIZE)
     _seek(controls, 2.9)
@@ -502,7 +504,7 @@ def test_an_edit_holds_its_clip_as_the_song_plays_into_the_next(controls) -> Non
 def test_a_value_being_entered_goes_to_the_clip_it_was_opened_on(
     controls, opened: str
 ) -> None:
-    _layers(controls).append(text_layer(ONE, TWO))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE, TWO)])
     _open(controls)
     _seek(controls, 2.9)
     inline = controls.inline_edit
@@ -547,7 +549,7 @@ def test_a_picked_colour_is_one_step_however_long_and_escape_leaves_none(
 ) -> None:
     clock = [0.0]
     monkeypatch.setattr(controls.edit_history, "_clock", lambda: clock[0])
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     _open(controls)
     row = _row(RowKind.TEXT_LAYER_BORDER_COLOUR)
 
@@ -572,7 +574,7 @@ def test_a_picked_colour_is_one_step_however_long_and_escape_leaves_none(
 
 
 def test_an_edited_clip_stays_the_current_one(controls) -> None:
-    _layers(controls).append(text_layer(ONE, FAR))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE, FAR)])
     _seek(controls, 19.0)
     layer = controls.text_layers.layer("text_1")
     layer.trim_to("start", 24.0)
@@ -582,7 +584,7 @@ def test_an_edited_clip_stays_the_current_one(controls) -> None:
 
 
 def test_start_and_end_step_type_and_stop_at_their_neighbours(controls) -> None:
-    _layers(controls).append(text_layer(ONE, TWO, FAR))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE, TWO, FAR)])
     _seek(controls, 4.0)
     start, end = _row(RowKind.TEXT_CLIP_START), _row(RowKind.TEXT_CLIP_END)
     apply_field_horizontal(controls, end, True, False)
@@ -604,7 +606,7 @@ def test_start_and_end_step_type_and_stop_at_their_neighbours(controls) -> None:
 
 
 def test_the_page_groups_run_in_order(controls) -> None:
-    _layers(controls).append(text_layer(TITLED))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(TITLED)])
     _open(controls)
     headings = [kind for kind in _kinds(controls) if kind.name.endswith("_HEADER")]
     assert [row_spec(kind).panel_label for kind in headings] == [
@@ -630,7 +632,7 @@ def test_the_page_groups_run_in_order(controls) -> None:
 
 
 def test_with_no_clips_the_look_pages_only_add_one(controls) -> None:
-    _layers(controls).append(text_layer())
+    put_text_layers(controls.session, [*_layers(controls), text_layer()])
     view = _view(controls)
     for page in text_page_ids("text_layer:text_1")[1:]:
         (row,) = build_inspector_rows(view, page)
@@ -638,7 +640,7 @@ def test_with_no_clips_the_look_pages_only_add_one(controls) -> None:
 
 
 def test_every_clip_page_has_the_clip_buttons(controls) -> None:
-    _layers(controls).append(text_layer(ONE, TWO))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE, TWO)])
     _open(controls)
     # With one more clip than one, All leads them.
     leads = [k for k in _kinds(controls) if k is RowKind.TEXT_CLIP_PICK_ALL]
@@ -649,7 +651,7 @@ def test_every_clip_page_has_the_clip_buttons(controls) -> None:
 
 
 def test_every_value_row_shows_steps_and_styles_the_layer(controls) -> None:
-    _layers(controls).append(text_layer(TITLED, FAR, animation_type="slide"))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(TITLED, FAR, animation_type="slide")])
     _open(controls)
     for kind in _kinds(controls):
         spec, desc = row_spec(kind), _row(kind)
@@ -673,7 +675,7 @@ def test_every_value_row_shows_steps_and_styles_the_layer(controls) -> None:
 
 
 def test_align_and_colours_reach_the_layer(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     apply_field_choice(controls, _row(RowKind.TEXT_LAYER_ALIGN), 1)
     assert _layers(controls)[0].clips[0].look.body.align == "right"
     target = row_spec(RowKind.TEXT_LAYER_BORDER_COLOUR).colour_target(
@@ -694,7 +696,7 @@ def test_the_pages_help_does_not_speak_of_cards() -> None:
 
 
 def test_help_follows_the_selected_text(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     _open(controls)
     sections = help_sections_for_stop(
         CycleStop.NAVIGATOR, controls.focus_descriptor, shell_focus=controls.shell_focus
@@ -710,7 +712,7 @@ def _sizes(controls: TuningControls) -> list[int]:
 
 
 def test_clips_on_one_layer_each_have_their_own_look(controls) -> None:
-    _layers(controls).append(text_layer(ONE, TWO, FAR))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE, TWO, FAR)])
     layer = controls.text_layers.layer("text_1")
     controls.text_clip_editor.select_index("text_layer:text_1", 1)
     layer.set_number("body_font_size", 50)
@@ -729,7 +731,7 @@ def test_clips_on_one_layer_each_have_their_own_look(controls) -> None:
 
 def test_a_new_clip_starts_in_the_look_of_the_one_before(controls) -> None:
     big = text_clip(1.0, 3.0, "one", font_size=70)
-    _layers(controls).append(text_layer(big, FAR))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(big, FAR)])
     _open(controls)
     _seek(controls, 10.0)
     controls.add_text_clip("text_layer:text_1")
@@ -738,7 +740,7 @@ def test_a_new_clip_starts_in_the_look_of_the_one_before(controls) -> None:
 
 def test_a_layer_keeps_no_look_once_its_last_clip_is_gone(controls) -> None:
     big = text_clip(1.0, 3.0, "one", font_size=70)
-    _layers(controls).append(text_layer(big))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(big)])
     key = "text_layer:text_1"
     controls.text_clip_editor.select_index(key, 0)
     controls.text_clip_editor.delete_selected(key)
@@ -756,7 +758,7 @@ def test_a_layer_keeps_no_look_once_its_last_clip_is_gone(controls) -> None:
 def test_add_clip_uses_the_playhead_or_the_next_gap(
     controls, playhead: float, start: float
 ) -> None:
-    _layers(controls).append(text_layer(ONE, TWO, FAR))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE, TWO, FAR)])
     _open(controls)
     _seek(controls, playhead)
     command_by_id("text_layer.add_clip").run(controls)
@@ -774,7 +776,7 @@ def test_add_clip_uses_the_playhead_or_the_next_gap(
 def test_add_clip_works_on_an_empty_layer_and_says_when_there_is_no_room(
     controls, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _layers(controls).append(text_layer())
+    put_text_layers(controls.session, [*_layers(controls), text_layer()])
     _open(controls)
     add = command_by_id("text_layer.add_clip")
     add.run(controls)
@@ -794,7 +796,7 @@ def test_add_clip_works_on_an_empty_layer_and_says_when_there_is_no_room(
 
 
 def test_delete_clip_removes_the_one_shown(controls) -> None:
-    _layers(controls).append(text_layer(ONE, TWO, FAR))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE, TWO, FAR)])
     _open(controls)
     _seek(controls, 4.0)
     delete = command_by_id("text_layer.delete_clip")
@@ -821,12 +823,10 @@ def test_delete_clip_removes_the_one_shown(controls) -> None:
 
 
 def test_each_text_layer_is_a_row_under_layers_with_a_switch(controls) -> None:
-    _layers(controls).extend(
-        [
+    put_text_layers(controls.session, [*_layers(controls), *[
             replace(text_layer(ONE), name="A > B##c"),
             text_layer(TITLED, TWO, FAR, layer_id="b"),
-        ]
-    )
+        ]])
     session = controls.session
     rows = [n for n in build_navigator(session, {"layers"}) if n.is_text_row]
     assert [(row.label, row.label_value, row.depth) for row in rows] == [
@@ -842,7 +842,7 @@ def test_each_text_layer_is_a_row_under_layers_with_a_switch(controls) -> None:
 
 
 def test_a_texts_page_is_under_layers(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     page = "layers.text_layer:text_1"
     assert title_crumb_targets(page, "Layers > TXT 1: Lyrics") == ("layers", page)
     assert parent_id_of(page) == "layers"
@@ -861,7 +861,7 @@ def test_a_press_on_a_layers_tab_opens_that_layer(
 ) -> None:
     from tests.cleave.viz.test_shell_mouse import _host
 
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     real = shell_inspector.draw_wrapped_tabs
     seen: list[list[str]] = []
     press: str | None = None
@@ -899,7 +899,7 @@ def test_a_blank_name_still_has_a_label() -> None:
 
 
 def test_a_texts_menu_edits_it(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     header = _open(controls)
     items = _menu(controls, controls.shell_focus.selected_id)
     assert [item for item in items if not item.startswith("navigator.toggle")] == [
@@ -935,7 +935,7 @@ PAGE = "layers.text_layer:text_1"
 
 
 def test_a_text_row_opens_onto_its_pages(controls) -> None:
-    _layers(controls).append(replace(text_layer(ONE, FAR), name=""))
+    put_text_layers(controls.session, [*_layers(controls), replace(text_layer(ONE, FAR), name="")])
     session = controls.session
     rows = build_navigator(session, {"layers"})
     row = next(node for node in rows if node.is_text_row)
@@ -957,7 +957,7 @@ def test_a_text_row_opens_onto_its_pages(controls) -> None:
 
 
 def test_right_and_left_open_and_close_a_text_row(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     _open(controls)
     focus = controls.shell_focus
     for key, selected in (
@@ -972,7 +972,7 @@ def test_right_and_left_open_and_close_a_text_row(controls) -> None:
 
 
 def test_a_page_of_a_closed_text_row_falls_back_to_the_row(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     controls.navigator.select(f"{PAGE}:style")
     controls.shell_focus.nav_expanded.discard(PAGE)
     controls.navigator.reconcile()
@@ -981,7 +981,7 @@ def test_a_page_of_a_closed_text_row_falls_back_to_the_row(controls) -> None:
 
 @EVERY_PAGE
 def test_keys_act_on_the_layer_from_every_page(controls, page: str) -> None:
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     controls.navigator.select(PAGE + page)
     assert {
         (owned.toggle.id, owned.owner_id)
@@ -1010,7 +1010,7 @@ def test_keys_act_on_the_layer_from_every_page(controls, page: str) -> None:
 
 @EVERY_PAGE
 def test_the_text_moves_and_stays_on_screen_from_every_page(controls, page: str) -> None:
-    _layers(controls).append(text_layer(ONE, FAR))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE, FAR)])
     controls.navigator.select(PAGE + page)
     placement = controls.placement
     assert placement.held_text_layer() == "text_1"
@@ -1029,7 +1029,7 @@ def test_the_text_moves_and_stays_on_screen_from_every_page(controls, page: str)
 
 
 def test_changing_page_keeps_the_clip(controls) -> None:
-    _layers(controls).append(text_layer(ONE, TWO, FAR))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE, TWO, FAR)])
     _open(controls)
     controls.text_clip_editor.select_index("text_layer:text_1", 1)
     clip = controls.text_layers.layer("text_1").clip()
@@ -1049,14 +1049,14 @@ def test_losing_the_layer_leaves_any_of_its_pages(controls, page: str) -> None:
     assert _ids(controls) == []
     assert controls.shell_focus.selected_id == "layers"
 
-    _layers(controls).extend(text_layer(ONE, layer_id=name) for name in "ab")
+    put_text_layers(controls.session, [*_layers(controls), *(text_layer(ONE, layer_id=name) for name in "ab")])
     controls.navigator.select(f"layers.text_layer:b{page}")
     controls.text_layers.delete("b")
     assert controls.shell_focus.selected_id == "layers.text_layer:a"
 
 
 def test_the_strip_opens_a_texts_own_page(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     controls.show_timeline_strip(True)
     controls.navigator.select("timeline")
     controls.set_shell_region(ShellRegion.TIMELINE)
@@ -1065,7 +1065,7 @@ def test_the_strip_opens_a_texts_own_page(controls) -> None:
 
 
 def test_help_on_each_page_says_which_clips_it_changes(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     for name in SUB_PAGES:
         controls.navigator.select(f"{PAGE}:{name}")
         section = help_sections_for_stop(
@@ -1078,7 +1078,7 @@ def test_help_on_each_page_says_which_clips_it_changes(controls) -> None:
 
 
 def test_delete_moves_to_the_nearest_text_and_then_layers(controls) -> None:
-    _layers(controls).extend(text_layer(ONE, layer_id=name) for name in "abc")
+    put_text_layers(controls.session, [*_layers(controls), *(text_layer(ONE, layer_id=name) for name in "abc")])
     _open(controls, "c")
     controls.navigator.handle_hotkey(keydown(pygame.K_DELETE))
     _confirm(controls)
@@ -1093,7 +1093,7 @@ def test_delete_moves_to_the_nearest_text_and_then_layers(controls) -> None:
 
 @pytest.mark.parametrize("layer", (text_layer(ONE), card_layer("text_1")))
 def test_every_text_layer_is_called_text(controls, layer) -> None:
-    _layers(controls).append(layer)
+    put_text_layers(controls.session, [*_layers(controls), layer])
     _open(controls, "text_1")
     delete = command_by_id("text_layer.delete")
     assert delete.label_in(command_context(controls)) == "Delete text layer…"
@@ -1104,7 +1104,7 @@ def test_every_text_layer_is_called_text(controls, layer) -> None:
 
 
 def test_a_texts_page_ends_with_a_delete_button(controls) -> None:
-    _layers(controls).extend(text_layer(ONE, layer_id=name) for name in "ab")
+    put_text_layers(controls.session, [*_layers(controls), *(text_layer(ONE, layer_id=name) for name in "ab")])
     _open(controls, "b")
     controls.navigator.activate()
     rows = build_inspector_rows(_view(controls), controls.shell_focus.selected_id)
@@ -1131,7 +1131,7 @@ def test_a_texts_page_ends_with_a_delete_button(controls) -> None:
 
 
 def test_the_menu_and_the_delete_key_ask_too(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     _open(controls)
     page_id = controls.shell_focus.selected_id
     for ask in (
@@ -1145,7 +1145,7 @@ def test_the_menu_and_the_delete_key_ask_too(controls) -> None:
 
 
 def test_delete_on_a_settings_row_keeps_the_text(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     _open(controls)
     controls.navigator.activate()
     assert controls.shell_focus.region is ShellRegion.INSPECTOR
@@ -1154,7 +1154,7 @@ def test_delete_on_a_settings_row_keeps_the_text(controls) -> None:
 
 
 def test_text_is_held_from_the_view_menu_the_row_and_v(controls) -> None:
-    _layers(controls).append(text_layer(ONE, FAR))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE, FAR)])
     session = controls.session
     view_menu = command_by_id("view.hold_text")
     row = _row(RowKind.TEXT_LAYER_HOLD)
@@ -1178,7 +1178,7 @@ def test_text_is_held_from_the_view_menu_the_row_and_v(controls) -> None:
 
 
 def test_nothing_on_ends_the_hold_and_refuses_another(controls) -> None:
-    _layers(controls).extend([text_layer(ONE), text_layer(ONE, layer_id="b")])
+    put_text_layers(controls.session, [*_layers(controls), *[text_layer(ONE), text_layer(ONE, layer_id="b")]])
     layers = controls.text_layers
     layers.set_hold(True)
     layers.layer("b").set_enabled(False)
@@ -1211,13 +1211,12 @@ def test_undoing_an_added_text_ends_the_hold_and_leaves_its_page(controls) -> No
 
 
 def test_the_move_keys_and_menus_stay_among_the_texts(controls) -> None:
-    _layers(controls).extend(text_layer(ONE, layer_id=name) for name in "ab")
-    controls.session.layer_z_order[:] = ["layer_1"]
+    put_text_layers(controls.session, [*_layers(controls), *(text_layer(ONE, layer_id=name) for name in "ab")])
     rows = controls.layer_rows
     rows.step(text_layer_key("b"), 1)
     rows.step("layer_1", -1)
     assert _ids(controls) == ["a", "b"]
-    assert controls.session.layer_z_order == ["layer_1"]
+    assert list(controls.session.layer_z_order) == ["layer_1"]
     _open(controls, "b")
     controls.navigator.handle_hotkey(keydown(pygame.K_m))
     assert rows.moving == text_layer_key("b")
@@ -1230,7 +1229,7 @@ def test_the_move_keys_and_menus_stay_among_the_texts(controls) -> None:
 
 
 def test_a_drag_reorders_as_one_step_and_esc_puts_it_back(controls) -> None:
-    _layers(controls).extend(text_layer(ONE, layer_id=name) for name in "abc")
+    put_text_layers(controls.session, [*_layers(controls), *(text_layer(ONE, layer_id=name) for name in "abc")])
     layers = controls.text_layers
     layers.enter_move_mode("a")
     layers.move_to("a", 1)
@@ -1254,7 +1253,7 @@ def test_a_drag_reorders_as_one_step_and_esc_puts_it_back(controls) -> None:
 
 
 def test_the_open_text_has_a_box_measured_from_its_current_clip(controls) -> None:
-    _layers(controls).append(text_layer(ONE, TWO))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE, TWO)])
     _open(controls)
     target = controls.placement.target()
     assert target.noun == "text"
@@ -1271,7 +1270,7 @@ def test_the_open_text_has_a_box_measured_from_its_current_clip(controls) -> Non
 
 
 def test_drag_nudge_and_grid_place_the_clip(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     _open(controls)
     start = _place(controls)
     before = controls.placement.target().box()
@@ -1300,10 +1299,8 @@ def test_drag_nudge_and_grid_place_the_clip(controls) -> None:
 
 def test_text_layers_line_up_with_each_other(controls) -> None:
     placed = CardPlacement("centre", 0.4, 0.3)
-    _layers(controls).append(text_layer(ONE))
-    _layers(controls).append(
-        text_layer(FAR, layer_id="card_1", placement=placed)
-    )
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
+    put_text_layers(controls.session, [*_layers(controls), text_layer(FAR, layer_id="card_1", placement=placed)])
     _open(controls)
     box = controls.text_layers.layer("card_1").box()
     card_left = box.x - box.width / 2
@@ -1318,7 +1315,7 @@ def test_text_layers_line_up_with_each_other(controls) -> None:
 
 
 def test_the_open_text_is_held_until_playback_runs_through_it(controls) -> None:
-    _layers(controls).append(text_layer(ONE, FAR))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE, FAR)])
     _open(controls)
     held = "text_1"
     for t_sec, playing in ((0.0, held), (2.0, None), (10.0, held), (22.0, None)):
@@ -1340,7 +1337,7 @@ def test_the_open_text_is_held_until_playback_runs_through_it(controls) -> None:
 
 
 def test_a_name_and_switch_are_not_undone_and_do_not_stop_undo(controls) -> None:
-    _layers(controls).extend([text_layer(ONE), text_layer(TWO, layer_id="b")])
+    put_text_layers(controls.session, [*_layers(controls), *[text_layer(ONE), text_layer(TWO, layer_id="b")]])
     layer = controls.text_layers.layer("text_1")
     layer.set_number("body_font_size", 77)
     controls.text_layers.rename("text_1", "Chorus")
@@ -1356,7 +1353,7 @@ def test_a_name_and_switch_are_not_undone_and_do_not_stop_undo(controls) -> None
 
 
 def test_a_deleted_layer_comes_back_with_its_style(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     layers = controls.text_layers
     layers.layer("text_1").set_number("body_font_size", 77)
     layers.delete("text_1")
@@ -1381,7 +1378,7 @@ def test_a_row_that_outlives_its_layer_does_nothing(controls) -> None:
 
 
 def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
-    _layers(controls).extend([text_layer(ONE), text_layer(ONE, layer_id="b")])
+    put_text_layers(controls.session, [*_layers(controls), *[text_layer(ONE), text_layer(ONE, layer_id="b")]])
     layers = controls.text_layers
     layers.rename("text_1", "Words")
     header = _open(controls)
@@ -1461,7 +1458,7 @@ def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
 
 
 def test_another_text_stays_editable_beside_a_locked_one(controls) -> None:
-    _layers(controls).extend(text_layer(ONE, layer_id=name) for name in "abc")
+    put_text_layers(controls.session, [*_layers(controls), *(text_layer(ONE, layer_id=name) for name in "abc")])
     lock_text(controls.session, ids=("b",))
     layers = controls.text_layers
     # Past the locked one, down and back up.
@@ -1481,14 +1478,14 @@ def test_another_text_stays_editable_beside_a_locked_one(controls) -> None:
 
 
 def test_a_copy_of_a_locked_text_is_unlocked(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     lock_text(controls.session)
     controls.text_layers.duplicate("text_1")
     assert [layer.locked for layer in _layers(controls)] == [True, False]
 
 
 def test_the_timeline_lock_holds_a_texts_clips_and_their_looks(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     _open(controls)
     controls.session.timeline.locked = True
     layers = controls.text_layers
@@ -1535,7 +1532,7 @@ def test_the_timeline_lock_holds_a_texts_clips_and_their_looks(controls) -> None
 
 
 def test_the_lock_is_not_undone(controls) -> None:
-    _layers(controls).extend(text_layer(ONE, layer_id=name) for name in "ab")
+    put_text_layers(controls.session, [*_layers(controls), *(text_layer(ONE, layer_id=name) for name in "ab")])
     controls.text_layers.layer("a").set_number("y", 0.3)
     lock = _row(RowKind.TEXT_LAYER_LOCKED, "b")
     assert apply_field_horizontal(controls, lock, True, False)
@@ -1548,7 +1545,7 @@ def test_the_lock_is_not_undone(controls) -> None:
 
 
 def test_a_locked_texts_row_still_opens_its_page(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+    put_text_layers(controls.session, [*_layers(controls), text_layer(ONE)])
     lock_text(controls.session)
     controls.navigator.select("layers.text_layer:text_1")
     controls.navigator.activate()
@@ -1565,7 +1562,7 @@ def test_a_drag_stops_at_the_rule_between_text_and_visualizers(
     session = controls.session
     # A bold face an earlier test loaded belongs to a context that is gone.
     monkeypatch.setattr(imgui_theme, "_heading_font", None)
-    _layers(controls).extend(text_layer(ONE, layer_id=name) for name in "abc")
+    put_text_layers(controls.session, [*_layers(controls), *(text_layer(ONE, layer_id=name) for name in "abc")])
     _open(controls, "a")
     context = ShellContext(controls, MenuBarState(), MagicMock(modal_active=False))
     row_drag = RowDrag(context)
@@ -1631,16 +1628,16 @@ def test_a_drag_stops_at_the_rule_between_text_and_visualizers(
         # Far past the rule, onto the last visualizer.
         drag_over("layer_2", 0.9)
         assert _ids(controls) == ["b", "c", "a"]
-        assert session.layer_z_order == ["layer_1", "layer_2"]
+        assert list(session.layer_z_order) == ["layer_1", "layer_2"]
         release()
         controls.undo()
         assert _ids(controls) == ["a", "b", "c"]
 
         grab("layer_2")
         drag_over("layer_1", 0.3)
-        assert session.layer_z_order == ["layer_2", "layer_1"]
+        assert list(session.layer_z_order) == ["layer_2", "layer_1"]
         drag_over(a, 0.1)
-        assert session.layer_z_order == ["layer_2", "layer_1"]
+        assert list(session.layer_z_order) == ["layer_2", "layer_1"]
         assert _ids(controls) == ["a", "b", "c"]
         release()
     finally:

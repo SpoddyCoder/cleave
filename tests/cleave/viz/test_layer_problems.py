@@ -66,7 +66,7 @@ def _layer(current: Path | None = GOOD) -> LayerRuntime:
 
 def _session(layer: LayerRuntime) -> TuningSession:
     """A session whose presets were checked on disk, as at project load."""
-    session = TuningSession(layer_z_order=["layer_1"], layers={"layer_1": layer})
+    session = TuningSession(layer_order=["layer_1"], layers={"layer_1": layer})
     session.timeline.lanes = own_lanes(("layer_1",))
     session.preset_health.check_on_disk(session)
     return session
@@ -211,7 +211,7 @@ def test_a_silent_driving_stem_is_a_problem() -> None:
 def test_the_disk_is_read_only_when_a_project_loads() -> None:
     layer = _layer()
     layer.preset_list = entries(str(GOOD), str(MISSING))
-    session = TuningSession(layer_z_order=["layer_1"], layers={"layer_1": layer})
+    session = TuningSession(layer_order=["layer_1"], layers={"layer_1": layer})
     session.timeline.lanes = own_lanes(("layer_1",))
     with patch(
         "cleave.viz.layer_problems.os.path.isfile", side_effect=os.path.isfile

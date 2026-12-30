@@ -16,7 +16,7 @@ from cleave.viz.timeline_pointer import TimelinePointer
 from cleave.viz.timeline_strip_layout import timeline_band_height_px
 from cleave.viz.wiring import make_timeline_controls
 from tests.support.confirm import confirm
-from tests.support.text_cards import text_clip, text_layer
+from tests.support.text_cards import put_text_layers, text_clip, text_layer
 from tests.support.viz import keydown, make_controls
 
 TOP = "text_layer:text_1"
@@ -34,10 +34,15 @@ class ComposedStrip:
     def __init__(self, *, texts: bool = True, **kwargs) -> None:
         self.controls = make_controls(("layer_1", "layer_2", "layer_3"), **kwargs)
         self.session = self.controls.session
-        layers = self.session.text.text_layers
         if texts:
-            layers.append(text_layer(A, B, C, layer_id="text_1"))
-            layers.append(text_layer(D, layer_id="text_2"))
+            put_text_layers(
+                self.session,
+                [
+                    *self.session.text.text_layers,
+                    text_layer(A, B, C, layer_id="text_1"),
+                    text_layer(D, layer_id="text_2"),
+                ],
+            )
         timeline = self.session.timeline
         timeline.panel_open = True
         if not self.session.layers["layer_1"].follow_stem:

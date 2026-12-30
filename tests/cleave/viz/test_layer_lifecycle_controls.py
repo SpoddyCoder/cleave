@@ -2,16 +2,28 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import MagicMock
 
+from cleave.layer_order import POST_FX_LINE
 from cleave.preset_playlist import PresetPlaylist
 from cleave.viz.layer_lifecycle_controls import LayerLifecycleController
 from cleave.viz.modal import ModalHost
-from cleave.viz.session import LayerRuntime, TuningSession
-from tests.support.viz import keydown, noop_layer_bindings
+from cleave.viz.session import (
+    LayerRuntime,
+    TuningSession,
+    add_layer_to_session,
+    remove_layer_from_session,
+)
+from tests.support.viz import (
+    keydown,
+    make_controls_with_manager,
+    noop_layer_bindings,
+)
 
 import pygame
+import pytest
 
 
 def _make_controller(
@@ -25,7 +37,7 @@ def _make_controller(
     on_focus_after_delete=None,
 ) -> tuple[LayerLifecycleController, TuningSession, ModalHost, MagicMock]:
     session = TuningSession(
-        layer_z_order=list(slots),
+        layer_order=list(slots),
         layers={
             slot: LayerRuntime(
                 playlist=PresetPlaylist(
@@ -156,8 +168,13 @@ def test_enter_move_mode_and_move() -> None:
     controller.enter_move_mode("layer_2")
     assert controller.move_mode_slot == "layer_2"
     controller.move_slot_to("layer_2", 0)
-    assert session.layer_z_order == ["layer_2", "layer_1", "layer_3"]
-    assert controller.order_before_move() == ["layer_1", "layer_2", "layer_3"]
+    assert list(session.layer_z_order) == ["layer_2", "layer_1", "layer_3"]
+    assert controller.order_before_move() == [
+        POST_FX_LINE,
+        "layer_1",
+        "layer_2",
+        "layer_3",
+    ]
     manager.apply_preview_resolutions.assert_called_once()
 
 
@@ -167,7 +184,7 @@ def test_move_slot_to_jumps_and_cancel_restores() -> None:
     )
     controller.enter_move_mode("layer_3")
     controller.move_slot_to("layer_3", 0)
-    assert session.layer_z_order == ["layer_3", "layer_1", "layer_2"]
+    assert list(session.layer_z_order) == ["layer_3", "layer_1", "layer_2"]
     manager.apply_preview_resolutions.assert_called_once()
     manager.apply_preview_resolutions.reset_mock()
     controller.move_slot_to("layer_3", 0)
@@ -175,7 +192,7 @@ def test_move_slot_to_jumps_and_cancel_restores() -> None:
     controller.move_slot_to("missing", 0)
     manager.apply_preview_resolutions.assert_not_called()
     controller.cancel_move_mode()
-    assert session.layer_z_order == ["layer_1", "layer_2", "layer_3"]
+    assert list(session.layer_z_order) == ["layer_1", "layer_2", "layer_3"]
 
 
 def test_cancel_move_mode_restores_z_order() -> None:
@@ -186,7 +203,7 @@ def test_cancel_move_mode_restores_z_order() -> None:
     controller.move_slot_to("layer_2", 0)
     manager.apply_preview_resolutions.reset_mock()
     controller.cancel_move_mode()
-    assert session.layer_z_order == ["layer_1", "layer_2", "layer_3"]
+    assert list(session.layer_z_order) == ["layer_1", "layer_2", "layer_3"]
     assert controller.move_mode_slot is None
     assert controller.order_before_move() is None
     manager.apply_preview_resolutions.assert_called_once()
@@ -199,14 +216,14 @@ def test_confirm_move_mode_keeps_z_order() -> None:
     controller.enter_move_mode("layer_2")
     controller.move_slot_to("layer_2", 0)
     controller.confirm_move_mode()
-    assert session.layer_z_order == ["layer_2", "layer_1", "layer_3"]
+    assert list(session.layer_z_order) == ["layer_2", "layer_1", "layer_3"]
     assert controller.move_mode_slot is None
     assert controller.order_before_move() is None
 
 
 def test_apply_preview_resolutions_noops_without_manager() -> None:
     session = TuningSession(
-        layer_z_order=["layer_1"],
+        layer_order=["layer_1"],
         layers={
             "layer_1": LayerRuntime(
                 playlist=PresetPlaylist(
@@ -225,3 +242,57 @@ def test_apply_preview_resolutions_noops_without_manager() -> None:
     controller.apply_preview_resolutions()
     assert controller.can_add() is False
     assert controller.can_remove() is False
+
+
+def test_a_visualizer_reorder_is_one_undo_step() -> None:
+    controls, manager = make_controls_with_manager(("layer_1", "layer_2", "layer_3"))
+    session, rows = controls.session, controls.layer_rows
+    order = list(session.layer_order)
+    rows.enter_move_mode("layer_3")
+    rows.move_to("layer_3", 1)
+    rows.move_to("layer_3", 0)
+    # Not an edit until it is confirmed.
+    assert not controls.edit_history.can_undo
+    rows.confirm_move_mode()
+    manager.apply_preview_resolutions.reset_mock()
+    controls.undo()
+    assert session.layer_order == order
+    # The canvases follow the order, so they are sized again.
+    manager.apply_preview_resolutions.assert_called_once()
+    controls.redo()
+    assert session.layer_z_order == ("layer_3", "layer_1", "layer_2")
+
+    rows.enter_move_mode("layer_1")
+    rows.move_to("layer_1", 0)
+    rows.cancel_move_mode()
+    rows.step("layer_2", -1)
+    assert session.layer_z_order == ("layer_3", "layer_2", "layer_1")
+    controls.undo()
+    controls.undo()
+    assert session.layer_order == order
+
+
+def test_a_locked_visualizer_holds_the_undo_of_its_move() -> None:
+    controls, _manager = make_controls_with_manager(("layer_1", "layer_2", "layer_3"))
+    controls.layer_rows.move_to("layer_3", 0)
+    moved = list(controls.session.layer_order)
+    controls.session.layers["layer_3"].locked = True
+    controls.undo()
+    assert controls.session.layer_order == moved
+    controls.session.layers["layer_3"].locked = False
+    controls.session.layers["layer_1"].locked = True
+    controls.undo()
+    assert controls.session.layer_z_order == ("layer_1", "layer_2", "layer_3")
+
+
+@pytest.mark.parametrize("added", [True, False])
+def test_a_visualizer_added_or_deleted_since_refuses_the_undo(added: bool) -> None:
+    controls, _manager = make_controls_with_manager(("layer_1", "layer_2", "layer_3"))
+    session = controls.session
+    controls.layer_rows.move_to("layer_3", 0)
+    assert controls.edit_history.can_undo
+    if added:
+        add_layer_to_session(session, "layer_4", replace(session.layers["layer_1"]))
+    else:
+        remove_layer_from_session(session, "layer_2")
+    assert not controls.edit_history.can_undo

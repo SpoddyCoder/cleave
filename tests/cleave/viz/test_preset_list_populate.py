@@ -42,7 +42,7 @@ def _session(
         preset_switching="on",
         preset_switching_trigger=trigger,  # type: ignore[arg-type]
     )
-    session = TuningSession(layer_z_order=["layer_1"], layers={"layer_1": runtime})
+    session = TuningSession(layer_order=["layer_1"], layers={"layer_1": runtime})
     session.timeline.lanes["layer_1"] = (
         TimelineLane(baseline=0.0, cues=cues) if cues else whole_song_lane()
     )

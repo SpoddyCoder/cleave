@@ -61,7 +61,7 @@ def make_timeline_controls(
 ]:
     preset_root = scratch_preset_root()
     session = TuningSession(
-        layer_z_order=list(slots),
+        layer_order=list(slots),
         layers={
             slot: LayerRuntime(
                 playlist=make_playlist(slot),

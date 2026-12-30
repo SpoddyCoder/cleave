@@ -18,6 +18,7 @@ from cleave.config_schema.text_layers import (
     TEXT_SLIDE_DIRECTION_HELP_ENTRIES,
 )
 from cleave.layer_names import LAYER_NAME_MAX
+from cleave.layer_order import text_layer_id_of
 from cleave.placement import (
     CARD_SCALE_MAX,
     CARD_SCALE_MIN,
@@ -57,7 +58,6 @@ from cleave.viz.text_items import (
     clip_words,
     find_text_layer,
     look_value,
-    text_layer_id_of,
 )
 from cleave.viz.text_layer_controls import (
     TextColourPick,

@@ -23,6 +23,7 @@ from cleave.config_schema.text_layers import (
 )
 from cleave.paths import default_preset_root, default_texture_paths, resource_dir
 from cleave.layer_colour import LayerColour
+from cleave.layer_order import complete_layer_order, visualizer_slots
 from cleave.placement import CardPlacement, Placement
 from cleave.preset_library import PresetCollection
 from cleave.preset_list_entry import PresetListEntry
@@ -99,7 +100,7 @@ from cleave.config_schema.layers import (
     DEFAULT_LAYER_PLACED,
     DEFAULT_LAYER_PLACEMENT,
     DEFAULT_LAYER_OPACITY,
-    DEFAULT_LAYER_Z_ORDER,
+    DEFAULT_LAYER_SLOTS,
     DEFAULT_NEW_LAYER_STEM,
     DEFAULT_VISUALIZER_NAME,
     DEFAULT_PRESET_SWITCHING,
@@ -572,8 +573,9 @@ class CleaveConfig:
     editor: EditorConfig
     config_path: Path
     user_config_path: Path
-    # Front to back, as is ``text_layers``, which draws over every visualizer.
-    layer_z_order: list[str] = field(default_factory=lambda: list(DEFAULT_LAYER_Z_ORDER))
+    # Every layer and the Post-FX line, front to back: see ``cleave.layer_order``.
+    layer_order: list[str] = field(default_factory=lambda: list(DEFAULT_LAYER_SLOTS))
+    # In the order they have there.
     text_layers: tuple[TextLayerConfig, ...] = ()
     render: RenderConfig | None = None
     timeline: TimelineConfig | None = None
@@ -589,6 +591,16 @@ class CleaveConfig:
     render_sdr_white_nits: int = DEFAULT_SDR_WHITE_NITS
     project_slug: str = DEFAULT_PROJECT_SLUG
     stem_count: StemCount = DEFAULT_STEM_COUNT
+
+    def __post_init__(self) -> None:
+        self.layer_order = complete_layer_order(
+            self.layer_order, (layer.id for layer in self.text_layers)
+        )
+
+    @property
+    def layer_z_order(self) -> tuple[str, ...]:
+        """The visualizers, front to back."""
+        return visualizer_slots(self.layer_order)
 
     def layers_in_z_order(self) -> list[tuple[str, LayerConfig]]:
         """Return layers in compositor draw order (bottom-to-top)."""
@@ -782,7 +794,7 @@ def _validate_presets(layers: dict[str, LayerConfig]) -> None:
 
 def _parse_layers(
     data: dict[str, Any], preset_root: Path, cfg_dir: Path | None = None
-) -> tuple[dict[str, LayerConfig], tuple[TextLayerConfig, ...]]:
+) -> tuple[dict[str, LayerConfig], tuple[TextLayerConfig, ...], list[str]]:
     ctx = ParseCtx(preset_root=preset_root, cfg_dir=cfg_dir)
     return parse_layers_section(data, ctx)
 
@@ -831,7 +843,7 @@ def load_config(
     paths = _parse_paths(data, user_cfg)
     editor = editor_config_from_settings(user_cfg.editor)
     render = parse_render_section(data)
-    layers, text_layers = _parse_layers(data, paths.preset_root, path.parent)
+    layers, text_layers, layer_order = _parse_layers(data, paths.preset_root, path.parent)
     timeline = parse_timeline_section(data)
     mixer_audio_line = parse_mixer_audio_line(data)
     _validate_presets(layers)
@@ -868,7 +880,7 @@ def load_config(
         editor=editor,
         config_path=path,
         user_config_path=user_cfg.path,
-        layer_z_order=list(layers),
+        layer_order=layer_order,
         text_layers=text_layers,
         render=render,
         timeline=timeline,

@@ -8,6 +8,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from cleave.layer_names import visualizer_name
+from cleave.layer_order import text_layer_key
 from cleave.stems import stem_phrase
 from cleave.timeline import (
     LEVEL_EPS,
@@ -34,14 +35,14 @@ from cleave.viz.row_lanes import (
     row_lanes,
     take_lane,
 )
-from cleave.viz.editor_mode_controls import (
+from cleave.viz.focus_nav import FocusCursor, TimelineFocus
+from cleave.viz.session import (
+    TuningSession,
     is_preset_curation_mode,
     render_sections_active,
 )
-from cleave.viz.focus_nav import FocusCursor, TimelineFocus
-from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import layer_rows, row_locked, text_row_keys
-from cleave.viz.text_items import text_layer_detail, text_layer_key
+from cleave.viz.text_items import text_layer_detail
 from cleave.viz.timeline_strip_flash import (
     prune_expired_arm_flashes,
     prune_expired_selected_clip_flash,

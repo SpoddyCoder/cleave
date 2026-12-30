@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pygame
 
+from cleave.layer_order import POST_FX_LINE
+from cleave.viz.session import set_layer_order
 from cleave.preset_playlist import PresetPlaylist
 from cleave.stems import StemSource
 from cleave.viz.editor_mode_controls import curation_focus_slot
@@ -51,6 +53,7 @@ from tests.support.text_cards import (
     add_cards,
     card,
     lock_text,
+    put_text_layers,
     text_page_ids,
 )
 from tests.support.viz import (
@@ -66,7 +69,7 @@ def _with_cards(session: TuningSession) -> TuningSession:
 
 
 def _session() -> TuningSession:
-    return _with_cards(TuningSession(layer_z_order=[]))
+    return _with_cards(TuningSession(layer_order=[]))
 
 
 def _layer(
@@ -91,7 +94,7 @@ def _layer(
 def _two_layers() -> TuningSession:
     return _with_cards(
         TuningSession(
-            layer_z_order=["layer_2", "layer_1"],
+            layer_order=["layer_2", "layer_1"],
             layers={
                 "layer_1": _layer("bass"),
                 "layer_2": _layer("drums"),
@@ -125,7 +128,7 @@ def test_a_rule_parts_text_from_the_visualizers() -> None:
         return [node.id for node in nodes if node.rule_above]
 
     assert ruled() == [layer_node_id(session.layer_z_order[0])]
-    session.text.text_layers.clear()
+    put_text_layers(session, ())
     assert ruled() == []
 
 
@@ -142,8 +145,9 @@ def test_the_navigator_and_the_strip_list_the_same_layers() -> None:
     assert [tab.page_id for tab in page_tabs(session, "layers")] == [
         row_node_id(key) for key in listed()
     ]
-    session.text.text_layers.reverse()
-    session.layer_z_order.reverse()
+    set_layer_order(
+        session, [CARD_2, CARD_1, POST_FX_LINE, *reversed(session.layer_z_order)]
+    )
     assert listed() == [CARD_2, CARD_1, "layer_1", "layer_2"]
     assert listed() == list(strip_row_keys(session))
     # Curation is for one visualizer.
@@ -431,7 +435,7 @@ def test_collapsed_tree_is_roots_only() -> None:
 
 def test_curation_shows_only_the_focus_layer_without_pages() -> None:
     session = TuningSession(
-        layer_z_order=["layer_2", "layer_1"],
+        layer_order=["layer_2", "layer_1"],
         layers={
             "layer_1": _layer("bass"),
             "layer_2": _layer("vocals", locked=True),
@@ -518,7 +522,7 @@ def test_other_pages_have_no_toggles() -> None:
 
 def test_layer_lock_and_visibility_badges() -> None:
     session = TuningSession(
-        layer_z_order=["layer_1", "layer_2", "layer_3"],
+        layer_order=["layer_1", "layer_2", "layer_3"],
         layers={
             "layer_1": _layer("drums", locked=True),
             "layer_2": _layer("bass", enabled=False),
@@ -641,7 +645,7 @@ def test_left_right_expand_move_collapse_and_parent() -> None:
 
 def test_layer_rows_are_draggable_unless_locked() -> None:
     session = TuningSession(
-        layer_z_order=["layer_2", "layer_1"],
+        layer_order=["layer_2", "layer_1"],
         layers={
             "layer_1": _layer("bass"),
             "layer_2": _layer("vocals", locked=True),
@@ -658,7 +662,7 @@ def test_layer_rows_are_draggable_unless_locked() -> None:
 
 def test_page_status_names_the_nearest_off_and_locked_owner() -> None:
     session = TuningSession(
-        layer_z_order=["layer_1"],
+        layer_order=["layer_1"],
         layers={"layer_1": _layer("drums", enabled=False, locked=True)},
     )
     effects = layer_page_node_id("layer_1", "effects")
@@ -702,7 +706,7 @@ def test_page_status_names_the_nearest_off_and_locked_owner() -> None:
 
 def test_page_toggles_come_from_the_nearest_owner() -> None:
     session = TuningSession(
-        layer_z_order=["layer_1"],
+        layer_order=["layer_1"],
         layers={"layer_1": _layer("drums", locked=True)},
     )
     add_cards(session)
@@ -791,7 +795,7 @@ def test_held_switching_adds_a_hold_toggle_to_the_layer() -> None:
     from cleave.viz.navigator import TOGGLE_HOLD
 
     session = TuningSession(
-        layer_z_order=["layer_1"],
+        layer_order=["layer_1"],
         layers={"layer_1": _layer("drums")},
     )
     layer = session.layers["layer_1"]

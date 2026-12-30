@@ -25,6 +25,7 @@ import pygame
 
 from cleave.blend_modes import BlendMode
 from cleave.cut_types import CutType
+from cleave.layer_order import text_layer_id_of
 from cleave.timeline import (
     LEVEL_EDIT_MIN,
     LEVEL_STEP_LARGE,
@@ -73,7 +74,7 @@ from cleave.viz.session import TuningSession
 from cleave.viz.edit_history import EditHistory, EditSnapshot
 from cleave.viz.modal import ModalHost
 from cleave.viz.strip_rows import is_text_key, row_locked, rows_like
-from cleave.viz.text_items import find_text_layer, text_layer_id_of
+from cleave.viz.text_items import find_text_layer
 
 # Length of a new clip, and the large trim step, when the song has no bar grid.
 DEFAULT_BAR_SEC = 2.0

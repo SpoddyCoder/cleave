@@ -555,7 +555,7 @@ def _mutate_post_fx_expanded(controls: TuningControls) -> None:
 def _mutate_move_mode_then_cancel(controls: TuningControls) -> None:
     _mutate_move_mode_without_confirm(controls)
     controls.handle_move_mode_keydown(keydown(pygame.K_ESCAPE))
-    assert controls.session.layer_z_order == ["layer_1", "layer_2"]
+    assert list(controls.session.layer_z_order) == ["layer_1", "layer_2"]
 
 
 def _mutate_move_mode_without_confirm(controls: TuningControls) -> None:

@@ -70,7 +70,7 @@ def test_strip_up_down_stays_on_lanes() -> None:
 def test_strip_up_down_without_callback_updates_session_row() -> None:
     from cleave.viz.session import TuningSession
 
-    session = TuningSession(layer_z_order=["layer_1", "layer_2"])
+    session = TuningSession(layer_order=["layer_1", "layer_2"])
     session.timeline.focus_row = 0
     timeline = TimelineControls(
         session,

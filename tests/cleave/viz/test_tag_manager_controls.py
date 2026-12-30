@@ -22,7 +22,7 @@ def _manager(tmp_path: Path):
     library.index(tmp_path)
     modal = ModalHost()
     curation = PresetCurationController(
-        TuningSession(layer_z_order=[], layers={}), modal, None, library
+        TuningSession(layer_order=[], layers={}), modal, None, library
     )
     shown: list[FavouriteTag] = []
     manager = TagManagerController(library, modal, curation, show_tag=shown.append)

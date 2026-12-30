@@ -46,7 +46,7 @@ VOCALS_IN_AT = 4 * BAR_SEC
 def _session(*, follow: bool = True) -> TuningSession:
     folder = Path("/tmp/presets")
     session = TuningSession(
-        layer_z_order=list(SLOTS),
+        layer_order=list(SLOTS),
         timeline=TimelineRuntime(
             lanes={} if follow else {slot: whole_song_lane() for slot in SLOTS}
         ),

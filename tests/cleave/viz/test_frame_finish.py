@@ -9,16 +9,18 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from cleave.output_encoding import OutputEncoding
-from cleave.viz.frame_finish import _composite_text, finish_content_frame
+from cleave.viz.frame_finish import finish_content_frame
+from cleave.viz.layer_stack import FrameText, draw_layers
 from cleave.viz.session import TuningSession, default_layout_runtime
 from tests.support.config import default_post_fx_runtime
 from tests.support.config import post_fx_runtime_all_off
-from tests.support.text_cards import add_cards, card_layer
+from tests.support.text_cards import add_cards, card_layer, put_text_layers
 
 
 def _make_core() -> MagicMock:
     core = MagicMock()
-    core.seed.session.borrowed_slot = None
+    core.seed.session = TuningSession(layer_order=[])
+    core.layers_by_slot = {}
     core.seed.width = 1280
     core.seed.height = 720
     core.seed.duration_sec = 60.0
@@ -34,20 +36,23 @@ def test_text_card_layout_uses_output_size() -> None:
     core = _make_core()
     core.compositor.content_width = 540
     core.compositor.content_height = 960
-    session = TuningSession(layer_z_order=[])
+    session = TuningSession(layer_order=[])
     session.project.resolution.width = 1080
     session.project.resolution.height = 1920
-    session.text.text_layers = [card_layer("card_1")]
+    put_text_layers(session, [card_layer("card_1")])
 
-    with patch("cleave.viz.frame_finish.composite_card_with_alpha") as composite:
-        _composite_text(
-            core,
-            0.0,
+    with patch("cleave.viz.layer_stack.composite_card_with_alpha") as composite:
+        draw_layers(
+            core.compositor,
+            core.post_process,
             session,
-            hold_text=True,
-            held_layer=None,
-            panel_cache=None,
-            song_duration=60.0,
+            {},
+            (
+                *session.drawn_layers(above_post_fx=False),
+                *session.drawn_layers(above_post_fx=True),
+            ),
+            0.0,
+            FrameText(60.0, hold_all=True),
         )
 
     composite.assert_called_once()
@@ -67,7 +72,7 @@ def test_finish_content_frame_applies_highlight_rolloff_when_active() -> None:
 
     with (
         patch("cleave.viz.frame_finish.apply_display_transform") as transform,
-        patch("cleave.viz.frame_finish._composite_text"),
+        patch("cleave.viz.frame_finish.draw_layers"),
     ):
         finish_content_frame(core, 1.0)
 
@@ -93,7 +98,7 @@ def test_finish_content_frame_passes_highlight_rolloff_curve_index() -> None:
 
     with (
         patch("cleave.viz.frame_finish.apply_display_transform"),
-        patch("cleave.viz.frame_finish._composite_text"),
+        patch("cleave.viz.frame_finish.draw_layers"),
     ):
         finish_content_frame(core, 1.0)
 
@@ -108,7 +113,7 @@ def test_finish_content_frame_rolloff_ignores_post_fx_solo() -> None:
 
     with (
         patch("cleave.viz.frame_finish.apply_display_transform"),
-        patch("cleave.viz.frame_finish._composite_text"),
+        patch("cleave.viz.frame_finish.draw_layers"),
     ):
         finish_content_frame(core, 1.0, post_fx_solo=True)
 
@@ -123,7 +128,7 @@ def test_finish_content_frame_skips_highlight_rolloff_when_disabled() -> None:
 
     with (
         patch("cleave.viz.frame_finish.apply_display_transform"),
-        patch("cleave.viz.frame_finish._composite_text"),
+        patch("cleave.viz.frame_finish.draw_layers"),
     ):
         finish_content_frame(core, 1.0)
 
@@ -149,7 +154,7 @@ def test_finish_content_frame_call_order_rolloff_fade_overlay_present() -> None:
     with (
         patch("cleave.viz.frame_finish.apply_display_transform"),
         patch(
-            "cleave.viz.frame_finish._composite_text",
+            "cleave.viz.frame_finish.draw_layers",
             side_effect=lambda *_a, **_k: call_order.append("overlay"),
         ),
     ):
@@ -174,7 +179,7 @@ def test_finish_content_frame_applies_chroma_boost_when_active() -> None:
 
     with (
         patch("cleave.viz.frame_finish.apply_display_transform"),
-        patch("cleave.viz.frame_finish._composite_text"),
+        patch("cleave.viz.frame_finish.draw_layers"),
     ):
         finish_content_frame(core, 1.0)
 
@@ -196,7 +201,7 @@ def test_finish_content_frame_skips_chroma_boost_when_disabled() -> None:
 
     with (
         patch("cleave.viz.frame_finish.apply_display_transform"),
-        patch("cleave.viz.frame_finish._composite_text"),
+        patch("cleave.viz.frame_finish.draw_layers"),
     ):
         finish_content_frame(core, 1.0)
 
@@ -217,7 +222,7 @@ def test_finish_content_frame_skips_every_guard_while_washout_guards_are_off() -
 
     with (
         patch("cleave.viz.frame_finish.apply_display_transform") as transform,
-        patch("cleave.viz.frame_finish._composite_text"),
+        patch("cleave.viz.frame_finish.draw_layers"),
     ):
         finish_content_frame(core, 1.0)
 
@@ -250,7 +255,7 @@ def test_finish_content_frame_call_order_rolloff_chroma_fade_overlay_present() -
     with (
         patch("cleave.viz.frame_finish.apply_display_transform"),
         patch(
-            "cleave.viz.frame_finish._composite_text",
+            "cleave.viz.frame_finish.draw_layers",
             side_effect=lambda *_a, **_k: call_order.append("overlay"),
         ),
     ):
@@ -273,7 +278,7 @@ def test_finish_content_frame_skips_composite_rolloff_when_per_layer() -> None:
 
     with (
         patch("cleave.viz.frame_finish.apply_display_transform"),
-        patch("cleave.viz.frame_finish._composite_text"),
+        patch("cleave.viz.frame_finish.draw_layers"),
     ):
         finish_content_frame(core, 1.0)
 
@@ -287,7 +292,7 @@ def test_finish_content_frame_applies_display_transform_without_rolloff() -> Non
 
     with (
         patch("cleave.viz.frame_finish.apply_display_transform") as transform,
-        patch("cleave.viz.frame_finish._composite_text"),
+        patch("cleave.viz.frame_finish.draw_layers"),
     ):
         finish_content_frame(core, 1.0)
 
@@ -307,7 +312,7 @@ def test_finish_content_frame_display_transform_then_rolloff_then_dither() -> No
             side_effect=lambda *_a, **_k: call_order.append("display_transform"),
         ),
         patch(
-            "cleave.viz.frame_finish._composite_text",
+            "cleave.viz.frame_finish.draw_layers",
             side_effect=lambda *_a, **_k: call_order.append("overlay"),
         ),
     ):
@@ -341,7 +346,7 @@ def test_finish_content_frame_dithers_the_content_frame() -> None:
 
     with (
         patch("cleave.viz.frame_finish.apply_display_transform"),
-        patch("cleave.viz.frame_finish._composite_text"),
+        patch("cleave.viz.frame_finish.draw_layers"),
     ):
         finish_content_frame(core, 1.0)
 
@@ -356,7 +361,7 @@ def test_finish_content_frame_dithers_10bit_renders_at_10bit_steps() -> None:
 
     with (
         patch("cleave.viz.frame_finish.apply_display_transform"),
-        patch("cleave.viz.frame_finish._composite_text"),
+        patch("cleave.viz.frame_finish.draw_layers"),
     ):
         finish_content_frame(core, 1.0, output=OutputEncoding(bits=10))
 
@@ -377,7 +382,7 @@ def test_finish_content_frame_skips_stack_passes_under_split() -> None:
 
     with (
         patch("cleave.viz.frame_finish.apply_display_transform") as transform,
-        patch("cleave.viz.frame_finish._composite_text"),
+        patch("cleave.viz.frame_finish.draw_layers"),
     ):
         finish_content_frame(core, 1.0)
 
@@ -393,7 +398,7 @@ def test_finish_content_frame_display_transform_with_every_effect_off() -> None:
 
     with (
         patch("cleave.viz.frame_finish.apply_display_transform") as transform,
-        patch("cleave.viz.frame_finish._composite_text"),
+        patch("cleave.viz.frame_finish.draw_layers"),
     ):
         finish_content_frame(core, 1.0)
 
@@ -413,7 +418,7 @@ def test_finish_content_frame_post_fx_solo_still_applies_display_transform() -> 
 
     with (
         patch("cleave.viz.frame_finish.apply_display_transform") as transform,
-        patch("cleave.viz.frame_finish._composite_text"),
+        patch("cleave.viz.frame_finish.draw_layers"),
     ):
         finish_content_frame(core, 1.0, post_fx_solo=True)
 
@@ -435,7 +440,7 @@ def test_finish_content_frame_skips_render_sections_in_curation() -> None:
 
     with (
         patch("cleave.viz.frame_finish.apply_display_transform") as transform,
-        patch("cleave.viz.frame_finish._composite_text"),
+        patch("cleave.viz.frame_finish.draw_layers"),
     ):
         finish_content_frame(core, 1.0)
 
@@ -444,15 +449,18 @@ def test_finish_content_frame_skips_render_sections_in_curation() -> None:
     core.post_process.apply_chroma_boost.assert_not_called()
     core.compositor.apply_frame_fade.assert_called_once_with(1.0)
 
-    with patch("cleave.viz.frame_finish.composite_card_with_alpha") as composite:
-        _composite_text(
-            core,
-            1.0,
+    with patch("cleave.viz.layer_stack.composite_card_with_alpha") as composite:
+        draw_layers(
+            core.compositor,
+            core.post_process,
             core.seed.session,
-            hold_text=True,
-            held_layer=None,
-            panel_cache=None,
-            song_duration=core.seed.duration_sec,
+            {},
+            (
+                *core.seed.session.drawn_layers(above_post_fx=False),
+                *core.seed.session.drawn_layers(above_post_fx=True),
+            ),
+            1.0,
+            FrameText(core.seed.duration_sec, hold_all=True),
         )
     composite.assert_not_called()
 
@@ -461,7 +469,7 @@ def test_finish_content_frame_skips_bloom_while_off() -> None:
     core = _make_core()
     core.seed.session.post_fx = default_post_fx_runtime()
 
-    with patch("cleave.viz.frame_finish._composite_text"):
+    with patch("cleave.viz.frame_finish.draw_layers"):
         finish_content_frame(core, 1.0)
 
     core.post_process.apply_post_fx_bloom.assert_not_called()
@@ -484,7 +492,7 @@ def test_finish_content_frame_blooms_before_fade() -> None:
         lambda *_a, **_k: call_order.append("frame_fade")
     )
 
-    with patch("cleave.viz.frame_finish._composite_text"):
+    with patch("cleave.viz.frame_finish.draw_layers"):
         finish_content_frame(core, 1.0)
 
     assert call_order == ["bloom", "frame_fade"]
@@ -501,7 +509,7 @@ def test_finish_content_frame_skips_bloom_in_post_fx_solo() -> None:
     core.seed.session.post_fx = default_post_fx_runtime()
     core.seed.session.post_fx.bloom.enabled = True
 
-    with patch("cleave.viz.frame_finish._composite_text"):
+    with patch("cleave.viz.frame_finish.draw_layers"):
         finish_content_frame(core, 1.0, post_fx_solo=True)
 
     core.post_process.apply_post_fx_bloom.assert_not_called()
@@ -511,7 +519,7 @@ def test_finish_content_frame_skips_mirror_while_off() -> None:
     core = _make_core()
     core.seed.session.post_fx = default_post_fx_runtime()
 
-    with patch("cleave.viz.frame_finish._composite_text"):
+    with patch("cleave.viz.frame_finish.draw_layers"):
         finish_content_frame(core, 1.0)
 
     core.post_process.apply_post_fx_mirror.assert_not_called()
@@ -536,7 +544,7 @@ def test_finish_content_frame_mirrors_before_bloom() -> None:
         lambda *_a, **_k: call_order.append("bloom")
     )
 
-    with patch("cleave.viz.frame_finish._composite_text"):
+    with patch("cleave.viz.frame_finish.draw_layers"):
         finish_content_frame(core, 2.0)
 
     assert call_order == ["mirror", "bloom"]
@@ -553,7 +561,7 @@ def test_finish_content_frame_skips_mirror_in_post_fx_solo() -> None:
     core.seed.session.post_fx = default_post_fx_runtime()
     core.seed.session.post_fx.mirror.enabled = True
 
-    with patch("cleave.viz.frame_finish._composite_text"):
+    with patch("cleave.viz.frame_finish.draw_layers"):
         finish_content_frame(core, 1.0, post_fx_solo=True)
 
     core.post_process.apply_post_fx_mirror.assert_not_called()
@@ -564,7 +572,7 @@ def test_finish_content_frame_skips_colour_while_off() -> None:
     core.seed.session.post_fx = default_post_fx_runtime()
     core.seed.session.post_fx.colour.saturation_pct = 50
 
-    with patch("cleave.viz.frame_finish._composite_text"):
+    with patch("cleave.viz.frame_finish.draw_layers"):
         finish_content_frame(core, 1.0)
 
     core.post_process.apply_post_fx_colour.assert_not_called()
@@ -586,7 +594,7 @@ def test_finish_content_frame_grades_colour_after_bloom() -> None:
         lambda *_a, **_k: call_order.append("colour")
     )
 
-    with patch("cleave.viz.frame_finish._composite_text"):
+    with patch("cleave.viz.frame_finish.draw_layers"):
         finish_content_frame(core, 1.0)
 
     assert call_order == ["bloom", "colour"]
@@ -602,7 +610,7 @@ def test_finish_content_frame_skips_colour_in_post_fx_solo() -> None:
     core.seed.session.post_fx.colour.enabled = True
     core.seed.session.post_fx.colour.hue_deg = 90
 
-    with patch("cleave.viz.frame_finish._composite_text"):
+    with patch("cleave.viz.frame_finish.draw_layers"):
         finish_content_frame(core, 1.0, post_fx_solo=True)
 
     core.post_process.apply_post_fx_colour.assert_not_called()
@@ -629,7 +637,7 @@ def _record_finish_order(core: MagicMock, output: OutputEncoding | None) -> list
             side_effect=lambda *_a, **_k: call_order.append("display_transform"),
         ),
         patch(
-            "cleave.viz.frame_finish._composite_text",
+            "cleave.viz.frame_finish.draw_layers",
             side_effect=lambda *_a, **_k: call_order.append("overlay"),
         ),
     ):
@@ -670,7 +678,7 @@ def test_live_finish_never_runs_the_hdr_passes() -> None:
 
     with (
         patch("cleave.viz.frame_finish.apply_display_transform") as transform,
-        patch("cleave.viz.frame_finish._composite_text"),
+        patch("cleave.viz.frame_finish.draw_layers"),
     ):
         finish_content_frame(core, 1.0)
 
@@ -685,7 +693,7 @@ def test_hdr_finish_scales_the_display_transform_to_the_peak() -> None:
 
     with (
         patch("cleave.viz.frame_finish.apply_display_transform") as transform,
-        patch("cleave.viz.frame_finish._composite_text"),
+        patch("cleave.viz.frame_finish.draw_layers"),
     ):
         finish_content_frame(core, 1.0, output=output)
 
@@ -697,10 +705,9 @@ def test_hdr_finish_scales_the_display_transform_to_the_peak() -> None:
 
 
 def test_borrowed_layer_draws_plainly() -> None:
-    from cleave.viz.editor_mode_controls import render_sections_active
-    from cleave.viz.session import LayerAudition, TuningSession
+    from cleave.viz.session import LayerAudition, render_sections_active
 
-    session = TuningSession(layer_z_order=[])
+    session = TuningSession(layer_order=[])
     assert render_sections_active(session)
     session.audition = LayerAudition("layer_1")
     assert render_sections_active(session)

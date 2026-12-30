@@ -60,6 +60,7 @@ from cleave.viz.layer_pipeline import (
     LayerFramePipeline,
     paused_preset_pending,
 )
+from cleave.viz.layer_stack import CardPanelCaches, FrameText, draw_layers
 from cleave.viz.layer_visibility import apply_layer_visibility, build_timeline_view_state
 from cleave.viz.preset_switching import advance_preset_switching
 from cleave.viz.modal import ModalHost
@@ -79,7 +80,7 @@ from cleave.viz.timeline_strip_layout import (
 )
 from cleave.viz.playback import PlaybackState, init_playback
 from cleave.viz.projectm_frame_clock import ProjectMFrameClock
-from cleave.viz.frame_finish import ContentProbe, CardPanelCaches, finish_content_frame
+from cleave.viz.frame_finish import ContentProbe, finish_content_frame
 from cleave.viz.overlay_profiler import OverlayProfiler
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.menu_bar import MenuBarState
@@ -469,9 +470,12 @@ def tick_frame_core(
     paused: bool,
     was_paused: bool | None,
     pm_time_sec: float,
+    text: FrameText,
     blank_visualizers: bool = False,
 ) -> bool | None:
-    """Shared frame tick for live and render. Returns updated was_paused."""
+    """Shared frame tick for live and render, up to the layers below the Post-FX
+    line. ``finish_content_frame`` takes the same *text*. Returns updated
+    was_paused."""
     if was_paused is not None and paused != was_paused:
         LayerFramePipeline.flush_pcm(runtime.layers)
     was_paused = paused
@@ -498,6 +502,16 @@ def tick_frame_core(
                     layers=(),
                     color_format=runtime.compositor.color_format,
                 )
+            )
+            session = runtime.seed.session
+            draw_layers(
+                runtime.compositor,
+                runtime.post_process,
+                session,
+                {},
+                session.drawn_layers(above_post_fx=False),
+                t_sec,
+                text,
             )
     else:
         with profiler.time_section("layers"):
@@ -526,6 +540,7 @@ def tick_frame_core(
                 masked_compositor=runtime.masked_compositor,
                 song_time_sec=t_sec,
                 paused=paused,
+                text=text,
             )
 
     if isinstance(runtime, LiveVisualizerRuntime):
@@ -609,11 +624,27 @@ def _mixer_light_probe(runtime: LiveVisualizerRuntime) -> ContentProbe | None:
     return probe
 
 
+def live_frame_text(runtime: LiveVisualizerRuntime) -> FrameText:
+    """What this frame's text is drawn with on both sides of the Post-FX line."""
+    controls = runtime.controls
+    return FrameText(
+        runtime.seed.duration_sec,
+        hold_all=runtime.seed.session.hold_text,
+        held_layer=(
+            None
+            if controls.window.play_fullscreen
+            else controls.placement.held_text_layer()
+        ),
+        panel_cache=runtime.card_panel_caches,
+    )
+
+
 def draw_live_overlay(
     runtime: LiveVisualizerRuntime,
     t_sec: float,
     *,
     layout: ShellLayout,
+    text: FrameText,
 ) -> None:
     """Finish the content frame, then compose and upload the open strip."""
     profiler = runtime.overlay_profiler
@@ -623,13 +654,8 @@ def draw_live_overlay(
             runtime,
             t_sec,
             post_fx_solo=runtime.seed.session.post_fx_solo,
-            hold_text=runtime.seed.session.hold_text,
-            held_layer=(
-                None
-                if runtime.controls.window.play_fullscreen
-                else runtime.controls.placement.held_text_layer()
-            ),
-            panel_cache=runtime.card_panel_caches,
+            text=text,
+            blank_visualizers=runtime.controls.calibrating,
             output_probe=_mixer_light_probe(runtime),
         )
 
@@ -782,8 +808,15 @@ class VisualizerApp:
         dt_sec: float = 0.0,
         draw_overlay: bool = True,
         layout: ShellLayout | None = None,
+        text: FrameText | None = None,
     ) -> None:
+        """Draw one frame. A caller that finishes the frame itself
+        (*draw_overlay* off) gives the *text* it will finish it with."""
         runtime = self._runtime
+        if text is None:
+            if not isinstance(runtime, LiveVisualizerRuntime):
+                raise TypeError("a render gives the text its frames are drawn with")
+            text = live_frame_text(runtime)
         blank_visualizers = (
             isinstance(runtime, LiveVisualizerRuntime)
             and runtime.controls.calibrating
@@ -802,6 +835,7 @@ class VisualizerApp:
             paused=paused,
             was_paused=self._was_paused,
             pm_time_sec=pm_time_sec,
+            text=text,
             blank_visualizers=blank_visualizers,
         )
         if draw_overlay:
@@ -811,7 +845,7 @@ class VisualizerApp:
                 )
             if layout is None:
                 layout = begin_live_frame(self._runtime)
-            draw_live_overlay(self._runtime, t_sec, layout=layout)
+            draw_live_overlay(self._runtime, t_sec, layout=layout, text=text)
 
     def run(self, window: LoadingWindow | None = None) -> OpenTarget | None:
         """Run one live session on an already-open loading window.

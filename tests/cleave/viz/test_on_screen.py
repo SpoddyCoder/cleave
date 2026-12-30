@@ -10,7 +10,7 @@ import pytest
 
 from cleave.timeline import empty_lane, whole_song_lane
 from cleave.viz import shell_strip
-from cleave.viz.frame_finish import _text_cards
+from cleave.viz.layer_stack import FrameText, text_card
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.layer_visibility import build_timeline_view_state
 from cleave.viz.navigator import layer_node_id, timeline_row_node_id
@@ -235,17 +235,10 @@ def test_a_text_layers_line_agrees_with_its_card() -> None:
         rows = build_inspector_rows(view, f"layers.{TOP}")
         assert line in [row.descriptor for row in rows]
         assert format_row_value(view, line) == text
-        cards = _text_cards(
-            SimpleNamespace(
-                text=SimpleNamespace(text_layers=[session.text.text_layers[0]])
-            ),
-            t_sec,
-            hold_text=False,
-            held_layer=None,
-            panel_cache=None,
-            song_duration=strip.duration,
+        shown = text_card(
+            session, session.text.text_layers[0].id, t_sec, FrameText(strip.duration)
         )
-        assert bool(cards) is (text == "yes")
+        assert (shown is not None) is (text == "yes")
 
     check(5.0, "no: next clip at 0:10")
     check(15.0, "yes")

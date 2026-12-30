@@ -8,13 +8,14 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
+from cleave.layer_order import POST_FX_LINE
 from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
 from cleave.cue_roles import CueRole
 from cleave.preset_playlist import PresetPlaylist
 from cleave.timeline import SlotCue, TimelineLane, empty_lane
 from cleave.viz.layer import StemLayer
 from cleave.viz.layer_pipeline import apply_effect_modifiers
-from cleave.viz.session import LayerAudition, LayerRuntime, TimelineRuntime, TuningSession
+from cleave.viz.session import LayerAudition, LayerRuntime, TimelineRuntime, TuningSession, set_layer_order
 from cleave.viz.visual_limiter import (
     ATTACK_TC,
     DEFAULT_RATIO,
@@ -69,7 +70,7 @@ def _playlist(slot: str) -> PresetPlaylist:
 
 def _session(*, follow: bool = False) -> TuningSession:
     return TuningSession(
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
         timeline=TimelineRuntime(
             lanes={} if follow else own_lanes(DEFAULT_LAYER_SLOTS)
         ),
@@ -299,6 +300,16 @@ def test_the_limiter_never_dims_a_placed_layer(follow: bool) -> None:
     layers = {slot: _stem(slot) for slot in session.layer_z_order}
     hot = collect_hot_layers(LimiterFrameState.from_session(session), layers, 1.0)
     assert [h.slot for h in hot] == ["layer_2", "layer_3", "layer_4"]
+
+
+def test_the_limiter_never_dims_a_layer_above_the_post_fx_line() -> None:
+    session = _session()
+    set_layer_order(
+        session, ["layer_1", "layer_2", POST_FX_LINE, "layer_3", "layer_4"]
+    )
+    layers = {slot: _stem(slot) for slot in session.layer_z_order}
+    hot = collect_hot_layers(LimiterFrameState.from_session(session), layers, 1.0)
+    assert [h.slot for h in hot] == ["layer_3", "layer_4"]
 
 
 def test_apply_effect_modifiers_includes_limiter_gain() -> None:

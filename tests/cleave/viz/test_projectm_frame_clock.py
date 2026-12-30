@@ -39,7 +39,7 @@ def _stem_layer(slot: str) -> StemLayer:
 def _session(slots: tuple[str, ...]) -> TuningSession:
     preset_root = Path("/tmp/presets")
     return TuningSession(
-        layer_z_order=list(slots),
+        layer_order=list(slots),
         layers={
             slot: LayerRuntime(
                 playlist=PresetPlaylist(

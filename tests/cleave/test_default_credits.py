@@ -48,7 +48,7 @@ def test_a_new_project_has_one_text_layer_of_credits(tmp_path: Path, stem_count:
     add_default_credits_clips(project)
 
     data = yaml.safe_load(project_viz_config_path(project).read_text(encoding="utf-8"))
-    _visualizers, (credits,) = parse_layers_section(data, ParseCtx(preset_root=tmp_path))
+    _visualizers, (credits,), _order = parse_layers_section(data, ParseCtx(preset_root=tmp_path))
     assert credits.name == "Credits"
     assert credits.clips == default_credits_clips(200.4)
 

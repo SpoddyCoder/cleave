@@ -58,7 +58,7 @@ def _playlist(name: str) -> PresetPlaylist:
 
 def _session(*, mode: str = "stack", follow: bool = True) -> TuningSession:
     session = TuningSession(
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
         timeline=TimelineRuntime(
             lanes={}
             if follow

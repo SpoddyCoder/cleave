@@ -32,3 +32,6 @@ class StemLayer:
     # The canvas changed shape, so a paused frame must redraw its held picture,
     # which would otherwise show squashed.
     reshaped: bool = False
+    # Whether the per layer Washout Guards worked on the picture last drawn: a
+    # layer above the Post-FX line goes without.
+    guarded: bool = True

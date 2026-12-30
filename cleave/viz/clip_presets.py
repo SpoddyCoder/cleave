@@ -21,6 +21,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from cleave.layer_order import text_layer_key
 from cleave.preset_list_entry import PresetListEntry
 from cleave.timeline import (
     TimelineClip,
@@ -37,7 +38,7 @@ from cleave.viz.edit_history import EditSnapshot
 from cleave.viz.row_lanes import row_lane
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import row_locked, row_name
-from cleave.viz.text_items import text_layer_in_words, text_layer_key
+from cleave.viz.text_items import text_layer_in_words
 
 # Shown for a clip that continues the preset of the clip before it.
 CONTINUES_GLYPH = "\u21b3"

@@ -81,7 +81,7 @@ def test_layer_row_has_pages_solo_move_and_delete() -> None:
     assert items["navigator.layer.delete"].shortcut == "Delete"
 
     items["navigator.layer.move_down"].run()
-    assert controls.session.layer_z_order == ["layer_2", "layer_1"]
+    assert list(controls.session.layer_z_order) == ["layer_2", "layer_1"]
 
     go_to.items[0].run()
     assert controls.shell_focus.selected_id == "layer:layer_1:milkdrop_preset"

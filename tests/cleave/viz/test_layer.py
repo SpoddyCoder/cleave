@@ -74,7 +74,7 @@ def _session(
 ) -> TuningSession:
     enabled = layer_enabled or {slot: True for slot in DEFAULT_LAYER_SLOTS}
     return TuningSession(
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
         solo_slot=solo_slot,
         timeline=TimelineRuntime(
             lanes=own_lanes(DEFAULT_LAYER_SLOTS) | dict(lanes or {}),

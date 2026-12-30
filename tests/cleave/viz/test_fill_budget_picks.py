@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from cleave.layer_order import POST_FX_LINE
 from cleave.preset_list_entry import PresetListEntry
 from cleave.preset_playlist import PresetPlaylist
 from cleave.preset_screening.vet import Pick
@@ -15,7 +16,11 @@ from cleave.song_markers import SongMarker
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.fill_budget_spans import budget_bands
 from cleave.viz.preset_list_populate import plan_repopulate
-from cleave.viz.session import LayerRuntime, TuningSession
+from cleave.viz.session import (
+    LayerRuntime,
+    TuningSession,
+    set_layer_order,
+)
 
 _DUR = 60.0
 _BANDS: dict[str, FillBand] = {"d": "mostly black", "m": "medium", "f": "full"}
@@ -37,7 +42,7 @@ def _session(
     for name in names:
         (folder / f"{name}.milk").write_text(name)
     session = TuningSession(
-        layer_z_order=list(lanes),
+        layer_order=list(lanes),
         layers={
             slot: LayerRuntime(
                 playlist=PresetPlaylist(current_dir=folder, paths=(), index=0),
@@ -205,9 +210,15 @@ def test_the_shipped_traits_cover_the_library_in_every_band() -> None:
     assert {fill_band(value) for value in fill.values()} == {"mostly black", "medium", "full"}
 
 
-def test_a_placed_layer_keeps_its_presets_and_is_out_of_the_budget(tmp_path: Path) -> None:
+@pytest.mark.parametrize("placed", [True, False])
+def test_a_layer_that_stands_apart_keeps_its_presets_and_is_out_of_the_budget(
+    tmp_path: Path, placed: bool
+) -> None:
     session = _session(tmp_path, {"a": _whole("lead"), "b": _whole("bed")})
-    session.layers["b"].placed = True
+    if placed:
+        session.layers["b"].placed = True
+    else:
+        set_layer_order(session, ["b", POST_FX_LINE, "a"])
     budget = {"duration_sec": _DUR, "band_of": _band_of, "frame_fill": "airy", "kept": {}}
     bands = budget_bands(session, picked_slots=("a", "b"), **budget)  # type: ignore[arg-type]
     assert ("a", 0) in bands and ("b", 0) not in bands

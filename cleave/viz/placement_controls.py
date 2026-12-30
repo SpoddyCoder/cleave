@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from typing import Protocol
 
 from cleave.config import TextCardConfig, TextLayerConfig
+from cleave.layer_order import text_layer_id_of, text_layer_key
 from cleave.placement import (
     ANY_SIZE,
     CARD_HANDLES,
@@ -57,8 +58,6 @@ from cleave.viz.text_items import (
     text_clip_group,
     text_layer_card_config,
     text_layer_drawn,
-    text_layer_id_of,
-    text_layer_key,
     text_layer_or_blank,
 )
 from cleave.viz.text_layer_controls import text_clip_placement_key

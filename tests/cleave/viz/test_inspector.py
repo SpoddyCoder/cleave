@@ -43,6 +43,7 @@ from tests.support.text_cards import (
     CARD_1,
     CARD_2,
     add_cards,
+    put_text_layers,
     text_clip,
     text_layer,
     text_page_ids,
@@ -51,7 +52,7 @@ from tests.support.viz import make_track_block
 
 
 def _view_state() -> TuningViewState:
-    session = TuningSession(layer_z_order=[])
+    session = TuningSession(layer_order=[])
     add_cards(session)
     return TuningViewState(
         layer_z_order=(),
@@ -614,8 +615,8 @@ def test_conditional_rows_follow_predicates() -> None:
     assert state.text.text_layer(CARD_1).runtime.animation.type == "cascade"
     assert RowKind.TEXT_LAYER_ANIMATION_TYPE in card
     assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION in card
-    session = TuningSession(layer_z_order=[])
-    session.text.text_layers = [text_layer(text_clip(0.0, 1.0, "hi"))]
+    session = TuningSession(layer_order=[])
+    put_text_layers(session, [text_layer(text_clip(0.0, 1.0, "hi"))])
     state.text = TextLayersBlock.from_session(session, 100.0, 0.0)
     fades = _kinds(build_inspector_rows(state, "layers.text_layer:text_1:animation"))
     assert RowKind.TEXT_LAYER_ANIMATION_TYPE in fades

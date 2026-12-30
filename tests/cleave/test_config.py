@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from cleave.layer_order import POST_FX_LINE
 from cleave.config import (
     VIZ_CONFIG_FILENAME,
     CleaveConfig,
@@ -169,7 +170,7 @@ def test_dump_yaml_keeps_long_preset_on_one_line() -> None:
 
 def test_parse_layers_reads_locked_true() -> None:
     preset_root = Path("/tmp/presets")
-    layers, _ = _parse_layers(
+    layers, _, _order = _parse_layers(
         {"layers": _minimal_layers_raw(locked_slot="layer_1")},
         preset_root,
     )
@@ -253,13 +254,13 @@ def test_persisted_session_payload_omits_editor() -> None:
         ),
         config_path=Path("/tmp/cleave-viz.yaml"),
         user_config_path=user_config_path(),
-        layer_z_order=[],
+        layer_order=[],
         render=RenderConfig(),
         timeline=None,
     )
-    out = persisted_session_payload(cfg, TuningSession(layer_z_order=[]))
+    out = persisted_session_payload(cfg, TuningSession(layer_order=[]))
     assert "editor" not in out
-    assert out["layers"] == []
+    assert out["layers"] == [{"id": POST_FX_LINE, "type": POST_FX_LINE}]
 
 
 def test_load_config_uses_project_slug_from_manifest(minimal_project: Path) -> None:
@@ -305,7 +306,7 @@ def test_layers_in_z_order_matches_reversed_layer_z_order() -> None:
         editor=EditorConfig(),
         config_path=Path("/tmp/cleave.config.yaml"),
         user_config_path=user_config_path(),
-        layer_z_order=layer_z_order,
+        layer_order=layer_z_order,
     )
     names = [name for name, _ in cfg.layers_in_z_order()]
     assert names == list(reversed(layer_z_order))
@@ -362,7 +363,7 @@ def test_parse_layers_reads_effects() -> None:
     preset_root = Path("/tmp/presets")
     layers_raw = _minimal_layers_raw()
     layers_raw[0]["effects"] = {"pulse": {"onset": 75}}
-    layers, _ = _parse_layers({"layers": layers_raw}, preset_root)
+    layers, _, _order = _parse_layers({"layers": layers_raw}, preset_root)
     assert layers["layer_1"].effects == {"pulse": {"onset": 75}}
     assert layers["layer_2"].effects == {}
 
@@ -616,6 +617,7 @@ def test_ensure_project_viz_config_skips_existing(tmp_path: Path) -> None:
 
 _DRUMS = {"id": "layer_1", "type": "visualizer", "preset": "drums/drums.milk"}
 _TEXT = {"id": "text_1", "type": "text"}
+_LINE = {"id": "post_fx", "type": "post_fx"}
 
 
 @pytest.mark.parametrize(
@@ -634,7 +636,8 @@ _TEXT = {"id": "text_1", "type": "text"}
         ([{**_TEXT, "id": "layer_2"}, _DRUMS], "invalid text layer id 'layer_2'"),
         ([_DRUMS, _DRUMS], "'layer_1' is already in use"),
         ([_TEXT, _TEXT, _DRUMS], "'text_1' is already in use"),
-        ([_DRUMS, _TEXT], "layers.text_1: a text layer must come before"),
+        ([_LINE, _DRUMS, _LINE], "only one Post-FX line"),
+        ([{**_LINE, "id": "line"}, _DRUMS], "id must be 'post_fx'"),
         ([{**_DRUMS, "type": "lyrics"}], "layers.layer_1.type must be one of"),
         ([{**_DRUMS, "blend_mode": "overlay"}], "blend_mode must be one of"),
     ],
@@ -1152,7 +1155,7 @@ def test_persist_timeline_levels_round_trip() -> None:
     from cleave.viz.session import TimelineFadeGroupRuntime, TimelineRuntime
 
     session = TuningSession(
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
         timeline=TimelineRuntime(hard_cut_fades=TimelineFadeGroupRuntime(
                 enabled=True,
                 fade_in=1.5,
@@ -1175,7 +1178,7 @@ def test_persist_timeline_levels_round_trip() -> None:
         editor=EditorConfig(),
         config_path=Path("/tmp/cleave-viz.yaml"),
         user_config_path=Path("/tmp/user.yaml"),
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
     )
     payload = persist_timeline(PersistCtx(cfg=cfg, session=session, cfg_dir=None))
     assert payload["cuts"] == {
@@ -1220,7 +1223,7 @@ def test_persist_timeline_placement_snap_round_trip() -> None:
     from cleave.viz.session import TimelineRuntime
 
     session = TuningSession(
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
         timeline=TimelineRuntime(placement_snap="bar",
             marker_snap=True,
             markers_move_clips=False,
@@ -1240,7 +1243,7 @@ def test_persist_timeline_placement_snap_round_trip() -> None:
         editor=EditorConfig(),
         config_path=Path("/tmp/cleave-viz.yaml"),
         user_config_path=Path("/tmp/user.yaml"),
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
     )
     payload = persist_timeline(PersistCtx(cfg=cfg, session=session, cfg_dir=None))
     assert payload["placement_snap"] == "bar"
@@ -1274,7 +1277,7 @@ def test_persist_layout_limiter_round_trip() -> None:
     from cleave.viz.session import VisualLimiterRuntime
 
     session = TuningSession(
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
     )
     session.layout.limiter = VisualLimiterRuntime(
         enabled=False,
@@ -1288,7 +1291,7 @@ def test_persist_layout_limiter_round_trip() -> None:
         editor=EditorConfig(),
         config_path=Path("/tmp/cleave-viz.yaml"),
         user_config_path=Path("/tmp/user.yaml"),
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
     )
     ctx = PersistCtx(cfg=cfg, session=session, cfg_dir=None)
     timeline_payload = persist_timeline(ctx)
@@ -1322,7 +1325,7 @@ def test_persist_timeline_leaves_generate_choices_out() -> None:
     from cleave.viz.session import TimelineRuntime
 
     session = TuningSession(
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
         timeline=TimelineRuntime(timeline_preset_density="dense"),
     )
     cfg = CleaveConfig(
@@ -1331,7 +1334,7 @@ def test_persist_timeline_leaves_generate_choices_out() -> None:
         editor=EditorConfig(),
         config_path=Path("/tmp/cleave-viz.yaml"),
         user_config_path=Path("/tmp/user.yaml"),
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
     )
     payload = persist_timeline(PersistCtx(cfg=cfg, session=session, cfg_dir=None))
     assert "preset" not in payload
@@ -1381,7 +1384,7 @@ def _own_clips_raw(**clips: object) -> dict:
 
 
 def _parsed_lane(data: dict, cfg_dir: Path | None = None) -> TimelineLane | None:
-    layers, _texts = _parse_layers(data, Path("/tmp/presets"), cfg_dir)
+    layers, _texts, _order = _parse_layers(data, Path("/tmp/presets"), cfg_dir)
     return layers["layer_1"].lane
 
 
@@ -1499,17 +1502,17 @@ def test_load_config_accepts_variable_layer_count(
     _write_config_with_slots(project_dir, preset_root, slots)
     cfg = load_config(project_root=project_dir)
     assert list(cfg.layers) == slots
-    assert cfg.layer_z_order == slots
+    assert list(cfg.layer_z_order) == slots
 
 
 def test_load_config_keeps_the_order_in_the_file(tmp_path: Path) -> None:
     slots = ["layer_3", "layer_1", "layer_2"]
     _write_config_with_slots(tmp_path / "project", tmp_path / "presets", slots)
     cfg = load_config(project_root=tmp_path / "project")
-    assert list(cfg.layers) == cfg.layer_z_order == slots
+    assert list(cfg.layers) == list(cfg.layer_z_order) == slots
 
 
-def test_cleave_config_layer_z_order_defaults_to_list() -> None:
+def test_cleave_config_starts_with_the_line_in_front_of_the_default_visualizers() -> None:
     cfg = CleaveConfig(
         paths=PathsConfig(
             preset_root=Path("/tmp/presets"),
@@ -1520,9 +1523,8 @@ def test_cleave_config_layer_z_order_defaults_to_list() -> None:
         config_path=Path("/tmp/cleave.config.yaml"),
         user_config_path=user_config_path(),
     )
-    assert isinstance(cfg.layer_z_order, list)
-    cfg.layer_z_order.append("layer_5")
-    assert "layer_5" in cfg.layer_z_order
+    assert cfg.layer_order == [POST_FX_LINE, *DEFAULT_LAYER_SLOTS]
+    assert cfg.layer_z_order == DEFAULT_LAYER_SLOTS
 
 
 _LITERAL_DEFAULT_TYPES = (bool, int, float, str)
@@ -1719,10 +1721,10 @@ render:
         editor=EditorConfig(),
         config_path=Path("/tmp/cleave-viz.yaml"),
         user_config_path=Path("/tmp/user.yaml"),
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
         render=render,
     )
-    session = TuningSession(layer_z_order=list(DEFAULT_LAYER_SLOTS))
+    session = TuningSession(layer_order=list(DEFAULT_LAYER_SLOTS))
     session.post_fx = post_fx_runtime_from_cfg(cfg)
     assert session.post_fx.bloom.blend == "add"
     payload = persist_render(PersistCtx(cfg=cfg, session=session, cfg_dir=None))
@@ -1782,10 +1784,10 @@ render:
         editor=EditorConfig(),
         config_path=Path("/tmp/cleave-viz.yaml"),
         user_config_path=Path("/tmp/user.yaml"),
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
         render=render,
     )
-    session = TuningSession(layer_z_order=list(DEFAULT_LAYER_SLOTS))
+    session = TuningSession(layer_order=list(DEFAULT_LAYER_SLOTS))
     session.post_fx = post_fx_runtime_from_cfg(cfg)
     assert session.post_fx.mirror.mode == "kaleidoscope"
     payload = persist_render(PersistCtx(cfg=cfg, session=session, cfg_dir=None))
@@ -1853,10 +1855,10 @@ render:
         editor=EditorConfig(),
         config_path=Path("/tmp/cleave-viz.yaml"),
         user_config_path=Path("/tmp/user.yaml"),
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
         render=render,
     )
-    session = TuningSession(layer_z_order=list(DEFAULT_LAYER_SLOTS))
+    session = TuningSession(layer_order=list(DEFAULT_LAYER_SLOTS))
     session.post_fx = post_fx_runtime_from_cfg(cfg)
     assert session.post_fx.colour.hue_deg == 180
     payload = persist_render(PersistCtx(cfg=cfg, session=session, cfg_dir=None))

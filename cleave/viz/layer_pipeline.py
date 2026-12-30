@@ -32,10 +32,8 @@ from cleave.stem_pcm import (
 )
 from cleave.viz.layer import StemLayer
 from cleave.viz.layer_placement import apply_layer_placements
+from cleave.viz.layer_stack import FrameText, draw_layers
 from cleave.viz.layer_preview_resolution import canvas_sizes_for_session
-from cleave.viz.editor_mode_controls import (
-    render_sections_active,
-)
 from cleave.viz.post_fx import (
     chroma_boost_active,
     chroma_boost_variant_index,
@@ -48,6 +46,7 @@ from cleave.viz.session import (
     HighlightRolloffRuntime,
     LayerRuntime,
     TuningSession,
+    render_sections_active,
 )
 from OpenGL.GL import GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, glClear, glClearColor, glViewport
 
@@ -107,8 +106,8 @@ def apply_effect_modifiers(
 def _split_active_slots(
     session: TuningSession, layers_by_slot: dict[str, StemLayer]
 ) -> tuple[bool, ...]:
-    """Which layers hold a region, in layer order. A placed layer keeps its
-    channel but never holds one."""
+    """Which layers hold a region, in layer order. One that is placed or above
+    the Post-FX line keeps its channel but never holds one."""
     return tuple(
         session.layer_in_split(slot)
         and bool(layers_by_slot[slot].fbo.enabled)
@@ -120,8 +119,9 @@ def _split_active_slots(
 def _split_draw_fbo(session: TuningSession, layer: StemLayer) -> LayerFbo:
     """*layer*'s framebuffer as the split draws it.
 
-    A layer that was just placed shows in its region until the wipe closes it.
-    Its own blend mode is for its box, so the region draws as the others do.
+    A layer that has just left the split shows in its region until the wipe
+    closes it. Its own blend mode is for where it draws now, so the region draws
+    as the others do.
     """
     if session.layer_in_split(layer.slot):
         return layer.fbo
@@ -320,6 +320,26 @@ def _apply_layer_colour(
     )
     fbo.drawn_colour = colour
     return True
+
+
+def _take_guards_off(
+    layer: StemLayer,
+    post_process: GlPostProcess,
+    compositor: GlCompositor | None,
+    *,
+    rolloff: bool,
+    chroma: bool,
+) -> None:
+    """Put back the picture from before the per layer Washout Guards. The first
+    of them to run kept it."""
+    if compositor is None:
+        return
+    fbo = layer.fbo
+    args = (post_process, layer.slot, fbo.texture_id, fbo.width, fbo.height)
+    if rolloff:
+        compositor.restore_layer_from_rolloff_source(*args)
+    elif chroma:
+        compositor.restore_layer_from_chroma_source(*args)
 
 
 def _same_shape(old: tuple[int, int], new: tuple[int, int]) -> bool:
@@ -685,6 +705,22 @@ class LayerFramePipeline:
                     layer, post_process, compositor, drawn=layer.slot in drawn
                 )
                 changed = layer.slot in drawn or recoloured
+                # The guards stop at the Post-FX line. A paused picture has them
+                # in it, or not, from the side the layer was on when it was drawn.
+                guarded = not session.above_post_fx(layer.slot)
+                crossed = guarded != layer.guarded
+                layer.guarded = guarded
+                if not guarded:
+                    if crossed and not changed:
+                        _take_guards_off(
+                            layer,
+                            post_process,
+                            compositor,
+                            rolloff=per_layer_rolloff,
+                            chroma=per_layer_chroma,
+                        )
+                    continue
+                changed = changed or crossed
                 if per_layer_rolloff:
                     if changed:
                         compositor.copy_layer_to_rolloff_source(
@@ -720,10 +756,14 @@ class LayerFramePipeline:
         masked_compositor: GlMaskedCompositor | None = None,
         song_time_sec: float = 0.0,
         paused: bool = False,
+        text: FrameText | None = None,
     ) -> None:
-        """Draw the frame: the stack, or the split with placed layers over it."""
+        """Draw the layers below the Post-FX line: the stack, or the split with
+        everything outside it over it."""
         ordered = [layers_by_slot[slot] for slot in session.layer_z_order]
-        fbos = [layer.fbo for layer in ordered]
+        below = session.drawn_layers(above_post_fx=False)
+        # The stack starts from a clear frame; the split draws its own.
+        fbos: list[LayerFbo] = []
         active_slots: tuple[bool, ...] | None = None
         pm = session.layout
         use_mask = (
@@ -770,16 +810,22 @@ class LayerFramePipeline:
             assert masked_compositor is not None and active_slots is not None
             masked_compositor.composite(request)
             masked_compositor.transitions.commit(active_slots, song_time_sec)
-            compositor.draw_layers(
-                [
-                    layer.fbo
-                    for layer in ordered
-                    if not session.layer_in_split(layer.slot)
-                ],
-                post_process,
+            below = tuple(
+                key
+                for key in below
+                if key not in layers_by_slot or not session.layer_in_split(key)
             )
         else:
             compositor.composite(request)
+        draw_layers(
+            compositor,
+            post_process,
+            session,
+            layers_by_slot,
+            below,
+            song_time_sec,
+            text if text is not None else FrameText(None),
+        )
 
     @staticmethod
     def destroy(layers: list[StemLayer], compositor: GlCompositor) -> None:

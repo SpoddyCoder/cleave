@@ -141,7 +141,7 @@ class _Generate:
         self.favourites = favourites
         path = Path("/tmp/presets/x.milk")
         self.session = TuningSession(
-            layer_z_order=["layer_1"],
+            layer_order=["layer_1"],
             layers={
                 "layer_1": LayerRuntime(
                     playlist=PresetPlaylist(current_dir=path.parent, paths=(path,), index=0),

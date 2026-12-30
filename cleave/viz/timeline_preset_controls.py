@@ -120,9 +120,11 @@ _GENERATE_HELP = (
     "Each section is arranged to suit its song marker's type and intensity: how many visualizers play, which one leads, how bright each is, and how often presets change. Back-to-back markers of one type make one longer section, such as a build that rises across all of them. Settings are kept for the rest of the session.",
     "In split mode every change of visualizers is a wipe. Two or more visualizers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
     "opacity, preset switching, preset folder, and preset list change the same settings on each visualizer's own pages, so the plan shows as planned. keep current leaves them as they are. Ctrl+Z undoes the changes with the rest of Generate. A locked visualizer keeps its clips, so unlock every visualizer it arranges first.",
-    "Placed visualizers are left out: the arrangement treats every visualizer as a full picture, so a placed visualizer keeps its clips, presets, and settings, and one that follows its stem goes on following it.",
+    "Placed visualizers, and those above the Post-FX line, are left out: the arrangement treats every visualizer as a full picture. One left out keeps its clips, presets, and settings, and goes on following its stem if it does now.",
 )
-_ALL_PLACED = "Every visualizer is placed, so Generate has none to arrange"
+_NONE_TO_ARRANGE = (
+    "Every visualizer is placed or above the Post-FX line, so Generate has none to arrange"
+)
 _DENSITY_HELP = (
     "How many visualizers tend to play at once: sparse favours solos, dense keeps more of the stack in.",
 )
@@ -498,7 +500,7 @@ class TimelinePresetController:
             return True
         slots = generate_slots(self.session)
         if self.session.layers and not slots:
-            self._notify(_ALL_PLACED)
+            self._notify(_NONE_TO_ARRANGE)
             return True
         return self._refuse_locked_layers(slots)
 
@@ -519,17 +521,23 @@ class TimelinePresetController:
         directory_options: Sequence[TimelinePresetDirectory],
         offer_shipped: bool,
     ) -> str | None:
-        """How many clips Generate would replace, the placed layers it leaves
-        out, the Visualizer Cuts it turns on, when the preset folder would change nothing, and where to get more
-        favourites (*offer_shipped*)."""
+        """How many clips Generate would replace, the layers it leaves out, the
+        Visualizer Cuts it turns on, when the preset folder would change
+        nothing, and where to get more favourites (*offer_shipped*)."""
         lines: list[str] = []
         planned = generate_slots(self.session)
         count = self._clip_count(planned, duration_sec)
         if count:
             lines.append(f"Replaces {_clips_label(count)} on the timeline")
-        placed = [slot for slot in self.session.layer_z_order if slot not in planned]
+        left_out = [slot for slot in self.session.layer_z_order if slot not in planned]
+        above = [slot for slot in left_out if self.session.above_post_fx(slot)]
+        placed = [slot for slot in left_out if slot not in above]
         if placed:
             lines.append(f"Leaves out placed {layers_label(self.session, placed)}")
+        if above:
+            lines.append(
+                f"Leaves out {layers_label(self.session, above)}, above the Post-FX line"
+            )
         fades = cut_fades_info(self.session, self._cuts_given(values))
         if fades is not None:
             lines.append(fades)

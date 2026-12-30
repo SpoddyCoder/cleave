@@ -32,7 +32,7 @@ def _setup(tmp_path: Path, *, triggers: dict[str, str]):
     for name in ("alpha", "beta", "gamma"):
         _write_pack(root, name, 6)
     session = TuningSession(
-        layer_z_order=list(SLOTS),
+        layer_order=list(SLOTS),
         layers={
             slot: LayerRuntime(
                 playlist=playlist_at_dir(start),

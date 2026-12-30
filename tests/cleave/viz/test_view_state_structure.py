@@ -18,7 +18,14 @@ from cleave.viz.row_present_renderers import row_value_color_for
 from cleave.viz.row_spec import row_available
 from cleave.viz.theme import palette
 from cleave.viz.tuning_view_state import view_state_structure_signature
-from tests.support.text_cards import CARD_1, add_cards, card, text_clip, text_layer
+from tests.support.text_cards import (
+    CARD_1,
+    add_cards,
+    card,
+    put_text_layers,
+    text_clip,
+    text_layer,
+)
 from tests.support.viz import make_controls
 from tests.support.preset_list import entries
 
@@ -59,7 +66,7 @@ def test_structure_signature_invalidates_on_layer_z_order() -> None:
     config_save = controls._config_save
     sig_before = view_state_structure_signature(
         session, config_save)
-    session.layer_z_order = ["layer_1"]
+    session.layer_order.remove("layer_2")
     del session.layers["layer_2"]
     sig_after = view_state_structure_signature(
         session, config_save)
@@ -92,7 +99,7 @@ def test_structure_signature_invalidates_on_text_layers() -> None:
         [text_layer(text_clip(0.0, 1.0, "hi"), animation_type="slide")],
         [text_layer(layer_id="text_2")],
     ):
-        session.text.text_layers = layers
+        put_text_layers(session, layers)
         signature = view_state_structure_signature(session, controls._config_save)
         assert signature not in seen
         seen.append(signature)
@@ -937,10 +944,10 @@ def test_structure_signature_invalidates_on_layer_placed() -> None:
 def test_structure_signature_invalidates_on_clips_selected_on_another_text_layer() -> None:
     controls = make_controls(("layer_1",))
     session, config_save = controls.session, controls._config_save
-    session.text.text_layers = [
+    put_text_layers(session, [
         text_layer(text_clip(1.0, 2.0, "a"), text_clip(3.0, 4.0, "b")),
         text_layer(text_clip(1.0, 2.0, "c"), layer_id="text_2"),
-    ]
+    ])
     first = ("text_layer:text_1", 1.0)
     session.timeline.clip_selection = ClipSelection.of(
         (first, ("text_layer:text_1", 3.0)), first

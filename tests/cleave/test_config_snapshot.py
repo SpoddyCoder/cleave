@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from cleave.layer_order import POST_FX_LINE
 from cleave.config import (
     CleaveConfig,
     LayerConfig,
@@ -61,7 +62,14 @@ from cleave.viz.session import (
     session_from_cfg,
     text_layers_runtime_from_cfg,
 )
-from tests.support.text_cards import card, card_layer, lock_text, text_clip, text_layer
+from tests.support.text_cards import (
+    card,
+    card_layer,
+    lock_text,
+    put_text_layers,
+    text_clip,
+    text_layer,
+)
 
 
 def _minimal_snapshot_session(
@@ -84,7 +92,7 @@ def _minimal_snapshot_session(
         user_config_path=root / "user-config.yaml",
     )
     session = TuningSession(
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
         layers={
             slot: LayerRuntime(
                 stem=TEST_LAYER_STEMS[slot],
@@ -186,7 +194,7 @@ def test_write_session_snapshot_includes_locked() -> None:
         )
 
         session = TuningSession(
-            layer_z_order=list(DEFAULT_LAYER_SLOTS),
+            layer_order=list(DEFAULT_LAYER_SLOTS),
             layers={
                 slot: LayerRuntime(
                     stem=TEST_LAYER_STEMS[slot],
@@ -234,7 +242,7 @@ def test_write_session_snapshot_sparse_effects() -> None:
         )
 
         session = TuningSession(
-            layer_z_order=list(DEFAULT_LAYER_SLOTS),
+            layer_order=list(DEFAULT_LAYER_SLOTS),
             layers={
                 slot: LayerRuntime(
                     stem=TEST_LAYER_STEMS[slot],
@@ -304,7 +312,7 @@ def test_write_session_snapshot_sparse_all_effect_types() -> None:
         )
 
         session = TuningSession(
-            layer_z_order=list(DEFAULT_LAYER_SLOTS),
+            layer_order=list(DEFAULT_LAYER_SLOTS),
             layers={
                 slot: LayerRuntime(
                     stem=TEST_LAYER_STEMS[slot],
@@ -338,7 +346,7 @@ def test_write_session_snapshot_sparse_all_effect_types() -> None:
             "grit": {"centroid": 5},
         }
 
-        round_trip, _ = _parse_layers({"layers": data["layers"]}, preset_root)
+        round_trip, _, _order = _parse_layers({"layers": data["layers"]}, preset_root)
         assert round_trip["layer_1"].effects == session_effects["layer_1"]
         assert round_trip["layer_2"].effects["pulse"] == {"sub_bass": 40}
         assert round_trip["layer_3"].effects["hue"] == {"pitch": 25}
@@ -373,11 +381,11 @@ def _snapshot_round_trip_layer_count(layer_count: int) -> None:
             editor=EditorConfig(),
             config_path=config_path,
             user_config_path=root / "user-config.yaml",
-            layer_z_order=list(slots),
+            layer_order=list(slots),
         )
 
         session = TuningSession(
-            layer_z_order=session_order,
+            layer_order=session_order,
             layers={
                 slot: LayerRuntime(
                     stem=_stem_for_snapshot_slot(slot),
@@ -394,9 +402,9 @@ def _snapshot_round_trip_layer_count(layer_count: int) -> None:
         write_session_snapshot(out_path, cfg=cfg, session=session)
 
         data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-        assert [layer["id"] for layer in data["layers"]] == session_order
+        assert [layer["id"] for layer in data["layers"]] == [POST_FX_LINE, *session_order]
 
-        round_trip, _texts = _parse_layers({"layers": data["layers"]}, preset_root)
+        round_trip, _texts, _order = _parse_layers({"layers": data["layers"]}, preset_root)
         assert list(round_trip) == session_order
 
 
@@ -407,8 +415,8 @@ def test_write_session_snapshot_persist_layers_round_trip(layer_count: int) -> N
 
 def test_a_visualizers_name_reads_back_and_must_be_text(tmp_path: Path) -> None:
     layer = {"id": "layer_1", "type": "visualizer", "stem": "drums", "preset": "a/"}
-    named, _texts = _parse_layers({"layers": [{**layer, "name": "Kick"}]}, tmp_path)
-    unnamed, _texts = _parse_layers({"layers": [layer]}, tmp_path)
+    named, _texts, _order = _parse_layers({"layers": [{**layer, "name": "Kick"}]}, tmp_path)
+    unnamed, _texts, _order = _parse_layers({"layers": [layer]}, tmp_path)
     assert (named["layer_1"].name, unnamed["layer_1"].name) == ("Kick", "")
     with pytest.raises(ValueError, match="layers.layer_1.name must be text"):
         _parse_layers({"layers": [{**layer, "name": 3}]}, tmp_path)
@@ -436,11 +444,11 @@ def test_write_session_snapshot_uses_session_z_order_when_valid() -> None:
             editor=EditorConfig(),
             config_path=config_path,
             user_config_path=root / "user-config.yaml",
-            layer_z_order=list(DEFAULT_LAYER_SLOTS),
+            layer_order=list(DEFAULT_LAYER_SLOTS),
         )
 
         session = TuningSession(
-            layer_z_order=session_order,
+            layer_order=session_order,
             layers={
                 slot: LayerRuntime(
                     stem=TEST_LAYER_STEMS[slot],
@@ -457,7 +465,7 @@ def test_write_session_snapshot_uses_session_z_order_when_valid() -> None:
         write_session_snapshot(out_path, cfg=cfg, session=session)
 
         data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-        assert [layer["id"] for layer in data["layers"]] == session_order
+        assert [layer["id"] for layer in data["layers"]] == [POST_FX_LINE, *session_order]
 
 
 def test_write_session_snapshot_uses_session_z_order_when_membership_diverges() -> None:
@@ -483,11 +491,11 @@ def test_write_session_snapshot_uses_session_z_order_when_membership_diverges() 
             editor=EditorConfig(),
             config_path=config_path,
             user_config_path=root / "user-config.yaml",
-            layer_z_order=cfg_order,
+            layer_order=cfg_order,
         )
 
         session = TuningSession(
-            layer_z_order=session_order,
+            layer_order=session_order,
             layers={
                 slot: LayerRuntime(
                     stem=TEST_LAYER_STEMS[slot],
@@ -504,7 +512,7 @@ def test_write_session_snapshot_uses_session_z_order_when_membership_diverges() 
         write_session_snapshot(out_path, cfg=cfg, session=session)
 
         data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-        assert [layer["id"] for layer in data["layers"]] == session_order
+        assert [layer["id"] for layer in data["layers"]] == [POST_FX_LINE, *session_order]
 
 
 def test_write_session_snapshot_omits_window_size() -> None:
@@ -531,7 +539,7 @@ def test_write_session_snapshot_omits_window_size() -> None:
         )
 
         session = TuningSession(
-            layer_z_order=list(DEFAULT_LAYER_SLOTS),
+            layer_order=list(DEFAULT_LAYER_SLOTS),
             layers={
                 slot: LayerRuntime(
                     stem=TEST_LAYER_STEMS[slot],
@@ -575,7 +583,7 @@ def test_write_session_snapshot_sparse_audio_gain() -> None:
         )
 
         session = TuningSession(
-            layer_z_order=list(DEFAULT_LAYER_SLOTS),
+            layer_order=list(DEFAULT_LAYER_SLOTS),
             layers={
                 slot: LayerRuntime(
                     stem=TEST_LAYER_STEMS[slot],
@@ -633,7 +641,7 @@ def test_write_session_snapshot_omits_all_zero_effects() -> None:
         )
 
         session = TuningSession(
-            layer_z_order=list(DEFAULT_LAYER_SLOTS),
+            layer_order=list(DEFAULT_LAYER_SLOTS),
             layers={
                 slot: LayerRuntime(
                     stem=TEST_LAYER_STEMS[slot],
@@ -729,7 +737,7 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
     first = replace(card_layer("text_1"), clips=(styled,))
     post_fx_runtime = default_post_fx_runtime()
     session = TuningSession(
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
         post_fx=replace(
             post_fx_runtime,
             fade=replace(
@@ -802,7 +810,7 @@ def test_write_session_snapshot_persists_text_layers(tmp_path: Path) -> None:
     assert look["background"]["opacity"] == 0.75
     assert look["background"]["border"]["width"] == 4
 
-    _visualizers, round_trip = _parse_layers(data, cfg.paths.preset_root)
+    _visualizers, round_trip, _order = _parse_layers(data, cfg.paths.preset_root)
     assert list(round_trip) == session.text.text_layers
 
 
@@ -1111,7 +1119,7 @@ def test_write_session_snapshot_persists_timeline_at_bottom(tmp_path: Path) -> N
         "layer_3": {"baseline": 1.0, "cues": [{"t": 10.0, "level": 0.0}]},
     }
 
-    layers, _texts = _parse_layers(data, cfg.paths.preset_root)
+    layers, _texts, _order = _parse_layers(data, cfg.paths.preset_root)
     playlists = _round_trip_playlists(cfg.paths.preset_root)
     session2 = session_from_cfg(replace(cfg, layers=layers), playlists)
     assert session2.timeline.lanes["layer_1"] == session.timeline.lanes["layer_1"]
@@ -1137,7 +1145,7 @@ def test_write_session_snapshot_round_trips_lane_baseline_and_cues(tmp_path: Pat
         },
     }
 
-    layers, _texts = _parse_layers(data, cfg.paths.preset_root)
+    layers, _texts, _order = _parse_layers(data, cfg.paths.preset_root)
     playlists = _round_trip_playlists(cfg.paths.preset_root)
     session2 = session_from_cfg(replace(cfg, layers=layers), playlists)
     assert session2.timeline.lanes["layer_1"] == session.timeline.lanes["layer_1"]
@@ -1162,7 +1170,7 @@ def test_write_session_snapshot_round_trips_cue_blend_and_role(tmp_path: Path) -
         {"t": 5.0, "level": 0.0},
     ]
 
-    layers, _texts = _parse_layers(data, cfg.paths.preset_root)
+    layers, _texts, _order = _parse_layers(data, cfg.paths.preset_root)
     playlists = _round_trip_playlists(cfg.paths.preset_root)
     session2 = session_from_cfg(replace(cfg, layers=layers), playlists)
     assert session2.timeline.lanes["layer_1"] == session.timeline.lanes["layer_1"]
@@ -1394,8 +1402,8 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
     playlists = _round_trip_playlists(preset_root)
     session = session_from_cfg(cfg, playlists)
 
-    assert session.layer_z_order == ["layer_3", "layer_1", "layer_4", "layer_2"]
-    session.layer_z_order = ["layer_4", "layer_1", "layer_2", "layer_3"]
+    assert list(session.layer_z_order) == ["layer_3", "layer_1", "layer_4", "layer_2"]
+    session.layer_order = [POST_FX_LINE, "layer_4", "layer_1", "layer_2", "layer_3"]
     session.layers["layer_1"].opacity_pct = 65
     session.layers["layer_1"].blend_mode = "screen"
     session.layers["layer_1"].locked = False
@@ -1437,7 +1445,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
         editor=EditorConfig(ui_scale=cfg.editor.ui_scale + 20),
         config_path=cfg.config_path,
         user_config_path=cfg.user_config_path,
-        layer_z_order=cfg.layer_z_order,
+        layer_order=cfg.layer_z_order,
         render=cfg.render,
         timeline=cfg.timeline,
         full_mix_audio_gain=cfg.full_mix_audio_gain,
@@ -1523,11 +1531,11 @@ def test_text_layers_survive_a_save(tmp_path: Path) -> None:
         ),
         text_layer(layer_id="text_2", enabled=False, align="right"),
     ]
-    session.text.text_layers = list(layers)
+    put_text_layers(session, layers)
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    _visualizers, saved = _parse_layers(data, cfg.paths.preset_root)
+    _visualizers, saved, _order = _parse_layers(data, cfg.paths.preset_root)
     assert saved == tuple(layers)
     reopened = text_layers_runtime_from_cfg(replace(cfg, text_layers=saved))
     assert reopened.text_layers == layers
@@ -1535,14 +1543,17 @@ def test_text_layers_survive_a_save(tmp_path: Path) -> None:
 
 def test_deleted_text_layers_do_not_come_back_from_the_file(tmp_path: Path) -> None:
     cfg, session, _ = _snapshot_fixture(tmp_path)
-    session.text.text_layers = [text_layer(text_clip(1.0, 2.0, "Gone"))]
+    put_text_layers(session, [text_layer(text_clip(1.0, 2.0, "Gone"))])
     write_session_snapshot(cfg.config_path, cfg=cfg, session=session)
     before = persisted_session_signature(cfg, session)
-    session.text.text_layers.clear()
+    put_text_layers(session, ())
     assert persisted_session_signature(cfg, session) != before
     write_session_snapshot(cfg.config_path, cfg=cfg, session=session)
     data = yaml.safe_load(cfg.config_path.read_text(encoding="utf-8"))
-    assert [layer["id"] for layer in data["layers"]] == list(DEFAULT_LAYER_SLOTS)
+    assert [layer["id"] for layer in data["layers"]] == [
+        POST_FX_LINE,
+        *DEFAULT_LAYER_SLOTS,
+    ]
 
 
 def test_rows_of_both_kinds_survive_a_save(tmp_path: Path) -> None:

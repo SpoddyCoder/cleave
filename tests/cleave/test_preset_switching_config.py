@@ -47,7 +47,7 @@ def _layer_yaml() -> list[dict]:
 def test_parse_layers_preset_switching_defaults_omitted() -> None:
     preset_root = Path("/tmp/presets")
     data = {"layers": _layer_yaml()}
-    layers, _texts = parse_layers_section(data, ParseCtx(preset_root=preset_root))
+    layers, _texts, _order = parse_layers_section(data, ParseCtx(preset_root=preset_root))
     layer = layers["layer_1"]
     assert layer.preset_switching == DEFAULT_PRESET_SWITCHING
     assert layer.preset_switching_trigger == DEFAULT_PRESET_SWITCHING_TRIGGER
@@ -66,7 +66,7 @@ def test_parse_layers_preset_switching_on() -> None:
     data = {"layers": _layer_yaml()}
     saved_layer(data, "layer_1")["preset_switching"] = "on"
     saved_layer(data, "layer_1")["preset_switching_trigger"] = "projectm"
-    layers, _texts = parse_layers_section(data, ParseCtx(preset_root=preset_root))
+    layers, _texts, _order = parse_layers_section(data, ParseCtx(preset_root=preset_root))
     assert layers["layer_1"].preset_switching == "on"
     assert layers["layer_1"].preset_switching_trigger == "projectm"
 
@@ -93,7 +93,7 @@ def test_parse_layers_preset_switching_yaml_on_off(
     )
     data = yaml.safe_load(text)
     assert saved_layer(data, "layer_1")["preset_switching"] == loaded
-    layers, _texts = parse_layers_section(data, ParseCtx(preset_root=Path("/tmp/presets")))
+    layers, _texts, _order = parse_layers_section(data, ParseCtx(preset_root=Path("/tmp/presets")))
     assert layers["layer_1"].preset_switching == expected
     if expected == "off":
         assert layers["layer_1"].preset_switching_trigger == "off"
@@ -122,7 +122,7 @@ def test_parse_layers_preset_switching_trigger_yaml(
     )
     data = yaml.safe_load(text)
     assert saved_layer(data, "layer_1")["preset_switching_trigger"] == loaded
-    layers, _texts = parse_layers_section(data, ParseCtx(preset_root=Path("/tmp/presets")))
+    layers, _texts, _order = parse_layers_section(data, ParseCtx(preset_root=Path("/tmp/presets")))
     assert layers["layer_1"].preset_switching_trigger == expected
     assert layers["layer_1"].preset_switching == (
         "off" if expected == "off" else "on"
@@ -151,7 +151,7 @@ def test_parse_layers_accepts_timeline_trigger() -> None:
     data = {"layers": _layer_yaml()}
     saved_layer(data, "layer_1")["preset_switching"] = "on"
     saved_layer(data, "layer_1")["preset_switching_trigger"] = "timeline"
-    layers, _texts = parse_layers_section(data, ParseCtx(preset_root=preset_root))
+    layers, _texts, _order = parse_layers_section(data, ParseCtx(preset_root=preset_root))
     assert layers["layer_1"].preset_switching_trigger == "timeline"
 
 
@@ -167,7 +167,7 @@ def test_parse_preset_switching_list_relative_to_cfg_dir(tmp_path: Path) -> None
         {"path": "presets/a.milk", "source": "/packs/a.milk"},
         {"path": "presets/a.milk"},
     ]
-    layers, _texts = parse_layers_section(
+    layers, _texts, _order = parse_layers_section(
         data, ParseCtx(preset_root=preset_root, cfg_dir=tmp_path)
     )
     assert layers["layer_1"].preset_switching_list == [
@@ -200,12 +200,12 @@ def test_persist_omits_defaults() -> None:
             )
         },
         editor=EditorConfig(),
-        layer_z_order=["layer_1"],
+        layer_order=["layer_1"],
         config_path=Path("/tmp/cleave.config.yaml"),
         user_config_path=user_config_path(),
     )
     session = TuningSession(
-        layer_z_order=["layer_1"],
+        layer_order=["layer_1"],
         layers={
             "layer_1": LayerRuntime(
                 playlist=PresetPlaylist(
@@ -242,12 +242,12 @@ def test_persist_writes_non_defaults(tmp_path: Path) -> None:
             )
         },
         editor=EditorConfig(),
-        layer_z_order=["layer_1"],
+        layer_order=["layer_1"],
         config_path=tmp_path / "cleave.config.yaml",
         user_config_path=tmp_path / "user-config.yaml",
     )
     session = TuningSession(
-        layer_z_order=["layer_1"],
+        layer_order=["layer_1"],
         layers={
             "layer_1": LayerRuntime(
                 playlist=PresetPlaylist(
@@ -289,12 +289,12 @@ def test_persist_list_outside_cfg_dir_keeps_absolute() -> None:
             )
         },
         editor=EditorConfig(),
-        layer_z_order=["layer_1"],
+        layer_order=["layer_1"],
         config_path=Path("/tmp/test/cleave.config.yaml"),
         user_config_path=user_config_path(),
     )
     session = TuningSession(
-        layer_z_order=["layer_1"],
+        layer_order=["layer_1"],
         layers={
             "layer_1": LayerRuntime(
                 playlist=PresetPlaylist(
@@ -345,10 +345,10 @@ def test_round_trip_snapshot(tmp_path: Path) -> None:
         editor=EditorConfig(),
         config_path=cfg_path,
         user_config_path=tmp_path / "user-config.yaml",
-        layer_z_order=["layer_1"],
+        layer_order=["layer_1"],
     )
     session = TuningSession(
-        layer_z_order=["layer_1"],
+        layer_order=["layer_1"],
         layers={
             "layer_1": LayerRuntime(
                 playlist=PresetPlaylist(

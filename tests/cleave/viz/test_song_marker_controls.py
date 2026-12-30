@@ -29,7 +29,7 @@ def _make_controller(
         index=0,
     )
     session = TuningSession(
-        layer_z_order=["layer_1"],
+        layer_order=["layer_1"],
         layers={
             "layer_1": LayerRuntime(
                 playlist=playlist,

@@ -851,7 +851,7 @@ def test_add_selects_new_layer_and_delete_selects_neighbour() -> None:
 
     def add_layer(_stem: str, _name: str) -> str:
         slot = "layer_3"
-        controls.session.layer_z_order.append(slot)
+        controls.session.layer_order.append(slot)
         controls.session.layers[slot] = LayerRuntime(
             playlist=make_playlist(slot),
             browse_floor=Path("/tmp/presets") / slot,
@@ -867,7 +867,7 @@ def test_add_selects_new_layer_and_delete_selects_neighbour() -> None:
     assert "layers" in controls.shell_focus.nav_expanded
 
     def remove_layer(slot: str) -> None:
-        controls.session.layer_z_order.remove(slot)
+        controls.session.layer_order.remove(slot)
         del controls.session.layers[slot]
 
     manager.remove_layer.side_effect = remove_layer

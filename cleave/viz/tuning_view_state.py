@@ -10,6 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from cleave.layer_order import text_layer_id_of, text_layer_key
 from cleave.viz.clip_presets import (
     ClipPresetView,
     clip_preset_view,
@@ -160,8 +161,6 @@ from cleave.viz.text_items import (
     blank_text_clip,
     blank_text_layer,
     text_clip_group,
-    text_layer_id_of,
-    text_layer_key,
     text_clip_look,
 )
 from cleave.viz.timeline_clip_edits import row_clips, selected_clip, selected_clips
@@ -937,6 +936,8 @@ class TuningViewState:
     config_dirty: bool = False
     solo_slot: str | None = None
     solo_active: bool = False
+    # Visualizers above the Post-FX line.
+    above_post_fx: frozenset[str] = frozenset()
     text: TextLayersBlock = field(default_factory=TextLayersBlock)
     post_fx: PostFxBlock = field(
         default_factory=PostFxBlock
@@ -958,7 +959,11 @@ class TuningViewState:
 
     def layer_in_split(self, slot: str) -> bool:
         """``TuningSession.layer_in_split``, for the panel."""
-        return self.layout.split and not self.tracks[slot].runtime.placed
+        return (
+            self.layout.split
+            and not self.tracks[slot].runtime.placed
+            and slot not in self.above_post_fx
+        )
 
     @property
     def every_layer_in_split(self) -> bool:
@@ -1065,7 +1070,7 @@ def view_state_structure_signature(
     layout = session.layout
     tl = session.timeline
     payload = {
-        "layer_z_order": list(session.layer_z_order),
+        "layer_order": session.layer_order,
         "settings": {
             "editor_mode": session.settings.editor_mode,
         },
@@ -1391,7 +1396,7 @@ class TuningViewStateBuilder:
         *,
         signature: str,
     ) -> _ViewStateStructure:
-        layer_z_order = tuple(self.session.layer_z_order)
+        layer_z_order = self.session.layer_z_order
         tracks: dict[str, TrackBlock] = {}
         for slot in layer_z_order:
             layer = self.session.layers[slot]
@@ -1545,6 +1550,9 @@ class TuningViewStateBuilder:
             config_dirty=self._config_save.config_dirty,
             solo_slot=session.solo_slot,
             solo_active=session.solo_slot is not None,
+            above_post_fx=frozenset(
+                slot for slot in structure.layer_z_order if session.above_post_fx(slot)
+            ),
             text=TextLayersBlock.from_session(
                 session, self.duration_sec, position_sec
             ),

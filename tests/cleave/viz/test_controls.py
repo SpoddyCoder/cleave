@@ -39,6 +39,7 @@ from tests.support.viz import (
 
 _MOVE_MODE_KEY = pygame.K_m
 
+from cleave.layer_order import POST_FX_LINE
 from cleave.choice import ChoiceKind
 from cleave.preset_list_entry import PresetListEntry
 from cleave.viz.clip_selection import ClipSelection
@@ -97,6 +98,7 @@ from cleave.viz.session import (
     LayerRuntime,
     TimelineRuntime,
     TuningSession,
+    set_layer_order,
 )
 from cleave.viz.row_hotkeys import handle_row_hotkey
 from cleave.viz.row_spec import (
@@ -168,7 +170,7 @@ def test_adding_a_visualizer_calls_the_manager() -> None:
     controls, manager = make_controls_with_manager(("layer_1",))
 
     def add_layer(_stem: str, _name: str) -> str:
-        controls.session.layer_z_order.append("layer_2")
+        controls.session.layer_order.append("layer_2")
         controls.session.layers["layer_2"] = LayerRuntime(
             playlist=make_playlist("layer_2"),
             browse_floor=Path("/tmp/presets/layer_2"),
@@ -192,7 +194,7 @@ def test_delete_layer_confirm_calls_manager(confirm_key: int) -> None:
     controls, manager = make_controls_with_manager(("layer_1", "layer_2"))
 
     def remove_layer(slot: str) -> None:
-        controls.session.layer_z_order.remove(slot)
+        controls.session.layer_order.remove(slot)
         del controls.session.layers[slot]
 
     manager.remove_layer.side_effect = remove_layer
@@ -211,7 +213,7 @@ def test_delete_layer_from_header_with_delete_key() -> None:
     controls, manager = make_controls_with_manager(("layer_1", "layer_2"))
 
     def remove_layer(slot: str) -> None:
-        controls.session.layer_z_order.remove(slot)
+        controls.session.layer_order.remove(slot)
         del controls.session.layers[slot]
 
     manager.remove_layer.side_effect = remove_layer
@@ -233,7 +235,7 @@ def test_delete_layer_clamps_timeline_focus_row() -> None:
     controls.focus_cursor = TimelineFocus(3)
 
     def remove_layer(slot: str) -> None:
-        controls.session.layer_z_order.remove(slot)
+        controls.session.layer_order.remove(slot)
         del controls.session.layers[slot]
 
     manager.remove_layer.side_effect = remove_layer
@@ -248,7 +250,7 @@ def test_delete_layer_exits_move_mode() -> None:
     controls, manager = make_controls_with_manager(("layer_1", "layer_2"))
 
     def remove_layer(slot: str) -> None:
-        controls.session.layer_z_order.remove(slot)
+        controls.session.layer_order.remove(slot)
         del controls.session.layers[slot]
 
     manager.remove_layer.side_effect = remove_layer
@@ -497,11 +499,11 @@ def test_move_mode_swaps_z_order() -> None:
     assert controls.layer_lifecycle.move_mode_slot == "layer_2"
 
     assert controls.handle_move_mode_keydown(keydown(pygame.K_UP)) is True
-    assert controls.session.layer_z_order == ["layer_2", "layer_1", "layer_3"]
+    assert list(controls.session.layer_z_order) == ["layer_2", "layer_1", "layer_3"]
 
     assert controls.handle_move_mode_keydown(keydown(_MOVE_MODE_KEY)) is True
     assert controls.layer_lifecycle.move_mode_slot is None
-    assert controls.session.layer_z_order == ["layer_2", "layer_1", "layer_3"]
+    assert list(controls.session.layer_z_order) == ["layer_2", "layer_1", "layer_3"]
     assert controls.config_dirty
 
 
@@ -512,11 +514,11 @@ def test_move_mode_esc_cancels_without_applying() -> None:
     controls.focus_descriptor = RowDescriptor(RowKind.TRACK_HEADER, slot="layer_2")
     press_layer_row(controls, RowDescriptor(RowKind.TRACK_HEADER, slot="layer_2"), keydown(_MOVE_MODE_KEY))
     controls.handle_move_mode_keydown(keydown(pygame.K_UP))
-    assert controls.session.layer_z_order == ["layer_2", "layer_1", "layer_3"]
+    assert list(controls.session.layer_z_order) == ["layer_2", "layer_1", "layer_3"]
 
     assert controls.handle_move_mode_keydown(keydown(pygame.K_ESCAPE)) is True
     assert controls.layer_lifecycle.move_mode_slot is None
-    assert controls.session.layer_z_order == ["layer_1", "layer_2", "layer_3"]
+    assert list(controls.session.layer_z_order) == ["layer_1", "layer_2", "layer_3"]
     assert not controls.config_dirty
 
 
@@ -527,11 +529,11 @@ def test_move_mode_backspace_cancels_without_applying() -> None:
     controls.focus_descriptor = RowDescriptor(RowKind.TRACK_HEADER, slot="layer_2")
     press_layer_row(controls, RowDescriptor(RowKind.TRACK_HEADER, slot="layer_2"), keydown(_MOVE_MODE_KEY))
     controls.handle_move_mode_keydown(keydown(pygame.K_DOWN))
-    assert controls.session.layer_z_order == ["layer_1", "layer_3", "layer_2"]
+    assert list(controls.session.layer_z_order) == ["layer_1", "layer_3", "layer_2"]
 
     assert controls.handle_move_mode_keydown(keydown(pygame.K_BACKSPACE)) is True
     assert controls.layer_lifecycle.move_mode_slot is None
-    assert controls.session.layer_z_order == ["layer_1", "layer_2", "layer_3"]
+    assert list(controls.session.layer_z_order) == ["layer_1", "layer_2", "layer_3"]
     assert not controls.config_dirty
 
 
@@ -1809,6 +1811,39 @@ def _place_before_generate(mode: str, *placed: str) -> TuningControls:
     for slot in placed:
         controls.session.layers[slot].placed = True
     return controls
+
+
+def test_generate_leaves_layers_above_the_post_fx_line_alone() -> None:
+    controls = _place_before_generate("stack", "layer_4")
+    session = controls.session
+    set_layer_order(
+        session, ["layer_1", "layer_2", POST_FX_LINE, "layer_3", "layer_4"]
+    )
+    before = {slot: copy_lane(session.timeline.lanes[slot]) for slot in session.layers}
+    _focus_timeline_presets(controls)
+    _press_focused(controls, keydown(pygame.K_RETURN))
+    info = controls.modal_host.view_state().form_info
+    assert "Leaves out visualizers 1 and 2, above the Post-FX line" in info
+    assert "Leaves out placed visualizer 4" in info
+    choose_modal_option(controls, "Generate")
+    lanes = session.timeline.lanes
+    assert lanes["layer_3"] != before["layer_3"]
+    for slot in ("layer_1", "layer_2", "layer_4"):
+        assert lanes[slot] == before[slot]
+
+
+def test_generate_refuses_with_every_layer_placed_or_above_the_line() -> None:
+    controls = _place_before_generate("stack", "layer_4")
+    set_layer_order(
+        controls.session, ["layer_1", "layer_2", "layer_3", POST_FX_LINE, "layer_4"]
+    )
+    _focus_timeline_presets(controls)
+    _press_focused(controls, keydown(pygame.K_RETURN))
+    assert not controls.modal_host.active
+    assert controls.notification_active().message == (
+        "Every visualizer is placed or above the Post-FX line, "
+        "so Generate has none to arrange"
+    )
 
 
 @pytest.mark.parametrize("mode", ["stack", "split"])
@@ -3441,7 +3476,7 @@ def _controls_with_playlist(
         anchor, root
     )
     session = TuningSession(
-        layer_z_order=["layer_1"],
+        layer_order=["layer_1"],
         layers={
             "layer_1": LayerRuntime(
                 playlist=playlist_at_dir(current_dir, index=index),
@@ -4229,7 +4264,7 @@ def test_ctrl_quick_nav_blocked_during_move_mode() -> None:
     assert controls.layer_lifecycle.move_mode_slot == "layer_2"
 
     controls.handle_move_mode_keydown(keydown(pygame.K_UP, mod=pygame.KMOD_CTRL))
-    assert controls.session.layer_z_order == ["layer_2", "layer_1", "layer_3"]
+    assert list(controls.session.layer_z_order) == ["layer_2", "layer_1", "layer_3"]
     assert controls.focus_descriptor == RowDescriptor(
         RowKind.TRACK_HEADER, slot="layer_2"
     )

@@ -5,11 +5,11 @@ from __future__ import annotations
 import pygame
 import pytest
 
+from cleave.layer_order import text_layer_key
 from cleave.song_markers import SongMarker
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.commands import command_by_id
 from cleave.viz.strip_rows import strip_row_keys
-from cleave.viz.text_items import text_layer_key
 from cleave.viz.timeline_clip_edits import strip_clips
 from tests.support.following_strip import SLOT, SLOTS, FollowingStrip
 from tests.support.text_cards import text_clip, text_layer

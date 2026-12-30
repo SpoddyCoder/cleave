@@ -10,7 +10,7 @@ from cleave.viz.row_spec import row_spec
 from cleave.viz.shell_inspector_values import apply_value_drag
 from cleave.viz.shell_widgets import VALUE_DRAG_THRESHOLD_PX, smoothed_drag_speed
 from cleave.viz.value_nudge import ValueNudgeHold
-from tests.support.text_cards import lock_text, text_clip, text_layer
+from tests.support.text_cards import lock_text, put_text_layers, text_clip, text_layer
 from tests.support.viz import make_controls
 
 _END = RowDescriptor(RowKind.TEXT_CLIP_END, text_layer="text_layer:text_1")
@@ -21,7 +21,7 @@ _FRAME = 1 / 60
 def controls():
     made = make_controls(("layer_1",))
     made.session.timeline.placement_snap = "off"
-    made.session.text.text_layers.append(text_layer(text_clip(0.0, 5.0, "one")))
+    put_text_layers(made.session, [*made.session.text.text_layers, text_layer(text_clip(0.0, 5.0, "one"))])
     return made
 
 

@@ -78,4 +78,4 @@ What was found while building text layers:
 
 Agreed, but not part of the work in hand. Both follow [phase 4 of layers and clips](plans-completed/layer-visibility-phase-4.md).
 
-- **Undo for adding, deleting, and reordering visualizers.** Undo covers all three for text layers but none for visualizers, which stands out once they share a list. `EditSnapshot` in `cleave/viz/edit_history.py` holds neither the order nor which visualizers there are. Reordering is the easy part. Bringing back a deleted one also means rebuilding its live projectM layer (`LayerManager` in `cleave/viz/wiring.py`), its preset list, and its clips.
+- **Undo for adding and deleting visualizers.** Undo covers both for text layers but neither for visualizers, which stands out once they share a list. `EditSnapshot` in `cleave/viz/edit_history.py` does not hold which visualizers there are. Bringing back a deleted one also means rebuilding its live projectM layer (`LayerManager` in `cleave/viz/wiring.py`), its preset list, and its clips.

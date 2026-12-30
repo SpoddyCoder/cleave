@@ -157,7 +157,7 @@ def test_delete_reconciles_to_nearest_layer_sibling() -> None:
     controls.navigator.select(layer_node_id("layer_2"))
 
     def remove(slot: str) -> None:
-        controls.session.layer_z_order.remove(slot)
+        controls.session.layer_order.remove(slot)
         del controls.session.layers[slot]
 
     manager.remove_layer.side_effect = remove
@@ -174,7 +174,7 @@ def test_delete_from_a_layer_page_lands_on_a_sibling_layer() -> None:
     controls.navigator.select(layer_page_node_id("layer_2", "effects"))
 
     def remove(slot: str) -> None:
-        controls.session.layer_z_order.remove(slot)
+        controls.session.layer_order.remove(slot)
         del controls.session.layers[slot]
 
     manager.remove_layer.side_effect = remove
@@ -249,7 +249,7 @@ def test_back_skips_a_page_whose_layer_was_removed() -> None:
     _visit(controls, "layout")
     _visit(controls, layer_node_id("layer_2"))
     _visit(controls, "post_fx")
-    controls.session.layer_z_order.remove("layer_2")
+    controls.session.layer_order.remove("layer_2")
     del controls.session.layers["layer_2"]
     controls.navigator.go_back()
     assert controls.shell_focus.selected_id == "layout"

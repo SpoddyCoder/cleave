@@ -134,15 +134,16 @@ def budget_bands(
     presets a layer will play, before any new picks; a layer it leaves out
     plays on with its own list, or takes only new ones if it is picked. All of
     them count against the budget where they play. Split regions share no
-    pixels, so a split layout has no budget. Placed layers sit over the picture
-    rather than build it up, so they are left out.
+    pixels, so a split layout has no budget. Placed layers, and those
+    above the Post-FX line, sit over the picture rather than build it up, so they
+    are left out.
     """
     if session.layout.split:
         return {}
     clips = {
         slot: row
         for slot in session.layer_z_order
-        if not session.layers[slot].placed
+        if not session.stands_apart(slot)
         and _budgeted(session, slot, row := _layer_clips(session, slot, duration_sec))
     }
     leads = _leads(session, clips)

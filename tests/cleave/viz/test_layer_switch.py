@@ -10,6 +10,7 @@ import pytest
 
 from cleave.timeline import whole_song_lane
 from cleave.viz.app import tick_frame_core
+from cleave.viz.layer_stack import FrameText
 from cleave.viz.layer import StemLayer
 from cleave.viz.layer_mutations import SWITCH_DURING_TAKE_REASON
 from cleave.viz.navigator import TOGGLE_ENABLED
@@ -79,7 +80,7 @@ def test_off_hides_the_layer_in_the_frame_the_window_and_renders_share(
     def shows() -> bool:
         tick_frame_core(
             runtime, 1.0, paused=False, was_paused=None, pm_time_sec=1.0,
-            blank_visualizers=True,
+            text=FrameText(60.0), blank_visualizers=True,
         )
         return bool(layers[SLOT].fbo.enabled)
 

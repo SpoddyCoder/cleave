@@ -8,6 +8,7 @@ import pygame
 import pytest
 from imgui_bundle import imgui
 
+from cleave.layer_order import text_layer_key
 from cleave.viz import shell_inspector
 from cleave.viz.choice_widgets import TickButtonPart, draw_tick_button
 from cleave.viz.controls import TuningControls
@@ -23,14 +24,14 @@ from cleave.viz.row_spec import apply_field_action, format_row_value, row_label
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_inspector import InspectorPanel, inspector_selectable_id
 from cleave.viz.shell_inspector_title import page_title, title_crumb_targets
-from cleave.viz.text_items import text_clip_look, text_layer_key
+from cleave.viz.text_items import text_clip_look
 from cleave.viz.timeline_clip_edits import (
     clear_clip_selection,
     select_clip,
     toggle_clip_selected,
 )
 from tests.support.shell import draw_shell, headless_shell_host
-from tests.support.text_cards import lock_text, text_clip, text_layer
+from tests.support.text_cards import lock_text, put_text_layers, text_clip, text_layer
 from tests.support.viz import keydown, make_controls
 
 A = text_layer_key("text_1")
@@ -45,16 +46,14 @@ STARTS = (1.0, 3.0, 20.0)
 @pytest.fixture
 def controls() -> TuningControls:
     made = make_controls(("layer_1",))
-    made.session.text.text_layers.extend(
-        [
+    put_text_layers(made.session, [*made.session.text.text_layers, *[
             text_layer(
                 text_clip(1.0, 3.0, "one"),
                 text_clip(3.0, 5.0, "two\nlines", "Name"),
                 text_clip(20.0, 25.0, "three"),
             ),
             text_layer(text_clip(30.0, 35.0, "far"), layer_id="text_2"),
-        ]
-    )
+        ]])
     made.navigator.select(LAYER)
     return made
 

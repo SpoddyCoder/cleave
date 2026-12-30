@@ -23,28 +23,16 @@ from cleave.config_schema.text_layers import (
     new_text_look,
 )
 from cleave.layer_names import shown_layer_name, text_tag
+from cleave.layer_order import text_layer_key
 from cleave.placement import CardPlacement, Placement
 from cleave.text_layers import TextClip, nearest_text_clip, text_clip_at
 from cleave.viz.clip_selection import ClipKey
-from cleave.viz.editor_mode_controls import render_sections_active
-from cleave.viz.session import TextLayersRuntime, TuningSession
+from cleave.viz.session import TextLayersRuntime, TuningSession, render_sections_active
 from cleave.viz.text_card_layout import card_rest_box
 from cleave.viz.text_cards import text_clip_card_config
 
-_TEXT_LAYER_PREFIX = "text_layer:"
 # Characters of a clip's words that stand for an unnamed layer in a message.
 _FIRST_WORDS_MAX = 24
-
-
-def text_layer_key(layer_id: str) -> str:
-    return f"{_TEXT_LAYER_PREFIX}{layer_id}"
-
-
-def text_layer_id_of(key: str | None) -> str | None:
-    """The id of the text layer *key* names, or None for any other key."""
-    if key is None or not key.startswith(_TEXT_LAYER_PREFIX):
-        return None
-    return key[len(_TEXT_LAYER_PREFIX) :]
 
 
 def find_text_layer(

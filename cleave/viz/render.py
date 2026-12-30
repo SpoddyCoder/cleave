@@ -51,8 +51,9 @@ from cleave.viz.app import (
     build_runtime_base,
     init_gl_resources_render,
 )
-from cleave.viz.frame_finish import CardPanelCaches, finish_content_frame
+from cleave.viz.frame_finish import finish_content_frame
 from cleave.viz.layer_pipeline import LayerFramePipeline
+from cleave.viz.layer_stack import CardPanelCaches, FrameText
 
 _PREPARE_HINT = "run `cleave separate` or `cleave play` first"
 
@@ -349,7 +350,9 @@ def render(
             ),
         ]
 
-        panel_cache = CardPanelCaches()
+        text = FrameText(
+            runtime.seed.duration_sec, panel_cache=CardPanelCaches()
+        )
         draw_check = GpuDrawCheck()
 
         encode_message = (
@@ -370,11 +373,12 @@ def render(
                 paused=False,
                 draw_overlay=False,
                 dt_sec=(0.0 if frame_idx == 0 else 1.0 / fps),
+                text=text,
             )
             finish_content_frame(
                 runtime,
                 t_sec,
-                panel_cache=panel_cache,
+                text=text,
                 output=output,
             )
             if output.bits == 8:

@@ -9,6 +9,7 @@ import pygame
 
 from cleave.blend_modes import BLEND_MODES, BlendMode
 from cleave.cut_types import CUT_TYPES, CutType
+from cleave.layer_order import text_layer_id_of
 from cleave.timeline import (
     LEVEL_EPS,
     SlotCue,
@@ -39,7 +40,6 @@ from cleave.viz.playback import (
     tap_sec,
     toggle_pause,
 )
-from cleave.viz.text_items import text_layer_id_of
 from cleave.viz.timeline_clip_edits import (
     ClipEditor,
     clear_clip_selection,

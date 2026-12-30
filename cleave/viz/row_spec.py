@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from cleave.choice import ChoiceKind, choice_kind
 from cleave.effects.registry import effect_label
+from cleave.layer_order import text_layer_id_of
 from cleave.preset_library import BlacklistReason
 from cleave.viz.inline_edit import ColourTarget
 from cleave.viz.numeric_entry import NumericEntry
@@ -26,7 +27,6 @@ from cleave.viz.row_sections import (
     TIMELINE_SECTION_KINDS,
 )
 from cleave.viz.strip_rows import row_locked
-from cleave.viz.text_items import text_layer_id_of
 from cleave.viz.tuning_view_state import TuningViewState
 
 if TYPE_CHECKING:

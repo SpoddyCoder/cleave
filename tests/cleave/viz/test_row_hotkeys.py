@@ -117,7 +117,7 @@ def test_navigator_layer_lock_and_delete_follow_selected_node() -> None:
     controls, manager = make_controls_with_manager(("layer_1", "layer_2"))
 
     def remove_layer(slot: str) -> None:
-        controls.session.layer_z_order.remove(slot)
+        controls.session.layer_order.remove(slot)
         del controls.session.layers[slot]
 
     manager.remove_layer.side_effect = remove_layer
@@ -203,18 +203,18 @@ def test_move_mode_up_reorders_layers_before_navigator_cursor() -> None:
     assert controls.layer_lifecycle.move_mode_slot == "layer_2"
     assert dispatch_keydown(keydown(pygame.K_UP), runtime) is True
     assert controls.shell_focus.selected_id == selected
-    assert controls.session.layer_z_order == ["layer_2", "layer_1", "layer_3"]
+    assert list(controls.session.layer_z_order) == ["layer_2", "layer_1", "layer_3"]
 
     assert dispatch_keydown(keydown(pygame.K_ESCAPE), runtime) is True
     assert controls.layer_lifecycle.move_mode_slot is None
-    assert controls.session.layer_z_order == ["layer_1", "layer_2", "layer_3"]
+    assert list(controls.session.layer_z_order) == ["layer_1", "layer_2", "layer_3"]
     assert controls.shell_focus.selected_id == selected
 
     assert dispatch_keydown(keydown(pygame.K_m), runtime) is True
     assert dispatch_keydown(keydown(pygame.K_UP), runtime) is True
     assert dispatch_keydown(keydown(pygame.K_m), runtime) is True
     assert controls.layer_lifecycle.move_mode_slot is None
-    assert controls.session.layer_z_order == ["layer_2", "layer_1", "layer_3"]
+    assert list(controls.session.layer_z_order) == ["layer_2", "layer_1", "layer_3"]
     assert controls.shell_focus.selected_id == selected
 
 
@@ -372,7 +372,7 @@ def test_curation_shell_allowlist() -> None:
     controls.layer_lifecycle.enter_move_mode("layer_2")
     _select_layer(controls, "layer_2", region=ShellRegion.NAVIGATOR)
     assert dispatch_keydown(keydown(pygame.K_UP), runtime) is True
-    assert controls.session.layer_z_order == order
+    assert list(controls.session.layer_z_order) == order
 
 
 def test_section_switch_rows_step_their_flags_and_respect_the_lock() -> None:

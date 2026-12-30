@@ -11,6 +11,7 @@ import pygame
 from cleave.build_version import running_release_build
 from cleave.config import CleaveConfig
 from cleave.file_manager import open_folder
+from cleave.layer_order import text_layer_id_of, text_layer_key
 from cleave.paths import backups_dir
 from cleave.signals import Signals
 from cleave.preset_library import PresetCollection, PresetLibrary
@@ -75,7 +76,7 @@ from cleave.viz.preset_screening_scope import dialog_scope_groups
 from cleave.viz.preset_screening_controls import PresetScreeningController
 from cleave.viz.new_presets_controls import NewPresetsController
 from cleave.viz.key_repeat import KeyRepeatController
-from cleave.viz.text_items import find_text_layer, text_layer_id_of, text_layer_key
+from cleave.viz.text_items import find_text_layer
 from cleave.viz.value_nudge import ValueNudgeHold
 from cleave.viz.context_menu import ContextMenuState
 from cleave.viz.inline_edit import InlineEditController
@@ -120,6 +121,7 @@ from cleave.viz.edit_history import (
     TIMELINE_SCOPE,
     EditHistory,
     EditScope,
+    POST_FX_LINE_SCOPE,
     layer_scope_slot,
     scope_text_layer,
 )
@@ -300,6 +302,7 @@ class TuningControls:
             on_notification=self.show_notification,
             on_focus_after_add=self._focus_added_layer,
             on_focus_after_delete=self._focus_deleted_layer,
+            history=lambda: self.edit_history,
         )
         self._config_save = ConfigSaveController(
             session,
@@ -309,7 +312,7 @@ class TuningControls:
             launch_config_path=launch_config_path,
             on_save_config=on_save_config,
             on_notification=self.show_notification,
-            move_mode_order=self.layer_lifecycle.order_before_move,
+            move_mode_order=lambda: self.layer_rows.order_before_move(),
         )
         self.project_switch = ProjectSwitchController(
             self._config_save,
@@ -329,6 +332,7 @@ class TuningControls:
                 self.layer_mutations.show_restored_browse(slot)
             ),
             on_song_markers_restored=self._refocus_restored_marker,
+            on_layer_order_restored=self.layer_lifecycle.apply_preview_resolutions,
             scope_locked=self._edit_scope_locked,
             before_commit=self._sync_each_clip_layers,
             refuse=lambda before: edit_refusal(session, duration_sec, before),
@@ -1914,6 +1918,8 @@ class TuningControls:
         session = self.session
         if scope == TIMELINE_SCOPE:
             return bool(session.timeline.locked)
+        if scope == POST_FX_LINE_SCOPE:
+            return bool(session.post_fx.locked)
         text_id = scope_text_layer(scope)
         if text_id is not None:
             # One the step would bring back is not here to be locked.
@@ -1939,6 +1945,8 @@ class TuningControls:
         if not scopes:
             return False
         names = ["the timeline"] if TIMELINE_SCOPE in scopes else []
+        if POST_FX_LINE_SCOPE in scopes:
+            names.append("Post-FX")
         rows = {
             slot
             for scope in scopes

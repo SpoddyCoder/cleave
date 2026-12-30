@@ -65,7 +65,7 @@ class _Rig:
             stem="drums",
             opacity_pct=50,
         )
-        self.session = TuningSession(layer_z_order=["layer_1"], layers={"layer_1": self.layer})
+        self.session = TuningSession(layer_order=["layer_1"], layers={"layer_1": self.layer})
         self.bindings = MagicMock()
         self._loaded: list[Path | None] = []
         self.bindings.on_preset_change.side_effect = (
@@ -977,7 +977,7 @@ def test_use_on_a_layer_keeps_the_preset_there(tmp_path: Path, on_borrowed: bool
     rig.session.layers["layer_2"] = replace(
         rig.layer, playlist=scan_preset_playlist(rig.a2, catalog=rig.library)
     )
-    rig.session.layer_z_order.append("layer_2")
+    rig.session.layer_order.append("layer_2")
     slot = "layer_1" if on_borrowed else "layer_2"
     rows = rig.controls.browser.rows
     index = next(i for i, row in enumerate(rows) if row.path == rig.b1)
@@ -1012,7 +1012,7 @@ def test_library_borrows_a_layer_with_a_preset_and_survives_its_removal(
     rig = _library_rig(tmp_path)
     empty = PresetPlaylist(current_dir=rig.root, paths=(), index=0)
     rig.session.layers["empty"] = replace(rig.layer, playlist=empty)
-    rig.session.layer_z_order.insert(0, "empty")
+    rig.session.layer_order.insert(0, "empty")
     rig.controls.commit(rig.b1)
     assert rig.session.borrowed_slot == "layer_1"
     del rig.session.layers["layer_1"]

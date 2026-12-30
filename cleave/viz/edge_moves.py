@@ -16,11 +16,12 @@ from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 
 from cleave.clip_edges import EdgeMoves, Span, move_edges, span_edges
+from cleave.layer_order import text_layer_id_of
 from cleave.text_layers import TextClip
 from cleave.timeline import SlotCue, TimelineLane, matches_song_marker, retime_lane
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import row_locked
-from cleave.viz.text_items import find_text_layer, swap_text_layer, text_layer_id_of
+from cleave.viz.text_items import find_text_layer, swap_text_layer
 from cleave.viz.timeline_clip_edits import follows_stem, strip_clips
 
 # The new time of each edge that moves, by its old one, on each row.

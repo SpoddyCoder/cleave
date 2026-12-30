@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING
 
 from cleave.layer_names import (
@@ -13,10 +13,15 @@ from cleave.layer_names import (
 from cleave.config_schema.layers import DEFAULT_NEW_LAYER_STEM
 from cleave.stems import StemSource, stem_control_label
 from cleave.viz.clip_presets import row_lock_reason
+from cleave.viz.edit_history import (
+    EditHistory,
+    layer_order_scope,
+    recording_layer_edit,
+)
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.viz.modal import ModalHost, TextAnswer, TextField
-from cleave.viz.session import TuningSession
-from cleave.viz.strip_rows import keeping_focus_row, row_name
+from cleave.viz.session import TuningSession, order_before, set_layer_order
+from cleave.viz.strip_rows import keeping_focus_row, order_with_place, row_name
 from cleave.viz.take_waits import (
     ADD_VISUALIZER,
     DELETE_LAYERS,
@@ -43,7 +48,9 @@ class LayerLifecycleController:
         on_notification: Callable[[str], None] | None = None,
         on_focus_after_add: Callable[[], None] | None = None,
         on_focus_after_delete: Callable[[str, int | None], None] | None = None,
+        history: Callable[[], EditHistory | None] = lambda: None,
     ) -> None:
+        """``history`` gives the undo history, which a reorder is a step of."""
         self.session = session
         self._layer_manager = layer_manager
         self._modal = modal_host
@@ -52,8 +59,10 @@ class LayerLifecycleController:
         self._on_notification = on_notification
         self._on_focus_after_add = on_focus_after_add
         self._on_focus_after_delete = on_focus_after_delete
+        self._history = history
         self.move_mode_slot: str | None = None
-        self._move_mode_original_z_order: list[str] | None = None
+        # Every layer's order from before the move.
+        self._move_mode_order: list[str] = []
         self.removed_layer_index: int | None = None
 
     def apply_preview_resolutions(self) -> None:
@@ -71,14 +80,11 @@ class LayerLifecycleController:
             self._layer_manager.apply_visualiser_resolution(size)
 
     def order_before_move(self) -> list[str] | None:
-        """The order from before the move under way, which is not an edit until
-        it is confirmed. None while nothing is being moved."""
-        if (
-            self.move_mode_slot is not None
-            and self._move_mode_original_z_order is not None
-        ):
-            return list(self._move_mode_original_z_order)
-        return None
+        """Every layer's order from before the move under way, which is not an
+        edit until it is confirmed. None while no visualizer is being moved."""
+        if self.move_mode_slot is None:
+            return None
+        return order_before(self.session, self._move_mode_order)
 
     def _waits(self, verb: str) -> bool:
         """A take is played by the layers' numbers, so they stay as they are."""
@@ -87,11 +93,12 @@ class LayerLifecycleController:
     def enter_move_mode(self, slot: str) -> None:
         if self._waits(REORDER_LAYERS):
             return
-        self._move_mode_original_z_order = list(self.session.layer_z_order)
+        self._move_mode_order = list(self.session.layer_order)
         self.move_mode_slot = slot
 
     def move_slot_to(self, slot: str, target: int) -> None:
-        """Move *slot* to z-order *target*; out-of-range is ignored."""
+        """Move *slot* to *target* among the visualizers, from the front, as one
+        undo step unless a drag or move mode holds it. Out of range is ignored."""
         order = self.session.layer_z_order
         if slot not in order:
             return
@@ -100,21 +107,40 @@ class LayerLifecycleController:
             return
         if self._waits(REORDER_LAYERS):
             return
-        with keeping_focus_row(self.session):
-            order.insert(target, order.pop(index))
+        moved = order_with_place(self.session, slot, target)
+        if self.move_mode_slot == slot:
+            self._reorder(moved)
+        else:
+            self._record_reorder(slot, moved)
         self.apply_preview_resolutions()
 
+    def _reorder(self, order: Sequence[str]) -> None:
+        with keeping_focus_row(self.session):
+            set_layer_order(self.session, order)
+
+    def _record_reorder(self, slot: str, order: Sequence[str]) -> None:
+        with recording_layer_edit(
+            self._history(), "Reorder visualizers", layer_order_scope(slot)
+        ):
+            self._reorder(order)
+
     def confirm_move_mode(self) -> None:
+        """Keep the new order, as one undo step."""
+        slot = self.move_mode_slot
+        if slot is None:
+            return
         self.move_mode_slot = None
-        self._move_mode_original_z_order = None
+        moved = list(self.session.layer_order)
+        # The step starts from the order the move began with.
+        self._reorder(order_before(self.session, self._move_mode_order))
+        self._record_reorder(slot, moved)
 
     def cancel_move_mode(self) -> None:
-        if self._move_mode_original_z_order is not None:
-            with keeping_focus_row(self.session):
-                self.session.layer_z_order[:] = self._move_mode_original_z_order
-            self.apply_preview_resolutions()
+        if self.move_mode_slot is None:
+            return
         self.move_mode_slot = None
-        self._move_mode_original_z_order = None
+        self._reorder(order_before(self.session, self._move_mode_order))
+        self.apply_preview_resolutions()
 
     def can_add(self) -> bool:
         if self._layer_manager is None:
@@ -166,6 +192,7 @@ class LayerLifecycleController:
             return
         if self._waits(ADD_VISUALIZER):
             return
+        self.confirm_move_mode()
         slot = self._layer_manager.add_layer(stem, own_visualizer_name(name, stem))
         if self._on_rebuild_view is not None:
             self._on_rebuild_view()
@@ -228,6 +255,7 @@ class LayerLifecycleController:
     def confirm_delete(self, slot: str) -> None:
         if self._layer_manager is None:
             return
+        self.confirm_move_mode()
         try:
             prior_index = self.session.layer_z_order.index(slot)
         except ValueError:

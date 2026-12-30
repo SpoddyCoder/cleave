@@ -1,15 +1,14 @@
-"""The project's layers as one list, front to back: text layers, then visualizers.
+"""The project's layers as one list, front to back, whatever their type.
 
-The navigator, the Layers page's tabs, and the timeline strip all list them in
-this order. Text draws in front of the visualizers, so it comes first. A layer
+It is ``session.layer_order`` without the Post-FX line. A layer
 is named by a key: a visualizer's slot, or ``text_layer:<id>``
 (``text_items.text_layer_key``), and ``layer_row`` reads what every type
 has. Its clips are read through ``row_lanes`` or the text layer, and edited
 through ``TimelineControls.editor_for``. What every type can do is in
 ``layer_row_controls.py``.
 
-A strip row number counts from the top of the strip, so it is a visualizer's
-index only while there is no text. Everything that turns a row number into a
+A strip row number counts from the top of the strip, so it is not a
+visualizer's index. Everything that turns a row number into a
 layer goes through here.
 """
 
@@ -21,14 +20,14 @@ from dataclasses import dataclass
 from typing import Literal
 
 from cleave.layer_names import visualizer_label
-from cleave.viz.editor_mode_controls import is_preset_curation_mode
-from cleave.viz.session import TuningSession
-from cleave.viz.text_items import (
-    find_text_layer,
+from cleave.layer_order import (
+    POST_FX_LINE,
+    moved_among,
     text_layer_id_of,
     text_layer_key,
-    text_layer_label,
 )
+from cleave.viz.session import TuningSession, is_preset_curation_mode
+from cleave.viz.text_items import find_text_layer, text_layer_label
 
 LayerType = Literal["visualizer", "text"]
 
@@ -103,20 +102,28 @@ def text_row_keys(session: TuningSession) -> tuple[str, ...]:
 
 
 def strip_row_keys(session: TuningSession) -> tuple[str, ...]:
-    return (*text_row_keys(session), *session.layer_z_order)
+    """Every layer, front to back. Preset curation has no text rows."""
+    if is_preset_curation_mode(session.settings.editor_mode):
+        return session.layer_z_order
+    return tuple(key for key in session.layer_order if key != POST_FX_LINE)
 
 
 def rows_like(session: TuningSession, key: str) -> tuple[str, ...]:
     """The rows of *key*'s kind: every text, or every layer. A selection, a
     paste, and Select all stay within one kind."""
-    return text_row_keys(session) if is_text_key(key) else tuple(session.layer_z_order)
+    return text_row_keys(session) if is_text_key(key) else session.layer_z_order
 
 
 def row_place(session: TuningSession, key: str) -> int | None:
     """Where the layer is among those of its kind, from the front, or None
-    when it is gone. Layers are only ever reordered among their own kind."""
+    when it is gone."""
     keys = rows_like(session, key)
     return keys.index(key) if key in keys else None
+
+
+def order_with_place(session: TuningSession, key: str, place: int) -> list[str]:
+    """The order of every layer once *key* is at *place* among those of its kind."""
+    return moved_among(session.layer_order, rows_like(session, key), key, place)
 
 
 def strip_row_count(session: TuningSession) -> int:

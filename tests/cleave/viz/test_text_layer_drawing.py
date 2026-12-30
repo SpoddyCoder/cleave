@@ -9,12 +9,12 @@ import pygame
 import pytest
 
 from cleave.placement import CardPlacement
-from cleave.viz.frame_finish import CardPanelCaches, _composite_text
+from cleave.viz.layer_stack import CardPanelCaches, FrameText, draw_layers
 from cleave.viz.session import TuningSession
 from cleave.viz.text_card_layout import card_layout
 from cleave.viz.text_cards import build_card_layers, text_clip_card_config
 from tests.support.compositor_mock import recording_compositor
-from tests.support.text_cards import text_clip, text_layer
+from tests.support.text_cards import put_text_layers, text_clip, text_layer
 
 SONG = 60.0
 ONE = text_clip(1.0, 3.0, "one")
@@ -22,8 +22,8 @@ TWO = text_clip(3.0, 5.0, "two two")
 
 
 def _session(*layers) -> TuningSession:
-    session = TuningSession(layer_z_order=[])
-    session.text.text_layers = list(layers)
+    session = TuningSession(layer_order=[])
+    put_text_layers(session, layers)
     return session
 
 
@@ -39,20 +39,20 @@ def _draw(
     core = MagicMock()
     core.compositor = recording_compositor()
     core.compositor.content_width, core.compositor.content_height = content
-    _composite_text(
-        core,
-        t_sec,
+    draw_layers(
+        core.compositor,
+        core.post_process,
         session,
-        hold_text=preview,
-        held_layer=held_layer,
-        panel_cache=cache,
-        song_duration=SONG,
+        {},
+        session.drawn_layers(above_post_fx=True),
+        t_sec,
+        FrameText(SONG, hold_all=preview, held_layer=held_layer, panel_cache=cache),
     )
     return core.compositor.draw_content_overlay
 
 
 def _drawn_text(session: TuningSession, t_sec: float, **kwargs) -> list[str]:
-    with patch("cleave.viz.frame_finish.composite_card_with_alpha") as composite:
+    with patch("cleave.viz.layer_stack.composite_card_with_alpha") as composite:
         _draw(session, t_sec, **kwargs)
     return [call.args[1].body.content for call in composite.call_args_list]
 
@@ -87,7 +87,7 @@ def test_touching_clips_each_draw_in_their_own_look() -> None:
             _panel_drawn(session, t, cache) for t in (2.0, 4.0, 2.5)
         )
         assert first == again != second
-    with patch("cleave.viz.frame_finish.composite_card_with_alpha") as composite:
+    with patch("cleave.viz.layer_stack.composite_card_with_alpha") as composite:
         _draw(session, 2.0)
         _draw(session, 4.0)
     drawn = [call.args[1] for call in composite.call_args_list]
@@ -100,7 +100,7 @@ def test_touching_clips_each_draw_in_their_own_look() -> None:
 
 def test_a_layer_that_is_off_or_out_of_mode_draws_nothing() -> None:
     session = _session(text_layer(ONE, enabled=False))
-    with patch("cleave.viz.frame_finish.held_text_clip") as find:
+    with patch("cleave.viz.layer_stack.held_text_clip") as find:
         assert _drawn_text(session, 2.0) == []
         find.assert_not_called()
     session = _session(text_layer(ONE))
@@ -158,7 +158,7 @@ def test_a_line_is_drawn_once_and_a_new_line_draws_again() -> None:
     session = _session(text_layer(ONE, TWO))
     cache = CardPanelCaches()
     with patch(
-        "cleave.viz.frame_finish.build_card_layers", wraps=build_card_layers
+        "cleave.viz.layer_stack.build_card_layers", wraps=build_card_layers
     ) as build:
         for t_sec in (1.5, 2.0, 2.5):
             _draw(session, t_sec, cache=cache)

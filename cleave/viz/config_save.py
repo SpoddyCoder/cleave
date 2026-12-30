@@ -131,9 +131,10 @@ class ConfigSaveController:
         self._active_config_path = launch_config_path
         self._on_save_config = on_save_config
         self._on_notification = on_notification
-        self._move_mode_order = move_mode_order
-
+        # Nothing is being moved yet, so the first signature does not ask.
+        self._move_mode_order: Callable[[], list[str] | None] | None = None
         self._saved_signature = self._persisted_signature()
+        self._move_mode_order = move_mode_order
         self._saved_project = project_saved_state(session)
         self._pending = PendingAction.NONE
         self._frame_cache_on = False
@@ -198,7 +199,7 @@ class ConfigSaveController:
         are the same objects."""
         order = self._move_mode_order() if self._move_mode_order is not None else None
         payload = persisted_session_payload(
-            self.cfg, self.session, layer_z_order=order, text_clips=False
+            self.cfg, self.session, layer_order=order, text_clips=False
         )
         return (
             json.dumps(payload, sort_keys=True, separators=(",", ":")),

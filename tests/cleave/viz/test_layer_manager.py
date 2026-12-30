@@ -24,7 +24,7 @@ def _manager(
     preset_root = Path("/tmp/presets")
     cfg = make_test_cfg(slots, preset_root=preset_root)
     session = TuningSession(
-        layer_z_order=list(slots),
+        layer_order=list(slots),
         layers={
             slot: LayerRuntime(
                 playlist=PresetPlaylist(
@@ -79,11 +79,11 @@ def test_can_add_and_can_remove_respect_limits() -> None:
     assert manager.can_add() is True
     assert manager.can_remove() is False
 
-    manager.session.layer_z_order = [f"layer_{i}" for i in range(1, MAX_LAYER_COUNT + 1)]
+    manager.session.layer_order = [f"layer_{i}" for i in range(1, MAX_LAYER_COUNT + 1)]
     assert manager.can_add() is False
     assert manager.can_remove() is True
 
-    manager.session.layer_z_order = [f"layer_{i}" for i in range(1, MIN_LAYER_COUNT + 1)]
+    manager.session.layer_order = [f"layer_{i}" for i in range(1, MIN_LAYER_COUNT + 1)]
     assert manager.can_remove() is False
 
 
@@ -114,8 +114,8 @@ def test_add_layer_updates_session_and_collections_not_cfg(
 
     assert slot == "layer_2"
     assert manager.cfg.layers == cfg_layers_before
-    assert manager.cfg.layer_z_order == cfg_order_before
-    assert manager.session.layer_z_order == ["layer_1", "layer_2"]
+    assert list(manager.cfg.layer_z_order) == cfg_order_before
+    assert list(manager.session.layer_z_order) == ["layer_1", "layer_2"]
     added = manager.session.layers["layer_2"]
     assert (added.stem, added.name) == ("drums", "Kick")
     assert added.blend_mode == DEFAULT_BLEND_MODE["drums"]
@@ -143,15 +143,15 @@ def test_remove_layer_updates_session_and_collections_not_cfg(
         "layer_2", manager.layers, manager.layers_by_slot, compositor
     )
     assert manager.cfg.layers == cfg_layers_before
-    assert manager.cfg.layer_z_order == cfg_order_before
-    assert manager.session.layer_z_order == ["layer_1"]
+    assert list(manager.cfg.layer_z_order) == cfg_order_before
+    assert list(manager.session.layer_z_order) == ["layer_1"]
     assert "layer_2" not in manager.session.layers
     assert manager.session.solo_slot is None
     assert "layer_2" not in manager.playlists
 
 
 def test_discard_timeline_slot_strips_slot_from_timeline_state() -> None:
-    session = TuningSession(layer_z_order=["layer_1", "layer_2"])
+    session = TuningSession(layer_order=["layer_1", "layer_2"])
     session.timeline.armed_slots.add("layer_2")
     session.timeline.record_baseline["layer_2"] = True
     session.timeline.record_slot_start_sec["layer_2"] = 1.5

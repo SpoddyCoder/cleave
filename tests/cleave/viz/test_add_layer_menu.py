@@ -12,6 +12,7 @@ from unittest.mock import MagicMock
 import pygame
 import pytest
 
+from cleave.layer_order import text_layer_key
 from cleave.viz import imgui_theme
 from cleave.viz.commands import command_context, command_for_shortcut
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
@@ -22,9 +23,8 @@ from cleave.viz.navigator import row_node_id
 from cleave.viz.navigator_context_menu import navigator_node_menu_entries
 from cleave.viz.shell_host import ShellHost, draw_shell_frame
 from cleave.viz.shell_layout import ShellLayout
-from cleave.viz.text_items import text_layer_key
 from tests.cleave.viz.test_shell_mouse import _button, _host, _motion
-from tests.support.text_cards import text_layer
+from tests.support.text_cards import put_text_layers, text_layer
 from tests.support.viz import keydown, make_controls_with_manager
 
 SLOTS = tuple(f"layer_{number}" for number in range(1, 9))
@@ -36,10 +36,10 @@ Frame = Callable[[], None]
 
 def _controls(count: int = 2, *, texts: int = 1) -> tuple[TuningControls, MagicMock]:
     controls, manager = make_controls_with_manager(SLOTS[:count], can_add=count < 8)
-    controls.session.text.text_layers.extend(
+    put_text_layers(controls.session, [*controls.session.text.text_layers, *(
         replace(text_layer(), id=f"text_{number}", name=f"Text {number}")
         for number in range(1, texts + 1)
-    )
+    )])
     return controls, manager
 
 

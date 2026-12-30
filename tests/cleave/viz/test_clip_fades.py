@@ -39,7 +39,7 @@ def _playlist(slot: str) -> PresetPlaylist:
 def _session(mode: str, cut: str) -> TuningSession:
     """layer_1 goes out and layer_2 comes in at ``CUT_AT``."""
     session = TuningSession(
-        layer_z_order=list(SLOTS),
+        layer_order=list(SLOTS),
         timeline=TimelineRuntime(lanes={
                 "layer_1": TimelineLane(
                     baseline=1.0, cues=[SlotCue(t=CUT_AT, level=0.0, cut=cut)]
@@ -159,7 +159,7 @@ def test_a_placed_layer_fades_by_its_cuts_in_split() -> None:
 
 
 def test_hard_fades_start_at_a_beat_soft_fades_and_glide_at_four() -> None:
-    tl = TuningSession(layer_z_order=[]).timeline
+    tl = TuningSession(layer_order=[]).timeline
     for fades, beats in ((tl.hard_cut_fades, 1.0), (tl.soft_cut_fades, 4.0)):
         assert (fades.fade_unit, fades.fade_in, fades.fade_out) == (
             "beats",
@@ -170,7 +170,7 @@ def test_hard_fades_start_at_a_beat_soft_fades_and_glide_at_four() -> None:
 
 
 def test_only_hard_cut_fades_start_on() -> None:
-    tl = TuningSession(layer_z_order=[]).timeline
+    tl = TuningSession(layer_order=[]).timeline
     assert tl.hard_cut_fades.enabled is True
     assert tl.soft_cut_fades.enabled is False
 
@@ -190,7 +190,7 @@ def test_fades_and_glide_follow_the_song_tempo() -> None:
 
 
 def test_switching_fade_unit_keeps_both_lengths() -> None:
-    session = TuningSession(layer_z_order=[])
+    session = TuningSession(layer_order=[])
     fades = session.timeline.hard_cut_fades
     fades.fade_in = 4.0
     fades.fade_out = 2.0
@@ -202,7 +202,7 @@ def test_switching_fade_unit_keeps_both_lengths() -> None:
 
 
 def test_fade_and_glide_steps_follow_their_unit() -> None:
-    session = TuningSession(layer_z_order=[])
+    session = TuningSession(layer_order=[])
     tl = session.timeline
     step_cut_fade(session, "soft", "fade_in", forward=False, large=False)
     assert (tl.soft_cut_fades.fade_in, tl.soft_cut_fades.fade_out) == (3.0, 4.0)

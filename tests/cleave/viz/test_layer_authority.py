@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+from cleave.viz.session import set_layer_order
+from cleave.layer_order import POST_FX_LINE
 from cleave.config import LayerConfig
 from cleave.config_schema.persist import persisted_session_payload
 from cleave.preset_playlist import PresetPlaylist
@@ -40,7 +42,7 @@ def test_persisted_layers_ignore_poisoned_cfg() -> None:
         1.5,
     )
     add_layer_to_session(session, "layer_2", extra)
-    session.layer_z_order[:] = ["layer_2", "layer_1"]
+    set_layer_order(session, [POST_FX_LINE, "layer_2", "layer_1"])
 
     cfg.layers.clear()
     cfg.layers["layer_1"] = LayerConfig(
@@ -51,10 +53,10 @@ def test_persisted_layers_ignore_poisoned_cfg() -> None:
         enabled=False,
         audio_gain=5.0,
     )
-    cfg.layer_z_order[:] = ["layer_1"]
+    cfg.layer_order[:] = ["layer_1"]
 
     payload = persisted_session_payload(cfg, session)
-    assert [layer["id"] for layer in payload["layers"]] == ["layer_2", "layer_1"]
+    assert [layer["id"] for layer in payload["layers"]] == [POST_FX_LINE, "layer_2", "layer_1"]
     layer_1 = saved_layer(payload, "layer_1")
     assert layer_1["opacity"] == 0.37
     assert layer_1["blend_mode"] == "add"
@@ -120,7 +122,6 @@ def test_add_layer_save_round_trip_leaves_cfg_layers_untouched(
     cfg = make_test_cfg(("layer_1",))
     playlists = _playlists_for_cfg(cfg)
     session = session_from_cfg(cfg, playlists)
-    session.layer_z_order[:] = ["layer_1"]
     cfg_layers_before = dict(cfg.layers)
     cfg_order_before = list(cfg.layer_z_order)
     existing = StemLayer(
@@ -164,9 +165,9 @@ def test_add_layer_save_round_trip_leaves_cfg_layers_untouched(
 
     assert slot == "layer_2"
     assert cfg.layers == cfg_layers_before
-    assert cfg.layer_z_order == cfg_order_before
+    assert list(cfg.layer_z_order) == cfg_order_before
     payload = persisted_session_payload(cfg, session)
-    assert [layer["id"] for layer in payload["layers"]] == ["layer_1", "layer_2"]
+    assert [layer["id"] for layer in payload["layers"]] == [POST_FX_LINE, "layer_1", "layer_2"]
     assert saved_layer(payload, "layer_2")["stem"] == "full_mix"
 
 

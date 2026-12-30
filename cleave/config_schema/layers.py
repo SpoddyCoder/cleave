@@ -1,7 +1,7 @@
 """The ``layers`` list: YAML parse and serialize, and the visualizer's defaults.
 
-The list is front to back, text layers first. Their own part is in
-``config_schema/text_layers.py``."""
+The list is front to back, with the Post-FX line in it. The text layers' own part
+is in ``config_schema/text_layers.py``."""
 
 from __future__ import annotations
 
@@ -46,6 +46,11 @@ from cleave.layer_colour import (
     NEUTRAL_LAYER_COLOUR,
     LayerColour,
     clamp_tint_amount_pct,
+)
+from cleave.layer_order import (
+    POST_FX_LINE,
+    complete_layer_order,
+    text_layer_key,
 )
 from cleave.paths import config_anchor_path, config_relative_path
 from cleave.placement import (
@@ -114,12 +119,11 @@ DEFAULT_PRESET_START_CLEAN = False
 DEFAULT_PRESET_SWITCHING_LIST: list[str] = []
 
 VISUALIZER_TYPE = "visualizer"
-LAYER_TYPES: tuple[str, ...] = (VISUALIZER_TYPE, TEXT_TYPE)
+LAYER_TYPES: tuple[str, ...] = (VISUALIZER_TYPE, TEXT_TYPE, POST_FX_LINE)
 
 MAX_LAYER_COUNT = 8
 MIN_LAYER_COUNT = 1
 DEFAULT_LAYER_SLOTS = ("layer_1", "layer_2", "layer_3", "layer_4")
-DEFAULT_LAYER_Z_ORDER: list[str] = list(DEFAULT_LAYER_SLOTS)
 DEFAULT_NEW_LAYER_STEM: StemSource = "full_mix"
 # A visualizer with no name of its own goes by its stem.
 DEFAULT_VISUALIZER_NAME = ""
@@ -535,14 +539,17 @@ def _persist_cue(cue: SlotCue, cfg_dir: Path | None) -> dict[str, Any]:
 
 def parse_layers_section(
     data: dict[str, Any], ctx: ParseCtx
-) -> tuple[dict[str, Any], tuple[Any, ...]]:
-    """The visualizers by slot, and the text layers, each front to back."""
+) -> tuple[dict[str, Any], tuple[Any, ...], list[str]]:
+    """The visualizers by slot, the text layers, and the order of them all with
+    the Post-FX line, each front to back. A list with no line has it in front of
+    the first visualizer."""
     raw = data.get("layers", [])
     if not isinstance(raw, list):
         raise ValueError("layers must be a list")
 
     visualizers: dict[str, Any] = {}
     text_layers: list[Any] = []
+    order: list[str] = []
     seen: set[str] = set()
     for index, item in enumerate(raw):
         layer_raw = as_mapping(item, f"layers[{index}]")
@@ -553,6 +560,15 @@ def parse_layers_section(
         if layer_type not in LAYER_TYPES:
             allowed = ", ".join(LAYER_TYPES)
             raise ValueError(f"layers.{layer_id}.type must be one of: {allowed}")
+        if layer_type == POST_FX_LINE:
+            if layer_id != POST_FX_LINE:
+                raise ValueError(
+                    f"layers[{index}].id must be '{POST_FX_LINE}' for the Post-FX line"
+                )
+            if POST_FX_LINE in order:
+                raise ValueError("layers can have only one Post-FX line")
+            order.append(POST_FX_LINE)
+            continue
         if layer_id in seen:
             raise ValueError(f"layers[{index}].id '{layer_id}' is already in use")
         seen.add(layer_id)
@@ -563,19 +579,17 @@ def parse_layers_section(
                     f"layer_1 .. layer_{MAX_LAYER_COUNT}"
                 )
             visualizers[layer_id] = _parse_visualizer(layer_id, layer_raw, ctx)
+            order.append(layer_id)
             continue
         if _TEXT_ID_RE.match(layer_id) is None:
             raise ValueError(
                 f"invalid text layer id '{layer_id}': must be text_1, text_2, ..."
             )
-        if visualizers:
-            raise ValueError(
-                f"layers.{layer_id}: a text layer must come before the visualizers"
-            )
         text_layers.append(parse_text_layer(layer_raw, ctx, f"layers.{layer_id}"))
+        order.append(text_layer_key(layer_id))
     if len(visualizers) < MIN_LAYER_COUNT:
         raise ValueError("layers must contain at least one visualizer")
-    return visualizers, tuple(text_layers)
+    return visualizers, tuple(text_layers), complete_layer_order(order, ())
 
 
 def _parse_visualizer(slot: str, layer_raw: dict[str, Any], ctx: ParseCtx) -> Any:
@@ -686,24 +700,31 @@ def persist_preset_list(
 
 
 def persist_layers(
-    ctx: PersistCtx, layer_z_order: Sequence[str]
+    ctx: PersistCtx, layer_order: Sequence[str]
 ) -> list[dict[str, Any]]:
-    """Every layer, front to back: the text layers, then the visualizers in
-    *layer_z_order*."""
-    return [
-        *persist_text_layers(ctx),
-        *_persist_visualizers(ctx, layer_z_order),
-    ]
+    """Every layer and the Post-FX line, in *layer_order*, front to back."""
+    texts = {
+        text_layer_key(entry["id"]): entry for entry in persist_text_layers(ctx)
+    }
+    visualizers = {
+        entry["id"]: entry
+        for entry in _persist_visualizers(
+            ctx, [key for key in layer_order if key in ctx.session.layers]
+        )
+    }
+    line = {"id": POST_FX_LINE, "type": POST_FX_LINE}
+    entries = {**visualizers, **texts, POST_FX_LINE: line}
+    return [entries[key] for key in layer_order]
 
 
 def _persist_visualizers(
-    ctx: PersistCtx, layer_z_order: Sequence[str]
+    ctx: PersistCtx, slots: Sequence[str]
 ) -> list[dict[str, Any]]:
     preset_root = ctx.cfg.paths.preset_root
     layers_out: list[dict[str, Any]] = []
     project = ctx.session.project
 
-    for slot in layer_z_order:
+    for slot in slots:
         runtime = ctx.session.layers[slot]
         stem = runtime.stem
         if runtime.preset_switching == "on" and runtime.layer_preset is not None:

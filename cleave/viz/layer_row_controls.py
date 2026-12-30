@@ -2,8 +2,8 @@
 
 A layer is named by its row key (``strip_rows``). Visualizers go to
 ``LayerLifecycleController``, and text layers to
-``TextLayersControls``. Each is reordered among its own kind, since text always
-draws in front of the visualizers.
+``TextLayersControls``. Each is moved past others of its own kind, along with
+whatever lies between them.
 """
 
 from __future__ import annotations
@@ -11,12 +11,12 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from cleave.config_schema.layers import MAX_LAYER_COUNT
+from cleave.layer_order import text_layer_id_of, text_layer_key
 from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.layer_lifecycle_controls import LayerLifecycleController
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import LayerType, is_text_key, row_locked, row_place
 from cleave.viz.take_waits import ADD_VISUALIZER, REORDER_LAYERS, take_hint
-from cleave.viz.text_items import text_layer_id_of, text_layer_key
 from cleave.viz.text_layer_controls import TextLayersControls
 
 
@@ -42,6 +42,12 @@ class LayerRowControls:
         if self._text.move_mode_layer is not None:
             return text_layer_key(self._text.move_mode_layer)
         return self._visualizers.move_mode_slot
+
+    def order_before_move(self) -> list[str] | None:
+        """Every layer's order from before the move under way, which is not an
+        edit until it is confirmed. None while nothing is being moved."""
+        text = self._text.order_before_move()
+        return self._visualizers.order_before_move() if text is None else text
 
     def add_refusal(self, layer_type: LayerType) -> str | None:
         """Why a layer of this type cannot be added now, or None."""

@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from cleave.placement import Placement
-from cleave.viz.editor_mode_controls import render_sections_active
 from cleave.viz.layer import StemLayer
-from cleave.viz.session import TuningSession
+from cleave.viz.session import TuningSession, render_sections_active
 
 
 def placement_at(session: TuningSession, slot: str, t_sec: float) -> Placement | None:

@@ -73,8 +73,9 @@ class LimiterFrameState:
     lanes: Mapping[str, TimelineLane] = field(default_factory=dict)
     # Layers whose switch is off, so none of their clips show.
     off_slots: frozenset[str] = frozenset()
-    # Layers in a box of their own, which the limiter never dims.
-    placed_slots: frozenset[str] = frozenset()
+    # Layers in a box of their own or above the Post-FX line, which the limiter
+    # never dims.
+    apart_slots: frozenset[str] = frozenset()
 
     @classmethod
     def from_session(cls, session: TuningSession) -> LimiterFrameState:
@@ -91,8 +92,8 @@ class LimiterFrameState:
             off_slots=frozenset(
                 slot for slot, layer in session.layers.items() if not layer.enabled
             ),
-            placed_slots=frozenset(
-                slot for slot, layer in session.layers.items() if layer.placed
+            apart_slots=frozenset(
+                slot for slot in session.layers if session.stands_apart(slot)
             ),
         )
 
@@ -249,12 +250,13 @@ def collect_hot_layers(
     pulse). A layer that is off, between clips, or at zero opacity stays out,
     so it does not dilute gain compensation.
     Placed layers stay out too, so a bright picture behind one does not dim it;
-    their light still counts in the washout reading.
+    their light still counts in the washout reading. So do layers above the
+    Post-FX line, which are drawn after that reading.
     """
     hot: list[HotLayerRef] = []
     for z_index, slot in enumerate(frame.layer_z_order):
         layer = layers_by_slot.get(slot)
-        if layer is None or slot in frame.placed_slots:
+        if layer is None or slot in frame.apart_slots:
             continue
         if slot in frame.off_slots or not layer.fbo.enabled:
             continue

@@ -24,6 +24,7 @@ from collections.abc import Callable
 from typing import TypeVar
 
 from cleave.cut_types import CUT_TYPES, CutType
+from cleave.layer_order import text_layer_id_of
 from cleave.timeline import MIN_CLIP_SEC, TimelineClip
 from cleave.viz.clip_presets import (
     clip_preset_lock_reason,
@@ -42,7 +43,6 @@ from cleave.viz.context_menu import (
 )
 from cleave.viz.preset_schedule import label_at, row_labels, row_presets
 from cleave.viz.take_waits import EDIT_CLIPS, take_hint
-from cleave.viz.text_items import text_layer_id_of
 from cleave.viz.timeline_clip_edits import (
     ClipEditor,
     cut_out_unavailable_hint,

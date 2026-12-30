@@ -57,7 +57,7 @@ def _make_runtime(
 ) -> LiveVisualizerRuntime:
     preset_root = Path("/tmp/presets")
     session = TuningSession(
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_order=list(DEFAULT_LAYER_SLOTS),
         layers={
             slot: LayerRuntime(
                 playlist=make_playlist(slot),

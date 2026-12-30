@@ -225,7 +225,7 @@ def make_test_cfg(
             )
             for slot in DEFAULT_LAYER_SLOTS
         },
-        layer_z_order=list(slots),
+        layer_order=list(slots),
         editor=EditorConfig(),
         config_path=config_path or Path("/tmp/test/cleave.config.yaml"),
         user_config_path=user_config_path(),
@@ -253,7 +253,7 @@ def make_controls(
     preset_root = preset_root if preset_root is not None else scratch_preset_root()
     cfg = make_test_cfg(slots, preset_root=preset_root, config_path=launch_config_path or DEFAULT_ACTIVE_CONFIG)
     session = TuningSession(
-        layer_z_order=list(slots),
+        layer_order=list(slots),
         layers={
             slot: LayerRuntime(
                 playlist=make_playlist(slot),
@@ -415,7 +415,7 @@ def make_controls_with_manager(
     preset_root = scratch_preset_root()
     cfg = make_test_cfg(slots, preset_root=preset_root, config_path=launch_config_path or DEFAULT_ACTIVE_CONFIG)
     session = TuningSession(
-        layer_z_order=list(slots),
+        layer_order=list(slots),
         layers={
             slot: LayerRuntime(
                 playlist=make_playlist(slot),

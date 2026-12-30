@@ -8,6 +8,8 @@ import pygame
 
 import pytest
 
+from cleave.viz.session import set_layer_order
+from cleave.layer_order import POST_FX_LINE
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.mixer_controls import mixer_channel_state
 from cleave.viz.row_spec import row_inert
@@ -144,7 +146,7 @@ def test_opacity_at_maps_the_rail_and_clamps() -> None:
 
 def test_card_tag_leads_its_label_and_follows_the_stack_order() -> None:
     controls = make_controls(("layer_1", "layer_2"))
-    controls.session.layer_z_order[:] = ["layer_2", "layer_1"]
+    set_layer_order(controls.session, [POST_FX_LINE, "layer_2", "layer_1"])
     view = controls.build_view_state(paused=True, position_sec=0.0)
     for slot in ("layer_1", "layer_2"):
         tag = mixer_layer_tag(view, slot)
@@ -171,9 +173,9 @@ def test_card_drag_moves_the_layer_through_layer_move_mode() -> None:
     lifecycle = controls.layer_lifecycle
     assert lifecycle.move_mode_slot == "layer_1"
     lifecycle.move_slot_to("layer_1", 1)
-    assert controls.session.layer_z_order == ["layer_2", "layer_1"]
+    assert list(controls.session.layer_z_order) == ["layer_2", "layer_1"]
     lifecycle.cancel_move_mode()
-    assert controls.session.layer_z_order == ["layer_1", "layer_2"]
+    assert list(controls.session.layer_z_order) == ["layer_1", "layer_2"]
 
 
 def test_split_refuses_blend_and_opacity_but_keeps_mute_and_solo() -> None:

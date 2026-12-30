@@ -55,7 +55,7 @@ def _sized_compositor(width: int, height: int) -> MagicMock:
 def _session(slots: tuple[str, ...]) -> TuningSession:
     preset_root = Path("/tmp/presets")
     return TuningSession(
-        layer_z_order=list(slots),
+        layer_order=list(slots),
         layers={
             slot: LayerRuntime(
                 playlist=PresetPlaylist(

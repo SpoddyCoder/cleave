@@ -64,6 +64,10 @@ layers:
     locked: false
     clips: []
 
+  # Post-FX applies to the layers below this line.
+  - id: post_fx
+    type: post_fx
+
   - id: layer_1
     type: visualizer
     stem: drums

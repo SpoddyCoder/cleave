@@ -47,7 +47,7 @@ def _session(
 ) -> TuningSession:
     preset_root = Path("/tmp/presets")
     session = TuningSession(
-        layer_z_order=list(slots),
+        layer_order=list(slots),
         layers={
             slot: LayerRuntime(
                 playlist=make_playlist(slot),
@@ -74,7 +74,7 @@ def _cfg(
     return CleaveConfig(
         paths=PathsConfig(preset_root=preset_root, texture_paths=()),
         layers=layers,
-        layer_z_order=list(slots),
+        layer_order=list(slots),
         editor=_editor(preview_quality),
         resolution_width=BASE[0],
         resolution_height=BASE[1],

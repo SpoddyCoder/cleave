@@ -3,6 +3,7 @@ row on the timeline strip."""
 
 from __future__ import annotations
 
+from cleave.layer_order import text_layer_id_of
 from cleave.viz.context_menu import (
     CONTEXT_SEPARATOR,
     ContextMenuEntry,
@@ -11,7 +12,6 @@ from cleave.viz.context_menu import (
 from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.layer_row_menu import move_items, rename_item
 from cleave.viz.take_waits import EDIT_CLIPS, take_hint
-from cleave.viz.text_items import text_layer_id_of
 from cleave.viz.text_layer_controls import TextLayersControls
 
 

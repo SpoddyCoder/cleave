@@ -5,6 +5,7 @@ from __future__ import annotations
 import pygame
 from imgui_bundle import imgui
 
+from cleave.layer_order import text_layer_id_of, text_layer_key
 from cleave.song_markers import DEFAULT_SONG_MARKER_TYPE, format_marker_time
 from cleave.stems import StemSource, stem_phrase
 from cleave.config import TextLayerConfig
@@ -17,13 +18,7 @@ from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_widgets import rect_has_point
 from cleave.viz.strip_rows import row_name, strip_row_key, strip_row_layer
 from cleave.viz.take_waits import SOLO_LAYER, wait_text
-from cleave.viz.text_items import (
-    find_text_layer,
-    text_layer_id_of,
-    text_layer_key,
-    first_words,
-    text_layer_in_words,
-)
+from cleave.viz.text_items import find_text_layer, first_words, text_layer_in_words
 from cleave.viz.timeline_clip_edits import clip_edits_allowed
 from cleave.viz.timeline_pointer import TimelinePointer
 from cleave.viz.tooltips import show_tooltip

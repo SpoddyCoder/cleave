@@ -618,7 +618,7 @@ def _playlist(slot: str) -> PresetPlaylist:
 
 def _session(slots: tuple[str, ...], *, mode: str) -> TuningSession:
     session = TuningSession(
-        layer_z_order=list(slots),
+        layer_order=list(slots),
         layers={
             slot: LayerRuntime(
                 playlist=_playlist(slot),

@@ -6,6 +6,7 @@ from dataclasses import replace
 
 import pygame
 
+from cleave.layer_order import text_layer_key
 from cleave.viz.focus_nav import MainFocus
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.row_kinds import RowDescriptor, RowKind
@@ -14,7 +15,6 @@ from cleave.viz.row_present_renderers import (
     row_value_color_for,
 )
 from cleave.viz.row_spec import row_panel_label
-from cleave.viz.text_items import text_layer_key
 from cleave.viz.theme import palette
 from cleave.viz.tuning_view_state import (
     TextLayerBlock,

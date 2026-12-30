@@ -47,18 +47,18 @@ def test_session_from_cfg_takes_the_strip_from_the_preference() -> None:
 
 
 def test_add_layer_to_session_appends_slot_and_runtime() -> None:
-    session = TuningSession(layer_z_order=["layer_1"], layers={"layer_1": _runtime("layer_1")})
+    session = TuningSession(layer_order=["layer_1"], layers={"layer_1": _runtime("layer_1")})
     runtime = _runtime("layer_2")
 
     add_layer_to_session(session, "layer_2", runtime)
 
-    assert session.layer_z_order == ["layer_1", "layer_2"]
+    assert list(session.layer_z_order) == ["layer_1", "layer_2"]
     assert session.layers["layer_2"] is runtime
 
 
 def test_remove_layer_from_session_drops_slot() -> None:
     session = TuningSession(
-        layer_z_order=["layer_1", "layer_2"],
+        layer_order=["layer_1", "layer_2"],
         layers={
             "layer_1": _runtime("layer_1"),
             "layer_2": _runtime("layer_2"),
@@ -67,13 +67,13 @@ def test_remove_layer_from_session_drops_slot() -> None:
 
     remove_layer_from_session(session, "layer_2")
 
-    assert session.layer_z_order == ["layer_1"]
+    assert list(session.layer_z_order) == ["layer_1"]
     assert "layer_2" not in session.layers
 
 
 def test_remove_layer_from_session_clears_solo() -> None:
     session = TuningSession(
-        layer_z_order=["layer_1"],
+        layer_order=["layer_1"],
         layers={"layer_1": _runtime("layer_1")},
         solo_slot="layer_1",
     )

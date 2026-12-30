@@ -20,6 +20,7 @@ from cleave.config_schema.text_layers import (
     NEW_TEXT_CLIP_BODY,
     new_text_look,
 )
+from cleave.layer_order import text_layer_id_of, text_layer_key
 from cleave.text_layers import (
     TextClip,
     TextClips,
@@ -45,8 +46,6 @@ from cleave.viz.text_items import (
     find_text_layer,
     selected_text_clips,
     swap_text_layer,
-    text_layer_id_of,
-    text_layer_key,
 )
 from cleave.viz.timeline_clip_edits import (
     ClipEditor,

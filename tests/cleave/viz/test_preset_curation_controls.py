@@ -42,7 +42,7 @@ def _make_controller(
     modal_host = ModalHost()
     playlist = playlist_at_dir(root / "pack", catalog=library)
     session = TuningSession(
-        layer_z_order=["layer_1"],
+        layer_order=["layer_1"],
         layers={
             "layer_1": LayerRuntime(
                 playlist=playlist,

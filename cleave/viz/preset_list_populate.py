@@ -252,19 +252,21 @@ RepopulatePlan = dict[str, list[Pick | PresetListEntry]]
 """Per layer, its new list: entries it keeps, and new picks to copy in."""
 
 def generate_slots(session: TuningSession) -> list[str]:
-    """Layers Generate timeline arranges. A placed layer is not a full picture
-    to lead with, so Generate leaves it, its clips, and its presets alone."""
-    return [slot for slot in session.layer_z_order if not session.layers[slot].placed]
+    """Layers Generate timeline arranges. One that is placed or above the Post-FX
+    line is not a full picture to lead with, so Generate leaves it, its clips,
+    and its presets alone."""
+    return [slot for slot in session.layer_z_order if not session.stands_apart(slot)]
 
 
 def repopulate_slots(session: TuningSession) -> list[str]:
-    """Layers whose lists Generate sets: unlocked, not placed, and switching presets."""
+    """Layers whose lists Generate sets: unlocked, switching presets, and among
+    ``generate_slots``."""
     return [
         slot
         for slot in session.layer_z_order
         if (layer := session.layers.get(slot)) is not None
         and not layer.locked
-        and not layer.placed
+        and not session.stands_apart(slot)
         and layer.preset_switching == "on"
         and layer.preset_switching_trigger != "off"
     ]

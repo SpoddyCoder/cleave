@@ -7,21 +7,25 @@ from types import SimpleNamespace
 
 import pytest
 
+from cleave.layer_order import POST_FX_LINE
 from cleave.placement import FULL_FRAME, CardPlacement, Placement
 from cleave.song_markers import SongMarker
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.edit_history import (
+    POST_FX_LINE_SCOPE,
     TIMELINE_SCOPE,
     EditHistory,
     clips_scope,
+    layer_order_scope,
     placement_scope,
     preset_list_scope,
     text_layer_scope,
 )
-from cleave.viz.session import SongMarkerRuntime
+from cleave.viz.session import SongMarkerRuntime, set_layer_order
 from tests.support.preset_list import entries
-from tests.support.text_cards import card, card_layers, text_layer
+from tests.support.text_cards import card, card_layers, put_text_layers, text_layer
+from tests.support.viz import make_controls
 
 
 CARD = CardPlacement("bottom-left", 0.05, 0.95)
@@ -37,7 +41,7 @@ def _session() -> SimpleNamespace:
     return SimpleNamespace(
         settings=SimpleNamespace(editor_mode="visualizer"),
         signals=None,
-        layer_z_order=["layer_1"],
+        layer_order=["text_layer:card_1", "text_layer:card_2", POST_FX_LINE, "layer_1"],
         timeline=SimpleNamespace(
             focus_row=0,
             lanes={"layer_1": _lane(1.0)},
@@ -464,14 +468,53 @@ def test_a_new_order_carries_the_scope_of_the_text_that_moved(
 ) -> None:
     session = _session()
     layers = {name: text_layer(layer_id=name) for name in before}
-    session.text.text_layers = [layers[name] for name in before]
+    put_text_layers(session, [layers[name] for name in before])
     history = EditHistory(session)
     scope = TIMELINE_SCOPE if begun is None else text_layer_scope(begun)
     with history.recording("Reorder", scope=scope):
-        session.text.text_layers = [layers[name] for name in after]
+        put_text_layers(session, [layers[name] for name in after])
     assert history.undo_scopes - {TIMELINE_SCOPE} == {
         text_layer_scope(name) for name in moved
     }
+
+
+@pytest.mark.parametrize(
+    ("moved", "scope"),
+    [
+        ("layer_2", ("layer_order", "layer_2")),
+        ("text_layer:a", text_layer_scope("a")),
+        (POST_FX_LINE, POST_FX_LINE_SCOPE),
+    ],
+)
+def test_a_reorder_of_anything_in_the_list_undoes(moved: str, scope: object) -> None:
+    session = make_controls(
+        ("layer_1", "layer_2"), text_layers=[text_layer(layer_id="a")]
+    ).session
+    heard: list[list[str]] = []
+    history = EditHistory(
+        session,
+        on_layer_order_restored=lambda: heard.append(list(session.layer_order)),
+    )
+    before = list(session.layer_order)
+    after = [key for key in before if key != moved]
+    after.insert(0 if moved != "text_layer:a" else len(after), moved)
+    with history.recording("Reorder", scope=layer_order_scope(moved)):
+        set_layer_order(session, after)
+    assert history.undo_scopes == {scope}
+    history.undo()
+    assert session.layer_order == before
+    history.redo()
+    assert session.layer_order == after
+    assert heard == [before, after]
+
+
+def test_an_order_changed_outside_the_history_blocks_undo() -> None:
+    session = make_controls(("layer_1", "layer_2")).session
+    history = EditHistory(session)
+    with history.recording("Reorder"):
+        set_layer_order(session, ["layer_1", POST_FX_LINE, "layer_2"])
+    set_layer_order(session, ["layer_1", "layer_2", POST_FX_LINE])
+    assert not history.can_undo
 
 
 def test_a_change_to_follow_stem_alone_is_a_change() -> None:

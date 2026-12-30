@@ -715,7 +715,7 @@ def test_persist_layout_round_trip() -> None:
         user_config_path=user_config_path(),
         render=render,
     )
-    session = TuningSession(layer_z_order=[])
+    session = TuningSession(layer_order=[])
     session.layout = layout_runtime_from_cfg(cfg)
     payload = persist_render(PersistCtx(cfg=cfg, session=session, cfg_dir=None))
     assert {

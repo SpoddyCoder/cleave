@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 
+from cleave.layer_order import text_layer_key
 from cleave.song_markers import SongMarker
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_specs.timeline import SPECS
-from cleave.viz.text_items import text_layer_key
 from cleave.viz.timeline_clip_edits import strip_clips
 from tests.support.following_strip import SLOT, FollowingStrip
 from tests.support.stem_signals import BAR_SEC

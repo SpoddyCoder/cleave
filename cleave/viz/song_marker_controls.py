@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 
 import pygame
 
+from cleave.layer_order import text_layer_id_of
 from cleave.song_markers import (
     SongIntensity,
     SongMarker,
@@ -37,7 +38,7 @@ from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import strip_row_keys
 from cleave.viz.take_waits import waits_for_take
-from cleave.viz.text_items import find_text_layer, swap_text_layer, text_layer_id_of
+from cleave.viz.text_items import find_text_layer, swap_text_layer
 from cleave.viz.timeline_clip_edits import snap_for_session
 
 _TARGET_BEATS = "beats"

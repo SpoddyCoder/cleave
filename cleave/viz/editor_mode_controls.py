@@ -16,6 +16,7 @@ from cleave.viz.modal import ButtonRole, ModalHost, ModalOption
 from cleave.viz.session import (
     EditorMode,
     TuningSession,
+    is_preset_curation_mode,
     session_from_cfg,
     set_layer_stem,
 )
@@ -26,20 +27,6 @@ if TYPE_CHECKING:
 _ENTER_CURATION_DIRTY_MESSAGE = (
     "Save changes before entering preset curation mode?"
 )
-
-
-def is_preset_curation_mode(editor_mode: str) -> bool:
-    return editor_mode == "preset_curation"
-
-
-def render_sections_active(session: TuningSession) -> bool:
-    """False while one preset is judged plainly: in preset curation, and on a
-    layer the preset browser borrows. Text, post-FX, and timeline must not
-    affect output then."""
-    return (
-        not is_preset_curation_mode(session.settings.editor_mode)
-        and session.borrowed_slot is None
-    )
 
 
 def preset_switching_active(editor_mode: str) -> bool:
@@ -58,7 +45,8 @@ def _replace_cfg(target: CleaveConfig, fresh: CleaveConfig) -> None:
     target.paths = fresh.paths
     target.layers = fresh.layers
     target.editor = fresh.editor
-    target.layer_z_order = list(fresh.layer_z_order)
+    target.layer_order = list(fresh.layer_order)
+    target.text_layers = fresh.text_layers
     target.render = fresh.render
     target.timeline = fresh.timeline
     target.mixer_audio_line = fresh.mixer_audio_line
@@ -91,7 +79,7 @@ def _merge_session_state(
     song_tempo = target.song_tempo
     preset_health = target.preset_health
 
-    target.layer_z_order = list(fresh.layer_z_order)
+    target.layer_order = list(fresh.layer_order)
     target.layers = dict(fresh.layers)
     target.solo_slot = fresh.solo_slot
     target.text = fresh.text

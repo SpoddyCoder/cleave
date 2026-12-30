@@ -12,6 +12,7 @@ from cleave.viz.app import (
     LiveVisualizerRuntime,
     begin_live_frame,
     draw_live_overlay,
+    live_frame_text,
     window_caption,
 )
 from cleave.viz.commands import command_context
@@ -245,7 +246,7 @@ class LiveFrameLoop:
         if rt.controls.project_render.busy:
             with rt.overlay_profiler.time_section("composite"):
                 rt.compositor.present_content()
-            draw_live_overlay(rt, t_sec, layout=layout)
+            draw_live_overlay(rt, t_sec, layout=layout, text=live_frame_text(rt))
             return
         self._pm_fps_governor.observe(self._measured_fps)
         self._pm_fps_governor.apply_if_changed(rt.layers)
