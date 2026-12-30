@@ -613,7 +613,7 @@ class TextLayersControls:
             return
         self._modal.prompt_confirm(
             f"Delete {text_layer_in_words(layer)}?",
-            "Delete text",
+            "Delete text layer",
             lambda: self.delete(layer_id),
             body="Its clips and settings are removed.",
             destructive=True,
@@ -629,7 +629,7 @@ class TextLayersControls:
         timeline = self.session.timeline
         with (
             keeping_focus_row(self.session),
-            recording_text(self._history, "Delete text", text_layer_scope(layer_id)),
+            recording_text(self._history, "Delete text layer", text_layer_scope(layer_id)),
         ):
             self._layers.remove(layer)
             timeline.clip_selection = timeline.clip_selection.without_slot(

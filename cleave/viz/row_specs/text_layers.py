@@ -607,7 +607,7 @@ _EVERY_CLIP_HELP = (
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.TEXT_LAYER_DELETE: RowSpec(
         affordance=RowAffordance.COMMAND,
-        panel_label="Delete text…",
+        panel_label="Delete text layer…",
         present_style=RowPresentStyle.FULL_LINE,
         apply_action=lambda c, d: c.text_layers.prompt_delete(
             text_layer_id_of(d.text_layer) or ""
@@ -684,7 +684,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.TEXT_CLIP_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Clip",
+        panel_label="Text clip",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Text Clip",

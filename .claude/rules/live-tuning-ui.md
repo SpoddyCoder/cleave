@@ -55,7 +55,7 @@ The inspector has no open or closed state. A block nested in a page through `Sec
 `tests/cleave/viz/test_page_layout.py` checks these over every page. Do not add an exception there without its reason here.
 
 - Every setting sits under a subheading, so no page mixes headed and unheaded rows. Pages that are one list or a stack of cards (Mixer, Song Markers) have none, and buttons may stand outside a group.
-- The first group holds the page's on/off, solo, and lock rows, then any setting that belongs to no other group. Build it with `_general_section`, headed **General**. A text layer's own page then has **Clip**, the settings of the one clip on show. What every clip shares goes on the pages under it, whose help says so.
+- The first group holds the page's on/off, solo, and lock rows, then any setting that belongs to no other group. Build it with `_general_section`, headed **General**. A text layer's own page then has **Text clip**, the settings of the one clip on show. What every clip shares goes on the pages under it, whose help says so.
 - In any group, the switches come first.
 - Every other group has at least two rows, unless it holds only a button (a text layer with no clips). Put a lone setting in General, or in the nearest group.
 - A heading does not repeat the page's name. Two exceptions: Post-FX > Colour keeps **Colour** over saturation, hue, and temperature, since those rows are the colour itself, and a layer's Placement page, visualizer or text, keeps **Placement** over its box, beside its other groups.

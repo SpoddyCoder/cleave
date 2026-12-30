@@ -68,7 +68,7 @@ def text_layer_items(
         *above_delete,
         ContextMenuItem(
             id=f"{id_prefix}.delete",
-            label="Delete text\u2026" if on_off else "Delete\u2026",
+            label="Delete text layer\u2026" if on_off else "Delete\u2026",
             run=lambda: layers.prompt_delete(layer_id),
             enabled=delete_hint is None,
             shortcut=None if on_off else "Delete",

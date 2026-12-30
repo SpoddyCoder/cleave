@@ -468,7 +468,7 @@ def test_the_page_groups_run_in_order(controls) -> None:
     headings = [kind for kind in _kinds(controls) if kind.name.endswith("_HEADER")]
     assert [row_spec(kind).panel_label for kind in headings] == [
         "General",
-        "Clip",
+        "Text clip",
         "Title",
         "Text",
         "Background",
@@ -922,11 +922,11 @@ def test_every_text_layer_is_called_text(controls, layer) -> None:
     _layers(controls).append(layer)
     _open(controls, "text_1")
     delete = command_by_id("text_layer.delete")
-    assert delete.label_in(command_context(controls)) == "Delete text…"
+    assert delete.label_in(command_context(controls)) == "Delete text layer…"
     delete.run(controls)
-    assert "Delete text" in controls.modal_host.view_state().options
+    assert "Delete text layer" in controls.modal_host.view_state().options
     _confirm(controls)
-    assert controls.edit_history.undo_label == "Delete text"
+    assert controls.edit_history.undo_label == "Delete text layer"
 
 
 def test_a_texts_page_ends_with_a_delete_button(controls) -> None:

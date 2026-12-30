@@ -31,7 +31,7 @@ What it costs:
   - **Text...** asks for words. The layer is named Text 1, Text 2, and so on, with the plain look, in the middle of the frame.
   - **Credits card...** asks for a title and words. The layer is named Credits, then Credits 2, with the look and corner a new project's card has now.
 - A new project's **Card 1** is called **Credits**.
-- Every text layer is called "text" in menus, buttons, and messages: **Delete text**, "Unlock Credits to move it".
+- Every text layer is called "text" in menus, buttons, and messages: **Delete text layer**, "Unlock Credits to move it".
 - The navigator still says how many clips a layer holds. It does not count titled ones apart.
 
 ### When a layer uses titles
@@ -84,7 +84,7 @@ A clip needs a title or some words. The Edit text dialog already allows empty wo
 
 | Page | Groups |
 | --- | --- |
-| The layer's own page, tab **Main** | **General**: enabled, lock, hold all text, on screen now. **Clip**: clip, title, text, start, end, Add clip, Delete clip. Then Delete text |
+| The layer's own page, tab **Main** | **General**: enabled, lock, hold all text, on screen now. **Text clip**: clip, title, text, start, end, Add clip, Delete clip. Then Delete text layer |
 | **Style** | **Title** (while the layer uses titles), **Text**, **Background**, **Border** |
 | **Placement** | **Placement**: x, y, scale. **Text wrapping**: wrap text, wrap width |
 | **Animation** | **Enter and exit**: type, slide direction, duration, easing |

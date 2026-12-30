@@ -28,7 +28,7 @@ Each visualizer has these pages in the navigator:
 ## Managing layers
 
 - **Add** a layer with the **+** on the Layers row, **Add layer** on the Layers page, or Ctrl+L, then choose **Visualizer** or **Text** from the menu. **Add layer** in the right-click menu of the Layers row, or of any layer, has the same choices. A visualizer is added at once: it goes at the end of the list, behind the others, and starts on the full mix. Text [asks for its words first](text.md#text-layers). With eight visualizers, or while you [record a take](timeline.md#recording-a-take), you can still add text.
-- **Delete** a layer with **Delete visualizer** or **Delete text** on its page, from its context menu, or with the Delete key on its row. Cleave asks first. A locked layer has to be unlocked before you can delete it, and a project keeps at least one visualizer.
+- **Delete** a layer with **Delete visualizer** or **Delete text layer** on its page, from its context menu, or with the Delete key on its row. Cleave asks first. A locked layer has to be unlocked before you can delete it, and a project keeps at least one visualizer.
 - **Shake up the presets** with **Randomize presets** on the Layers page; see [Randomizing presets](presets.md#randomizing-presets).
 - **Reorder** by dragging the dotted handle in front of a layer's name, or by pressing M and moving it with Up/Down. **Move up** and **Move down** in its right-click menu do the same. A layer moves among its own kind: text stops at the line above the visualizers, and visualizers stop below it. A locked layer stays where it is, though others can move past it.
 - **Jump** to a visualizer with its number key, 1 to 8. The [tabs](the-editor.md#page-tabs) on the Layers page go to any layer.

@@ -29,7 +29,7 @@ New text starts in the middle of the frame, in the look of a new project's credi
 | Main | What you set |
 | --- | --- |
 | General | Whether the text layer is on (off hides all its clips), its lock, **hold all text** (below), and its [**layer name**](#naming-text). |
-| Clip | One clip: which one you are editing (**2 of 5**), its title, its words, and when it starts and ends. Step **clip** to go to another, or double-click it to type a number. **Add clip** and **Delete clip**, which asks first, are here too. |
+| Text clip | One clip: which one you are editing (**2 of 5**), its title, its words, and when it starts and ends. Step **clip** to go to another, or double-click it to type a number. **Add clip** and **Delete clip**, which asks first, are here too. |
 
 The other three pages apply to every clip on the layer:
 
@@ -54,7 +54,7 @@ To go from one text layer to another, use the rows in the navigator, or the [tab
 | Drag a text layer's row up or down, or press M, move it with Up/Down, and press M again | Change which one is in front. The top row is in front of the ones under it. It stops at the line above the visualizers. Esc puts it back. |
 | Right-click the row, then **Rename** | [Name it](#naming-text), or change its name. |
 | Right-click the row, then **Duplicate** | Make a copy with the same look, place, and clips, right after it in the list. |
-| Choose **Delete text** at the bottom of its own page, or right-click the row, then **Delete**, or press Delete on the row | Remove it and all its clips, once you confirm. Ctrl+Z brings it back. |
+| Choose **Delete text layer** at the bottom of its own page, or right-click the row, then **Delete**, or press Delete on the row | Remove it and all its clips, once you confirm. Ctrl+Z brings it back. |
 
 ## Naming text
 

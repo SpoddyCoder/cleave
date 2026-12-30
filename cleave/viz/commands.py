@@ -1253,7 +1253,7 @@ _GENERATE = _waits(
 # On a text layer's page.
 _DELETE_TEXT_LAYER = Command(
     id="text_layer.delete",
-    label="Delete text…",
+    label="Delete text layer…",
     kind="command",
     enabled=_text_delete_enabled,
     run=_when_enabled(_text_shown, _run_delete_text_layer),
