@@ -58,7 +58,6 @@ from cleave.layer_composite import apply_color_format
 from cleave.viz.preset_curation_controls import PresetCurationController
 from cleave.viz.preset_list_controls import PresetListController
 from cleave.viz.preset_randomize_controls import PresetRandomizeController
-from cleave.viz.preset_switching import panel_layer_number
 from cleave.viz.blacklist_reset_controls import BlacklistResetController
 from cleave.viz.default_blacklist_controls import DefaultBlacklistImportController
 from cleave.viz.shipped_favourites_controls import ShippedFavouritesController
@@ -176,6 +175,7 @@ from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import (
     is_text_key,
     row_locked,
+    row_name,
     strip_row_count,
     strip_row_key,
 )
@@ -1636,9 +1636,8 @@ class TuningControls:
         if not change.destructive:
             apply()
             return
-        number = panel_layer_number(self.session.layer_z_order, slot)
         self._modal_host.prompt_confirm(
-            f"Switch visualizer {number} to timeline clip?",
+            f"Switch {row_name(self.session, slot)} to timeline clip?",
             "Switch",
             apply,
             body=change.summary(),

@@ -175,7 +175,7 @@ def test_the_strip_draws_names_and_redraws_when_they_change(trigger, monkeypatch
             position_sec=0.0,
             duration_sec=100.0,
             focus_row=0,
-            slot_stems={"layer_1": "drums"},
+            layer_names={"layer_1": "Drums"},
             presets={"layer_1": presets},
         )
 

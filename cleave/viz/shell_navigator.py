@@ -467,18 +467,18 @@ def _draw_group_rule(x0: float, x1: float) -> None:
 
 
 def _draw_nav_label_value(
-    text_pos: imgui.ImVec2, drawn_label: str, value: str, right_x: float
+    text_pos: imgui.ImVec2, drawn_label: str, mark: str, value: str, right_x: float
 ) -> None:
-    """The colon after *drawn_label* in the row's colour, then *value* in white,
-    shortened to end before the row's icons at *right_x*."""
+    """The *mark* after *drawn_label*, a colon or comma, in the row's
+    colour, then *value* in white, shortened to end before the row's icons at *right_x*."""
     draw_list = imgui.get_window_draw_list()
-    colon_x = text_pos.x + imgui.calc_text_size(drawn_label).x
-    value_x = colon_x + imgui.calc_text_size(": ").x
+    mark_x = text_pos.x + imgui.calc_text_size(drawn_label).x
+    value_x = mark_x + imgui.calc_text_size(f"{mark} ").x
     room = right_x - value_x
     if room <= 0:
         return
     draw_list.add_text(
-        imgui.ImVec2(colon_x, text_pos.y), imgui.get_color_u32(imgui.Col_.text), ":"
+        imgui.ImVec2(mark_x, text_pos.y), imgui.get_color_u32(imgui.Col_.text), mark
     )
     draw_list.add_text(
         imgui.ImVec2(value_x, text_pos.y),
@@ -702,6 +702,7 @@ class NavigatorPanel:
                         _draw_nav_label_value(
                             text_pos,
                             f"{lead}{label}",
+                            node.value_mark,
                             node.label_value,
                             min(
                                 (xs[toggle.id] for toggle in node.toggles),

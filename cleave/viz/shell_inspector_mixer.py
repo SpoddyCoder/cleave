@@ -47,7 +47,7 @@ from imgui_bundle import imgui
 
 from cleave.blend_modes import BLEND_MODES
 from cleave.config_schema.editor import AUDIO_GAIN_MAX, AUDIO_GAIN_MIN, MIX_BLEND_MAX_PCT
-from cleave.stems import stem_overlay_header
+from cleave.layer_names import visualizer_label, visualizer_tag
 from cleave.viz.button_paint import ButtonState, ButtonTone, colour_look, paint_button, paint_look
 from cleave.viz.choice_layout import choice_width
 from cleave.viz.choice_widgets import ChoiceTone
@@ -244,13 +244,16 @@ def limiter_text(output: OutputReading) -> str:
 
 
 def mixer_layer_label(state: TuningViewState, slot: str) -> str:
-    """The card's name, as the strip numbers its rows: ``1  Drums``."""
-    return f"{mixer_layer_number(state, slot)}  {stem_overlay_header(state.tracks[slot].runtime.stem)}"
+    """The card's name, as the navigator has it: ``VIZ 1: Drums``."""
+    layer = state.tracks[slot].runtime
+    return visualizer_label(
+        state.layer_z_order.index(slot) + 1, layer.name, layer.stem
+    )
 
 
-def mixer_layer_number(state: TuningViewState, slot: str) -> str:
-    """The layer number that leads the card's name, drawn inside its drag handle."""
-    return str(state.layer_z_order.index(slot) + 1)
+def mixer_layer_tag(state: TuningViewState, slot: str) -> str:
+    """The ``VIZ 1`` that leads the card's name, drawn inside its drag handle."""
+    return visualizer_tag(state.layer_z_order.index(slot) + 1)
 
 
 def opacity_at(left: float, width: float, mouse_x: float) -> int:
@@ -435,16 +438,16 @@ class MixerCards:
         draw = imgui.get_window_draw_list()
 
         # Line 1: the layer's name after its drag handle, which draws the
-        # number itself, as a navigator layer row does.
+        # tag itself, as a navigator layer row does.
         moving = self._ctx.controls.layer_lifecycle.move_mode_slot == slot
         if moving:
             name_colour = pal.move_mode
         else:
             name_colour = pal.disabled if dimmed else pal.value
-        number = mixer_layer_number(state, slot)
+        tag = mixer_layer_tag(state, slot)
         lead = drag_glyph_lead()
-        name_x = origin_x + imgui.calc_text_size(lead + space_lead(number)).x
-        name = mixer_layer_label(state, slot)[len(number):]
+        name_x = origin_x + imgui.calc_text_size(lead + space_lead(tag)).x
+        name = mixer_layer_label(state, slot)[len(tag):]
         draw.add_text(
             imgui.ImVec2(name_x, line1_y),
             imgui.get_color_u32(rgba(name_colour)),
@@ -482,7 +485,7 @@ class MixerCards:
 
         # The handle goes after the combo, which places itself from the
         # selectable's rect.
-        self._draw_drag_handle(row, slot, origin_x, card_span, number, name_colour)
+        self._draw_drag_handle(row, slot, origin_x, card_span, tag, name_colour)
         if block.runtime.placed:
             self._draw_placed_mark(
                 slot,
@@ -824,10 +827,10 @@ class MixerCards:
         slot: str,
         x: float,
         card_span: tuple[float, float],
-        number: str,
+        tag: str,
         colour: tuple[int, int, int],
     ) -> None:
-        """The reorder handle and layer number on line 1 of the card spanning
+        """The reorder handle and ``VIZ 1`` on line 1 of the card spanning
         *card_span*; a drag moves the layer in the stack."""
         order = self._ctx.controls.session.layer_z_order
         if slot not in order:
@@ -839,7 +842,7 @@ class MixerCards:
             first_line_band(card_span[0]),
             blocked=self._ctx.controls.session.layers[slot].locked,
             lead=drag_glyph_lead(),
-            text=number,
+            text=tag,
             text_color=colour,
         ):
             self._row_drag.begin(DRAG_MIXER, slot, index)

@@ -34,7 +34,7 @@ from cleave.viz.context_menu import (
 )
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.inspector import page_command_ids
-from cleave.viz.layer_row_menu import add_submenu, move_items
+from cleave.viz.layer_row_menu import add_submenu, move_items, rename_item
 from cleave.viz.layer_problems import is_problem, issue_menu_label, layer_issues
 from cleave.viz.navigator import (
     LAYER_PAGE_PLACEMENT,
@@ -379,6 +379,9 @@ def _layer_items(
 
     can_remove = lifecycle.can_remove()
     return (
+        rename_item(
+            session, slot, lambda: lifecycle.prompt_rename(slot), "navigator.layer"
+        ),
         *move_items(
             session,
             slot,

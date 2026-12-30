@@ -101,6 +101,7 @@ from cleave.config_schema.layers import (
     DEFAULT_LAYER_OPACITY,
     DEFAULT_LAYER_Z_ORDER,
     DEFAULT_NEW_LAYER_STEM,
+    DEFAULT_VISUALIZER_NAME,
     DEFAULT_PRESET_SWITCHING,
     DEFAULT_PRESET_SWITCHING_TRIGGER,
     DEFAULT_PRESET_DURATION,
@@ -245,6 +246,8 @@ class LayerConfig:
     blend_mode: BlendMode = DEFAULT_BLEND_MODE[DEFAULT_NEW_LAYER_STEM]
     locked: bool = DEFAULT_LAYER_LOCKED
     follow_stem: bool = DEFAULT_LAYER_FOLLOW_STEM
+    # Empty while it goes by its stem.
+    name: str = DEFAULT_VISUALIZER_NAME
     preset_switching: PresetSwitchingMode = DEFAULT_PRESET_SWITCHING
     preset_switching_trigger: PresetSwitchingTrigger = DEFAULT_PRESET_SWITCHING_TRIGGER
     preset_duration: float = DEFAULT_PRESET_DURATION

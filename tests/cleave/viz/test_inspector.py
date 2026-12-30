@@ -755,6 +755,7 @@ def test_layer_page_keeps_direct_rows_and_delete() -> None:
         RowKind.TRACK_ENABLED,
         RowKind.TRACK_SOLO,
         RowKind.TRACK_LOCKED,
+        RowKind.TRACK_NAME,
         RowKind.TRACK_ON_SCREEN,
         RowKind.TRACK_STEM,
         RowKind.TRACK_AUDIO_GAIN,

@@ -94,13 +94,13 @@ def test_follow_stem_keeps_a_following_rows_clips(press: Press, mode: str) -> No
     assert not strip.layer.follow_stem
     assert strip.spans() == spans
     assert strip.pictures() == pictures
-    assert strip.said() == "3 Vocals now has its own clips"
+    assert strip.said() == "VIZ 3: Vocals now has its own clips"
     # They match the stem's, so nothing would be lost: no question on the way back.
     press(strip, "follow")
     assert _modal(strip) is None
     assert strip.layer.follow_stem
     assert strip.state() == before
-    assert strip.said() == "3 Vocals now follows its stem"
+    assert strip.said() == "VIZ 3: Vocals now follows its stem"
 
 
 @_WAYS
@@ -109,7 +109,7 @@ def test_follow_stem_asks_before_your_own_clips_go(press: Press) -> None:
     _own(strip)
     before = strip.state()
     press(strip, "follow")
-    assert _modal(strip).message == "Replace 2 clips on 3 Vocals?"
+    assert _modal(strip).message == "Replace 2 clips on VIZ 3: Vocals?"
     assert strip.state() == before
     confirm(strip.controls.modal_host)
     assert strip.layer.follow_stem
@@ -133,12 +133,12 @@ def test_fill_whole_song_asks_before_any_clips_go(press: Press) -> None:
     before = strip.state()
     assert whole_song_label(strip.controls.row_fill.state(SLOT)).endswith("\u2026")
     press(strip, "whole_song")
-    assert _modal(strip).message == "Replace 3 clips on 3 Vocals?"
+    assert _modal(strip).message == "Replace 3 clips on VIZ 3: Vocals?"
     assert strip.state() == before
     confirm(strip.controls.modal_host)
     assert not strip.layer.follow_stem
     assert strip.spans() == [(0.0, DURATION)]
-    assert strip.said() == "3 Vocals now has one clip for the whole song"
+    assert strip.said() == "VIZ 3: Vocals now has one clip for the whole song"
     # Already filled, so there is nothing to lose and nothing to undo.
     press(strip, "whole_song")
     assert _modal(strip) is None
@@ -148,7 +148,7 @@ def test_fill_whole_song_asks_before_any_clips_go(press: Press) -> None:
     _own(strip)
     before = strip.state()
     press(strip, "whole_song")
-    assert _modal(strip).message == "Replace 2 clips on 3 Vocals?"
+    assert _modal(strip).message == "Replace 2 clips on VIZ 3: Vocals?"
     confirm(strip.controls.modal_host)
     assert strip.spans() == [(0.0, DURATION)]
     strip.controls.undo()
@@ -163,12 +163,12 @@ def test_clear_row_always_asks(press: Press, own: bool) -> None:
         _own(strip)
     before = strip.state()
     press(strip, "clear")
-    assert _modal(strip).message == f"Clear {2 if own else 3} clips from 3 Vocals?"
+    assert _modal(strip).message == f"Clear {2 if own else 3} clips from VIZ 3: Vocals?"
     assert strip.state() == before
     confirm(strip.controls.modal_host)
     assert strip.spans() == []
     assert not strip.layer.follow_stem
-    assert strip.said() == "3 Vocals now has no clips"
+    assert strip.said() == "VIZ 3: Vocals now has no clips"
     strip.controls.undo()
     assert strip.state() == before
     strip.controls.redo()
@@ -182,7 +182,7 @@ def test_an_empty_row_has_nothing_to_clear() -> None:
     strip.said()
     strip.controls.row_fill.prompt_clear(SLOT)
     assert _modal(strip) is None
-    assert strip.said() == "3 Vocals has no clips to clear"
+    assert strip.said() == "VIZ 3: Vocals has no clips to clear"
     strip.controls.shell_focus.selected_id = f"timeline.row:{SLOT}"
     clear = command_by_id("timeline.row.clear")
     assert not clear.enabled(command_context(strip.controls))
@@ -266,7 +266,7 @@ def test_filling_leaves_layers_off_and_says_so(fill: str) -> None:
     if fill == "stems":
         confirm(strip.controls.modal_host)
     assert strip.said() == (
-        "3 Vocals now has one clip for the whole song, but is still off"
+        "VIZ 3: Vocals now has one clip for the whole song, but is still off"
     )
     assert not strip.layer.enabled
 

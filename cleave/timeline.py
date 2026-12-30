@@ -15,7 +15,6 @@ from cleave.cut_types import CutType
 from cleave.easing import smoothstep
 from cleave.preset_list_entry import PresetListEntry
 from cleave.song_tempo import BEATS_PER_BAR
-from cleave.stems import STEM_SOURCES, StemSource
 
 RECORD_DEBOUNCE_SEC = 0.08
 # Epsilon for apply-cut scoping against song marker times (not fade selection).
@@ -26,16 +25,6 @@ LEVEL_STEP_SMALL = 0.01
 LEVEL_STEP_LARGE = 0.10
 LEVEL_EDIT_MIN = 0.10
 LEVEL_EPS = 1e-6
-
-_STEM_SOURCE_ABBREVIATIONS = {
-    "drums": "D",
-    "bass": "B",
-    "vocals": "V",
-    "guitar": "G",
-    "piano": "P",
-    "other": "O",
-    "full_mix": "M",
-}
 
 
 @dataclass(frozen=True)
@@ -70,13 +59,6 @@ def whole_song_lane() -> TimelineLane:
 
 def copy_lane(lane: TimelineLane) -> TimelineLane:
     return TimelineLane(baseline=lane.baseline, cues=list(lane.cues))
-
-
-def stem_abbreviation(stem: StemSource) -> str:
-    if stem not in _STEM_SOURCE_ABBREVIATIONS:
-        allowed = ", ".join(STEM_SOURCES)
-        raise ValueError(f"unknown stem: {stem!r} (expected one of: {allowed})")
-    return _STEM_SOURCE_ABBREVIATIONS[stem]
 
 
 def clamp_level(level: float) -> float:

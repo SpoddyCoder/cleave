@@ -62,7 +62,7 @@ def _said(strip: ComposedStrip) -> str | None:
 
 
 def test_starting_names_the_one_layer_in_the_take() -> None:
-    assert Take(ONE, at=25.0).said() == f"Recording 1 Drums. {KEYS_HINT}"
+    assert Take(ONE, at=25.0).said() == f"Recording VIZ 1: Drums. {KEYS_HINT}"
 
 
 def test_starting_counts_several_layers_and_says_solo_ended() -> None:

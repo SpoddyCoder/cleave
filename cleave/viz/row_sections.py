@@ -1390,6 +1390,7 @@ TRACK_SECTION = SectionDef(
             RowKind.TRACK_ENABLED,
             RowKind.TRACK_SOLO,
             RowKind.TRACK_LOCKED,
+            RowKind.TRACK_NAME,
             RowKind.TRACK_ON_SCREEN,
             context="per_slot",
         ),

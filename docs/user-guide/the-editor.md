@@ -75,14 +75,14 @@ A project with everything open fills a long list, which leaves less room for the
 
 With One at a time or Compact, a click on a row opens it. Selecting a timeline clip or a Settings, Project, or Presets page closes every section. To look inside another section without leaving your page, click the arrow beside it; it stays open until you next go to another page. When you move with Up/Down, the list waits for you to pause before it opens and closes anything. If you have dragged the divider under the navigator, that height becomes the most it takes, and any room it does not need goes to the inspector.
 
-In every mode, a closed section still shows what matters inside it. Layers shows a [problem](layers.md#when-a-visualizer-has-a-problem) icon when one of its visualizers has one, and a red **S** while one is soloed, which you can click to end the solo. Post-FX shows how many of its effects are on, such as **Post-FX: 2 on**. Layout says when its Washout Guards are off (**Layout: STACK, guards off**), and a closed visualizer shows how many of its [effects](layers.md#cleave-effects) are on, such as **1  Drums: 2 effects**; its Colour settings count as one.
+In every mode, a closed section still shows what matters inside it. Layers shows a [problem](layers.md#when-a-visualizer-has-a-problem) icon when one of its visualizers has one, and a red **S** while one is soloed, which you can click to end the solo. Post-FX shows how many of its effects are on, such as **Post-FX: 2 on**. Layout says when its Washout Guards are off (**Layout: STACK, guards off**), and a closed visualizer shows how many of its [effects](layers.md#cleave-effects) are on, such as **VIZ 1: Drums, 2 effects**; its Colour settings count as one.
 
 ## Page tabs
 
 Layout, Layers, Timeline, Post-FX, and each layer have a row of tabs at the left of the line under the inspector title, so you can move between their pages without going back to the navigator. **Main**, the first tab, is the parent's own page, with its main settings; the rest are the pages under it. When the inspector is too narrow for every tab, **Main** is left out; use the [title link](#title-links) above it instead. The tabs show on the parent's own page and on every page under it. The open page's tab is filled in the colour of the Back and Forward buttons; the others are outlined in it. Click one to open its page:
 
 - **Layout**: **Mixer**, then **Guards** (Washout Guards) while the layout is stack, or **Regions** while it is split.
-- **Layers**: one tab for each layer in the project, in the order of the Layers list: [text](text.md#text-layers) by [name](text.md#naming-text) (**TXT: Credits**), then visualizers by number and stem (**1 Drums**, **2 Bass**, and so on). They run onto as many lines as they need, and scroll once they would crowd out the settings below. A long name is cut short. These show on the Layers page only, which has no **Main** tab.
+- **Layers**: one tab for each layer in the project, in the order of the Layers list: [text](text.md#text-layers) by [name](text.md#naming-text) (**TXT: Credits**), then visualizers by number and [name](layers.md#naming-visualizers) (**VIZ 1: Drums**, **VIZ 2: Bass**, and so on). They run onto as many lines as they need, and scroll once they would crowd out the settings below. A long name is cut short. These show on the Layers page only, which has no **Main** tab.
 - **Visualizer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, **Effects**, and **Placement**.
 - **Text**: **Style**, **Placement**, and **Animation**. On a text layer, **Main** has its settings and the list of its clips, and [the other three](text.md#the-layers-pages) change every clip on it. [A clip's own pages](text.md#a-clips-pages) have the same tabs, for that clip.
 - **Timeline**: **Grid** (Beat / Bar Grid), **Cuts** (Visualizer Cuts), and **Markers** (Song Markers).
@@ -90,7 +90,7 @@ Layout, Layers, Timeline, Post-FX, and each layer have a row of tabs at the left
 
 ## Title links
 
-Every part of the inspector title is a link: it lights up when you point at it, and clicking it opens that page. In Layers > 1  Drums > Milkdrop Preset > Preset List, for example, **Layers** opens the top-level page, **1  Drums** the visualizer's own page, and **Milkdrop Preset** the page above the list. The last part is the page you are on, so clicking it keeps you there.
+Every part of the inspector title is a link: it lights up when you point at it, and clicking it opens that page. In Layers > VIZ 1: Drums > Milkdrop Preset > Preset List, for example, **Layers** opens the top-level page, **VIZ 1: Drums** the visualizer's own page, and **Milkdrop Preset** the page above the list. The last part is the page you are on, so clicking it keeps you there.
 
 On a Settings, Project, or Presets page the first part opens the first page in that menu, such as Settings > General. On a timeline clip's page, the visualizer's name opens its page.
 

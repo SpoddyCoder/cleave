@@ -144,8 +144,8 @@ Change = Callable[[TuningSession], None]
 _CASES = (
     (_nothing, MIDDLE + 0.5, "yes"),
     (_off, MIDDLE + 0.5, "no: layer is off"),
-    (_solo, MIDDLE + 0.5, "no: 1 Drums is solo"),
-    (_solo_and_off, MIDDLE + 0.5, "no: 1 Drums is solo"),
+    (_solo, MIDDLE + 0.5, "no: VIZ 1: Drums is solo"),
+    (_solo_and_off, MIDDLE + 0.5, "no: VIZ 1: Drums is solo"),
     (_own_solo_while_off, GAP, "yes"),
     (_nothing, GAP, "no: next clip at 0:06"),
     (_nothing, AFTER_LAST, "no: no more clips"),

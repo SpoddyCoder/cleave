@@ -27,6 +27,7 @@ from cleave.config_schema.editor import (
     EditorPreviewQuality,
 )
 from cleave.config_schema.layers import MAX_LAYER_COUNT
+from cleave.layer_names import visualizer_tag
 from cleave.viz.config_pages import CONFIG_PAGES, ConfigPage
 from cleave.viz.context_menu import ContextMenuItem
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
@@ -1882,18 +1883,18 @@ def layer_focus_commands(
 ) -> tuple[Command, ...]:
     """Layer jumps in z-order. Not inserted into a menu.
 
-    ``slots`` is ``(slot, stem_label)``. ``stem_label`` is shown as given.
+    ``slots`` is ``(slot, name)``. ``name`` is shown as given.
     Shortcuts are ``1`` through ``8``; later rows keep no shortcut.
     ``run`` selects ``layer:<slot>`` and focuses its inspector.
     """
     commands: list[Command] = []
-    for index, (slot, stem_label) in enumerate(slots):
+    for index, (slot, name) in enumerate(slots):
         number = index + 1
         shortcut = str(number) if number <= MAX_LAYER_COUNT else None
         commands.append(
             Command(
                 id=f"layers.focus.{slot}",
-                label=f"Visualizer {number}  {stem_label}",
+                label=f"{visualizer_tag(number)}: {name}",
                 kind="jump",
                 shortcut=shortcut,
                 enabled=_enabled,

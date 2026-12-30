@@ -118,7 +118,7 @@ def test_open_starts_on_the_playing_preset(rig: _Rig) -> None:
     browser = rig.controls.browser
     assert browser is not None
     assert browser.selected_preset() == rig.a1
-    assert browser.title == "Visualizer 1 Drums > Browse presets"
+    assert browser.title == "VIZ 1: Drums > Browse presets"
     rig.text_input.start.assert_not_called()
 
 
@@ -541,7 +541,7 @@ def test_replace_mode_starts_on_the_entry_and_enter_replaces_it(tmp_path: Path) 
     rig.controls.open("layer_1", replace_index=1)
     browser = rig.controls.browser
     assert browser is not None
-    assert browser.title == "Visualizer 1 Drums > Replace list preset 2"
+    assert browser.title == "VIZ 1: Drums > Replace list preset 2"
     assert browser.selected_preset() == rig.b1
     rig.controls.apply_pointer(BrowserPointerIntent(BrowserPointerKind.GOTO_CRUMB, 0))
     rig.search("a2")
@@ -675,9 +675,9 @@ def _use(rig: _Rig) -> None:
 def test_status_names_the_layer_what_it_has_and_what_is_on_trial(rig: _Rig) -> None:
     rig.controls.open("layer_1")
     status = _status(rig)
-    assert (status.layer, status.current, status.trying) == ("Visualizer 1 Drums", "a1", None)
+    assert (status.layer, status.current, status.trying) == ("VIZ 1: Drums", "a1", None)
     assert status.current_path == rig.a1
-    assert status.use_label == "Use on Visualizer 1"
+    assert status.use_label == "Use on VIZ 1"
     rig.key(pygame.K_DOWN)
     assert _status(rig).trying == "a2"
     rig.controls.tick(PREVIEW_DELAY_SEC)
@@ -715,11 +715,11 @@ def test_use_replaces_the_list_entry(tmp_path: Path) -> None:
 def test_clip_browse_says_so(tmp_path: Path) -> None:
     rig, _history = _replace_rig(tmp_path)
     rig.controls.open("layer_1", replace_index=1, for_clip=True)
-    assert rig.controls.browser.title == "Visualizer 1 Drums > Clip preset"
+    assert rig.controls.browser.title == "VIZ 1: Drums > Clip preset"
     assert _status(rig).use_label == "Use on this clip"
     rig.controls.cancel()
     rig.controls.open("layer_1")
-    assert rig.controls.browser.title == "Visualizer 1 Drums > Browse presets"
+    assert rig.controls.browser.title == "VIZ 1: Drums > Browse presets"
 
 
 def _switching_rig(tmp_path: Path, *, paused: bool) -> _Rig:
@@ -743,7 +743,7 @@ def test_cancel_sets_switching_going_again(tmp_path: Path, replace_index) -> Non
     rig.controls.open("layer_1", replace_index=replace_index)
     if replace_index is None:
         assert _status(rig).current == SCHEDULE_LABEL
-        assert _status(rig).use_label == "Preview on Visualizer 1"
+        assert _status(rig).use_label == "Preview on VIZ 1"
     rig.key(pygame.K_DOWN)
     rig.controls.tick(PREVIEW_DELAY_SEC)
     rig.key(pygame.K_ESCAPE)
@@ -1038,7 +1038,7 @@ def test_library_trial_is_not_an_unsaved_change_and_use_asks_which_layer(
     assert not controls.edit_history.can_undo
     view = controls.modal_host.view_state()
     assert view.kind == ModalKind.LIST and view.message == USE_ON_LAYER_TITLE
-    assert [row.label.split()[1] for row in view.list_rows] == ["2", "3"]
+    assert [row.label.split()[1] for row in view.list_rows] == ["2:", "3:"]
     # Cancel goes back to the browser, still playing.
     controls.handle_modal_keydown(keydown(pygame.K_ESCAPE))
     assert controls.preset_browser.active

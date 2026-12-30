@@ -152,7 +152,7 @@ def test_a_refused_start_leaves_the_strip_hidden() -> None:
 @pytest.mark.parametrize(
     ("state", "message"),
     [
-        (None, "Arm 2 {stem} to record it"),
+        (None, "Arm VIZ 2: {stem} to record it"),
         ("locked", "Unlock visualizer 2 to record it"),
         ("off", "Turn visualizer 2 on to record it"),
     ],

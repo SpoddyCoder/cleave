@@ -119,6 +119,7 @@ class TimelineControls:
         on_browse_clip_preset: Callable[[str, float | None], None] | None = None,
         on_browse_list_preset: Callable[[str, int], None] | None = None,
         on_convert_to_each_clip: Callable[[str], None] | None = None,
+        on_rename_visualizer: Callable[[str], None] | None = None,
         on_notification: Callable[[str], None] | None = None,
         beat_times: Sequence[float] = (),
         bar_times: Sequence[float] = (),
@@ -133,6 +134,7 @@ class TimelineControls:
         self._on_browse_clip_preset = on_browse_clip_preset
         self._on_browse_list_preset = on_browse_list_preset
         self._on_convert_to_each_clip = on_convert_to_each_clip
+        self._on_rename_visualizer = on_rename_visualizer
         self.layer_mutations = (
             layer_mutations
             if layer_mutations is not None
@@ -651,6 +653,10 @@ class TimelineControls:
         """Turn *slot*'s timer presets into clips that hold their own."""
         if self._on_convert_to_each_clip is not None:
             self._on_convert_to_each_clip(slot)
+
+    def prompt_rename_visualizer(self, slot: str) -> None:
+        if self._on_rename_visualizer is not None:
+            self._on_rename_visualizer(slot)
 
     def split_at_playhead(self) -> None:
         """Split the focused row's clip under the playhead in two (Ctrl+K).

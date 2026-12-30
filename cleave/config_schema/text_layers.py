@@ -130,8 +130,6 @@ TEXT_ALIGNS: tuple[TextAlign, ...] = ("left", "centre", "right")
 DEFAULT_TEXT_LAYER_ALIGN: TextAlign = "centre"
 # A layer needs no name. An unnamed one goes by how many clips it has.
 DEFAULT_TEXT_LAYER_NAME = ""
-# The most characters of a name that fit the timeline strip's row header after "TXT: ".
-TEXT_LAYER_NAME_MAX = 9
 DEFAULT_TEXT_LAYER_ENABLED = True
 DEFAULT_TEXT_LAYER_LOCKED = False
 # What Add layer > Text makes: words in the middle of the frame, to drag from there.

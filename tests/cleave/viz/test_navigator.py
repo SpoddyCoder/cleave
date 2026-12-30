@@ -212,12 +212,12 @@ def test_full_tree_order_and_labels() -> None:
         "Layers",
         "TXT",
         "TXT",
-        "1  Drums",
+        "VIZ 1: Drums",
         "Milkdrop Preset",
         "Preset List",
         "Effects",
         "Placement",
-        "2  Bass",
+        "VIZ 2: Bass",
         "Milkdrop Preset",
         "Effects",
         "Placement",
@@ -352,7 +352,7 @@ def test_layer_children_follow_z_order() -> None:
     children = tuple(node for node in nodes if node.is_visualizer_row)
 
     assert tuple(node.slot for node in children) == ("layer_2", "layer_1")
-    assert tuple(node.label for node in children) == ("1  Drums", "2  Bass")
+    assert tuple(node.label for node in children) == ("VIZ 1: Drums", "VIZ 2: Bass")
     assert all(node.depth == 1 for node in children)
     assert all(node.expandable for node in children)
 
@@ -444,11 +444,11 @@ def test_curation_shows_only_the_focus_layer_without_pages() -> None:
 
     assert curation_focus_slot(session) == "layer_2"
     assert tuple(node.id for node in children) == (focus_id,)
-    assert children[0].label == "1  Vocals"
+    assert children[0].label == "VIZ 1: Vocals"
     assert children[0].toggles == (NavToggle(TOGGLE_LOCK, True),)
     # The page has no icon line there, and still says why it refuses edits.
     assert page_toggles(session, focus_id) == ()
-    assert page_status(session, focus_id).locked_by == "1 Vocals"
+    assert page_status(session, focus_id).locked_by == "VIZ 1: Vocals"
     assert children[0].expandable is False
     assert children[0].draggable is False
     assert not any(node.depth == 2 for node in nodes)
@@ -530,7 +530,7 @@ def test_layer_lock_and_visibility_badges() -> None:
 
     assert nodes[layer_node_id("layer_1")].toggles == (
         NavToggle(
-            TOGGLE_ENABLED, True, True, detail="Hidden while 3 Vocals is soloed"
+            TOGGLE_ENABLED, True, True, detail="Hidden while VIZ 3: Vocals is soloed"
         ),
         NavToggle(TOGGLE_SOLO, False),
         NavToggle(TOGGLE_LOCK, True),
@@ -727,7 +727,7 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
     ]
     assert owners(layer) == owners(effects)
     lock = page_toggles(session, effects)[2]
-    assert lock.toggle.active and lock.owner_label.startswith("1")
+    assert lock.toggle.active and lock.owner_label.startswith("VIZ 1: ")
     assert owners(timeline_row_node_id("layer_1")) == [(TOGGLE_LOCK, "timeline")]
     # Layout's child pages each belong to one mode, so they take Layout's
     # lock but not its stack / split switch, except the Mixer, listed in
@@ -812,7 +812,7 @@ def test_held_switching_adds_a_hold_toggle_to_the_layer() -> None:
         TOGGLE_HOLD,
         True,
         False,
-        detail="1 Drums is previewing presets: click to resume preset switching.",
+        detail="VIZ 1: Drums is previewing presets: click to resume preset switching.",
     )
     assert first.owner_id == node_id
 
@@ -859,8 +859,8 @@ def test_layers_tabs_name_every_layer_text_first() -> None:
     assert page_tabs(session, "layers") == (
         PageTab(f"layers.{CARD_1}", "TXT: A very long name i…", False),
         PageTab(f"layers.{CARD_2}", "TXT: Card 2", False),
-        PageTab(layer_node_id("layer_2"), "1 Drums", False),
-        PageTab(layer_node_id("layer_1"), "2 Bass", False),
+        PageTab(layer_node_id("layer_2"), "VIZ 1: Drums", False),
+        PageTab(layer_node_id("layer_1"), "VIZ 2: Bass", False),
     )
     assert page_tabs_wrap("layers") and not page_tabs_wrap("layout")
     page = f"layers.{CARD_1}"

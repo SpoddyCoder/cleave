@@ -112,7 +112,7 @@ Click a clip on the strip or in the layer's list to go back to one.
 
 ## Naming text
 
-A text layer is listed as **TXT** and its name, such as **TXT: Chorus**, in the navigator, the tabs, the inspector title, and the timeline strip. New text is named **Text 1**, **Text 2**, and so on unless you type another name. You can clear the name later: with none, the layer shows how many clips it holds instead, such as **TXT: 3 clips**, and pointing at its row in the navigator, or its name on the strip, shows its first words.
+A text layer is listed as **TXT** and its name, such as **TXT: Chorus**, in the navigator, the tabs, and the inspector title, and as **T: Chorus** on the timeline strip. New text is named **Text 1**, **Text 2**, and so on unless you type another name. You can clear the name later: with none, the layer shows how many clips it holds instead, such as **TXT: 3 clips**, and pointing at its row in the navigator, or its name on the strip, shows its first words.
 
 Change the name when you add the layer, in the **layer name** row on its own page, or by right-clicking its row and choosing **Rename**. A name can have up to 9 characters, so that it fits on the strip. It stays with the layer when you reorder it. Clear it to go back to the number of clips. A copy of a named layer gets a number, such as **Chorus 2**.
 

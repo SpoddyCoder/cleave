@@ -11,7 +11,8 @@ from operator import attrgetter
 from typing import TYPE_CHECKING
 
 from cleave.effects.registry import effect_roster
-from cleave.stems import stem_overlay_header
+from cleave.layer_names import TEXT_TAG, visualizer_tag
+from cleave.stems import stem_phrase
 from cleave.viz.config_pages import is_config_page
 from cleave.viz.editor_mode_controls import curation_focus_slot, is_preset_curation_mode
 from cleave.viz.layer_problems import (
@@ -30,7 +31,6 @@ from cleave.viz.strip_rows import (
     strip_row_keys,
 )
 from cleave.viz.text_items import (
-    TEXT_LAYER_TAG,
     current_text_clip,
     find_text_layer,
     first_words,
@@ -42,7 +42,7 @@ from cleave.viz.text_items import (
 from cleave.viz.theme import palette
 
 if TYPE_CHECKING:
-    from cleave.viz.session import TuningSession
+    from cleave.viz.session import LayerRuntime, TuningSession
 
 
 LAYER_ID_PREFIX = "layer:"
@@ -244,7 +244,7 @@ class NavNode:
     draggable: bool = False
     drag_blocked: bool = False
     # Start of the label that belongs to the drag handle: it washes and
-    # takes the press with the handle (a visualizer's number).
+    # takes the press with the handle (a visualizer's ``VIZ 1``).
     handle_text: str = ""
 
     @property
@@ -252,6 +252,12 @@ class NavNode:
         """What the row is called away from the navigator, as in a breadcrumb.
         A text layer's own name is its value, after the tag."""
         return f"{self.label}: {self.label_value}" if self.is_text_row else self.label
+
+    @property
+    def value_mark(self) -> str:
+        """What parts the label from its value: a comma after a visualizer's,
+        which has a colon already."""
+        return "," if self.is_visualizer_row else ":"
 
     @property
     def is_text_row(self) -> bool:
@@ -266,8 +272,8 @@ class NavNode:
 
 # The first page tab: the root or layer page the other tabs sit under.
 _MAIN_TAB_LABEL = "Main"
-# Characters of a text layer's label its tab shows.
-_TEXT_TAB_LENGTH = 24
+# Characters of a layer's label its tab shows.
+_LAYER_TAB_LENGTH = 24
 
 TOP_LEVEL_IDS: tuple[str, ...] = tuple(root.id for root in NAV_ROOTS)
 
@@ -297,7 +303,7 @@ def timeline_row_slot_of(node_id: str) -> str | None:
 
 
 def timeline_row_title(session: TuningSession, slot: str) -> str:
-    """Breadcrumb for a timeline row page, such as ``Timeline > 1  Drums > Clip``.
+    """Breadcrumb for a timeline row page, such as ``Timeline > VIZ 1: Drums > Clip``.
 
     Several selected clips that include one on *slot* read ``... > 4 clips``
     on one layer, or ``Timeline > 6 clips on 3 layers`` across layers.
@@ -309,10 +315,8 @@ def timeline_row_title(session: TuningSession, slot: str) -> str:
         layer_count = len(selection.slots())
         if layer_count > 1:
             return f"Timeline > {selection.count} clips on {layer_count} layers"
-    index = session.layer_z_order.index(slot)
-    header = stem_overlay_header(session.layers[slot].stem)
     page = f"{selection.count} clips" if selection.multiple and selection.on_slot(slot) else "Clip"
-    return f"Timeline > {index + 1}  {header} > {page}"
+    return f"Timeline > {row_name(session, slot)} > {page}"
 
 
 def layer_slot_of(node_id: str) -> str | None:
@@ -846,7 +850,7 @@ def _text_node(session: TuningSession, row: LayerRow, *, expandable: bool) -> Na
     assert layer is not None
     return NavNode(
         id=row_node_id(row.key),
-        label=TEXT_LAYER_TAG,
+        label=TEXT_TAG,
         label_value=text_layer_detail(layer),
         tooltip="" if layer.name.strip() else first_words(layer),
         depth=1,
@@ -909,16 +913,21 @@ def _child_rows(session: TuningSession) -> tuple[LayerRow, ...]:
     return rows
 
 
+def named_visualizer_tooltip(layer: LayerRuntime) -> str:
+    """What drives a visualizer whose own name does not say. Empty for one that
+    goes by its stem."""
+    return f"Driven by the {stem_phrase(layer.stem)}" if layer.name else ""
+
+
 def _layer_node(session: TuningSession, row: LayerRow, *, expandable: bool) -> NavNode:
     """The row of the visualizer *row*."""
     slot = row.key
     layer = session.layers[slot]
-    index = session.layer_z_order.index(slot)
     curation = is_preset_curation_mode(session.settings.editor_mode)
-    number = str(index + 1)
     return NavNode(
         id=layer_node_id(slot),
-        label=f"{number}  {stem_overlay_header(layer.stem)}",
+        label=row.name,
+        tooltip=named_visualizer_tooltip(layer),
         depth=1,
         parent_id="layers",
         expandable=expandable,
@@ -931,7 +940,9 @@ def _layer_node(session: TuningSession, row: LayerRow, *, expandable: bool) -> N
         ),
         draggable=not curation,
         drag_blocked=row.locked,
-        handle_text="" if curation else number,
+        handle_text=""
+        if curation
+        else visualizer_tag(session.layer_z_order.index(slot) + 1),
     )
 
 
@@ -973,7 +984,7 @@ def placed_mark_tooltip(*, split: bool) -> str:
 
 
 def preset_preview_tooltip(owner: str) -> str:
-    """Hover text for the pause icon while *owner* (such as "1 Drums") previews."""
+    """Hover text for the pause icon while *owner* (such as "VIZ 1: Drums") previews."""
     return f"{owner} is previewing presets: click to resume preset switching."
 
 
@@ -1119,7 +1130,7 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     The first tab, Main, is the root or layer page itself. A root then lists its child pages the navigator shows (Layout's Mixer, then
     Guards in stack or Regions in split). Layers has no Main and lists one tab
     per layer, in the navigator's order: text layers by name (TXT: Credits),
-    then visualizers by number and stem (1 Drums). They wrap onto as many lines as they need
+    then visualizers (VIZ 1: Drums). They wrap onto as many lines as they need
     (``page_tabs_wrap``). A visualizer lists its Milkdrop Preset
     page, its Preset List while preset switching is on, then its Effects and
     Placement pages. A text layer lists its Style, Placement, and Animation
@@ -1181,9 +1192,9 @@ def page_tabs_wrap(node_id: str) -> bool:
 def _short_tab_label(label: str) -> str:
     """*label*, cut where it is too long for a tab. A project file may hold a
     longer name than the editor takes."""
-    if len(label) <= _TEXT_TAB_LENGTH:
+    if len(label) <= _LAYER_TAB_LENGTH:
         return label
-    return f"{label[: _TEXT_TAB_LENGTH - 1].rstrip()}…"
+    return f"{label[: _LAYER_TAB_LENGTH - 1].rstrip()}…"
 
 
 def _layers_tabs(session: TuningSession) -> tuple[PageTab, ...]:

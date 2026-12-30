@@ -513,7 +513,7 @@ def test_screen_items_open_the_dialog_on_their_scope() -> None:
         assert folder.label == "Screen presets in this folder…"
         folder.run()
         row = controls.modal_host.view_state().form_rows[0]
-        assert row.locked and row.options[0].startswith("Visualizer 1 (")
+        assert row.locked and row.options[0].startswith("VIZ 1: ")
         assert " folder: " in row.options[0]
         controls.modal_host.cancel()
 

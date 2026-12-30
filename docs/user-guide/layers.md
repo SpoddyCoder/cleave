@@ -19,7 +19,7 @@ Each visualizer has these pages in the navigator:
 
 | Page | What it holds |
 | --- | --- |
-| **Main** (its own page) | On/off, solo, and lock, whether the visualizer is [on screen now](#is-a-layer-on-screen), then, below a divider line, the stem that drives the visualizer, its audio gain, and its mix blend. See [What drives a visualizer](#what-drives-a-visualizer). |
+| **Main** (its own page) | On/off, solo, and lock, the visualizer's [name](#naming-visualizers), whether it is [on screen now](#is-a-layer-on-screen), then, below a divider line, the stem that drives the visualizer, its audio gain, and its mix blend. See [What drives a visualizer](#what-drives-a-visualizer). |
 | Milkdrop Preset | The preset the visualizer renders, then whether and how the visualizer changes presets automatically. See [Choosing presets](presets.md). |
 | Preset List | The presets the visualizer cycles through. It shows once [preset switching](presets.md#preset-switching) is on. |
 | Effects | The audio-reactive effects Cleave adds on top of the preset, and the visualizer's own colour. See [Effects](#effects). |
@@ -33,6 +33,14 @@ Each visualizer has these pages in the navigator:
 - **Reorder** by dragging the dotted handle in front of a layer's name, or by pressing M and moving it with Up/Down. **Move up** and **Move down** in its right-click menu do the same. A layer moves among its own kind: text stops at the line above the visualizers, and visualizers stop below it. A locked layer stays where it is, though others can move past it.
 - **Jump** to a visualizer with its number key, 1 to 8. The [tabs](the-editor.md#page-tabs) on the Layers page go to any layer.
 - **Switch** a layer from the keyboard with E (on/off) and L (lock), and solo a visualizer with S; see [Keys on a row](keyboard-shortcuts.md#keys-on-a-row).
+
+## Naming visualizers
+
+A visualizer is listed as **VIZ**, its number, and its name, such as **VIZ 1: Drums**, or **V1: Drums** on the timeline strip. The number is its place in the stack, counting visualizers only, and is the key that opens its page and [plays it in a take](timeline.md#recording-a-take). It changes when you reorder them; the name moves with the visualizer.
+
+The name is the driving stem's until you type your own, so it follows the stem when you change it. Change it in the **layer name** row on the visualizer's page, or right-click its row, in the navigator or on the strip, and choose **Rename**. A name can have up to 9 characters. Clear it to go back to the stem's. Once a visualizer has a name of its own, pointing at it in either place says which stem drives it.
+
+The name is only for the editor. For a text layer's name, see [Naming text](text.md#naming-text).
 
 ## What drives a visualizer
 
@@ -142,7 +150,7 @@ The **on screen now** line on a layer's page answers for the playhead: **yes**, 
 | Reason | What to do |
 | --- | --- |
 | layer is off | Turn it on with its on/off icon. |
-| 1 Drums is solo | End solo on that visualizer. Solo does not hide text. |
+| VIZ 1: Drums is solo | End solo on that visualizer. Solo does not hide text. |
 | next clip at 2:48 | Nothing plays here. Add a clip if you want the layer in now, or move to that time. |
 | no more clips | The layer has played its last clip. |
 | row has no clips | Add clips by hand. A visualizer's row can also be [filled](timeline.md#filling-and-clearing-rows), or recorded in a take. |

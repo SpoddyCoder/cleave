@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from cleave.layer_names import visualizer_name
 from cleave.stems import stem_phrase
 from cleave.timeline import (
     LEVEL_EPS,
@@ -40,7 +41,7 @@ from cleave.viz.editor_mode_controls import (
 from cleave.viz.focus_nav import FocusCursor, TimelineFocus
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import layer_rows, row_locked, text_row_keys
-from cleave.viz.text_items import text_layer_key, text_layer_label
+from cleave.viz.text_items import strip_text_label, text_layer_key
 from cleave.viz.timeline_strip_flash import (
     prune_expired_arm_flashes,
     prune_expired_selected_clip_flash,
@@ -416,7 +417,7 @@ def build_timeline_view_state(
     text_rows = tuple(
         TextRow(
             key,
-            text_layer_label(text_layer),
+            strip_text_label(text_layer),
             text_layer.enabled,
             text_layer.clips,
         )
@@ -441,7 +442,10 @@ def build_timeline_view_state(
         ),
         showing_slots=showing_slots,
         solo_slot=session.solo_slot,
-        slot_stems={slot: session.layers[slot].stem for slot in session.layer_z_order},
+        layer_names={
+            slot: visualizer_name(session.layers[slot].name, session.layers[slot].stem)
+            for slot in session.layer_z_order
+        },
         armed_slots=set(tl.armed_slots),
         recording=tl.recording,
         paused=paused,

@@ -345,8 +345,8 @@ def test_menus_list_taxonomy_ids_once() -> None:
 def test_layer_jumps_use_given_labels() -> None:
     jumps = layer_focus_commands((("layer_9", "snare"), ("layer_2", "pad")))
     assert [(command.id, command.label, command.shortcut) for command in jumps] == [
-        ("layers.focus.layer_9", "Visualizer 1  snare", "1"),
-        ("layers.focus.layer_2", "Visualizer 2  pad", "2"),
+        ("layers.focus.layer_9", "VIZ 1: snare", "1"),
+        ("layers.focus.layer_2", "VIZ 2: pad", "2"),
     ]
     assert all(command.kind == "jump" for command in jumps)
     ninth = layer_focus_commands(tuple((f"s{i}", f"stem-{i}") for i in range(9)))
@@ -796,7 +796,7 @@ def test_layer_jumps_select_the_layer_inspector() -> None:
     jump = layer_focus_commands((("layer_2", "pad"),))[0]
     assert jump.enabled(CommandContext()) is True
     assert jump.id == "layers.focus.layer_2"
-    assert jump.label == "Visualizer 1  pad"
+    assert jump.label == "VIZ 1: pad"
     assert jump.shortcut == "1"
     jump.run(controls)
     assert controls.shell_focus.selected_id == layer_node_id("layer_2")

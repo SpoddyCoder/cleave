@@ -295,13 +295,13 @@ def test_curation_layer_shows_only_the_controls_out_of_the_ordinary() -> None:
     )
 
 
-def test_layer_number_belongs_to_the_drag_handle() -> None:
+def test_visualizer_tag_belongs_to_the_drag_handle() -> None:
     nodes = build_navigator(_session(), {"layers"})
     layers = [node for node in nodes if node.slot is not None]
 
     assert layers
     for index, node in enumerate(layers):
-        assert nav_handle_text(node) == str(index + 1)
+        assert nav_handle_text(node) == f"VIZ {index + 1}"
         assert node.label.startswith(nav_handle_text(node))
     root = next(node for node in nodes if node.id == "layers")
     assert nav_handle_text(root) == ""
@@ -548,10 +548,10 @@ def test_page_toggle_buttons_draw_like_navigator_icons() -> None:
 
 
 def test_page_toggle_buttons_draw_solo_like_navigator_icons() -> None:
-    solo = PageToggle(NavToggle(TOGGLE_SOLO, True), "layer:layer_1", "1 Drums")
-    (soloed,) = page_toggle_buttons((solo,), PageStatus(locked_by="1 Drums"))
+    solo = PageToggle(NavToggle(TOGGLE_SOLO, True), "layer:layer_1", "VIZ 1: Drums")
+    (soloed,) = page_toggle_buttons((solo,), PageStatus(locked_by="VIZ 1: Drums"))
     assert (soloed.id, soloed.glyph, soloed.fill) == (TOGGLE_SOLO, SOLO_GLYPH, palette().solo_bg)
-    assert soloed.enabled and soloed.tooltip() == "1 Drums is soloed: click to end solo"
+    assert soloed.enabled and soloed.tooltip() == "VIZ 1: Drums is soloed: click to end solo"
 
 
 def test_page_toggle_buttons_show_a_parent_that_is_off_or_locked() -> None:
@@ -729,10 +729,10 @@ def test_inspector_title_bar_is_in_at_once_with_highlight_off() -> None:
     [
         ("layout", "Layout", ("layout",)),
         ("layout.mixer", "Layout > Mixer", ("layout", "layout.mixer")),
-        ("layer:layer_1", "Layers > 1  Drums", ("layers", "layer:layer_1")),
+        ("layer:layer_1", "Layers > VIZ 1: Drums", ("layers", "layer:layer_1")),
         (
             "layer:layer_1:preset_list",
-            "Layers > 1  Drums > Milkdrop Preset > Preset List",
+            "Layers > VIZ 1: Drums > Milkdrop Preset > Preset List",
             (
                 "layers",
                 "layer:layer_1",
@@ -742,7 +742,7 @@ def test_inspector_title_bar_is_in_at_once_with_highlight_off() -> None:
         ),
         (
             "timeline.row:layer_1",
-            "Timeline > 1  Drums > Clip",
+            "Timeline > VIZ 1: Drums > Clip",
             ("timeline", "layer:layer_1", "timeline.row:layer_1"),
         ),
         (

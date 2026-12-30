@@ -22,6 +22,7 @@ from cleave.config_schema.text_layers import (
     new_text_layer,
     new_text_look,
 )
+from cleave.layer_names import STRIP_TEXT_TAG, TEXT_TAG, shown_layer_name
 from cleave.placement import CardPlacement, Placement
 from cleave.text_layers import TextClip, nearest_text_clip, text_clip_at
 from cleave.viz.clip_selection import ClipKey
@@ -31,8 +32,6 @@ from cleave.viz.text_card_layout import card_rest_box
 from cleave.viz.text_cards import text_clip_card_config
 
 _TEXT_LAYER_PREFIX = "text_layer:"
-# Marks a text layer in the lists of layers, before its name.
-TEXT_LAYER_TAG = "TXT"
 # Characters of a clip's words that stand for an unnamed layer in a message.
 _FIRST_WORDS_MAX = 24
 
@@ -56,9 +55,8 @@ def find_text_layer(
 
 def text_layer_detail(layer: TextLayerConfig) -> str:
     """What tells the layer from the others in a list: its name, or how many
-    clips an unnamed one holds. On one line, and without the marks that ImGui
-    (``##``) and breadcrumbs (``>``) give a meaning."""
-    name = " ".join(layer.name.replace("##", "# #").replace(">", "-").split())
+    clips an unnamed one holds."""
+    name = shown_layer_name(layer.name)
     if name:
         return name
     count = len(layer.clips)
@@ -68,9 +66,14 @@ def text_layer_detail(layer: TextLayerConfig) -> str:
 
 
 def text_layer_label(layer: TextLayerConfig) -> str:
-    """The layer's label wherever layers are listed, and in breadcrumbs:
-    ``TXT: Chorus``, or ``TXT: 3 clips`` with no name."""
-    return f"{TEXT_LAYER_TAG}: {text_layer_detail(layer)}"
+    """The layer's label wherever layers are listed but the strip, and in
+    breadcrumbs: ``TXT: Chorus``, or ``TXT: 3 clips`` with no name."""
+    return f"{TEXT_TAG}: {text_layer_detail(layer)}"
+
+
+def strip_text_label(layer: TextLayerConfig) -> str:
+    """The label on the timeline strip: ``T: Chorus``."""
+    return f"{STRIP_TEXT_TAG}: {text_layer_detail(layer)}"
 
 
 def first_words(layer: TextLayerConfig) -> str:

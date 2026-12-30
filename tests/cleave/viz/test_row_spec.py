@@ -401,6 +401,7 @@ def test_track_sub_row_kinds() -> None:
             RowKind.TRACK_ENABLED,
             RowKind.TRACK_SOLO,
             RowKind.TRACK_LOCKED,
+            RowKind.TRACK_NAME,
             RowKind.TRACK_ON_SCREEN,
             RowKind.TRACK_MILKDROP_PRESET_HEADER,
             RowKind.TRACK_PRESET_DIR,
@@ -461,6 +462,7 @@ def test_track_value_rows_blocked_by_section_lock() -> None:
     assert blocked == frozenset(
         {
             RowKind.TRACK_ENABLED,
+            RowKind.TRACK_NAME,
             RowKind.TRACK_PRESET_DIR,
             RowKind.TRACK_PRESET,
             RowKind.TRACK_PRESET_SWITCHING_TRIGGER,

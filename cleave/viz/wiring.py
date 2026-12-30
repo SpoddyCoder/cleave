@@ -306,6 +306,10 @@ def make_timeline_controls(
         if tuning_controls is not None:
             tuning_controls.browse_list_preset(slot, index)
 
+    def on_rename_visualizer(slot: str) -> None:
+        if tuning_controls is not None:
+            tuning_controls.layer_lifecycle.prompt_rename(slot)
+
     def on_convert_to_each_clip(slot: str) -> None:
         if tuning_controls is not None:
             tuning_controls.convert_to_each_clip(slot)
@@ -334,6 +338,7 @@ def make_timeline_controls(
         on_browse_clip_preset=on_browse_clip_preset,
         on_browse_list_preset=on_browse_list_preset,
         on_convert_to_each_clip=on_convert_to_each_clip,
+        on_rename_visualizer=on_rename_visualizer,
         on_notification=on_notification,
         beat_times=list(signals.beat_times) if signals is not None else (),
         bar_times=list(signals.downbeat_times) if signals is not None else (),

@@ -16,6 +16,7 @@ class RowKind(Enum):
     TRACK_ENABLED = auto()
     TRACK_SOLO = auto()
     TRACK_LOCKED = auto()
+    TRACK_NAME = auto()
     TRACK_ON_SCREEN = auto()
     TRACK_AUDIO_HEADER = auto()
     TRACK_MILKDROP_PRESET_HEADER = auto()

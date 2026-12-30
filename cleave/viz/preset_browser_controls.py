@@ -29,6 +29,7 @@ from pathlib import Path
 
 import pygame
 
+from cleave.layer_names import visualizer_tag
 from cleave.preset_library import (
     PresetCollection,
     PresetLibrary,
@@ -277,7 +278,7 @@ class PresetBrowserControls:
         use_label, use_tooltip = self._use_button(slot, index + 1)
         trying = self._trying()
         return BrowserStatus(
-            layer=f"Visualizer {row_name(self._session, slot)}",
+            layer=row_name(self._session, slot),
             layer_index=index,
             current=self._current_name,
             trying=None if trying is None else trying.stem,
@@ -317,11 +318,11 @@ class PresetBrowserControls:
             )
         if self._session.layers[slot].plays_list:
             return (
-                f"Preview on Visualizer {number}",
+                f"Preview on {visualizer_tag(number)}",
                 "Close and keep previewing this preset (Enter). The preset list "
                 "is unchanged, and Resume switching goes back to it",
             )
-        return f"Use on Visualizer {number}", "Keep this preset on the visualizer and close (Enter)"
+        return f"Use on {visualizer_tag(number)}", "Keep this preset on the visualizer and close (Enter)"
 
     def _marker(self, slot: str | None) -> Callable[[Path], str]:
         def marker(path: Path) -> str:
@@ -387,7 +388,7 @@ class PresetBrowserControls:
         self._browser = PresetBrowser(
             preset_root=self._preset_root,
             catalog=playlist.catalog,
-            title=f"Visualizer {row_name(self._session, slot)} > {task}",
+            title=f"{row_name(self._session, slot)} > {task}",
             folder=folder,
             collection=collection,
             select=select,

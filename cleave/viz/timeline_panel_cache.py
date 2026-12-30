@@ -59,7 +59,7 @@ class TimelineStaticSignature:
     enabled_slots: frozenset[str]
     showing_slots: frozenset[str]
     solo_slot: str | None
-    slot_stems: tuple[tuple[str, str], ...]
+    layer_names: tuple[tuple[str, str], ...]
     armed_slots: frozenset[str]
     recording: bool
     submenu_focused: bool
@@ -183,7 +183,7 @@ def timeline_static_signature(
         enabled_slots=state.enabled_slots,
         showing_slots=state.showing_slots,
         solo_slot=state.solo_slot,
-        slot_stems=tuple(sorted((k, str(v)) for k, v in state.slot_stems.items())),
+        layer_names=tuple(sorted(state.layer_names.items())),
         armed_slots=frozenset(state.armed_slots),
         recording=state.recording,
         submenu_focused=state.submenu_focused,

@@ -28,7 +28,7 @@ from tests.support.viz import (
 from tests.support.preset_list import entries
 
 
-_LAYER_DELETE = "Delete visualizer"
+_LAYER_DELETE = "Delete VIZ "
 
 
 def _runtime(controls):

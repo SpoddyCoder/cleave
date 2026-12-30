@@ -2487,7 +2487,7 @@ def test_timeline_snap_clips_opens_a_form() -> None:
     assert modal_view.kind == ModalKind.FORM
     assert modal_view.options == ("Snap clips", "Cancel")
     assert modal_view.message == "Snap clips"
-    assert [row.label for row in modal_view.form_rows] == ["1 Drums", "snap to"]
+    assert [row.label for row in modal_view.form_rows] == ["VIZ 1: Drums", "snap to"]
     assert [row.heading for row in modal_view.form_rows] == ["Layers", "Options"]
     assert modal_view.form_rows[1].options == ("beats", "bars")
     assert modal_view.form_info == "Moves 1 of 1 clip edge"
@@ -2870,8 +2870,8 @@ def test_snap_to_markers_opens_one_form_with_proximity_and_layers() -> None:
     assert modal_view is not None
     assert modal_view.kind == ModalKind.FORM
     assert [row.label for row in modal_view.form_rows] == [
-        "1 Drums",
-        "2 Bass",
+        "VIZ 1: Drums",
+        "VIZ 2: Bass",
         "snap to",
         "per marker",
         "proximity",
@@ -2891,7 +2891,7 @@ def test_snap_form_hides_marker_fields_for_beats() -> None:
     _open_timeline_snap_song_markers(controls)
     _set_form_field(controls, "snap to", "beats")
     modal_view = controls.modal_host.view_state()
-    assert [row.label for row in modal_view.form_rows] == ["1 Drums", "snap to"]
+    assert [row.label for row in modal_view.form_rows] == ["VIZ 1: Drums", "snap to"]
 
 
 def test_timeline_snap_song_markers_layer_mutates_only_that_lane() -> None:
@@ -2902,7 +2902,7 @@ def test_timeline_snap_song_markers_layer_mutates_only_that_lane() -> None:
         "layer_2": _lane(1.0, (4.2, False)),
     }
     _open_timeline_snap_song_markers(controls)
-    _set_form_field(controls, "2 Bass", "off")
+    _set_form_field(controls, "VIZ 2: Bass", "off")
     _confirm_snap_song_markers(controls)
     assert not controls.modal_host.active
     assert controls.session.timeline.lanes["layer_1"].cues == [

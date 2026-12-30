@@ -28,12 +28,12 @@ from cleave.config_schema.text_layers import (
     TEXT_ANIMATION_DURATION_MIN,
     TEXT_ANIMATION_EASINGS,
     TEXT_ANIMATION_TYPES,
-    TEXT_LAYER_NAME_MAX,
     TEXT_SLIDE_DIRECTIONS,
     TextAlign,
     new_text_layer,
     new_text_look,
 )
+from cleave.layer_names import LAYER_NAME_MAX, clean_layer_name
 from cleave.placement import (
     ANY_SIZE,
     CardPlacement,
@@ -591,11 +591,6 @@ def clip_title_error(clip: TextClip, title: str) -> str | None:
     return "Type a title, since this clip has no body"
 
 
-def _clean_name(name: str) -> str:
-    """*name* on one line, and no longer than a name may be."""
-    return " ".join(name.split())[:TEXT_LAYER_NAME_MAX].rstrip()
-
-
 class TextLayersControls:
     """Adds, names, orders, and removes text layers, and asks for their words."""
 
@@ -716,7 +711,7 @@ class TextLayersControls:
                     "layer name",
                     self._new_name(),
                     single_line=True,
-                    max_length=TEXT_LAYER_NAME_MAX,
+                    max_length=LAYER_NAME_MAX,
                     heading="Layer details",
                 ),
                 *_clip_fields("", "", heading="First text clip"),
@@ -747,7 +742,7 @@ class TextLayersControls:
             look=new_text_look(),
         )
         clips = add_text_clip((), clip, self._duration_sec)
-        layer = new_text_layer(self._new_id(), _clean_name(name), clips)
+        layer = new_text_layer(self._new_id(), clean_layer_name(name), clips)
         self._insert("Add text layer", len(self._layers), layer)
 
     def duplicate(self, layer_id: str) -> None:
@@ -807,7 +802,7 @@ class TextLayersControls:
         layer = find_text_layer(self.session.text, layer_id)
         if layer is None or name == layer.name:
             return
-        name = _clean_name(name)
+        name = clean_layer_name(name)
         if name == layer.name:
             return
         if not self.layer(layer_id).refused("rename it"):
@@ -825,7 +820,7 @@ class TextLayersControls:
             on_confirm=lambda name: self.rename(layer_id, name),
             single_line=True,
             select_all=True,
-            max_length=TEXT_LAYER_NAME_MAX,
+            max_length=LAYER_NAME_MAX,
         )
 
     def prompt_clip_text(self, layer_id: str, *, new: bool = False) -> None:
@@ -950,7 +945,7 @@ class TextLayersControls:
         stem = re.sub(r"\s+\d+$", "", name)
         for number in itertools.count(2):
             ending = f" {number}"
-            numbered = stem[: TEXT_LAYER_NAME_MAX - len(ending)].rstrip() + ending
+            numbered = stem[: LAYER_NAME_MAX - len(ending)].rstrip() + ending
             if numbered not in taken:
                 return numbered
         raise AssertionError("unreachable")

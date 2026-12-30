@@ -121,6 +121,8 @@ MIN_LAYER_COUNT = 1
 DEFAULT_LAYER_SLOTS = ("layer_1", "layer_2", "layer_3", "layer_4")
 DEFAULT_LAYER_Z_ORDER: list[str] = list(DEFAULT_LAYER_SLOTS)
 DEFAULT_NEW_LAYER_STEM: StemSource = "full_mix"
+# A visualizer with no name of its own goes by its stem.
+DEFAULT_VISUALIZER_NAME = ""
 DEFAULT_LAYER_ENABLED = True
 DEFAULT_LAYER_OPACITY = 1.0
 DEFAULT_LAYER_LOCKED = False
@@ -379,6 +381,13 @@ def sparse_effects(
     return out or None
 
 
+def _parse_visualizer_name(slot: str, layer_raw: dict[str, Any]) -> str:
+    raw = layer_raw.get("name", DEFAULT_VISUALIZER_NAME)
+    if not isinstance(raw, str):
+        raise ValueError(f"layers.{slot}.name must be text")
+    return raw
+
+
 def _parse_placement(
     slot: str, layer_raw: dict[str, Any]
 ) -> tuple[bool, Placement, int]:
@@ -612,6 +621,7 @@ def _parse_visualizer(slot: str, layer_raw: dict[str, Any], ctx: ParseCtx) -> An
         preset=_resolve_preset(preset_raw, preset_root),
         preset_folder=_parse_preset_folder(slot, layer_raw, preset_root),
         stem=stem,
+        name=_parse_visualizer_name(slot, layer_raw),
         enabled=bool(layer_raw.get("enabled", DEFAULT_LAYER_ENABLED)),
         opacity=float(layer_raw.get("opacity", DEFAULT_LAYER_OPACITY)),
         audio_gain=clamp_audio_gain(gain_raw)
@@ -733,6 +743,8 @@ def _persist_visualizers(
             "locked": locked,
             "follow_stem": runtime.follow_stem,
         }
+        if runtime.name != DEFAULT_VISUALIZER_NAME:
+            layer_out["name"] = runtime.name
         if preset_folder is not None:
             layer_out["preset_folder"] = preset_folder
         gain = clamp_audio_gain(gain)

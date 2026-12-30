@@ -52,6 +52,9 @@ def _session(library: PresetLibrary, layers: dict[str, tuple[Path, list[Path]]])
         layers={
             slot: SimpleNamespace(
                 stem=stem,
+                name="",
+                enabled=True,
+                locked=False,
                 playlist=playlist_at_dir(folder, catalog=library),
                 preset_list=[PresetListEntry(str(path)) for path in presets],
             )
@@ -213,7 +216,7 @@ def test_dialog_offers_scope_kinds_then_a_choice_within_one(tmp_path: Path) -> N
     harness.modal.set_form_value(0, 1)
     rows = harness.modal.view_state().form_rows
     assert rows[1].label == "Visualizer"
-    assert rows[1].options == ("All visualizers", "Visualizer 1 (drums)", "Visualizer 2 (bass)")
+    assert rows[1].options == ("All visualizers", "VIZ 1: Drums", "VIZ 2: Bass")
     assert rows[2].label == "Re-screen presets screened before"
     assert _to_screen(harness) == "2 presets"
     harness.modal.set_form_value(1, 1)
@@ -282,7 +285,7 @@ def test_a_given_scope_is_shown_locked(tmp_path: Path) -> None:
     harness.controller.prompt(layer_folder_scope(session, library, "layer_1"))
     row = harness.modal.view_state().form_rows[0]
     assert row.locked
-    assert row.options == ("Visualizer 1 (drums) folder: a",)
+    assert row.options == ("VIZ 1: Drums folder: a",)
     assert _to_screen(harness) == "1 preset"
 
 
@@ -291,7 +294,7 @@ def test_list_scope_checks_the_list_and_empty_says_so(tmp_path: Path) -> None:
     harness = _Harness(library, session)
 
     harness.controller.prompt(layer_list_scope(session, "layer_1"))
-    assert harness.modal.view_state().form_rows[0].options == ("Visualizer 1 (drums) preset list",)
+    assert harness.modal.view_state().form_rows[0].options == ("VIZ 1: Drums preset list",)
     assert _to_screen(harness) == "1 preset"
     harness.modal.dismiss()
 

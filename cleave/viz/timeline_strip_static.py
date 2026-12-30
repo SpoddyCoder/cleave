@@ -51,9 +51,9 @@ from cleave.viz.timeline_strip_layout import (
     StripLayout,
     TimeSpan,
     clip_bar_span,
-    layer_num_prefix,
+    layer_name_label,
+    layer_num_label,
     scrollbar_thumb_span,
-    stem_abbrev_label,
     time_in_view,
     time_to_x,
 )
@@ -763,7 +763,6 @@ def build_static_panel(
             state.text_rows[row_index] if row_index < layout.text_rows else None
         )
         layer_index = row_index - layout.text_rows
-        stem_source = state.slot_stems.get(slot, slot)
         row_y = layout.row_y(row_index)
         icon_y = layout.icon_y(row_y)
         row_rect = layout.row_rect(row_y)
@@ -825,10 +824,11 @@ def build_static_panel(
 
         label_color = _row_label_color(lit=focused or browsed, armed=armed)
         layer_num_x = layout.padding
-        stem_abbrev_x = layer_num_x + layout.layer_num_width
+        name_x = layer_num_x + layout.layer_num_width
         num_color = label_color
         # In a take the number is the button that shows and hides the layer.
-        if state.recording and slot in state.record_baseline:
+        in_take = state.recording and slot in state.record_baseline
+        if in_take:
             showing = slot in state.showing_slots
             num_color = _draw_number_button(
                 panel,
@@ -836,12 +836,22 @@ def build_static_panel(
                 lit=showing,
                 hovered=hover_target == "number",
             )
-        num_surf = font.render(layer_num_prefix(layer_index + 1), True, num_color)
-        abbrev_surf = font.render(stem_abbrev_label(stem_source), True, label_color)
+        num_surf = font.render(
+            layer_num_label(layer_index + 1, button=in_take), True, num_color
+        )
+        name_surf = font.render(
+            fit_text_to_width(
+                font,
+                layer_name_label(state.layer_names.get(slot, slot)),
+                layout.name_width,
+            ),
+            True,
+            label_color,
+        )
         num_y = row_y + max(0, (row_h - num_surf.get_height()) // 2)
-        abbrev_y = row_y + max(0, (row_h - abbrev_surf.get_height()) // 2)
+        name_y = row_y + max(0, (row_h - name_surf.get_height()) // 2)
         panel.blit(num_surf, (layer_num_x, num_y))
-        panel.blit(abbrev_surf, (stem_abbrev_x, abbrev_y))
+        panel.blit(name_surf, (name_x, name_y))
 
         # The lit arm button is live-patched.
         panel.blit(

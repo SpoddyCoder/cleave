@@ -226,9 +226,9 @@ def test_switch_names_the_solo_that_hides_the_layer(follow: bool) -> None:
     session = _session(follow=follow)
     session.solo_slot = "layer_2"
     hidden = _enabled_toggle(session, "layer_1")
-    assert navigator_toggle_tooltip(hidden) == "Hidden while 2 Bass is soloed. Click to turn off"
-    title = page_toggle_tooltip(PageToggle(hidden, "layer:layer_1", "1 Drums"), PageStatus())
-    assert title.startswith("Hidden while 2 Bass is soloed")
+    assert navigator_toggle_tooltip(hidden) == "Hidden while VIZ 2: Bass is soloed. Click to turn off"
+    title = page_toggle_tooltip(PageToggle(hidden, "layer:layer_1", "VIZ 1: Drums"), PageStatus())
+    assert title.startswith("Hidden while VIZ 2: Bass is soloed")
     assert _enabled_toggle(session, "layer_2").detail == ""
     session.layers["layer_1"].enabled = False
     assert _enabled_toggle(session, "layer_1").detail == ""

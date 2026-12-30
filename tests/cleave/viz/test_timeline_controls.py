@@ -256,7 +256,7 @@ def test_a_take_ends_solo_and_says_so() -> None:
     assert session.timeline.recording is True
     assert session.solo_slot is None
     assert said == [
-        "Solo ended. Recording 1 Drums. "
+        "Solo ended. Recording VIZ 1: Drums. "
         "Press a visualizer's number to take it out or bring it in"
     ]
     assert effective_layer_enabled(session, "layer_1", 0.0) is True

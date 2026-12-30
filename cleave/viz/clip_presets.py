@@ -270,7 +270,7 @@ def changed_clip_count(
 
 
 def layers_label(session: TuningSession, slots: Sequence[str]) -> str:
-    """``layer 2``, or ``layers 1 and 3``, as the panel numbers them."""
+    """``visualizer 2``, or ``visualizers 1 and 3``, by their number keys."""
     numbers = [
         str(index)
         for index, slot in enumerate(session.layer_z_order, start=1)
@@ -283,7 +283,7 @@ def layers_label(session: TuningSession, slots: Sequence[str]) -> str:
 
 def rows_label(session: TuningSession, keys: Iterable[str]) -> str:
     """The rows *keys* name, in a sentence: each text by its name, then the
-    layers by number, as in ``Credits and layer 2``."""
+    visualizers by number, as in ``Credits and visualizer 2``."""
     keys = set(keys)
     names = [
         text_layer_in_words(layer)
@@ -299,14 +299,14 @@ def rows_label(session: TuningSession, keys: Iterable[str]) -> str:
 
 
 def own_clips_message(session: TuningSession, slots: Sequence[str]) -> str:
-    """Says that *slots* stopped following their stems: "3 Vocals now has its
+    """Says that *slots* stopped following their stems: "VIZ 3: Vocals now has its
     own clips"."""
     has = "has its" if len(slots) == 1 else "have their"
     return f"{_visualizer_names(session, slots)} now {has} own clips"
 
 
 def stops_following_message(session: TuningSession, slots: Sequence[str]) -> str:
-    """Says what an edit to *slots* will do: "3 Vocals will stop following its
+    """Says what an edit to *slots* will do: "VIZ 3: Vocals will stop following its
     stem"."""
     stems = "its stem" if len(slots) == 1 else "their stems"
     return f"{_visualizer_names(session, slots)} will stop following {stems}"

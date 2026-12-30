@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Literal
 
-from cleave.stems import stem_overlay_header
+from cleave.layer_names import visualizer_label
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.session import TuningSession
 from cleave.viz.text_items import (
@@ -35,8 +35,8 @@ LayerType = Literal["visualizer", "text"]
 
 @dataclass(frozen=True)
 class LayerRow:
-    """What every type of layer has. ``name`` is a visualizer's number and stem
-    (``1 Drums``), or a text layer's label (``TXT: Credits``)."""
+    """What every type of layer has. ``name`` is its label: ``VIZ 1: Drums``, or
+    ``TXT: Credits``."""
 
     key: str
     type: LayerType
@@ -66,7 +66,7 @@ def layer_row(session: TuningSession, key: str | None) -> LayerRow | None:
     return LayerRow(
         key,
         "visualizer",
-        f"{number} {stem_overlay_header(layer.stem)}",
+        visualizer_label(number, layer.name, layer.stem),
         layer.enabled,
         layer.locked,
     )

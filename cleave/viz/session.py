@@ -43,6 +43,7 @@ from cleave.config_schema.layers import (
     DEFAULT_LAYER_PLACEMENT,
     DEFAULT_LAYER_OPACITY,
     DEFAULT_NEW_LAYER_STEM,
+    DEFAULT_VISUALIZER_NAME,
     DEFAULT_PRESET_SWITCHING,
     DEFAULT_PRESET_SWITCHING_TRIGGER,
     DEFAULT_PRESET_DURATION,
@@ -544,6 +545,8 @@ class LayerRuntime:
     # Cleave places the row's clips where the stem plays. While off, the row has
     # its own, in ``timeline.lanes``. Turn it off through ``give_own_clips``.
     follow_stem: bool = DEFAULT_LAYER_FOLLOW_STEM
+    # The user's name for it, or empty while it goes by its stem.
+    name: str = DEFAULT_VISUALIZER_NAME
     preset_switching: PresetSwitchingMode = DEFAULT_PRESET_SWITCHING
     preset_switching_trigger: PresetSwitchingTrigger = DEFAULT_PRESET_SWITCHING_TRIGGER
     preset_duration: float = DEFAULT_PRESET_DURATION
@@ -952,6 +955,7 @@ def session_from_cfg(
                 enabled=layer_cfg.enabled,
                 locked=layer_cfg.locked,
                 follow_stem=layer_cfg.follow_stem,
+                name=layer_cfg.name,
                 preset_switching=layer_cfg.preset_switching,
                 preset_switching_trigger=layer_cfg.preset_switching_trigger,
                 preset_duration=layer_cfg.preset_duration,

@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
 import pygame
 
-from cleave.timeline import stem_abbreviation
+from cleave.layer_names import LAYER_NAME_MAX, STRIP_VISUALIZER_TAG
 from cleave.viz.icon_button import icon_gap, icon_row, transport_button_gap
 from cleave.viz.material_icons import visibility_icon_slot_width
 from cleave.viz.theme import palette, timeline_panel_height_px, timeline_ui_metrics
@@ -215,7 +216,7 @@ def transport_button_rects(
 ) -> CornerRects:
     """Rects of ``CORNER_BUTTONS`` in the corner above the row headers.
 
-    Play sits over the row labels (layer number and stem), record over the
+    Play sits over the row labels (layer number and name), record over the
     arm buttons, and grid over the other row buttons, stopping *padding*
     short of the ruler like the row buttons stop short of the bars. The
     transport's button gap separates them. Rects are in upload coordinates (top of the
@@ -249,30 +250,42 @@ def playhead_x(
     return time_to_x(position_sec, bar_left, bar_width, view_start_sec, view_end_sec)
 
 
-def layer_num_prefix(layer_num: int) -> str:
-    return f" {layer_num} "
+# Characters of a visualizer's name the row headers always have room for, those
+# of the longest stem's, so stepping through the stems does not move the bars.
+_LAYER_NAME_MIN = 6
 
 
-def stem_abbrev_label(stem: str) -> str:
-    return f" {stem_abbreviation(stem)} "
+def layer_num_label(layer_num: int, *, button: bool = False) -> str:
+    """The start of a layer row's label, as in ``V1: Drums``. As a take's
+    *button* it has no colon, and is as wide."""
+    return f" {STRIP_VISUALIZER_TAG}{layer_num}{' ' if button else ':'}"
 
 
-def stem_label_text(layer_num: int, stem: str) -> str:
-    return f"{layer_num_prefix(layer_num)}{stem_abbrev_label(stem)}"
+def layer_name_label(name: str) -> str:
+    return f" {name} "
+
+
+def layer_name_width(font: pygame.font.Font, names: Iterable[str]) -> int:
+    """Width the row headers give layer names: enough for the longest, up to
+    the most a name takes."""
+    widest = max(
+        (font.size(name[:LAYER_NAME_MAX])[0] for name in names), default=0
+    )
+    return max(widest, font.size("M" * _LAYER_NAME_MIN)[0]) + font.size("  ")[0]
 
 
 def row_prefix_width(
     layer_num_width: int,
-    stem_abbrev_width: int,
+    name_width: int,
     row_height: int,
     *,
     padding: int,
 ) -> int:
-    """Width of a row's header: number, stem, buttons, and a *padding*
+    """Width of a row's header: number, name, buttons, and a *padding*
     margin before the bar, matching the margin left of the number."""
     return (
         layer_num_width
-        + stem_abbrev_width
+        + name_width
         + header_buttons_width(visibility_icon_slot_width(row_height))
         + padding
     )
@@ -306,7 +319,7 @@ class StripLayout:
     # A take is running, so each layer row's number is a button.
     number_buttons: bool
     layer_num_width: int
-    stem_abbrev_width: int
+    name_width: int
     badge_reserve: int
     # Bar numbers between the time ruler and the rows; part of badge_reserve.
     bar_lane_h: int
@@ -332,8 +345,8 @@ class StripLayout:
 
     @property
     def label_width(self) -> int:
-        """Width of a row's label: layer number and stem abbreviation."""
-        return self.layer_num_width + self.stem_abbrev_width
+        """Width of a row's label: layer number and name."""
+        return self.layer_num_width + self.name_width
 
     def row_y(self, display_i: int) -> int:
         """Top of a row, which is outside the rows area when scrolled out of view."""
@@ -517,12 +530,15 @@ def compute_strip_layout(
     bar_lane: bool = False,
     row_offset: int = 0,
     text_rows: int = 0,
+    layer_names: Iterable[str] = (),
 ) -> StripLayout | None:
     """Lay the strip out for *row_count* rows, or None when there is no room.
 
     The first *text_rows* of them are text rows, and the rest layers. Rows
     that do not fit the band scroll by *row_offset*, and a scrollbar
     takes the right end of the bars.
+
+    *layer_names* are what the labels call the layers.
 
     While *recording*, a layer row's number is a button.
 
@@ -559,11 +575,11 @@ def compute_strip_layout(
     )
     panel_w = band_w
 
-    prefix = layer_num_prefix(max(row_count - text_rows, 1))
+    prefix = layer_num_label(max(row_count - text_rows, 1))
     layer_num_width = font.render(prefix, True, palette().label).get_width()
-    stem_abbrev_width = font.render(stem_abbrev_label("drums"), True, palette().label).get_width()
+    name_width = layer_name_width(font, layer_names)
     prefix_width = row_prefix_width(
-        layer_num_width, stem_abbrev_width, icon_h, padding=padding
+        layer_num_width, name_width, icon_h, padding=padding
     )
     bar_left = padding + prefix_width
     rows_bar_w = metrics.scrollbar_height + metrics.scrollbar_gap if rows.max_offset else 0
@@ -585,7 +601,7 @@ def compute_strip_layout(
         slot_w=visibility_icon_slot_width(icon_h),
         number_buttons=recording,
         layer_num_width=layer_num_width,
-        stem_abbrev_width=stem_abbrev_width,
+        name_width=name_width,
         badge_reserve=badge_reserve,
         bar_lane_h=timeline_bar_lane_px(font_size) if bar_lane else 0,
         bar_top=padding,

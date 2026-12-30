@@ -14,9 +14,9 @@ In the [screenshot of the editor](the-editor.md), the strip (number 7) has a cli
 
 Each row of the strip is a layer, in the same order as the Layers list in the navigator: text at the top, then a line, then the visualizers. Coloured blocks, called **clips**, show when the layer is in, and gaps show when it is out. Red lines are song markers, and the white line is the playhead.
 
-A text row's header has its [name](text.md#naming-text) and a power icon. Each visualizer row's header holds:
+The strip is short of room, so it shortens **VIZ** to **V** and **TXT** to **T**. A text row's header has its [name](text.md#naming-text), such as **T: Credits**, and a power icon. Each visualizer row's header holds:
 
-- the visualizer **number** and stem; while you [record a take](#recording-a-take), the number of a row in the take becomes a button that shows and hides the visualizer
+- the visualizer's **number** and [name](layers.md#naming-visualizers), such as **V1: Drums**; while you [record a take](#recording-a-take), the number of a row in the take becomes a button that shows and hides the visualizer
 - **arm**, which chooses the visualizer for [recording a take](#recording-a-take); it stays lit until you click it again
 - the **waveform** (Follow stem), lit blue while the visualizer [follows its stem](#visualizers-that-follow-their-stems); click it to follow the stem, or to keep the stem's clips as your own
 - **S** (solo), to isolate the visualizer; the other visualizers' clips turn grey while it lasts
@@ -68,7 +68,7 @@ Text rows have no opacity, blend, cuts, or arm button, so those keys do nothing 
 
 Every visualizer in a new project follows its stem: it comes in while its stem is playing and goes out while it is quiet, with no timeline to build. A vocal visualizer waits for the singer, and a bass visualizer drops out with the bass. Cleave works out where each stem plays from the song's analysis when the project opens, and places the clips for you. They have a muted fill and an outline on the strip.
 
-To change what a stem does, edit its clips like any others: drag or trim one, split it, delete it, or [record a take](#recording-a-take) over it. The visualizer then keeps all the clips it had as its own, with your change, and stops following its stem. Nothing else in the picture moves, and a message says so, such as **3 Vocals now has its own clips**. Clicking a clip only selects it, and Esc during a drag leaves the visualizer following. **Snap clips** and **Set visualizer cuts** do the same to each visualizer they change, though Snap clips leaves it unticked until you choose it.
+To change what a stem does, edit its clips like any others: drag or trim one, split it, delete it, or [record a take](#recording-a-take) over it. The visualizer then keeps all the clips it had as its own, with your change, and stops following its stem. Nothing else in the picture moves, and a message says so, such as **VIZ 3: Vocals now has its own clips**. Clicking a clip only selects it, and Esc during a drag leaves the visualizer following. **Snap clips** and **Set visualizer cuts** do the same to each visualizer they change, though Snap clips leaves it unticked until you choose it.
 
 [Generate timeline](song-markers-and-generate.md#generate-a-whole-timeline) also gives clips to every visualizer it arranges, and so can the commands under [Filling and clearing rows](#filling-and-clearing-rows). One visualizer can follow its stem beside others with their own clips.
 

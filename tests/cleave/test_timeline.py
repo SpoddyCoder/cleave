@@ -42,7 +42,6 @@ from cleave.timeline import (
     punch_lane,
     should_accept_toggle,
     snap_lane_to_beats,
-    stem_abbreviation,
     strip_lane_range,
 )
 
@@ -105,22 +104,6 @@ def _env(
         duration_sec=duration_sec,
     )
     return lane_level_envelope(t_sec, breakpoints)
-
-
-def test_stem_abbreviation_maps_known_stems() -> None:
-    assert stem_abbreviation("drums") == "D"
-    assert stem_abbreviation("bass") == "B"
-    assert stem_abbreviation("vocals") == "V"
-    assert stem_abbreviation("other") == "O"
-
-
-def test_stem_abbreviation_full_mix() -> None:
-    assert stem_abbreviation("full_mix") == "M"
-
-
-def test_stem_abbreviation_rejects_unknown_stem() -> None:
-    with pytest.raises(ValueError, match="unknown stem"):
-        stem_abbreviation("synth")  # type: ignore[arg-type]
 
 
 def test_lane_level_at_uses_concrete_baseline() -> None:

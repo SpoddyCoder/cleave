@@ -24,7 +24,7 @@ from cleave.viz.shell_inspector_mixer import (
     limiter_text,
     mixer_layer_label,
     mixer_card_three_line,
-    mixer_layer_number,
+    mixer_layer_tag,
     mix_tooltip,
     opacity_at,
     opacity_tooltip,
@@ -142,15 +142,15 @@ def test_opacity_at_maps_the_rail_and_clamps() -> None:
     assert opacity_at(100.0, 200.0, 50.0) == 0
 
 
-def test_card_number_leads_its_label_and_follows_the_stack_order() -> None:
+def test_card_tag_leads_its_label_and_follows_the_stack_order() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     controls.session.layer_z_order[:] = ["layer_2", "layer_1"]
     view = controls.build_view_state(paused=True, position_sec=0.0)
     for slot in ("layer_1", "layer_2"):
-        number = mixer_layer_number(view, slot)
-        assert mixer_layer_label(view, slot).startswith(f"{number}  ")
-    assert mixer_layer_number(view, "layer_2") == "1"
-    assert mixer_layer_number(view, "layer_1") == "2"
+        tag = mixer_layer_tag(view, slot)
+        assert mixer_layer_label(view, slot).startswith(f"{tag}: ")
+    assert mixer_layer_tag(view, "layer_2") == "VIZ 1"
+    assert mixer_layer_tag(view, "layer_1") == "VIZ 2"
 
 
 def test_regions_tooltip_lists_every_layer_holding_part_of_the_frame() -> None:

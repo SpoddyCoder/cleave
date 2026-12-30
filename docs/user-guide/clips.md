@@ -8,7 +8,7 @@ A clip is a stretch of time when a layer plays. This page covers moving, trimmin
 
 A layer's lock and the timeline's lock each hold its clips, whether it is a visualizer or text. For text that includes how each clip looks and where it sits. With either on you can still select them, but not change them. A locked visualizer that follows its stem still moves with it; to pin its clips, click its waveform button to keep them as your own, then lock it.
 
-Click a clip to select it and edit its details in the inspector. The inspector's title names the visualizer, such as Timeline > 3  Vocals > Clip, with the clip's start and end under it. Its settings sit under headings: **Preset** (the preset, and what happens to it at the clip's start), **Timing** (start and end), **Cuts** (cut in and cut out), and, while the layout is stack, **Mix** (opacity and blend).
+Click a clip to select it and edit its details in the inspector. The inspector's title names the visualizer, such as Timeline > VIZ 3: Vocals > Clip, with the clip's start and end under it. Its settings sit under headings: **Preset** (the preset, and what happens to it at the clip's start), **Timing** (start and end), **Cuts** (cut in and cut out), and, while the layout is stack, **Mix** (opacity and blend).
 
 | To do this | Do this |
 | --- | --- |
@@ -43,7 +43,7 @@ Select several clips to edit them together, on one visualizer or across visualiz
 
 The clip keys act on every selected clip: `,` and `.` nudge each one's opacity, B, C, and Shift+C set them all to the next blend, cut in, or cut out after the clip you clicked last, Delete deletes them all once you confirm, and Ctrl+K splits each one the playhead crosses. Each is one step for Ctrl+Z. Dragging an end still trims only that clip.
 
-The inspector shows the selection on the page of any visualizer it includes, titled such as Timeline > 6 clips on 3 layers (or Timeline > 2  Bass > 4 clips on one visualizer), with the span from the first clip's start to the last one's end under it. It lists cut in, cut out, and, while the layout is stack or it is a [placed visualizer](layers.md#placement), opacity and blend; a setting that differs between the clips reads **mixed**, and changing it sets it on them all. A clip's preset, its start and end, and what happens at its start belong to one clip, so they show only when it is selected on its own. Right-click a selected clip for the items that act on them all: Split at playhead, Cut in, Cut out, and Delete clips.
+The inspector shows the selection on the page of any visualizer it includes, titled such as Timeline > 6 clips on 3 layers (or Timeline > VIZ 2: Bass > 4 clips on one visualizer), with the span from the first clip's start to the last one's end under it. It lists cut in, cut out, and, while the layout is stack or it is a [placed visualizer](layers.md#placement), opacity and blend; a setting that differs between the clips reads **mixed**, and changing it sets it on them all. A clip's preset, its start and end, and what happens at its start belong to one clip, so they show only when it is selected on its own. Right-click a selected clip for the items that act on them all: Split at playhead, Cut in, Cut out, and Delete clips.
 
 ### Copying and pasting clips
 

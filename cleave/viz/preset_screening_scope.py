@@ -24,7 +24,7 @@ from cleave.preset_library import (
     collection_label,
 )
 from cleave.preset_list_entry import entry_paths
-from cleave.stems import stem_control_label
+from cleave.viz.strip_rows import row_name
 
 if TYPE_CHECKING:
     from cleave.viz.session import TuningSession
@@ -206,8 +206,7 @@ def dialog_scope_groups(
 
 
 def _layer_name(session: TuningSession, slot: str) -> str:
-    number = session.layer_z_order.index(slot) + 1
-    return f"Visualizer {number} ({stem_control_label(session.layers[slot].stem)})"
+    return row_name(session, slot)
 
 
 def _folder_name(session: TuningSession, slot: str) -> str:

@@ -9,6 +9,7 @@ from cleave.viz.clip_selection import ClipSelection
 from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
 from tests.support.config import TEST_LAYER_STEMS
 from cleave.stems import FOUR_STEM_NAMES
+from cleave.layer_names import LAYER_NAME_MAX
 from cleave.timeline import (
     LEVEL_EPS,
     SlotCue,
@@ -17,7 +18,6 @@ from cleave.timeline import (
     canonicalize,
     lane_level_at,
     lane_level_segments,
-    stem_abbreviation,
 )
 from cleave.viz.icon_button import icon_gap, transport_button_gap
 from cleave.viz.material_icons import visibility_icon_slot_width
@@ -53,14 +53,14 @@ from cleave.viz.timeline_strip_layout import (
     grid_button_width,
     header_button_x,
     header_buttons_width,
-    layer_num_prefix,
+    layer_name_label,
+    layer_name_width,
+    layer_num_label,
     playhead_x,
     row_header_target_at,
     row_prefix_width,
     timeline_band_height_px,
     timeline_band_min_height_px,
-    stem_abbrev_label,
-    stem_label_text,
     time_to_x,
 )
 from cleave.viz.timeline_strip_live import (
@@ -95,8 +95,8 @@ def _draw(
 def test_row_prefix_width_includes_header_buttons() -> None:
     pygame.init()
     font = overlay_font(timeline_ui_metrics().font_size)
-    layer_num_w = font.render(layer_num_prefix(4), True, (255, 255, 255)).get_width()
-    abbrev_w = font.render(stem_abbrev_label("drums"), True, (255, 255, 255)).get_width()
+    layer_num_w = font.render(layer_num_label(4), True, (255, 255, 255)).get_width()
+    abbrev_w = font.render(layer_name_label("Drums"), True, (255, 255, 255)).get_width()
     row_h = 20
     slot_w = visibility_icon_slot_width(row_h)
     assert slot_w == row_h
@@ -134,7 +134,7 @@ def test_layer_num_width_probe_scales_with_eight_layers() -> None:
     _draw(overlay, surface, strip_view_state(layer_z_order=order))
 
     font = overlay_font(timeline_ui_metrics().font_size)
-    expected = font.render(layer_num_prefix(8), True, (255, 255, 255)).get_width()
+    expected = font.render(layer_num_label(8), True, (255, 255, 255)).get_width()
     assert overlay._layer_num_width == expected
 
 
@@ -155,7 +155,7 @@ def test_bar_runs_from_header_buttons_to_right_padding() -> None:
 
     assert bar_left == padding + row_prefix_width(
         overlay._layer_num_width,
-        overlay._stem_abbrev_width,
+        overlay._name_width,
         row_h,
         padding=padding,
     )
@@ -269,7 +269,7 @@ def _header_x(overlay: TimelineOverlay, target: str) -> int:
     return header_button_x(
         target,
         padding=overlay._padding,
-        label_width=overlay._layer_num_width + overlay._stem_abbrev_width,
+        label_width=overlay._layer_num_width + overlay._name_width,
         slot_w=layout.slot_w,
     )
 
@@ -353,7 +353,7 @@ def test_armed_stem_label_uses_highlight() -> None:
     found_highlight = any(
         surface.get_at((x, y))[:3] == palette().highlight
         for y in range(top, top + row_h)
-        for x in range(left, left + overlay._stem_abbrev_width)
+        for x in range(left, left + overlay._name_width)
     )
     assert found_highlight
 
@@ -601,15 +601,31 @@ def test_cue_times_for_stem_clamps_to_duration() -> None:
     assert cue_times_for_stem(lane, 10.0) == [5.0]
 
 
-def test_stem_labels_use_abbreviations() -> None:
-    assert stem_abbreviation("drums") == "D"
-    assert stem_abbreviation("bass") == "B"
-    assert stem_abbreviation("vocals") == "V"
-    assert stem_abbreviation("other") == "O"
-    assert layer_num_prefix(1) == " 1 "
-    assert stem_abbrev_label("drums") == " D "
-    assert stem_label_text(1, "drums") == " 1  D "
-    assert stem_label_text(4, "bass") == " 4  B "
+def test_layer_row_labels() -> None:
+    assert layer_num_label(1) + layer_name_label("Drums") == " V1: Drums "
+    # As a take's button, the number gives up its colon and keeps its width.
+    assert layer_num_label(4, button=True) == " V4 "
+
+
+def test_the_header_widens_only_for_a_name_longer_than_any_stem() -> None:
+    pygame.init()
+    font = overlay_font(timeline_ui_metrics().font_size)
+    stems = layer_name_width(font, ["Drums"])
+    assert layer_name_width(font, ["Vocals", "Mix"]) == stems
+    longest = layer_name_width(font, ["Drums", "M" * LAYER_NAME_MAX])
+    assert longest > stems
+    # A project file may hold a longer name than the editor takes.
+    assert layer_name_width(font, ["M" * 40]) == longest
+
+
+def test_a_text_name_of_any_length_the_editor_takes_fits_its_row() -> None:
+    pygame.init()
+    overlay = TimelineOverlay()
+    surface = pygame.Surface((1280, 720), pygame.SRCALPHA)
+    _draw(overlay, surface, strip_view_state())
+    font = overlay_font(timeline_ui_metrics().font_size)
+    label = " T: " + "M" * LAYER_NAME_MAX
+    assert font.size(label)[0] <= overlay.layout.text_label_width
 
 
 def test_playhead_x_at_known_position() -> None:
@@ -1372,7 +1388,7 @@ def test_hit_at_maps_ruler_rows_prefix_and_gaps() -> None:
     corner_y = py - 2
     play = overlay.hit_at(px + 9, corner_y)
     record = overlay.hit_at(
-        px + 8 + overlay._layer_num_width + overlay._stem_abbrev_width + 2, corner_y
+        px + 8 + overlay._layer_num_width + overlay._name_width + 2, corner_y
     )
     assert play is not None and play.target == "play" and play.row is None
     assert record is not None and record.target == "record"

@@ -56,6 +56,7 @@ def test_layer_page_holds_only_its_own_rows() -> None:
         RowKind.TRACK_ENABLED,
         RowKind.TRACK_SOLO,
         RowKind.TRACK_LOCKED,
+        RowKind.TRACK_NAME,
         RowKind.TRACK_ON_SCREEN,
         RowKind.TRACK_AUDIO_HEADER,
         RowKind.TRACK_STEM,

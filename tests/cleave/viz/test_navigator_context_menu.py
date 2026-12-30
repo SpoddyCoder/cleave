@@ -118,7 +118,7 @@ def test_layer_page_lists_its_layers_switches() -> None:
         "navigator.toggle.lock",
     ]
     solo = items["navigator.toggle.solo"]
-    assert solo.label.startswith("Solo (1 ")
+    assert solo.label.startswith("Solo (VIZ 1: ")
     assert solo.shortcut == "S"
     solo.run()
     assert controls.session.solo_slot == "layer_1"

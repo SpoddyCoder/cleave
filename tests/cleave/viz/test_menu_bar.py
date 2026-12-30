@@ -1342,7 +1342,7 @@ def test_directory_nav_button_press_skips_the_row_action(
     controls.layer_mutations = MagicMock()
     controls.inline_edit = InlineEditController()
     controls.value_nudge = SimpleNamespace(armed=False, desc=None, forward=False)
-    controls.session.layers = {slot: SimpleNamespace(locked=False, stem="drums")}
+    controls.session.layers = {slot: SimpleNamespace(locked=False, stem="drums", name="")}
     controls.session.layer_z_order = (slot,)
     overlay = _Overlay()
     overlay.visibility = 1.0

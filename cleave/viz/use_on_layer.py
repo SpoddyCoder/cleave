@@ -43,7 +43,7 @@ def use_on_layer_spec(
     return ListSpec(
         title=USE_ON_LAYER_TITLE,
         rows=tuple(
-            ListRow(f"Visualizer {row_name(session, slot)}", detail(slot))
+            ListRow(row_name(session, slot), detail(slot))
             for slot in slots
         ),
         actions=(

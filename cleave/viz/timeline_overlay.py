@@ -71,7 +71,7 @@ class TimelineOverlay:
         self._row_gap_override = row_gap
         self._panel_rect: tuple[int, int, int, int] | None = None
         self._layer_num_width: int = 0
-        self._stem_abbrev_width: int = 0
+        self._name_width: int = 0
         self._bar_layout: tuple[int, int] | None = None
         self._row_layout: list[RowLayoutEntry] = []
         self._cache = TimelinePanelCache()
@@ -222,11 +222,12 @@ class TimelineOverlay:
             bar_lane=state.bar_lane,
             row_offset=state.row_offset,
             text_rows=len(state.text_rows),
+            layer_names=state.layer_names.values(),
         )
         if layout is None:
             return None
         self._layer_num_width = layout.layer_num_width
-        self._stem_abbrev_width = layout.stem_abbrev_width
+        self._name_width = layout.name_width
         self._bar_layout = (layout.bar_left, layout.bar_width)
 
         panel_w = layout.panel_w

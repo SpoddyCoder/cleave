@@ -86,7 +86,7 @@ def test_layers_in_strip_order_with_only_own_visualizers_ticked() -> None:
     controls.session.layers[_OTHER].follow_stem = True
     _open(controls)
     labels = [row.label for row in _rows(controls)]
-    assert labels[1:] == ["1 Drums", "2 Bass", "snap to"]
+    assert labels[1:] == ["VIZ 1: Drums", "VIZ 2: Bass", "snap to"]
     assert _ticks(controls) == [0, 1, 0]
 
 
@@ -250,4 +250,6 @@ def test_many_layers_scroll_under_options_that_stay() -> None:
     assert (len(view.form_rows), view.form_count) == (9, 12)
     assert view.form_rows[-1].label == "snap to"
     controls.modal_host.scroll_rows(20)
-    assert [row.label[0] for row in _rows(controls)[:-1]] == list("12345678")
+    assert [row.label.split(":")[0] for row in _rows(controls)[:-1]] == [
+        f"VIZ {number}" for number in range(1, 9)
+    ]

@@ -405,6 +405,15 @@ def test_write_session_snapshot_persist_layers_round_trip(layer_count: int) -> N
     _snapshot_round_trip_layer_count(layer_count)
 
 
+def test_a_visualizers_name_reads_back_and_must_be_text(tmp_path: Path) -> None:
+    layer = {"id": "layer_1", "type": "visualizer", "stem": "drums", "preset": "a/"}
+    named, _texts = _parse_layers({"layers": [{**layer, "name": "Kick"}]}, tmp_path)
+    unnamed, _texts = _parse_layers({"layers": [layer]}, tmp_path)
+    assert (named["layer_1"].name, unnamed["layer_1"].name) == ("Kick", "")
+    with pytest.raises(ValueError, match="layers.layer_1.name must be text"):
+        _parse_layers({"layers": [{**layer, "name": 3}]}, tmp_path)
+
+
 def test_write_session_snapshot_uses_session_z_order_when_valid() -> None:
     session_order = ["layer_4", "layer_1", "layer_2", "layer_3"]
     with tempfile.TemporaryDirectory() as tmp:

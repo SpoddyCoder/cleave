@@ -6,6 +6,7 @@ from pathlib import Path
 
 from cleave.viz.clip_selection import ClipSelection
 from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
+from cleave.stems import stem_overlay_header
 from cleave.timeline import (
     SlotCue,
     TimelineFadeGroup,
@@ -148,8 +149,8 @@ def strip_view_state(
     lane_map = dict(lanes or {})
     return TimelineViewState(
         layer_z_order=order,
-        slot_stems={
-            slot: TEST_LAYER_STEMS.get(slot, "drums")
+        layer_names={
+            slot: stem_overlay_header(TEST_LAYER_STEMS.get(slot, "drums"))
             for slot in order
         },
         lanes=lane_map,

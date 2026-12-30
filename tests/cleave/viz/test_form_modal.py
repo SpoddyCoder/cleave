@@ -664,8 +664,8 @@ def _checkbox_form(modal: ModalHost, confirmed: list[FormValues]) -> None:
         FormSpec(
             title="Pick layers",
             fields=(
-                FormField("one", "1 Drums", ("off", "on"), 1, checkbox=True),
-                FormField("two", "2 Bass", ("off", "on"), 0, checkbox=True),
+                FormField("one", "VIZ 1: Drums", ("off", "on"), 1, checkbox=True),
+                FormField("two", "VIZ 2: Bass", ("off", "on"), 0, checkbox=True),
             ),
             confirm_label="Go",
             on_confirm=confirmed.append,
@@ -708,7 +708,7 @@ def test_checkbox_help_names_space() -> None:
     modal.prompt_form(
         FormSpec(
             title="Pick layers",
-            fields=(FormField("one", "1 Drums", ("off", "on"), checkbox=True, help=("Tick it.",)),),
+            fields=(FormField("one", "VIZ 1: Drums", ("off", "on"), checkbox=True, help=("Tick it.",)),),
             confirm_label="Go",
             on_confirm=lambda _values: None,
         )

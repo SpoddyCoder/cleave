@@ -1,5 +1,5 @@
-"""Context menu items for every type of layer: what Add layer offers, and
-Move up and Move down."""
+"""Context menu items for every type of layer: what Add layer offers, Rename,
+and Move up and Move down."""
 
 from __future__ import annotations
 
@@ -42,6 +42,20 @@ def add_submenu(layers: LayerRowControls, item_id: str) -> ContextSubmenu:
         label="Add layer",
         items=add_items(layers, item_id),
         shortcut="Ctrl+L",
+    )
+
+
+def rename_item(
+    session: TuningSession, key: str, run: Callable[[], None], id_prefix: str
+) -> ContextMenuItem:
+    """Rename the layer *key* names, through *run*. Its lock holds its name."""
+    hint = row_lock_reason(session, key, "rename it")
+    return ContextMenuItem(
+        id=f"{id_prefix}.rename",
+        label="Rename\u2026",
+        run=run,
+        enabled=hint is None,
+        hint=hint,
     )
 
 

@@ -9,7 +9,7 @@ from cleave.viz.context_menu import (
     ContextMenuItem,
 )
 from cleave.viz.clip_presets import row_lock_reason
-from cleave.viz.layer_row_menu import move_items
+from cleave.viz.layer_row_menu import move_items, rename_item
 from cleave.viz.take_waits import EDIT_CLIPS, take_hint
 from cleave.viz.text_items import text_layer_id_of
 from cleave.viz.text_layer_controls import TextLayersControls
@@ -35,7 +35,6 @@ def text_layer_items(
         return row_lock_reason(layers.session, key or "", what)
 
     switch_hint = hint("turn it on or off")
-    rename_hint = hint("rename it")
     delete_hint = hint("delete it")
     layer = layers.layer(layer_id)
     enabled = layer.enabled
@@ -54,12 +53,8 @@ def text_layer_items(
     )
     return (
         *(switch if on_off else ()),
-        ContextMenuItem(
-            id=f"{id_prefix}.rename",
-            label="Rename\u2026",
-            run=lambda: layers.prompt_rename(layer_id),
-            enabled=rename_hint is None,
-            hint=rename_hint,
+        rename_item(
+            layers.session, layer.key, lambda: layers.prompt_rename(layer_id), id_prefix
         ),
         ContextMenuItem(
             id=f"{id_prefix}.duplicate",

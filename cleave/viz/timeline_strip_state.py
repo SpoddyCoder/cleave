@@ -6,7 +6,6 @@ import bisect
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from cleave.stems import StemSource
 from cleave.text_layers import TextClip
 from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
 from cleave.viz.preset_schedule import RowPresets
@@ -44,7 +43,8 @@ class TimelineViewState:
     position_sec: float
     duration_sec: float
     focus_row: int  # index into row_keys (0 = the top row)
-    slot_stems: dict[str, StemSource] = field(default_factory=dict)
+    # What each layer row's label calls it.
+    layer_names: dict[str, str] = field(default_factory=dict)
     # Layers that are on, whose power buttons are lit.
     enabled_slots: frozenset[str] = frozenset()
     # Layers showing at the playhead during a take, whose numbers are lit.

@@ -363,8 +363,8 @@ def test_every_page_has_the_same_title_in_every_mode(split: bool) -> None:
     assert drawn["one-at-a-time"] == drawn["keep-open"]
     assert drawn["compact"] == drawn["keep-open"]
     for page_id, title in drawn["compact"].items():
-        # A page id in place of its name. A text layer's label has a colon.
-        named = title.replace("TXT: ", "")
+        # A page id in place of its name. A layer's label has a colon and a space.
+        named = title.replace(": ", " ")
         assert ":" not in named and "_" not in named, page_id
         assert title.count(" > ") >= page_id.startswith(("layer:", "layers."))
 
@@ -380,7 +380,7 @@ def test_a_page_opened_partway_through_a_frame_is_named(mode: str) -> None:
     stale = controls.navigator.rows()
     page = layer_page_node_id("layer_1", "milkdrop_preset")
     title = inspector_title(page_nodes(controls.session, page, stale), page)
-    assert title.startswith("Layers > 1") and title.endswith("Milkdrop Preset")
+    assert title.startswith("Layers > VIZ 1: ") and title.endswith("Milkdrop Preset")
 
 
 def test_compact_keeps_the_open_page_when_its_layers_icon_is_pressed() -> None:

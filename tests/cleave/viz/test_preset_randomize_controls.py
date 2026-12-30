@@ -163,7 +163,7 @@ def test_directory_only_leaves_never_layers_alone(tmp_path: Path) -> None:
     modal.set_form_value(3, 1)  # directory only
     table = modal.view_state().form_table
     assert table is not None
-    assert table.row("1 Drums") == ("never", "keeps its preset")
+    assert table.row("VIZ 1: Drums") == ("never", "keeps its preset")
     assert "Changes 1 visualizer" in (modal.view_state().form_info or "")
     modal.handle_keydown(keydown(pygame.K_RETURN))
     assert session.layers["layer_1"].playlist.current_dir == start

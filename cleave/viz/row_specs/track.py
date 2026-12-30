@@ -41,6 +41,7 @@ from cleave.config_schema.render.post_fx import (
     COLOUR_HUE_DEG_MAX,
     COLOUR_SATURATION_PCT_MAX,
 )
+from cleave.layer_names import LAYER_NAME_MAX, visualizer_name
 from cleave.layer_colour import LAYER_TINT_AMOUNT_PCT_MAX
 from cleave.viz.inline_edit import ColourTarget
 from cleave.effects.constants import EFFECT_PCT_MAX, EFFECT_PCT_MIN
@@ -70,6 +71,23 @@ MIX_BLEND_STEP_LARGE = 10
 def _track_block(state: TuningViewState, desc: RowDescriptor) -> TrackBlock:
     assert desc.slot is not None
     return state.tracks[desc.slot]
+
+def _format_track_name(state: TuningViewState, desc: RowDescriptor) -> str:
+    layer = _track_block(state, desc).runtime
+    return visualizer_name(layer.name, layer.stem)
+
+
+def _edit_track_name(controls: TuningControls, desc: RowDescriptor) -> None:
+    assert desc.slot is not None
+    slot = desc.slot
+    layer = controls.session.layers[slot]
+    controls.inline_edit.begin_text(
+        desc,
+        visualizer_name(layer.name, layer.stem),
+        lambda name: controls.layer_lifecycle.rename(slot, name),
+        max_length=LAYER_NAME_MAX,
+    )
+
 
 def _format_track_stem(state: TuningViewState, desc: RowDescriptor) -> str:
     return stem_control_label(_track_block(state, desc).runtime.stem)
@@ -1006,6 +1024,20 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         parent_group="track",
         blocked_by_section_lock=False,
+    ),
+    RowKind.TRACK_NAME: RowSpec(
+        affordance=RowAffordance.VALUE_TEXT,
+        panel_label="layer name",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_track_name,
+        apply_action=_edit_track_name,
+        help_title="Visualizer Name",
+        help_entries=(("Enter", "edit the name"),),
+        help_description=(
+            f"What this visualizer is called in the editor, in up to {LAYER_NAME_MAX} characters. It goes by its driving stem until you type a name; clear the name to go back to that. It never shows on the video.",
+        ),
+        parent_group="track",
+        blocked_by_section_lock=True,
     ),
     RowKind.TRACK_AUDIO_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,

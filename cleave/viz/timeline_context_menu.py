@@ -30,6 +30,7 @@ from cleave.viz.clip_context_menu import (
 from cleave.viz.row_fill_controls import RowFillController, whole_song_label
 from cleave.viz.strip_rows import is_text_key
 from cleave.viz.text_layer_controls import TextLayersControls
+from cleave.viz.layer_row_menu import rename_item
 from cleave.viz.text_layer_menu import text_layer_items
 from cleave.viz.timeline_text_edits import TextClipEditor
 from cleave.viz.session import TuningSession
@@ -77,6 +78,8 @@ class TimelineRowMenuActions(Protocol):
     def browse_list_preset(self, slot: str, index: int) -> None: ...
 
     def convert_to_each_clip(self, slot: str) -> None: ...
+
+    def prompt_rename_visualizer(self, slot: str) -> None: ...
 
 
 def timeline_row_menu(
@@ -221,6 +224,12 @@ def timeline_row_menu_entries(
         *lead(clip_entries),
         arm,
         solo,
+        rename_item(
+            session,
+            slot,
+            lambda: actions.prompt_rename_visualizer(slot),
+            "timeline.row",
+        ),
         CONTEXT_SEPARATOR,
         *_fill_entries(actions.row_fill, session, slot),
     )

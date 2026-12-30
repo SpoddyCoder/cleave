@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 import pygame
 
-from cleave.stems import stem_overlay_header
+from cleave.layer_names import visualizer_name
 from cleave.viz.commands import (
     MENUS,
     Command,
@@ -63,7 +63,7 @@ def menus_for_session(session: Any) -> tuple[Menu, ...]:
     not menu rows.
     """
     slots = tuple(
-        (slot, stem_overlay_header(session.layers[slot].stem))
+        (slot, visualizer_name(session.layers[slot].name, session.layers[slot].stem))
         for slot in session.layer_z_order
     )
     if not slots:

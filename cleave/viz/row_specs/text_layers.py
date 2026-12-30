@@ -14,10 +14,10 @@ from cleave.config_schema.text_layers import (
     TEXT_ANIMATION_EASING_HELP_ENTRIES,
     TEXT_ANIMATION_TYPES,
     TEXT_ANIMATION_TYPE_HELP_ENTRIES,
-    TEXT_LAYER_NAME_MAX,
     TEXT_SLIDE_DIRECTIONS,
     TEXT_SLIDE_DIRECTION_HELP_ENTRIES,
 )
+from cleave.layer_names import LAYER_NAME_MAX
 from cleave.placement import (
     CARD_SCALE_MAX,
     CARD_SCALE_MIN,
@@ -90,7 +90,7 @@ def _edit_name(controls: TuningControls, desc: RowDescriptor) -> None:
             desc,
             layer.name,
             lambda name: controls.text_layers.rename(layer_id, name),
-            max_length=TEXT_LAYER_NAME_MAX,
+            max_length=LAYER_NAME_MAX,
         )
 
 
@@ -519,7 +519,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Layer Name",
         help_entries=(("Enter", "edit the name"),),
         help_description=(
-            f"What this layer is called in the editor, in up to {TEXT_LAYER_NAME_MAX} characters. It never shows on the video; for words that do, use the clip's title. With no name, the layer goes by how many clips it holds.",
+            f"What this layer is called in the editor, in up to {LAYER_NAME_MAX} characters. It never shows on the video; for words that do, use the clip's title. With no name, the layer goes by how many clips it holds.",
         ),
         parent_group="text_layer",
         blocked_by_section_lock=True,

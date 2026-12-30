@@ -101,7 +101,7 @@ _OPACITY_ENTRY = NumericEntry(
 # Help shared by a card's stack and split help.
 _CARD_INTRO = "One card per visualizer, in the order the frame is built. Hover a control to see what it is."
 _LAYER_TOPIC = ("Visualizer", (
-    "Drag the handle by the visualizer number to move the visualizer up or down the stack. The name dims while the visualizer is not on screen; hover it to see why. Its preset and stem are on its own page under Layers.",
+    "Drag the handle by the visualizer's name to move the visualizer up or down the stack. The name dims while the visualizer is not on screen; hover it to see why. Its preset and stem are on its own page under Layers.",
 ))
 _BUTTONS_TOPIC = ("S, M, FX", (
     "S plays this visualizer on its own and M turns it off, the same switch as its power button. FX opens the visualizer's Effects page.",

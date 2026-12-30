@@ -9,12 +9,13 @@ from cleave.song_markers import DEFAULT_SONG_MARKER_TYPE, format_marker_time
 from cleave.stems import StemSource, stem_phrase
 from cleave.config import TextLayerConfig
 from cleave.viz.layer_mutations import SWITCH_DURING_TAKE_REASON
+from cleave.viz.navigator import named_visualizer_tooltip
 from cleave.viz.pointer_cursor import PointerShape
 from cleave.viz.row_fill_controls import RowFillState
 from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_widgets import rect_has_point
-from cleave.viz.strip_rows import strip_row_key, strip_row_layer
+from cleave.viz.strip_rows import row_name, strip_row_key, strip_row_layer
 from cleave.viz.take_waits import SOLO_LAYER, wait_text
 from cleave.viz.text_items import (
     find_text_layer,
@@ -241,7 +242,12 @@ class StripPointerRouter:
         slot = strip_row_layer(session, row)
         if slot is None:
             return
-        if target == "arm":
+        if target == "label":
+            detail = named_visualizer_tooltip(session.layers[slot])
+            if not detail:
+                return
+            text = f"{row_name(session, slot)}\n{detail}"
+        elif target == "arm":
             text = strip_arm_tooltip(
                 armed=slot in timeline.armed_slots,
                 locked=timeline.locked,

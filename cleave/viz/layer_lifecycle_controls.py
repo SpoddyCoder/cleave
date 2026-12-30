@@ -5,11 +5,16 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
+from cleave.layer_names import (
+    LAYER_NAME_MAX,
+    own_visualizer_name,
+    visualizer_name,
+)
 from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.live_layer_bindings import LiveLayerBindings
-from cleave.stems import stem_control_label
 from cleave.viz.modal import ModalHost
 from cleave.viz.session import TuningSession
+from cleave.viz.strip_rows import row_name
 from cleave.viz.take_waits import (
     ADD_VISUALIZER,
     DELETE_LAYERS,
@@ -130,6 +135,36 @@ class LayerLifecycleController:
         if self._on_notification is not None:
             self._on_notification(f"Added visualizer {len(self.session.layer_z_order)}")
 
+    def _rename_refused(self, slot: str) -> bool:
+        """Whether the visualizer's lock keeps its name. Says so."""
+        reason = row_lock_reason(self.session, slot, "rename it")
+        if reason is not None and self._on_notification is not None:
+            self._on_notification(reason)
+        return reason is not None
+
+    def rename(self, slot: str, name: str) -> None:
+        """Name the visualizer. A blank name, or its stem's, lets it go by its
+        stem again."""
+        layer = self.session.layers.get(slot)
+        if layer is None:
+            return
+        name = own_visualizer_name(name, layer.stem)
+        if name != layer.name and not self._rename_refused(slot):
+            layer.name = name
+
+    def prompt_rename(self, slot: str) -> None:
+        layer = self.session.layers.get(slot)
+        if layer is None or self._rename_refused(slot):
+            return
+        self._modal.prompt_text(
+            cta="Rename visualizer",
+            initial=visualizer_name(layer.name, layer.stem),
+            on_confirm=lambda name: self.rename(slot, name),
+            single_line=True,
+            select_all=True,
+            max_length=LAYER_NAME_MAX,
+        )
+
     def prompt_delete(self, slot: str) -> None:
         """Ask, then delete the layer. A locked one, or the last, says why not."""
         if self._layer_manager is None or self._waits(DELETE_LAYERS):
@@ -143,10 +178,8 @@ class LayerLifecycleController:
             if self._on_notification is not None:
                 self._on_notification("Must have at least 1 visualizer")
             return
-        number = self.session.layer_z_order.index(slot) + 1
-        stem = stem_control_label(self.session.layers[slot].stem)
         self._modal.prompt_confirm(
-            f"Delete visualizer {number} ({stem})?",
+            f"Delete {row_name(self.session, slot)}?",
             "Delete visualizer",
             lambda: self.confirm_delete(slot),
             body="The visualizer and its preset list are removed.",

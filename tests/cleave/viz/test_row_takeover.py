@@ -36,7 +36,7 @@ from tests.support.stem_signals import BAR_SEC
 from tests.support.viz import choose_modal_option
 
 CTRL = pygame.KMOD_CTRL
-OWN_CLIPS = "3 Vocals now has its own clips"
+OWN_CLIPS = "VIZ 3: Vocals now has its own clips"
 
 
 def _drag(strip: FollowingStrip) -> None:
@@ -276,7 +276,7 @@ def test_the_message_comes_once_and_names_the_rows() -> None:
     timeline = strip.session.timeline
     timeline.clip_selection = ClipSelection.of(((s, 0.0) for s in SLOTS[:2]))
     strip.key(pygame.K_COMMA)
-    assert strip.said() == "1 Drums and 2 Bass now have their own clips"
+    assert strip.said() == "VIZ 1: Drums and VIZ 2: Bass now have their own clips"
 
     strip = FollowingStrip()
     strip.session.timeline.clip_selection = ClipSelection.of(((s, 0.0) for s in SLOTS))
@@ -375,7 +375,7 @@ def test_double_click_in_a_gap_adds_a_clip() -> None:
     assert len(added) == 1
     assert added[0].end == LAST
     assert strip.controls.playhead_sec() == 0.0
-    assert strip.said() == "3 Vocals now has its own clips"
+    assert strip.said() == "VIZ 3: Vocals now has its own clips"
     strip.controls.undo()
     assert strip.state() == before
 
@@ -460,7 +460,7 @@ def test_snap_clips_takes_over_only_the_rows_it_moves() -> None:
     for row in range(len(SLOTS)):
         modal.set_form_value(row, 1)
     assert modal.view_state().form_info == (
-        "Moves 1 of 5 clip edges\n3 Vocals will stop following its stem"
+        "Moves 1 of 5 clip edges\nVIZ 3: Vocals will stop following its stem"
     )
     choose_modal_option(strip.controls, "Snap clips")
     assert strip.spans()[1][0] == MIDDLE + 0.4
