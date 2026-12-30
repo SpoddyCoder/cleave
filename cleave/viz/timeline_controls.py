@@ -114,6 +114,7 @@ class TimelineControls:
         on_before_take: Callable[[], None] | None = None,
         on_focus_row: Callable[[int], None] | None = None,
         on_open_row: Callable[[int], None] | None = None,
+        on_visit_row: Callable[[int], None] | None = None,
         on_select_song_marker: Callable[[int], None] | None = None,
         on_pick_text_clip: Callable[[str], None] | None = None,
         on_seek: Callable[[float], None] | None = None,
@@ -199,6 +200,7 @@ class TimelineControls:
         self._on_before_take = on_before_take
         self._on_focus_row = on_focus_row
         self._on_open_row = on_open_row
+        self._on_visit_row = on_visit_row
         self._on_pick_text_clip = on_pick_text_clip
         self._on_select_song_marker = on_select_song_marker
         self._on_seek = on_seek
@@ -508,11 +510,21 @@ class TimelineControls:
 
     def open_row(self, row: int) -> None:
         """Clear the clip selection, and show the page of the layer on *row*, as
-        a click on its name does."""
+        a click on its name, arm, or Follow stem does."""
         self.focus_row(row)
         self.clear_clip_selection()
         if self._on_open_row is not None:
             self._on_open_row(self.session.timeline.focus_row)
+
+    def visit_row(self, row: int) -> None:
+        """Move to *row* as solo and power do: an open page of its layer stays,
+        and so do its selected clips. From anywhere else, as ``open_row``."""
+        if self._on_visit_row is None:
+            self.focus_row(row)
+            return
+        count = strip_row_count(self.session)
+        if count > 0:
+            self._on_visit_row(max(0, min(count - 1, row)))
 
     def select_song_marker(self, index: int) -> None:
         """Select song marker *index* and show it on the Song Markers page."""
@@ -719,15 +731,15 @@ class TimelineControls:
             self._start_record()
 
     def toggle_arm_row(self, row: int) -> None:
-        """Focus *row* and toggle its arm, as A does. Blocked while locked."""
-        self.focus_row(row)
+        """Open *row*'s layer and toggle its arm, as A does. Blocked while locked."""
+        self.open_row(row)
         slot = strip_row_layer(self.session, row)
         if slot is not None:
             self._toggle_arm(slot)
 
     def toggle_row_enabled(self, row: int) -> None:
-        """Focus *row* and turn its layer or text on or off."""
-        self.focus_row(row)
+        """Visit *row* and turn its layer or text on or off."""
+        self.visit_row(row)
         layer = layer_row(self.session, self.row_key(row))
         if layer is None:
             return
@@ -747,16 +759,16 @@ class TimelineControls:
             )
 
     def toggle_row_follow(self, row: int) -> None:
-        """Focus *row* and have its layer follow its stem, or keep the stem's
+        """Open *row*'s layer and have it follow its stem, or keep the stem's
         clips as its own."""
-        self.focus_row(row)
+        self.open_row(row)
         slot = strip_row_layer(self.session, row)
         if slot is not None:
             self.row_fill.toggle_follow(slot)
 
     def toggle_row_solo(self, row: int) -> None:
-        """Focus *row* and solo its layer, or end the solo if it has it."""
-        self.focus_row(row)
+        """Visit *row* and solo its layer, or end the solo if it has it."""
+        self.visit_row(row)
         slot = strip_row_layer(self.session, row)
         if slot is None:
             return

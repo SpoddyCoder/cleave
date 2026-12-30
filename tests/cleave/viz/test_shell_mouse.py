@@ -381,6 +381,7 @@ def _host() -> Iterator[ShellHost]:
         ),
         bar_lane_shown=False,
         set_shell_region=MagicMock(),
+        press_strip=MagicMock(),
         disarm_value_nudge=MagicMock(),
         context_menu=ContextMenuState(),
         modal_host=ModalHost(),

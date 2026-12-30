@@ -553,7 +553,7 @@ class ShellHost:
             self.context.controls.set_shell_region(ShellRegion.INSPECTOR)
             return
         if layout.timeline[3] > 0 and rect_has_point(layout.timeline, x, y):
-            self.context.controls.set_shell_region(ShellRegion.TIMELINE)
+            self.context.controls.press_strip()
             return
         if rect_has_point(layout.visualiser, x, y):
             self.context.controls.set_shell_region(ShellRegion.PREVIEW)

@@ -17,6 +17,7 @@ from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
 from cleave.viz.edit_history import TIMELINE_SCOPE, text_layer_scope
 from cleave.viz.navigator import (
+    layer_page_node_id,
     row_node_id,
     text_clip_node_id,
     text_page_node_id,
@@ -307,6 +308,97 @@ def test_a_rows_name_lets_go_of_its_clip_and_opens_the_layer(
     focus.selected_id = f"{row_node_id(key)}:placement"
     _click_name(strip, key)
     assert focus.selected_id == row_node_id(key)
+
+
+OPEN = ("toggle_arm_row", "toggle_row_follow")
+VISIT = ("toggle_row_solo", "toggle_row_enabled")
+
+
+def _press_button(strip: ComposedStrip, name: str, key: str) -> None:
+    """Press a row header button as the shell does, then run a frame."""
+    strip.controls.press_strip()
+    getattr(strip.strip, name)(strip_row_keys(strip.session).index(key))
+    strip.controls.tick(0.1)
+
+
+@pytest.mark.parametrize("name", OPEN)
+def test_arm_and_follow_open_the_layer_and_let_go_of_clips(
+    strip: ComposedStrip, name: str
+) -> None:
+    focus = strip.controls.shell_focus
+    strip.click("layer_1", 15.0)
+    _press_button(strip, name, "layer_1")
+    assert strip.selection == set()
+    assert focus.selected_id == row_node_id("layer_1")
+
+
+@pytest.mark.parametrize("name", VISIT)
+def test_solo_and_power_leave_the_clip_you_are_working_on(
+    strip: ComposedStrip, name: str
+) -> None:
+    focus = strip.controls.shell_focus
+    strip.click("layer_1", 15.0)
+    before = strip.selection
+    _press_button(strip, name, "layer_1")
+    assert strip.selection == before != set()
+    assert focus.selected_id == timeline_row_node_id("layer_1")
+
+
+@pytest.mark.parametrize("name", VISIT)
+@pytest.mark.parametrize("clip", (False, True))
+def test_solo_and_power_leave_any_page_of_the_layer(
+    strip: ComposedStrip, name: str, clip: bool
+) -> None:
+    controls = strip.controls
+    page = layer_page_node_id("layer_1", "effects")
+    strip.click("layer_1", 15.0 if clip else 50.0)
+    controls.tick(0.1)
+    controls.navigator.select(page)
+    controls.set_shell_region(ShellRegion.INSPECTOR)
+    _press_button(strip, name, "layer_1")
+    assert controls.shell_focus.selected_id == page
+    assert controls.shell_focus.region is ShellRegion.TIMELINE
+    assert bool(strip.selection) is clip
+    controls.undo()
+    assert controls.shell_focus.selected_id == page
+
+
+@pytest.mark.parametrize("name", VISIT)
+def test_solo_and_power_on_another_layer_open_it(
+    strip: ComposedStrip, name: str
+) -> None:
+    focus = strip.controls.shell_focus
+    strip.click("layer_1", 15.0)
+    _press_button(strip, name, "layer_3")
+    assert strip.selection == set()
+    assert focus.selected_id == row_node_id("layer_3")
+    # Clips selected on several rows are all kept from any of them.
+    strip.click("layer_1", 15.0)
+    strip.click("layer_2", 15.0, ctrl=True)
+    before = strip.selection
+    assert len(before) == 2
+    _press_button(strip, name, "layer_1")
+    assert strip.selection == before
+    assert focus.selected_id == timeline_row_node_id("layer_1")
+
+
+def test_power_on_a_text_row_follows_the_same_rule(strip: ComposedStrip) -> None:
+    focus = strip.controls.shell_focus
+    strip.click(TOP, 65.0)
+    focus.selected_id = text_clip_node_id(TOP, "style")
+    _press_button(strip, "toggle_row_enabled", TOP)
+    assert strip.selection == {(TOP, 60.0)}
+    assert focus.selected_id == text_clip_node_id(TOP, "style")
+    _press_button(strip, "toggle_row_enabled", LOW)
+    assert strip.selection == set()
+    assert focus.selected_id == row_node_id(LOW)
+
+
+def test_a_press_that_picks_no_row_keeps_the_page(strip: ComposedStrip) -> None:
+    strip.controls.navigator.select("layout")
+    strip.controls.press_strip()
+    assert strip.controls.shell_focus.region is ShellRegion.TIMELINE
+    assert strip.controls.shell_focus.selected_id == "layout"
 
 
 def test_arrows_open_the_clip_they_step_to(strip: ComposedStrip) -> None:

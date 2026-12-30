@@ -298,6 +298,10 @@ def make_timeline_controls(
         if tuning_controls is not None:
             tuning_controls.show_strip_layer(row)
 
+    def on_visit_row(row: int) -> None:
+        if tuning_controls is not None:
+            tuning_controls.visit_strip_row(row)
+
     def on_pick_text_clip(key: str) -> None:
         if tuning_controls is not None:
             tuning_controls.show_text_clip_page(key)
@@ -341,6 +345,7 @@ def make_timeline_controls(
         on_before_take=on_before_take,
         on_focus_row=on_focus_row,
         on_open_row=on_open_row,
+        on_visit_row=on_visit_row,
         on_pick_text_clip=on_pick_text_clip,
         on_select_song_marker=on_select_song_marker,
         on_seek=on_seek,

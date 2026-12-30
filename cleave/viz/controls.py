@@ -124,6 +124,8 @@ from cleave.viz.edit_history import (
     scope_text_layer,
 )
 from cleave.viz.timeline_clip_edits import (
+    clear_clip_selection,
+    clip_selection_allowed,
     ClipEditor,
     follows_stem,
     row_clips,
@@ -151,6 +153,7 @@ from cleave.viz.navigator import (
     layer_page_node_id,
     layer_slot_of,
     is_text_clip_page,
+    row_key_of,
     row_node_id,
     text_key_of,
     text_clip_node_id,
@@ -269,6 +272,8 @@ class TuningControls:
         # Set by the strip's controls, whose take has to hear of every seek.
         self.on_before_seek: Callable[[float], None] | None = None
         self.on_stop_take: Callable[[], None] | None = None
+        # The selection the strip's page was last checked against.
+        self._synced_selection = session.timeline.clip_selection
         self._focus_cursor: FocusCursor = MainFocus(
             RowDescriptor(RowKind.TIMELINE_HEADER)
         )
@@ -1171,18 +1176,28 @@ class TuningControls:
         self._apply_focus_cursor(cursor)
 
     def _apply_focus_cursor(self, cursor: FocusCursor) -> None:
-        self._focus_cursor = cursor
         if isinstance(cursor, TimelineFocus):
-            tl = self.session.timeline
-            if cursor.row != tl.focus_row:
-                # Drop in-progress clip flash so returning to a remembered
-                # selection shows the settled tick, not a restart blink.
-                tl.selected_clip_flash_start_ms = None
-            tl.focus_row = cursor.row
+            self._move_strip_cursor(cursor.row)
             self._select_timeline_row_page(cursor.row)
             return
+        self._focus_cursor = cursor
         if isinstance(cursor, MainFocus):
             self.song_markers.sync_focus(cursor.descriptor)
+
+    def _move_strip_cursor(self, row: int) -> None:
+        """Put the strip's keys on *row*. The inspector keeps its page."""
+        self._focus_cursor = TimelineFocus(row)
+        tl = self.session.timeline
+        if row != tl.focus_row:
+            # Drop in-progress clip flash so returning to a remembered
+            # selection shows the settled tick, not a restart blink.
+            tl.selected_clip_flash_start_ms = None
+        tl.focus_row = row
+
+    def _page_row_key(self) -> str | None:
+        """The key of the layer whose page is open, its clips' page included."""
+        page_id = self.shell_focus.selected_id
+        return row_key_of(page_id) or timeline_row_slot_of(page_id)
 
     def _select_timeline_row_page(self, row: int) -> None:
         """Show the strip row at *row* in the inspector: its layer's own page,
@@ -1213,9 +1228,34 @@ class TuningControls:
         if key is not None:
             self._show_strip_page(row_node_id(key))
 
+    def visit_strip_row(self, row: int) -> None:
+        """Move the strip to *row* for a button that is pressed in the middle of
+        other work, such as solo. An open page of its layer stays, and so do
+        selected clips on it. Otherwise it opens the layer's own page."""
+        key = strip_row_key(self.session, row)
+        if key is None:
+            return
+        if self._page_row_key() == key:
+            if self.shell_focus.region is ShellRegion.TIMELINE:
+                self._move_strip_cursor(row)
+            else:
+                self.session.timeline.focus_row = row
+        elif self.session.timeline.clip_selection.on_slot(key):
+            self.set_timeline_focus_row(row)
+            if is_text_key(key):
+                self.show_text_clip_page(key)
+        else:
+            if clip_selection_allowed(self.session):
+                clear_clip_selection(self.session)
+            self.show_strip_layer(row)
+
     def _sync_strip_page(self) -> None:
-        """While the strip has the keys, a visualizer's own page gives way to its
-        clip page once a clip on it is selected, however that came about."""
+        """While the strip has the keys, a visualizer's page gives way to its clip
+        page once a clip on it becomes selected, however that came about."""
+        selection = self.session.timeline.clip_selection
+        if selection == self._synced_selection:
+            return
+        self._synced_selection = selection
         if self.shell_focus.region is not ShellRegion.TIMELINE:
             return
         slot = layer_slot_of(self.shell_focus.selected_id)
@@ -1223,7 +1263,7 @@ class TuningControls:
         if (
             slot is not None
             and slot == strip_row_key(self.session, timeline.focus_row)
-            and timeline.clip_selection.on_slot(slot)
+            and selection.on_slot(slot)
         ):
             self._show_strip_page(timeline_row_node_id(slot))
 
@@ -1341,9 +1381,13 @@ class TuningControls:
 
     def _follow_strip_rows(self) -> None:
         """Keep a focused strip on its row after an undo or redo moved the rows,
-        or on the row that took its place."""
+        or on the row that took its place. An open page of its layer stays."""
         if isinstance(self.focus_cursor, TimelineFocus):
-            self._apply_focus_cursor(TimelineFocus(self._clamped_timeline_focus_row()))
+            row = self._clamped_timeline_focus_row()
+            if self._page_row_key() == strip_row_key(self.session, row):
+                self._move_strip_cursor(row)
+                return
+            self._apply_focus_cursor(TimelineFocus(row))
 
     def _leave_timeline_row_page(self) -> None:
         """Return a timeline row page to the Timeline page once the strip closes."""
@@ -1954,6 +1998,12 @@ class TuningControls:
                 MainFocus(RowDescriptor(RowKind.TIMELINE_HEADER))
             )
         self.shell_focus.region = region
+
+    def press_strip(self) -> None:
+        """Give the strip the keys for a pointer press on it. What was pressed
+        chooses the page, so the open one stays until then."""
+        self.shell_focus.region = ShellRegion.TIMELINE
+        self._move_strip_cursor(self._clamped_timeline_focus_row())
 
     def _clamped_timeline_focus_row(self) -> int:
         row_count = strip_row_count(self.session)
