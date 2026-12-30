@@ -37,7 +37,7 @@ Select several clips to edit them together, on one visualizer or across visualiz
 | --- | --- |
 | Add a clip to the selection, or take it out | Ctrl+click it. |
 | Select a run of clips | Click the first, then Shift+click the last. Every clip between them in time, on those visualizers and the visualizers between, is selected. |
-| Select every clip | Ctrl+A on the strip, or **Edit > Select all clips**. On a visualizer's row this takes every visualizer clip, and on a text row every text clip. For those of one text layer, use [**Select all clips**](text.md#several-clips-at-once) on the page of any of its clips, or in the right-click menu of its row. |
+| Select every clip | Ctrl+A on the strip, or **Edit > Select all clips**. On a visualizer's row this takes every visualizer clip, and on a text row every text clip. For those of one text layer, use [**All**](text.md#the-clips-buttons) above the tabs on any of its pages, or **Select all clips** in the right-click menu of its row. |
 | Clear the selection | Click a gap. Clicking a clip on its own selects just that clip. |
 | Move them together | Drag any selected clip. They keep their spacing and stop together when one meets another clip or the start or end of the song. |
 

@@ -162,7 +162,9 @@ def test_layer_page_opens_with_its_switches() -> None:
 
 @pytest.mark.parametrize("card", (CARD_1, CARD_2))
 def test_card_pages_open_with_their_own_switch_and_lock(card: str) -> None:
-    rows = build_inspector_rows(_view_state(), f"layers.{card}")
+    clips, *rows = build_inspector_rows(_view_state(), f"layers.{card}")
+    # In the title, above the tabs.
+    assert clips.buttons
     assert rows[0].descriptor == RowDescriptor(RowKind.PAGE_GENERAL_HEADER, text_layer=card)
     assert rows[1].descriptor == RowDescriptor(RowKind.TEXT_LAYER_ENABLED, text_layer=card)
     switches = [
@@ -561,7 +563,8 @@ def test_headings_are_static_and_show_their_rows() -> None:
     ],
 )
 def test_every_heading_after_other_rows_sits_under_a_divider(node_id: str) -> None:
-    rows = build_inspector_rows(_view_state(), node_id)
+    # The clip buttons are in the title, not among the rows.
+    rows = [row for row in build_inspector_rows(_view_state(), node_id) if not row.buttons]
     for index, row in enumerate(rows):
         if row.is_heading and index > 0:
             # A subsection nested in another is set off by its indent alone.
@@ -577,18 +580,16 @@ def test_text_pages_have_headings_and_text_identity() -> None:
     assert [_headings(rows) for rows in pages] == [
         [RowKind.PAGE_GENERAL_HEADER, RowKind.TEXT_LAYER_CLIPS_HEADER],
         [
-            RowKind.TEXT_CLIP_PICK_HEADER,
             RowKind.TEXT_LAYER_TITLE_HEADER,
             RowKind.TEXT_LAYER_BODY_HEADER,
             RowKind.TEXT_LAYER_BACKGROUND_HEADER,
             RowKind.TEXT_LAYER_BORDER_HEADER,
         ],
         [
-            RowKind.TEXT_CLIP_PICK_HEADER,
             RowKind.TEXT_LAYER_PLACEMENT_BOX_HEADER,
             RowKind.TEXT_LAYER_WRAP_HEADER,
         ],
-        [RowKind.TEXT_CLIP_PICK_HEADER, RowKind.TEXT_LAYER_ENTER_EXIT_HEADER],
+        [RowKind.TEXT_LAYER_ENTER_EXIT_HEADER],
     ]
     for key in (CARD_1, CARD_2):
         for page in text_page_ids(key):

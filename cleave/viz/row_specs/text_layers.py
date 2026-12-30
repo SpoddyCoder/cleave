@@ -401,14 +401,20 @@ def _pick_tooltip(state: TuningViewState, desc: RowDescriptor) -> str:
 
 
 def _toggle_pick(controls: TuningControls, desc: RowDescriptor) -> None:
-    controls.text_layers.toggle_clip(
-        text_layer_id_of(desc.text_layer) or "", desc.clip_index or 0
+    controls.pick_text_clips(desc.text_layer or "", desc.clip_index or 0)
+
+
+def _format_all_picked(state: TuningViewState, desc: RowDescriptor) -> str:
+    """Whether the page changes every clip on the layer."""
+    block = _block(state, desc)
+    keys = () if block.group is None else block.group.keys
+    return on_off_text(
+        all((desc.text_layer, clip.start) in keys for clip in block.layer.clips)
     )
 
 
-def _format_elsewhere(state: TuningViewState, desc: RowDescriptor) -> str:
-    count = _block(state, desc).elsewhere
-    return "1 clip" if count == 1 else f"{count} clips"
+def _pick_all_tooltip(state: TuningViewState, desc: RowDescriptor) -> str:
+    return f"All {len(_block(state, desc).layer.clips)} clips"
 
 
 def _edit_clip_text(controls: TuningControls, desc: RowDescriptor) -> None:
@@ -454,7 +460,7 @@ def _toggle_hold(controls: TuningControls, _desc: RowDescriptor) -> None:
 
 
 _CLIP_ON_SHOW_HELP = (
-    "Opened from the text layer, this page selects and changes every clip on it. Opened from a clip, it changes that clip, or all the clips selected on the timeline strip, on any text layer. The ticked buttons at the top say which, and you can turn clips on and off there.",
+    "Opened from the text layer, this page selects and changes every clip on it. Opened from a clip, it changes that clip, or all the clips selected on the timeline strip, on any text layer. The ticked buttons beside Clips, above the tabs, say which, and you can turn clips on and off there.",
     "With several selected, a setting they do not share reads mixed. Changing it changes only that setting, on all of them: a number you step moves each by the same amount, and one you type, or a choice, goes to every clip.",
 )
 
@@ -481,7 +487,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Layer",
         help_entries=(("E", "enable/disable"), ("L", "lock/unlock")),
         help_description=(
-            "Words on the picture, in one or more clips. This page has the layer's own settings and a list of its clips; open one to change it alone. The Style, Placement, and Animation pages beside this one change every clip on the layer at once. Text always draws in front of the visualizers, and a text layer higher in the list draws in front of those below it.",
+            "Words on the picture, in one or more clips. This page has the layer's own settings and a list of its clips; open one to change it alone. The Style, Placement, and Animation pages beside this one change every clip on the layer at once, so every button beside Clips is ticked. Turn some off to go to the pages of the rest. Text always draws in front of the visualizers, and a text layer higher in the list draws in front of those below it.",
             "Add a clip for more words. It starts in the look and place of the clip before it, and can then have its own. Add a text layer for words on screen at the same time as others.",
             "Drag the row to reorder it. Right-click it to rename, duplicate, or delete it. A name is optional: a layer without one shows how many clips it holds.",
         ),
@@ -602,17 +608,6 @@ SPECS: dict[RowKind, RowSpec] = {
         # Opening a clip changes nothing.
         blocked_by_section_lock=False,
     ),
-    RowKind.TEXT_CLIP_PICK_HEADER: RowSpec(
-        affordance=RowAffordance.HEADING,
-        panel_label="Select clips to apply styles to",
-        present_style=RowPresentStyle.HEADING,
-        fit_strategy=FitStrategy.NONE,
-        help_title="Select Clips",
-        help_description=(
-            "The clips of this text layer, by number. The ticked ones take every change to style, placement, and animation.",
-        ),
-        parent_group="text_layer",
-    ),
     RowKind.TEXT_CLIP_PICK: RowSpec(
         affordance=RowAffordance.DISPLAY,
         panel_label="",
@@ -634,11 +629,10 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         parent_group="text_layer",
     ),
-    RowKind.TEXT_CLIP_PICK_ELSEWHERE: RowSpec(
+    RowKind.TEXT_CLIP_SEVERAL_NOTE: RowSpec(
         affordance=RowAffordance.DISPLAY,
-        panel_label="on other text layers",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_elsewhere,
+        panel_label="Select one clip to edit its text and timing",
+        present_style=RowPresentStyle.FULL_LINE,
         parent_group="text_layer",
         navigable=False,
     ),
@@ -656,15 +650,20 @@ SPECS: dict[RowKind, RowSpec] = {
         parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
-    RowKind.TEXT_CLIP_SELECT_ALL: RowSpec(
-        affordance=RowAffordance.COMMAND,
-        panel_label="Select all clips",
-        present_style=RowPresentStyle.FULL_LINE,
-        fit_strategy=FitStrategy.NONE,
+    RowKind.TEXT_CLIP_PICK_ALL: RowSpec(
+        affordance=RowAffordance.DISPLAY,
+        panel_label="All",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_all_picked,
+        tooltip=_pick_all_tooltip,
+        apply_action=lambda c, d: c.pick_text_clips(d.text_layer or "", None),
         help_title="Select All Clips",
-        help_entries=(("Enter", "select every clip on this text layer"),),
+        help_entries=(
+            ("Left/Right", "previous/next clip"),
+            ("Enter", "select every clip, or one again"),
+        ),
         help_description=(
-            "Selects every clip on this text layer, so the next change to how they look, where they sit, or how they move applies to them all.",
+            "Selects every clip on this text layer, so the next change to how they look, where they sit, or how they move applies to them all. While it is ticked, it goes back to one clip.",
             "To pick only some, use the numbered buttons, or Ctrl+click or Shift+click clips on the timeline strip. Ctrl+A there selects the clips on every text layer.",
         ),
         parent_group="text_layer",

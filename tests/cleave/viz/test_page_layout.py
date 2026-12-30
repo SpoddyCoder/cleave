@@ -105,7 +105,8 @@ _EACH_GROUP = pytest.mark.parametrize(("page", "group"), _all_groups(), ids=_gro
 
 @pytest.mark.parametrize("page", sorted(_PAGES.keys() - _LIST_PAGES))
 def test_every_setting_sits_under_a_heading(page: str) -> None:
-    assert _leaves(_PAGES[page]) == []
+    # A clip's page says why it has no settings while several are selected.
+    assert set(_leaves(_PAGES[page])) <= {RowKind.TEXT_CLIP_SEVERAL_NOTE}
     assert _PAGES[page].append_dynamic_children is None
 
 
@@ -176,17 +177,9 @@ def test_each_text_setting_is_on_the_layers_pages_or_its_clips() -> None:
         ]
 
     layer, clip = rows_of("text layer"), rows_of("text clip")
-    # Which clips it changes leads every page of a look, and the clip's own.
-    which = {RowKind.TEXT_CLIP_PICK_ELSEWHERE}
-    for prefix, count in (("text layer", len(TEXT_PAGES)), ("text clip", 1 + len(TEXT_PAGES))):
-        firsts = [
-            _groups(page)[0].header_kind
-            for name, page in _PAGES.items()
-            if name.startswith(prefix)
-        ]
-        assert firsts.count(RowKind.TEXT_CLIP_PICK_HEADER) == count
-    for rows in (layer, clip):
-        settings = [kind for kind in rows if kind not in which]
+    # Which clips it changes is in the title of every one of them.
+    assert all(page.clip_buttons == name.startswith("text ") for name, page in _PAGES.items())
+    for settings in (layer, clip):
         assert len(settings) == len(set(settings))
     # Both have the whole look; only a clip has words and times.
     words = {
@@ -196,12 +189,18 @@ def test_each_text_setting_is_on_the_layers_pages_or_its_clips() -> None:
         RowKind.TEXT_CLIP_END,
     }
     own = set(_leaves(_groups(_PAGES["text layer"])[0]))
-    assert set(layer) - which - own == set(clip) - which - words
+    assert set(layer) - own == set(clip) - words
     headers_and_buttons = {
         kind
         for kind in TEXT_LAYER_SECTION_KINDS
         if row_spec(kind).affordance in (RowAffordance.HEADING, RowAffordance.COMMAND)
     }
-    # Made for each clip: the list on the layer's page, and the buttons.
-    listed = {RowKind.TEXT_LAYER_CLIP, RowKind.TEXT_CLIP_PICK}
+    # Made for each clip: the list on the layer's page, and the buttons. And
+    # the line in place of a clip's settings.
+    listed = {
+        RowKind.TEXT_LAYER_CLIP,
+        RowKind.TEXT_CLIP_PICK,
+        RowKind.TEXT_CLIP_PICK_ALL,
+        RowKind.TEXT_CLIP_SEVERAL_NOTE,
+    }
     assert {*layer, *clip} == TEXT_LAYER_SECTION_KINDS - headers_and_buttons - listed

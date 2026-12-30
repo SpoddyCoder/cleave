@@ -1,4 +1,4 @@
-"""The inspector's title block: the breadcrumb with its accent swipe and the page history buttons at its right end, then, on a page with any, an icon line with the page tabs on the left and page toggles on the right. The Layers page has its tabs there alone, on as many lines as they take."""
+"""The inspector's title block: the breadcrumb with its accent swipe and the page history buttons at its right end, then, on a page with any, an icon line with the page tabs on the left and page toggles on the right. The Layers page has its tabs there alone, on as many lines as they take. A text layer's pages have their clip buttons (``shell_inspector_clips.py``) between the two lines."""
 
 from __future__ import annotations
 
@@ -314,6 +314,7 @@ def draw_inspector_title(
     button_rects: dict[str, FRect] | None = None,
     subtitle: str | None = None,
     crumb_targets: Sequence[str] = (),
+    between_h: float = 0.0,
 ) -> str | None:
     """Inspector page title on two lines: the title with the toast's accent
     swipe behind it, then an icon line, which a page with no *buttons*,
@@ -327,7 +328,8 @@ def draw_inspector_title(
     breadcrumb opens its page in *crumb_targets* (``title_crumb_targets``), as
     a link: it takes the hand pointer and, under it, the lit row's solid
     fill with its text in ``on_hover``, and a press returns its page id. The
-    separators are inert. *line_gap*
+    separators are inert. *between_h* leaves room between the two lines for
+    ``TitleClipButtons``. *line_gap*
     (``title_bar_gap``) separates the bar from the icon line. Each line is one padded row
     tall; together they centre between the panel's top border and the
     divider rule on pixel row *rule_y*. The title line starts and ends inset
@@ -347,18 +349,19 @@ def draw_inspector_title(
     space_w = imgui.calc_text_size(" ").x
     side = row_band_side()
     icon_line = has_icon_line(buttons, tabs, subtitle)
-    growth = title_block_growth(line_gap, icon_line=icon_line)
+    growth = title_block_growth(line_gap, icon_line=icon_line) + between_h
     imgui.dummy(imgui.ImVec2(avail, title_block_height() + growth))
     win_pos = imgui.get_window_pos()
     win_size = imgui.get_window_size()
     # Each line is a row's highlight band, so the icons match the rows'.
     # An odd spare pixel goes below them.
     free_y = win_pos.y + PANEL_BORDER_PX
-    lines_h = 2.0 * side + line_gap if icon_line else side
+    lines_h = (2.0 * side + line_gap if icon_line else side) + between_h
     block_top = free_y + max(0.0, math.floor((rule_y - free_y - lines_h) * 0.5))
     text_y = block_top + (side - line_h) * 0.5
     bar_y0, bar_y1 = row_band(text_y)
-    icon_band = row_band(text_y + side + line_gap)
+    icon_text_y = text_y + side + line_gap + between_h
+    icon_band = row_band(icon_text_y)
     # The blank gap above the bar, inside the panel border, repeats at both
     # ends of the title line, and the icons end where the title line does.
     inset = bar_y0 - win_pos.y
@@ -457,10 +460,9 @@ def draw_inspector_title(
                         draw.pop_clip_rect()
             finally:
                 draw.pop_clip_rect()
-        heading_y = text_y + side + line_gap
         if subtitle:
             draw.add_text(
-                imgui.ImVec2(start.x, heading_y), packed_color(palette().value), subtitle
+                imgui.ImVec2(start.x, icon_text_y), packed_color(palette().value), subtitle
             )
         pressed = _draw_title_buttons(buttons, start, slot_xs, icon_band, button_rects)
         history_pressed = _draw_history_buttons(

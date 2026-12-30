@@ -610,18 +610,14 @@ def test_the_page_groups_run_in_order(controls) -> None:
     assert [row_spec(kind).panel_label for kind in headings] == [
         "General",
         "Clips",
-        "Select clips to apply styles to",
         "Text",
         "Timing",
-        "Select clips to apply styles to",
         "Title",
         "Body",
         "Background",
         "Border",
-        "Select clips to apply styles to",
         "Placement",
         "Text wrapping",
-        "Select clips to apply styles to",
         "Enter and exit",
     ]
     kinds = _kinds(controls)
@@ -643,7 +639,12 @@ def test_with_no_clips_the_look_pages_only_add_one(controls) -> None:
 def test_every_clip_page_has_the_clip_buttons(controls) -> None:
     _layers(controls).append(text_layer(ONE, TWO))
     _open(controls)
-    assert _kinds(controls).count(RowKind.TEXT_CLIP_PICK) == 4
+    # With one more clip than one, All leads them.
+    leads = [k for k in _kinds(controls) if k is RowKind.TEXT_CLIP_PICK_ALL]
+    assert len(leads) == 1 + len(clip_page_ids("text_layer:text_1"))
+    _layers(controls)[0] = text_layer(ONE)
+    assert RowKind.TEXT_CLIP_PICK_ALL not in _kinds(controls)
+    assert _kinds(controls).count(RowKind.TEXT_CLIP_PICK) == len(leads)
 
 
 def test_every_value_row_shows_steps_and_styles_the_layer(controls) -> None:

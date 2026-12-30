@@ -39,7 +39,9 @@ Click a text layer's row in the navigator to open its own page, **Main**:
 | General | Whether the text layer is on (off hides all its clips), its lock, **hold all text** (below), and its [**layer name**](#naming-text). |
 | Clips | Every clip on the layer, with its start time and words. Click one to open [its own pages](#a-clips-pages). **Add clip** starts a new one at the playhead, or in the next gap when another clip is there. |
 
-The layer's **Style**, **Placement**, and **Animation** pages are for the whole layer. Opening one selects every clip on it, so all the buttons under **Select clips to apply styles to** are ticked, and a change goes to [all of them at once](#several-clips-at-once). Turn a clip's button off to leave it out; the pages are then those of the clips still selected. On a layer with no clips, these pages have only an **Add clip** button.
+The layer's **Style**, **Placement**, and **Animation** pages are for the whole layer. Opening one selects every clip on it, so a change goes to [all of them at once](#several-clips-at-once).
+
+The [**Clips** buttons](#the-clips-buttons) above the tabs are all ticked on the layer's pages, its own page included. Turn a clip's button off to leave it out; the pages are then those of the clips still selected. On a layer with no clips, these pages have only an **Add clip** button.
 
 ### A clip's pages
 
@@ -47,7 +49,6 @@ Click a clip in the layer's list, or on the [strip](#text-on-the-strip), to open
 
 | Page | Heading | What you set |
 | --- | --- | --- |
-| All four | Select clips to apply styles to | A numbered button with a tick box for each clip on the layer, in the order they play. The ticked ones are selected. Click anywhere on a button to add its clip or take it out; at least one always stays selected. Point at a button to see when its clip starts, and its words. **Select all clips** is underneath. |
 | Main | Text | The clip's **title** and **body**. Fill in either one, or both. |
 | Main | Timing | When the clip starts and ends. **Add clip** and **Delete clip**, which asks first, are at the bottom of the page. |
 | Style | Title | The title's colour, background, font, size, and the gap under it. It shows while the clip has a title. |
@@ -56,7 +57,7 @@ Click a clip in the layer's list, or on the [strip](#text-on-the-strip), to open
 | Placement | Placement, Text wrapping | Where the text sits, how big it is, and where long lines break (see [Placing text](#placing-text)). |
 | Animation | Enter and exit | How the clip comes on and goes off: fade, slide, wipe, cascade, and more. **duration** is how long that takes (0.8 seconds unless you change it), and **easing** is how it speeds up and slows down: **linear**, **smooth**, **cubic**, **expo** (the default, fast then settling), or **back** (overshoots a little, then settles). When the clip is on screen for less time than the animation takes, it speeds up to fit. |
 
-The layer's Style, Placement, and Animation pages have the same settings. Go between the pages of a layer, or of a clip, with the [tabs](the-editor.md#page-tabs) under the inspector title. To go from a clip back to its layer, click the layer's name in the title, as in Layers > **TXT: Credits** > Clip 2 > Style, or its row in the navigator.
+The layer's Style, Placement, and Animation pages have the same settings. Go between the pages of a layer, or of a clip, with the [tabs](the-editor.md#page-tabs) in the inspector title. To go from a clip back to its layer, click the layer's name in the title, as in Layers > **TXT: Credits** > Clip 2 > Style, or its row in the navigator.
 
 Click a text row to edit it, or a colour swatch to pick a colour with a live preview. A clip's pages show the clip selected on the strip, or else the one at the playhead or nearest it. Changing a clip selects it, and a selected clip stays on the pages while the song plays through others, so your changes stay on the clip you started with. Click a gap on the strip to clear the selection and follow the playhead again.
 
@@ -72,16 +73,25 @@ To go from one text layer to another, use the rows in the navigator, or the [tab
 | Right-click the row, then **Select all clips** | Select them, to [change them together](#several-clips-at-once). |
 | Choose **Delete text layer** at the bottom of its own page, or right-click the row, then **Delete**, or press Delete on the row | Remove it and all its clips, once you confirm. Ctrl+Z brings it back. |
 
+### The Clips buttons
+
+Every page of a text layer and its clips has a **Clips** line in the inspector title, above the tabs. It says which clips the page is for: pick the clips first, then the tab with the settings you want.
+
+- Each clip on the layer has a numbered button with a tick box, in the order they play. The ticked ones are selected. Click anywhere on a button to add its clip or take it out; at least one always stays selected.
+- **All** selects every clip on the layer. Click it again to go back to one. A layer with one clip has no **All**.
+- Point at a button to see when its clip starts, and its words.
+- Many clips take more than one line, and a long list scrolls. The line stays in view while you scroll the settings.
+
 ## Several clips at once
 
 To restyle a whole verse, or move every line of a song, select the clips and change them together:
 
 - Open the text layer's own **Style**, **Placement**, or **Animation** page. That selects every clip on the layer.
-- Click the numbered buttons under **Select clips to apply styles to**, at the top of each of those pages and of a clip's own.
-- **Select all clips**, under those buttons and in the right-click menu of the layer's row, does the same and keeps you on the page you have open.
+- Click the numbered [**Clips** buttons](#the-clips-buttons) above the tabs, or **All** for every clip on the layer.
+- **Select all clips**, in the right-click menu of the layer's row, selects them all too.
 - On the [strip](#text-on-the-strip), Ctrl+click adds a clip to the selection, Shift+click extends it, and Ctrl+A takes the clips of every text layer. The clips can be on different layers.
 
-With several selected, the pages are for all of them. The buttons of the selected clips are ticked, and **on other text layers** counts any that are selected on another layer. A change on the Style, Placement, or Animation page goes to them all, on every layer, as one undo step. Only the setting you change is written, so the clips keep their other differences. The clip selected last is the one on the preview.
+With several selected, the pages are for all of them. The buttons of the selected clips are ticked, and a note after them, such as **+2 on other layers**, counts any that are selected on another layer. A change on the Style, Placement, or Animation page goes to them all, on every layer, as one undo step. Only the setting you change is written, so the clips keep their other differences. The clip selected last is the one on the preview.
 
 | Setting | With several clips selected |
 | --- | --- |
@@ -92,7 +102,7 @@ With several selected, the pages are for all of them. The buttons of the selecte
 | Dragging the text on the preview | Moves each clip by the same distance. A corner scales each by the same factor. |
 | A square on the placement grid | Moves all of them to that spot. |
 
-A title, body, start, and end belong to one clip, so the **Text** and **Timing** headings are hidden. **Delete clips** removes every selected clip, once you confirm. The **Title** settings show when any of the clips has a title. **wrap width** changes only the clips that wrap.
+A title, body, start, and end belong to one clip, so with several selected, Main asks you to select one clip instead. With every clip on the layer selected, Main is the layer's own page. **Delete clips** removes every selected clip, once you confirm. The **Title** settings show when any of the clips has a title. **wrap width** changes only the clips that wrap.
 
 If any of the clips is on a locked text layer, nothing changes, and a message says what to unlock.
 

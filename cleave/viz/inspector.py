@@ -76,9 +76,12 @@ class InspectorRow:
     depth: int
     navigable: bool
     command_ids: tuple[str, ...] = ()
-    # On/off buttons that wrap onto more lines, each focused by its own
-    # descriptor. ``descriptor`` is the first, or the focused one.
+    # On/off buttons in the page's title, above its tabs, each focused by its
+    # own descriptor. ``descriptor`` is the first, or the focused one, and
+    # ``status`` a note after them.
     buttons: tuple[RowDescriptor, ...] = ()
+    # Every button is on, whatever is selected: the page is about them all.
+    all_on: bool = False
     status: str | None = None
     # The last button sits flush right.
     last_right: bool = False
@@ -200,7 +203,9 @@ def build_inspector_rows(
     empty until the next frame. Button rows, and leaf rows marked
     ``with_commands``, go to the bottom of the page in their page order, under
     a divider when other rows sit above them. A section with
-    ``commands_in_place`` keeps its buttons where it lists them.
+    ``commands_in_place`` keeps its buttons where it lists them. A text page
+    starts with its clip buttons, the row that has ``buttons``, which draws in
+    the title.
     """
     section = page_section(state, node_id)
     if section is None:
@@ -210,7 +215,41 @@ def build_inspector_rows(
         return ()
     rows: list[InspectorRow] = []
     _append_section_children(rows, section, state, 0, slot)
-    return _commands_last(rows)
+    clips = _clip_buttons(section, state, node_id)
+    return (*clips, *_commands_last(rows))
+
+
+def _clip_buttons(
+    section: SectionDef, state: TuningViewState, node_id: str
+) -> tuple[InspectorRow, ...]:
+    """The row of a text page that picks which clips it changes: All, then one
+    button for each. Empty on a layer with no clips, and with one clip there is
+    no All."""
+    item = section.text_layer
+    if not section.clip_buttons or item is None:
+        return ()
+    block = state.text.text_layer(item)
+    picks = tuple(
+        RowDescriptor(RowKind.TEXT_CLIP_PICK, text_layer=item, clip_index=index)
+        for index in range(len(block.layer.clips))
+    )
+    if not picks:
+        return ()
+    if len(picks) > 1:
+        picks = (RowDescriptor(RowKind.TEXT_CLIP_PICK_ALL, text_layer=item), *picks)
+    whole_layer = not is_text_clip_page(node_id) and text_page_of(node_id) is None
+    elsewhere = 0 if whole_layer else block.elsewhere
+    return (
+        InspectorRow(
+            descriptor=picks[0],
+            is_heading=False,
+            depth=0,
+            navigable=True,
+            buttons=picks,
+            all_on=whole_layer,
+            status=f"+{elsewhere} on other layers" if elsewhere else None,
+        ),
+    )
 
 
 def _commands_last(rows: list[InspectorRow]) -> tuple[InspectorRow, ...]:
@@ -303,18 +342,6 @@ def _append_dynamic_rows(
         return
     dynamic: list[RowDescriptor] = []
     section.append_dynamic_children(dynamic, state, slot)
-    if section.dynamic_children_as_buttons:
-        if dynamic:
-            rows.append(
-                InspectorRow(
-                    descriptor=dynamic[0],
-                    is_heading=False,
-                    depth=depth,
-                    navigable=True,
-                    buttons=tuple(dynamic),
-                )
-            )
-        return
     for index, desc in enumerate(dynamic):
         if index and section.divide_dynamic_children:
             rows.append(

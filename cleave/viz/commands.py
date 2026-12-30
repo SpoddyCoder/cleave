@@ -747,11 +747,6 @@ def _run_add_text_clip(controls: TuningControls) -> None:
     controls.add_text_clip(text_key_of(controls.shell_focus.selected_id) or "")
 
 
-def _run_select_text_clips(controls: TuningControls) -> None:
-    item = text_key_of(controls.shell_focus.selected_id)
-    controls.text_layers.select_all_clips(text_layer_id_of(item) or "")
-
-
 def _run_delete_text_clip(controls: TuningControls) -> None:
     controls.delete_text_clip(text_key_of(controls.shell_focus.selected_id) or "")
 
@@ -1280,17 +1275,6 @@ _ADD_TEXT_CLIP = _waits(
         run=_when_enabled(_text_shown, _run_add_text_clip),
         locked=lambda ctx: ctx.text_clips_lock is not None,
         lock_reason=lambda ctx: ctx.text_clips_lock,
-    ),
-)
-# Selecting changes nothing, so no lock holds it.
-_SELECT_TEXT_CLIPS = _waits(
-    EDIT_CLIPS,
-    Command(
-        id="text_layer.select_clips",
-        label="Select all clips",
-        kind="command",
-        enabled=_text_shown,
-        run=_when_enabled(_text_shown, _run_select_text_clips),
     ),
 )
 _DELETE_TEXT_CLIP = _waits(
@@ -2049,7 +2033,6 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _DELETE,
     _DELETE_TEXT_LAYER,
     _ADD_TEXT_CLIP,
-    _SELECT_TEXT_CLIPS,
     _DELETE_TEXT_CLIP,
     _GENERATE,
     _FILL_ALL_ROWS,

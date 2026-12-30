@@ -83,6 +83,9 @@ def _button(index: int) -> RowDescriptor:
     return RowDescriptor(RowKind.TEXT_CLIP_PICK, text_layer=A, clip_index=index)
 
 
+ALL = RowDescriptor(RowKind.TEXT_CLIP_PICK_ALL, text_layer=A)
+
+
 def _picked(controls: TuningControls) -> list[bool]:
     view = _view(controls)
     return [format_row_value(view, _button(index)) == "on" for index in range(3)]
@@ -103,7 +106,6 @@ def test_the_layers_page_lists_its_clips_and_no_clips_settings(controls) -> None
         ("3  00:20.00", "three"),
     ]
     assert not {row.kind for row in rows} & {
-        RowKind.TEXT_CLIP_PICK,
         RowKind.TEXT_CLIP_TITLE,
         RowKind.TEXT_CLIP_BODY,
         RowKind.TEXT_CLIP_START,
@@ -163,10 +165,10 @@ def test_a_layers_look_page_selects_every_clip(controls, page: str) -> None:
     assert _selected(controls) == {(A, start) for start in STARTS}
     view = _view(controls)
     rows = _rows(controls, text_page_node_id(A, page))
-    assert row_label(view, rows[0]) == "Select clips to apply styles to"
-    assert rows[1] == _button(0)
+    assert rows[0] == ALL
+    assert format_row_value(view, ALL) == "on"
     assert _picked(controls) == [True, True, True]
-    assert page_command_ids(view, text_page_node_id(A, page)) == ("text_layer.select_clips",)
+    assert page_command_ids(view, text_page_node_id(A, page)) == ()
 
 
 def test_an_edit_on_a_layers_look_page_changes_every_clip(controls) -> None:
@@ -231,12 +233,64 @@ def test_deleting_the_last_clip_returns_to_the_layer(controls) -> None:
     assert page_command_ids(_view(controls), page) == ("text_layer.add_clip",)
 
 
-@pytest.mark.parametrize("page", (LAYER_STYLE, CLIP_STYLE))
-def test_select_all_clips_sits_under_the_clip_buttons(controls, page: str) -> None:
+def test_all_takes_every_clip_then_goes_back_to_one(controls) -> None:
+    controls.navigator.select(CLIP_STYLE)
+    select_clip(controls.session, A, 3.0)
+    (row, *_) = build_inspector_rows(_view(controls), CLIP_STYLE)
+    assert row.buttons == (ALL, *(_button(index) for index in range(3)))
+    assert format_row_value(_view(controls), ALL) == "off"
+    apply_field_action(controls, ALL)
+    assert _picked(controls) == [True, True, True]
+    assert format_row_value(_view(controls), ALL) == "on"
+    apply_field_action(controls, ALL)
+    assert _picked(controls) == [False, True, False]
+    assert _open_id(controls) == CLIP_STYLE
+
+
+def test_a_layers_main_page_is_for_every_clip_until_one_is_left_out(controls) -> None:
+    (row, *_) = build_inspector_rows(_view(controls), LAYER)
+    assert row.buttons and row.all_on
+    controls.set_shell_region(ShellRegion.INSPECTOR)
+    controls.shell_focus.inspector_cursor = _button(1)
+    # Whatever the strip had selected, the press starts from them all.
     select_clip(controls.session, A, 1.0)
-    rows = build_inspector_rows(_view(controls), page)
-    assert rows[1].buttons == tuple(_button(index) for index in range(3))
-    assert rows[2].command_ids == ("text_layer.select_clips",)
+    apply_field_action(controls, _button(1))
+    controls.tick(0.1)
+    assert _open_id(controls) == CLIP
+    assert _picked(controls) == [True, False, True]
+    kinds = [row.kind for row in _rows(controls, CLIP)]
+    assert RowKind.TEXT_CLIP_SEVERAL_NOTE in kinds
+    assert RowKind.TEXT_CLIP_BODY not in kinds
+    # All of them again is the layer's page, with the keys on the same button.
+    apply_field_action(controls, _button(1))
+    controls.tick(0.1)
+    assert _open_id(controls) == LAYER
+    assert controls.shell_focus.inspector_cursor == _button(1)
+    # All goes to one clip, which has its text.
+    apply_field_action(controls, ALL)
+    controls.tick(0.1)
+    assert _open_id(controls) == CLIP
+    assert _picked(controls).count(True) == 1
+    assert RowKind.TEXT_CLIP_BODY in [row.kind for row in _rows(controls, CLIP)]
+
+
+def test_a_layers_only_clip_has_no_all_and_stays_on_its_page(controls) -> None:
+    page = text_clip_node_id(B)
+    only = RowDescriptor(RowKind.TEXT_CLIP_PICK, text_layer=B, clip_index=0)
+    controls.navigator.select(page)
+    select_clip(controls.session, B, 30.0)
+    controls.tick(0.1)
+    assert _open_id(controls) == page
+    assert build_inspector_rows(_view(controls), page)[0].buttons == (only,)
+
+
+def test_selecting_every_clip_on_the_strip_keeps_the_strips_focus(controls) -> None:
+    controls.navigator.select(CLIP)
+    controls.set_shell_region(ShellRegion.TIMELINE)
+    controls.text_layers.select_all_clips("text_1")
+    controls.tick(0.1)
+    assert _open_id(controls) == LAYER
+    assert controls.shell_focus.region is ShellRegion.TIMELINE
 
 
 @pytest.mark.parametrize("locked", (False, True))
@@ -274,7 +328,9 @@ def test_keys_move_along_the_clip_buttons_and_press_them(controls) -> None:
     controls.shell_focus.inspector_cursor = _button(0)
     controls.set_shell_region(ShellRegion.INSPECTOR)
     keys = controls.inspector.handle_keydown
-    for _ in range(3):
+    keys(keydown(pygame.K_LEFT))
+    assert controls.shell_focus.inspector_cursor == ALL
+    for _ in range(4):
         keys(keydown(pygame.K_RIGHT))
     assert controls.shell_focus.inspector_cursor == _button(2)
     keys(keydown(pygame.K_LEFT))
@@ -282,18 +338,21 @@ def test_keys_move_along_the_clip_buttons_and_press_them(controls) -> None:
     assert _picked(controls) == [True, True, False]
     assert controls.shell_focus.inspector_cursor == _button(1)
     keys(keydown(pygame.K_DOWN))
-    assert controls.shell_focus.inspector_command_id == "text_layer.select_clips"
+    assert controls.shell_focus.inspector_cursor.kind not in (ALL.kind, _button(0).kind)
     keys(keydown(pygame.K_UP))
-    assert controls.shell_focus.inspector_cursor == _button(0)
+    assert controls.shell_focus.inspector_cursor == ALL
 
 
 def test_clips_selected_on_another_layer_are_counted(controls) -> None:
-    row = RowDescriptor(RowKind.TEXT_CLIP_PICK_ELSEWHERE, text_layer=A)
+    def note(page: str) -> str | None:
+        return build_inspector_rows(_view(controls), page)[0].status
+
     select_clip(controls.session, A, 1.0)
-    assert row not in _rows(controls, CLIP_STYLE)
+    assert note(CLIP_STYLE) is None
     toggle_clip_selected(controls.session, B, 30.0)
-    assert row in _rows(controls, CLIP_STYLE)
-    assert format_row_value(_view(controls), row) == "1 clip"
+    assert note(CLIP_STYLE) == "+1 on other layers"
+    # The layer's own page is about its clips alone.
+    assert note(LAYER) is None
 
 
 def test_many_clip_buttons_wrap_inside_the_panel_and_a_click_presses_one(controls) -> None:
@@ -309,6 +368,8 @@ def test_many_clip_buttons_wrap_inside_the_panel_and_a_click_presses_one(control
         if RowKind.TEXT_CLIP_PICK.name in label:
             low, high = imgui.get_item_rect_min(), imgui.get_item_rect_max()
             right = imgui.get_window_pos().x + imgui.get_window_width()
+            if "PICK_ALL" in label:
+                return clicked
             boxes.append((low.y, high.x, right, kwargs["checked"]))
             return press and label.endswith(inspector_selectable_id(pressed))
         return clicked

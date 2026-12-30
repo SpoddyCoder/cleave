@@ -496,18 +496,17 @@ def draw_tick_button(
     label: str,
     *,
     width: float,
+    height: float,
     checked: bool,
     tone: ChoiceTone = ChoiceTone.NORMAL,
     selected: bool = False,
 ) -> bool:
-    """An on/off button *width* wide at the cursor: *label*, then a tickbox,
+    """An on/off button *width* by *height* at the cursor: *label*, then a tickbox,
     centred together, filled like a chosen segment while *checked*. Returns whether it was
     clicked, anywhere on it. *selected* rings the one the keys are on. Text
     after ``##`` is the id only."""
     text = label.split("##", 1)[0]
-    pad = imgui.get_style().frame_padding
     line = imgui.get_text_line_height()
-    height = line + pad.y * 2.0
     clicked = imgui.invisible_button(label, _vec(width, height))
     state = ButtonState.REST
     if imgui.is_item_hovered():
@@ -535,7 +534,7 @@ def draw_tick_button(
         lit=False,
         role=role,
     )
-    draw.add_text(_vec(text_x, low.y + pad.y), _u32(role), text)
+    draw.add_text(_vec(text_x, int(low.y + (height - line) / 2.0)), _u32(role), text)
     if selected:
         # Outside the button and bright, since the usual blue edge is lost on a
         # checked one's fill.

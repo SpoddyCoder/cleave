@@ -86,9 +86,10 @@ class SectionDef:
     divide_dynamic_children: bool = False
     # True: the dynamic rows go above ``children`` instead of below them.
     dynamic_children_first: bool = False
-    # True: the dynamic rows are the buttons of one row, which wraps.
-    dynamic_children_as_buttons: bool = False
     text_layer: str | None = None
+    # True: a button for each of the text layer's clips goes in the page's
+    # title, above its tabs.
+    clip_buttons: bool = False
     # True: buttons stay where the page lists them, under the row they act
     # on, instead of moving to the bottom of the page.
     commands_in_place: bool = False
@@ -537,6 +538,7 @@ def _text_page(item: str, header: RowKind, *groups: SectionNode) -> SectionDef:
         text_layer=item,
         children=groups,
         commands_in_place=True,
+        clip_buttons=True,
     )
 
 
@@ -553,47 +555,13 @@ def _any_slides(state: TuningViewState, item: str) -> bool:
 def _text_look_page(
     item: str, header: RowKind, *groups: SectionNode, has_clips: bool
 ) -> SectionDef:
-    """A page of how clips look, led by which clips those are. With no clips
-    there is only a button to add one."""
+    """A page of how clips look. With no clips there is only a button to add
+    one."""
     if not has_clips:
         return _text_page(
             item, header, SectionNode(commands=("text_layer.add_clip",))
         )
-    return _text_page(item, header, _pick_clips_section(item), *groups)
-
-
-def _pick_clips_section(item: str) -> SectionNode:
-    """Which clips the page changes: a button for each of the layer's, lit while
-    it is one of them, then one that takes them all."""
-
-    def append_clips(
-        rows: list[RowDescriptor], state: TuningViewState, _slot: str | None
-    ) -> None:
-        rows.extend(
-            RowDescriptor(RowKind.TEXT_CLIP_PICK, text_layer=item, clip_index=index)
-            for index in range(len(state.text.text_layer(item).layer.clips))
-        )
-
-    elsewhere = ConditionalRowsDef(
-        name=f"text_{item}_clips_elsewhere",
-        predicate=lambda state, _desc: state.text.text_layer(item).elsewhere > 0,
-        children=(SectionNode(leaf_kind=RowKind.TEXT_CLIP_PICK_ELSEWHERE),),
-    )
-    return SectionNode(
-        subsection=SectionDef(
-            header_kind=RowKind.TEXT_CLIP_PICK_HEADER,
-            context="global",
-            text_layer=item,
-            children=(
-                SectionNode(conditional=elsewhere),
-                SectionNode(commands=("text_layer.select_clips",)),
-            ),
-            append_dynamic_children=append_clips,
-            dynamic_children_first=True,
-            dynamic_children_as_buttons=True,
-            commands_in_place=True,
-        )
-    )
+    return _text_page(item, header, *groups)
 
 
 def _text_title_section(item: str) -> SectionNode:
@@ -657,8 +625,13 @@ def text_layer_section(item: str) -> SectionDef:
 
 @lru_cache(maxsize=64)
 def text_clip_section(item: str) -> SectionDef:
-    """The own page of the clip on show of the text layer *item*: which clip it
-    is, and its text and timing while several are not selected."""
+    """The own page of the clip on show of the text layer *item*: its text and
+    timing, or a line that says to select one clip while several are."""
+    several = ConditionalRowsDef(
+        name=f"text_{item}_several_clips",
+        predicate=lambda state, _desc: state.text.text_layer(item).multiple,
+        children=(SectionNode(leaf_kind=RowKind.TEXT_CLIP_SEVERAL_NOTE),),
+    )
     one_clip = ConditionalRowsDef(
         name=f"text_{item}_one_clip",
         predicate=lambda state, _desc: not state.text.text_layer(item).multiple,
@@ -680,7 +653,7 @@ def text_clip_section(item: str) -> SectionDef:
     return _text_page(
         item,
         RowKind.TEXT_CLIP_PAGE_HEADER,
-        _pick_clips_section(item),
+        SectionNode(conditional=several),
         SectionNode(conditional=one_clip),
         SectionNode(divider=True),
         SectionNode(commands=("text_layer.add_clip", "text_layer.delete_clip")),
@@ -1718,7 +1691,7 @@ TEXT_LAYER_SECTION_KINDS = (
         RowKind.TEXT_CLIP_PICK,
         RowKind.TEXT_LAYER_DELETE,
         RowKind.TEXT_CLIP_ADD,
-        RowKind.TEXT_CLIP_SELECT_ALL,
+        RowKind.TEXT_CLIP_PICK_ALL,
         RowKind.TEXT_CLIP_DELETE,
     }
 )
@@ -1727,8 +1700,6 @@ TEXT_LAYER_SECTION_KINDS = (
 TEXT_CLIP_EDIT_KINDS = (
     _TEXT_LOOK_KINDS
     - {
-        RowKind.TEXT_CLIP_PICK_HEADER,
-        RowKind.TEXT_CLIP_PICK_ELSEWHERE,
         RowKind.TEXT_LAYER_STYLE_HEADER,
         RowKind.TEXT_LAYER_PLACEMENT_HEADER,
         RowKind.TEXT_LAYER_ANIMATION_HEADER,

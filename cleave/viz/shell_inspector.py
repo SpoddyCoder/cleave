@@ -11,7 +11,7 @@ from imgui_bundle import imgui
 
 from cleave.preset_library import BlacklistReason, marker_tooltip
 from cleave.viz.button_paint import ButtonState, ButtonTone, button_text_role, paint_button
-from cleave.viz.choice_widgets import ChoiceTone, draw_tick_button, tick_button_width
+from cleave.viz.choice_widgets import ChoiceTone, draw_tick_button
 from cleave.viz.config_pages import is_config_page
 from cleave.viz.commands import command_by_id, command_context, CommandContext
 from cleave.viz.drag_reorder import DRAG_MIXER, DRAG_PRESET
@@ -104,6 +104,7 @@ from cleave.viz.shell_inspector_values import (
 )
 from cleave.viz.mixer_context_menu import MixerColumn, mixer_heading_menu
 from cleave.viz.shell_inspector_mixer import MixerCards, mixer_card_three_line
+from cleave.viz.shell_inspector_clips import TitleClipButtons
 from cleave.viz.shell_inspector_title import (
     draw_inspector_title,
     draw_wrapped_tabs,
@@ -829,10 +830,24 @@ class InspectorPanel:
         wrapped = tabs if page_tabs_wrap(focus.selected_id) else ()
         line_tabs = () if wrapped else tabs
         icon_line = has_icon_line(buttons, line_tabs, subtitle)
+        clip_row = next(
+            (row for row in build_inspector_rows(state, focus.selected_id) if row.buttons),
+            None,
+        )
+        clip_buttons = (
+            None
+            if clip_row is None
+            else TitleClipButtons.measure(
+                [row_label(state, desc) for desc in clip_row.buttons],
+                clip_row.status,
+                line_gap,
+            )
+        )
+        between_h = 0.0 if clip_buttons is None else clip_buttons.height + line_gap
         pressed = draw_inspector_title(
             title,
             elapsed,
-            rule_y + title_block_growth(line_gap, icon_line=icon_line),
+            rule_y + title_block_growth(line_gap, icon_line=icon_line) + between_h,
             buttons,
             self._page_history_buttons(frame.command_ctx),
             line_tabs,
@@ -840,7 +855,14 @@ class InspectorPanel:
             button_rects,
             subtitle,
             crumb_targets,
+            between_h,
         )
+        if clip_row is not None and clip_buttons is not None:
+            clip_buttons.draw(
+                lambda index, box: self._draw_clip_button(
+                    state, clip_row, clip_row.buttons[index], box
+                )
+            )
         pressed = draw_wrapped_tabs(wrapped, line_gap) or pressed
         self.title_issue_hit = _title_issue_hit(toggles, button_rects)
         toggle = next((item for item in toggles if item.toggle.id == pressed), None)
@@ -893,7 +915,9 @@ class InspectorPanel:
         _begin_inspector_rows()
         try:
             with padded_rows():
-                self._draw_rows(state, build_inspector_rows(state, focus.selected_id))
+                rows = build_inspector_rows(state, focus.selected_id)
+                # The clip buttons are in the title.
+                self._draw_rows(state, [row for row in rows if not row.buttons])
             self._row_drag.finish(DRAG_PRESET)
             self._row_drag.finish(DRAG_MIXER)
         finally:
@@ -1057,9 +1081,6 @@ class InspectorPanel:
                 self._draw_command_row(row)
                 return
             desc = row.descriptor
-            if row.buttons:
-                self._draw_wrapped_buttons(state, row)
-                return
             spec = row_spec(desc.kind)
             label = row_label(state, desc)
             if desc.kind is RowKind.PRESETS_LIBRARY_TAG:
@@ -1499,36 +1520,31 @@ class InspectorPanel:
         if pointer is not None:
             self._ctx.controls.inline_edit.pointer(pointer)
 
-    def _draw_wrapped_buttons(self, state: TuningViewState, row: InspectorRow) -> None:
-        """The row's on/off buttons, all one width so they line up, on as many
-        lines as they need. A click focuses that button, then runs it."""
+    def _draw_clip_button(
+        self, state: TuningViewState, row: InspectorRow, desc: RowDescriptor, box: FRect
+    ) -> None:
+        """One of the clip buttons in the title. A click focuses it, then runs it."""
         focus = self._ctx.controls.shell_focus
-        # The content region stops short of the scrollbar while there is one.
-        right = imgui.get_cursor_screen_pos().x + imgui.get_content_region_avail().x
-        labels = [row_label(state, desc) for desc in row.buttons]
-        width = tick_button_width(labels)
-        for index, desc in enumerate(row.buttons):
-            if index:
-                end = imgui.get_item_rect_max().x + imgui.get_style().item_spacing.x
-                if end + width <= right:
-                    imgui.same_line()
-            selected = _inspector_row_selected(focus, desc)
-            clicked = draw_tick_button(
-                f"{labels[index]}{inspector_selectable_id(desc)}",
-                width=width,
-                checked=format_row_value(state, desc) == "on",
-                tone=choice_tone(inspector_field_colors(state, desc)[1]),
-                selected=selected,
-            )
-            tooltip = row_spec(desc.kind).tooltip
-            if tooltip is not None and imgui.is_item_hovered():
-                show_tooltip(tooltip(state, desc))
-            if selected:
-                self._follow.follow((focus.selected_id, desc))
-            if clicked:
-                focused = replace(row, descriptor=desc)
-                self._ctx.controls.inspector.focus_row(focused)
-                self._ctx.controls.inspector.activate(focused)
+        x, y, width, height = box
+        imgui.set_cursor_screen_pos(imgui.ImVec2(x, y))
+        selected = _inspector_row_selected(focus, desc)
+        clicked = draw_tick_button(
+            f"{row_label(state, desc)}{inspector_selectable_id(desc)}",
+            width=width,
+            height=height,
+            checked=row.all_on or format_row_value(state, desc) == "on",
+            tone=choice_tone(inspector_field_colors(state, desc)[1]),
+            selected=selected,
+        )
+        tooltip = row_spec(desc.kind).tooltip
+        if tooltip is not None and imgui.is_item_hovered():
+            show_tooltip(tooltip(state, desc))
+        if selected:
+            self._follow.follow((focus.selected_id, desc))
+        if clicked:
+            focused = replace(row, descriptor=desc)
+            self._ctx.controls.inspector.focus_row(focused)
+            self._ctx.controls.inspector.activate(focused)
 
     def _draw_command_row(self, row: InspectorRow) -> None:
         """One row of buttons. A click focuses that button, then runs it."""

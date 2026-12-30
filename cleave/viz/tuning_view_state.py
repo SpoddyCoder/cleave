@@ -1085,8 +1085,6 @@ def view_state_structure_signature(
                     "has_title": group is not None and group.has_title,
                     "slides": group is not None and group.slides,
                     "several": group is not None and group.multiple,
-                    "elsewhere": group is not None
-                    and group.rows != {text_layer_key(layer.id)},
                 }
                 for layer in session.text.text_layers
                 for group in (

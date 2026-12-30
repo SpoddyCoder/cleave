@@ -18,6 +18,7 @@ from cleave.viz.navigator_context_menu import navigator_node_menu_entries
 from cleave.viz.numeric_entry import begin_numeric_entry
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import (
+    apply_field_action,
     apply_field_choice,
     apply_field_horizontal,
     format_row_value,
@@ -190,7 +191,6 @@ def test_a_layer_whose_clips_were_not_selected_last_shows_a_selected_one(
     # Not the clip at the playhead, which an edit would leave out.
     assert layer.clip() == THREE
     assert _picked(controls) == [False, False, True]
-    assert _shown(controls, RowKind.TEXT_CLIP_PICK_ELSEWHERE) == "1 clip"
     layer.set_number("body_font_size", 44)
     assert _looks(controls, "body_font_size") == [30, 50, 44]
     assert _looks(controls, "body_font_size", 1) == [44]
@@ -486,12 +486,13 @@ def test_a_drag_does_not_line_up_with_the_clips_it_moves(controls) -> None:
 
 
 def test_select_all_clips_is_on_every_clip_page_and_takes_one_layer(controls) -> None:
+    controls.navigator.select(clip_page_ids(A)[0])
     select_clip(controls.session, A, 3.0)
     view = controls.build_view_state(paused=True)
     for page in clip_page_ids(A):
-        rows = build_inspector_rows(view, page)
-        assert any("text_layer.select_clips" in row.command_ids for row in rows), page
-    run_inspector_command(controls, "text_layer.select_clips")
+        buttons = build_inspector_rows(view, page)[0].buttons
+        assert buttons[0].kind is RowKind.TEXT_CLIP_PICK_ALL, page
+    apply_field_action(controls, buttons[0])
     selection = controls.session.timeline.clip_selection
     assert selection.on_slot(A) == (1.0, 3.0, 20.0) and selection.slots() == (A,)
     # The clip on show stays so.

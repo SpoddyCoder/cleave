@@ -179,7 +179,7 @@ from cleave.viz.strip_rows import (
     strip_row_count,
     strip_row_key,
 )
-from cleave.viz.take_waits import waits_for_take
+from cleave.viz.take_waits import SELECT_CLIPS, waits_for_take
 from cleave.viz.text_layer_controls import TextLayersControls, end_empty_hold
 from cleave.viz.timeline_text_edits import TextClipEditor
 from cleave.viz.tuning_view_state import TuningViewState, TuningViewStateBuilder
@@ -1230,6 +1230,33 @@ class TuningControls:
             RowKind.TEXT_CLIP_PICK, text_layer=key, clip_index=index
         )
 
+    def pick_text_clips(self, key: str, index: int | None) -> None:
+        """Press a clip button of an open text page: the clip at *index*, or
+        with None, All, which goes back to the clip on show once all are.
+
+        The layer's own page is for all its clips, so a press there starts
+        from them all, and opens the page of the ones it leaves.
+        """
+        layer_id = text_layer_id_of(key)
+        clips = self.text_clip_editor.clips(key)
+        if layer_id is None or not clips:
+            return
+        if waits_for_take(self.session, SELECT_CLIPS, self.show_notification):
+            return
+        whole_layer = self.shell_focus.selected_id == row_node_id(key)
+        shown = self.text_layers.layer(layer_id).clip()
+        if index is None and shown in clips:
+            if whole_layer or self._every_clip_selected(key):
+                self.text_clip_editor.select_index(key, clips.index(shown))
+            else:
+                self.text_layers.select_all_clips(layer_id)
+        elif index is not None:
+            if whole_layer:
+                self.text_layers.select_all_clips(layer_id)
+            self.text_layers.toggle_clip(layer_id, index)
+        if whole_layer and not self._every_clip_selected(key):
+            self.show_text_clip_page(key)
+
     def _every_clip_selected(self, key: str) -> bool:
         """Whether the selection is every clip on the text layer, and no other."""
         clips = {(key, clip.start) for clip in self.text_clip_editor.clips(key)}
@@ -1250,7 +1277,8 @@ class TuningControls:
         """Keep an open text page in step with the clips. A layer's look page
         gives way to its clips' own once only some are selected, as after Undo or
         a new clip, and takes them all again once none is. A clip's page gives
-        way to the layer's once it has none."""
+        way to the layer's once it has none, and its Main, which is for one
+        clip, once all of several are selected."""
         page_id = self.shell_focus.selected_id
         key = text_key_of(page_id)
         if key is None or is_preset_curation_mode(self.session.settings.editor_mode):
@@ -1259,6 +1287,13 @@ class TuningControls:
         if is_text_clip_page(page_id):
             if not clips:
                 self.navigator.show_in_place(row_node_id(key))
+            elif (
+                text_page_of(page_id) is None
+                and len(clips) > 1
+                and self._every_clip_selected(key)
+            ):
+                # The keys stay where they are, on the strip or on a button.
+                self.shell_focus.selected_id = row_node_id(key)
         elif text_page_of(page_id) is not None and clips:
             if self.session.timeline.clip_selection.on_slot(key):
                 self.show_text_clip_page(key)
