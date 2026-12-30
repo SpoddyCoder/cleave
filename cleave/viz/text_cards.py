@@ -145,7 +145,8 @@ def panel_surface_key(
 def text_clip_card_config(
     layer: TextLayerConfig, clip: TextClip, song_duration: float | None
 ) -> TextCardConfig:
-    """*clip* in its own look, with its title when it has one.
+    """*clip* in its own look, with its title, its body, or both. One with
+    neither has an empty line for a body, to have a size.
 
     A clip that runs past the song ends with it, so it still animates out.
     """
@@ -161,18 +162,21 @@ def text_clip_card_config(
             margin_bottom=look.title.margin_bottom,
             align=look.body.align,
         )
-    end = clip.end if song_duration is None else min(clip.end, song_duration)
-    return TextCardConfig(
-        enabled=layer.enabled,
-        title=title,
-        body=TextBlockConfig(
+    body = None
+    if title is None or clip.body.strip():
+        body = TextBlockConfig(
             content=clip.body,
             font=look.body.font,
             font_size=look.body.font_size,
             colour=look.body.colour,
             background_colour=look.body.background_colour,
             align=look.body.align,
-        ),
+        )
+    end = clip.end if song_duration is None else min(clip.end, song_duration)
+    return TextCardConfig(
+        enabled=layer.enabled,
+        title=title,
+        body=body,
         animation=TextAnimationConfig(
             type=look.animation.type,
             slide_direction=look.animation.slide_direction,
@@ -538,15 +542,20 @@ def build_card_layers(
         title_surf, title_fill = _text_surface(
             layout.title, cfg.title, scale, bold=True
         )
-    body_surf, body_fill = _text_surface(layout.body, cfg.body, scale, bold=False)
+    body_surf: pygame.Surface | None = None
+    body_fill: pygame.Surface | None = None
+    if cfg.body is not None and layout.body is not None:
+        body_surf, body_fill = _text_surface(
+            layout.body, cfg.body, scale, bold=False
+        )
 
     border = cfg.background.border.width
     border_width = max(1, int(round(border * scale))) if border > 0 else 0
     # Whole-pixel fonts can draw wider than their measure. The text may eat
     # into the padding, but the panel always holds it.
-    drawn_w = body_surf.get_width()
-    if title_surf is not None:
-        drawn_w = max(title_surf.get_width(), drawn_w)
+    drawn_w = max(
+        surf.get_width() for surf in (title_surf, body_surf) if surf is not None
+    )
     panel_w = max(int(round(layout.width * scale)), drawn_w + border_width * 2)
     panel_h = max(int(round(layout.height * scale)), border_width * 2 + 1)
     inner_w = panel_w - border_width * 2
@@ -587,12 +596,14 @@ def build_card_layers(
         if title_fill is not None:
             title_bar_layer = CardLayerSurface(title_fill, title_rect.copy())
         body_top = edge + (layout.title.height + cfg.title.margin_bottom) * scale
-    if body_fill is not None:
-        body_fill.blit(body_surf, (0, 0))
-        body_surf = body_fill
-    body_layer = CardLayerSurface(
-        body_surf, text_rect(body_surf, cfg.body, body_top)
-    )
+    body_layer: CardLayerSurface | None = None
+    if cfg.body is not None and body_surf is not None:
+        if body_fill is not None:
+            body_fill.blit(body_surf, (0, 0))
+            body_surf = body_fill
+        body_layer = CardLayerSurface(
+            body_surf, text_rect(body_surf, cfg.body, body_top)
+        )
 
     settled = background.copy()
     for layer in (title_bar_layer, title_layer, body_layer):

@@ -55,7 +55,7 @@ class CardLayout:
     """A card's text and full size, in units. ``px_per_unit`` draws it."""
 
     title: TextLines | None
-    body: TextLines
+    body: TextLines | None
     content_width: float
     width: float
     height: float
@@ -114,7 +114,7 @@ def _text_lines(
 @lru_cache(maxsize=1024)
 def _card_layout(
     title: TextBlockConfig | None,
-    body: TextBlockConfig,
+    body: TextBlockConfig | None,
     background: TextBackgroundConfig,
     scale: float,
     wrap_width: float | None,
@@ -131,12 +131,12 @@ def _card_layout(
         else round(wrap_width * frame_w / px_per_unit - edges, 3)
     )
     title_lines = None if title is None else _text_lines(title, room, bold=True)
-    body_lines = _text_lines(body, room, bold=False)
-    content_width = body_lines.width
-    height = body_lines.height
-    if title is not None and title_lines is not None:
-        content_width = max(title_lines.width, content_width)
-        height = title_lines.height + title.margin_bottom + height
+    body_lines = None if body is None else _text_lines(body, room, bold=False)
+    blocks = [lines for lines in (title_lines, body_lines) if lines is not None]
+    content_width = max(lines.width for lines in blocks)
+    height = sum(lines.height for lines in blocks)
+    if title is not None and body is not None:
+        height += title.margin_bottom
     if room is not None:
         # One character may still need more than a very narrow card has.
         content_width = max(room, content_width / _WRAP_SLACK)

@@ -177,6 +177,25 @@ def test_the_panel_is_one_block_of_text_high() -> None:
     assert layers.active_layer_names() == ("background", "body")
 
 
+@pytest.mark.parametrize("wrap_width", [None, 0.3])
+@pytest.mark.parametrize("body", ["", " \n"])
+def test_a_clip_with_only_a_title_has_no_room_for_a_body(body: str, wrap_width) -> None:
+    placement = CardPlacement(
+        "bottom", 0.5, 0.9, wrap=wrap_width is not None, wrap_width=wrap_width
+    )
+    clip = text_clip(0.0, 1.0, body, "Name", placement=placement)
+    cfg = text_clip_card_config(text_layer(clip), clip, SONG)
+    layout = card_layout(cfg, 1920, 1080)
+    assert layout.title is not None
+    assert layout.height == pytest.approx(layout.title.height + 2 * (10 + 2))
+    layers = build_card_layers(cfg, 1920, 1080)
+    assert layers.active_layer_names() == ("background", "title_bar", "title")
+    assert layers.panel_h == round(layout.height)
+    # As much room above the title as below it.
+    title = layers.title.rect
+    assert abs(title.top - (layers.panel_h - title.bottom)) <= 1
+
+
 @pytest.mark.parametrize("text", ["\u200b", "words\n\u200b", "", "\n"])
 def test_a_line_with_nothing_to_see_still_draws(text: str) -> None:
     clip = text_clip(0.0, 1.0, text)

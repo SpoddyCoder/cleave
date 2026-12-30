@@ -330,11 +330,12 @@ class TextAnimationConfig:
 
 @dataclass(frozen=True)
 class TextCardConfig:
-    """One clip of a text layer, as it is drawn."""
+    """One clip of a text layer, as it is drawn. Only one of ``title`` and
+    ``body`` can be None."""
 
     enabled: bool
     title: TextBlockConfig | None
-    body: TextBlockConfig
+    body: TextBlockConfig | None
     animation: TextAnimationConfig
     placement: CardPlacement
     background: TextBackgroundConfig
