@@ -68,7 +68,7 @@ To go from one text layer to another, use the rows in the navigator, or the [tab
 
 | Do this | To |
 | --- | --- |
-| Drag a text layer's row up or down, or press M, move it with Up/Down, and press M again | Change which one is in front. The top row is in front of the ones under it. It stops at the line above the visualizers. Esc puts it back. |
+| Drag a text layer's row up or down, in the navigator or by its name on the timeline strip, or press M, move it with Up/Down, and press M again | Change which one is in front. The top row is in front of the ones under it. It stops at the line above the visualizers. Esc puts it back. |
 | Right-click the row, then **Rename** | [Name it](#naming-text), or change its name. |
 | Right-click the row, then **Duplicate** | Make a copy with the same clips, each in its own look and place, right after it in the list. |
 | Right-click the row, then **Select all clips** | Select them, to [change them together](#several-clips-at-once). |

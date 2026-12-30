@@ -65,6 +65,8 @@ class TimelineViewState:
     submenu_focused: bool = False
     # The layer an open preset browser plays on; its row shows as selected.
     browse_slot: str | None = None
+    # The row being reordered, by a drag or in move mode.
+    moving_row: str | None = None
     arm_flash_start_ms: dict[str, int] = field(default_factory=dict)
     show_bar_grid: bool = False
     # Something snaps, so the corner grid button is lit.
@@ -112,6 +114,13 @@ class TimelineViewState:
     def row_keys(self) -> tuple[str, ...]:
         """Every row's key, top to bottom."""
         return (*(row.key for row in self.text_rows), *self.layer_z_order)
+
+    def label_drags(self, key: str) -> bool:
+        """Whether dragging the row's label reorders it, so hover lights it. As
+        ``LayerRowControls.move_refusal``."""
+        return key not in self.locked_rows and not (
+            self.recording and key in self.layer_z_order
+        )
 
     @property
     def bar_lane(self) -> bool:

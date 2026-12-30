@@ -134,6 +134,14 @@ class TimelineOverlay:
         """Screen rect of *row*'s label, from the last compose."""
         return None if self._hits is None else self._hits.row_label_rect(row)
 
+    def row_span(self, row: int) -> tuple[float, float] | None:
+        """Screen top and bottom of *row*, from the last compose."""
+        return None if self._hits is None else self._hits.row_span(row)
+
+    def rows_area(self) -> tuple[float, float] | None:
+        """Screen top and bottom of the area the rows show through."""
+        return None if self._hits is None else self._hits.rows_area()
+
     def time_at_x(self, x: float) -> float | None:
         """Song time under screen *x*, clamped to the bar. None before a compose."""
         return None if self._hits is None else self._hits.time_at_x(x)

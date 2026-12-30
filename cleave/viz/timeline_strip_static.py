@@ -558,8 +558,18 @@ def _draw_clip_outlines(
 
 
 def _row_label_color(
-    *, lit: bool, armed: bool = False, off: bool = False
+    *,
+    lit: bool,
+    armed: bool = False,
+    off: bool = False,
+    moving: bool = False,
+    hovered: bool = False,
 ) -> tuple[int, int, int]:
+    """``hovered`` is on the hover wash, as a label that can be dragged is."""
+    if hovered:
+        return palette().icon_hover_fg
+    if moving:
+        return palette().move_mode
     if lit:
         return palette().value
     if armed:
@@ -593,10 +603,14 @@ def _draw_text_row_header(
     number: int,
     row_y: int,
     lit: bool,
+    moving: bool,
+    label_hovered: bool,
     hovered: bool,
 ) -> None:
     """The layer's number and name, and its power button."""
-    color = _row_label_color(lit=lit, off=not row.enabled)
+    color = _row_label_color(
+        lit=lit, off=not row.enabled, moving=moving, hovered=label_hovered
+    )
     # In the same columns as a visualizer's.
     name_w = layout.text_label_width - layout.layer_num_width
     name = fit_text_to_width(font, layer_name_label(row.name), name_w)
@@ -797,10 +811,12 @@ def build_static_panel(
             blit_row_band(
                 panel, row_rect, row_look(RowState.SELECTED), bar_px=int(row_bar_px())
             )
-        # Shell hover washes a header button, but not the label, which only
-        # selects.
+        # Shell hover washes a header button, and a label that can be dragged.
         if hover_target in ROW_HEADER_BUTTONS:
             blit_hover(panel, layout.header_button_rect(hover_target, row_y))
+        label_hovered = hover_target == "label" and state.label_drags(slot)
+        if label_hovered:
+            blit_hover(panel, layout.label_hover_rect(row_index))
 
         if text_row is not None:
             _draw_text_row_header(
@@ -811,6 +827,8 @@ def build_static_panel(
                 number=row_index + 1,
                 row_y=row_y,
                 lit=focused,
+                moving=slot == state.moving_row,
+                label_hovered=label_hovered,
                 hovered=hover_target == "power",
             )
             _draw_text_row_clips(
@@ -827,7 +845,12 @@ def build_static_panel(
                 draw_row_edge(panel, row_rect, _FOCUSED_LOOK)
             continue
 
-        label_color = _row_label_color(lit=focused or browsed, armed=armed)
+        label_color = _row_label_color(
+            lit=focused or browsed,
+            armed=armed,
+            moving=slot == state.moving_row,
+            hovered=label_hovered,
+        )
         layer_num_x = layout.padding
         name_x = layer_num_x + layout.layer_num_width
         num_color = label_color

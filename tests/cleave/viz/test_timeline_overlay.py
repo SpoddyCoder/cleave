@@ -425,14 +425,24 @@ def _row_header_pixels(surface: pygame.Surface, overlay: TimelineOverlay, row: i
     return [surface.get_at((panel[0] + x, y)) for x in range(overlay._padding, bar_left)]
 
 
-def test_hovered_label_and_number_outside_a_take_draw_no_wash() -> None:
+@pytest.mark.parametrize(
+    ("target", "locked", "washed"),
+    [("label", False, True), ("label", True, False), ("number", False, False)],
+)
+def test_a_hovered_label_draws_a_wash_while_its_row_can_be_dragged(
+    target: str, locked: bool, washed: bool
+) -> None:
     pygame.init()
-    plain, overlay = _header_snapshot(strip_view_state(focus_row=1))
-    for target in ("label", "number"):
-        hovered, _ = _header_snapshot(
-            strip_view_state(focus_row=1, hover_row_target=(target, 0))
-        )
-        assert _row_header_pixels(hovered, overlay, 0) == _row_header_pixels(plain, overlay, 0)
+
+    def draw(**kwargs):
+        state = strip_view_state(focus_row=1, **kwargs)
+        state.locked_rows = frozenset(("layer_1",) if locked else ())
+        return _header_snapshot(state)
+
+    plain, overlay = draw()
+    hovered, _ = draw(hover_row_target=(target, 0))
+    same = _row_header_pixels(hovered, overlay, 0) == _row_header_pixels(plain, overlay, 0)
+    assert same is not washed
 
 
 @pytest.mark.parametrize("on", (True, False))

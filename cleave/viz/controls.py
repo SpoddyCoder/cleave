@@ -1169,6 +1169,9 @@ class TuningControls:
 
     @property
     def focus_cursor(self) -> FocusCursor:
+        # A reorder moves the strip lane with its layer (``keeping_focus_row``).
+        if isinstance(self._focus_cursor, TimelineFocus):
+            return TimelineFocus(self.session.timeline.focus_row)
         return self._focus_cursor
 
     @focus_cursor.setter

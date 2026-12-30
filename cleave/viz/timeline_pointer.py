@@ -21,7 +21,9 @@ Dragging the marker moves it between its neighbours (``StripMarkers``), and
 the seek waits for a release without a drag, so a drag leaves the playhead
 alone. A marker that cannot move scrubs from a ruler press instead. A
 press on a row's label (layer number and name) focuses it, clears the selection,
-and opens the layer's own page. Its header buttons act on one press: arm toggles arming,
+and opens the layer's own page. Dragging it up or down reorders the layer among
+its own kind, as its handle in the navigator does (``StripRowOrder``), and Esc
+puts it back. Its header buttons act on one press: arm toggles arming,
 solo solos the layer, and power turns it on or off. During a take the number
 at the left of a layer row is a button too, which shows and hides an armed
 layer as its number key does. A right-click on a row focuses it and
@@ -59,7 +61,9 @@ from cleave.viz.context_menu import (
     ContextMenuProvider,
     MenuButtonRect,
 )
+from cleave.viz.drag_reorder import drop_index
 from cleave.viz.session import TuningSession
+from cleave.viz.strip_rows import row_place, rows_like, strip_row_of
 from cleave.viz.timeline_clip_edits import ClipEditor
 from cleave.viz.timeline_context_menu import TimelineRowMenuActions, timeline_row_menu
 from cleave.viz.timeline_strip_hit import StripHit
@@ -79,6 +83,8 @@ DOUBLE_CLICK_PX: float = 6.0
 PAN_DRAG_PX: float = 4.0
 # A dragged clip edge catches on a song marker this close to it.
 MARKER_SNAP_PX: float = 8.0
+# A dragged row held past the edge of the rows area moves on a row this often.
+ROW_EDGE_STEP_SEC: float = 0.15
 # ImGui button indices, as ``imgui_host.mouse_button`` returns them.
 LEFT_BUTTON: int = 0
 RIGHT_BUTTON: int = 1
@@ -116,6 +122,10 @@ class StripGeometry(Protocol):
     def rows_offset_centred_at(self, y: float) -> float: ...
 
     def rows_px_per_px(self) -> float: ...
+
+    def row_span(self, row: int) -> tuple[float, float] | None: ...
+
+    def rows_area(self) -> tuple[float, float] | None: ...
 
     def row_label_rect(self, row: int) -> tuple[int, int, int, int] | None: ...
 
@@ -181,6 +191,21 @@ class StripMarkers(Protocol):
     def cancel_drag(self) -> None: ...
 
 
+class StripRowOrder(Protocol):
+    @property
+    def moving(self) -> str | None: ...
+
+    def move_refusal(self, key: str) -> str | None: ...
+
+    def enter_move_mode(self, key: str) -> None: ...
+
+    def move_to(self, key: str, target: int) -> None: ...
+
+    def confirm_move_mode(self) -> None: ...
+
+    def cancel_move_mode(self) -> None: ...
+
+
 class StripTimeMenu(Protocol):
     def entries(
         self,
@@ -203,6 +228,7 @@ class TimelinePointer:
         session: TuningSession,
         *,
         markers: StripMarkers | None = None,
+        row_order: StripRowOrder | None = None,
         time_menu: StripTimeMenu | None = None,
         grid_menu: ContextMenuProvider | None = None,
         open_menu: Callable[[ContextMenuProvider, MenuButtonRect], None] | None = None,
@@ -211,8 +237,10 @@ class TimelinePointer:
     ) -> None:
         """*open_menu* shows *grid_menu* against the grid button. *snap_bypassed*
         says whether the key that ignores snap while dragging a clip or song
-        marker is held. Without *markers*, song markers cannot be dragged."""
+        marker is held. Without *markers*, song markers cannot be dragged,
+        and without *row_order* rows cannot."""
         self._markers = markers
+        self._row_order = row_order
         self._geometry = geometry
         self._grid_menu = grid_menu
         self._open_menu = open_menu
@@ -235,9 +263,19 @@ class TimelinePointer:
         self._pending_t: float | None = None
         # Held drag: a pan or the scrollbar thumb move the window; "rows"
         # scrolls the rows by the scrollbar beside them; "clip"
-        # moves or trims the selected clip through the clip editor, and
-        # "marker" moves a song marker.
-        self._drag: Literal["pan", "thumb", "rows", "clip", "marker"] | None = None
+        # moves or trims the selected clip through the clip editor,
+        # "marker" moves a song marker, and "row" reorders a layer.
+        self._drag: (
+            Literal["pan", "thumb", "rows", "clip", "marker", "row"] | None
+        ) = None
+        # Held press on a row's label: (y, row key). It drags the row once it
+        # moves far enough.
+        self._row_pending: tuple[float, str] | None = None
+        # The row a "row" drag moves, where the pointer is, and when it last
+        # moved on past the edge of the rows area.
+        self._row_drag_key: str | None = None
+        self._row_drag_to_y = 0.0
+        self._row_edge_step_at: float | None = None
         # What a "clip" drag edits: layer clips or text clips.
         self._drag_editor: ClipEditor | TextClipEditor | None = None
         self._drag_x = 0.0
@@ -293,6 +331,27 @@ class TimelinePointer:
             return False
         hover = self._session.timeline.strip_hover_marker
         return hover is not None and self._can_drag_marker(hover)
+
+    @property
+    def row_grabbable(self) -> bool:
+        """True while a row is dragged, or a drag from here would reorder one."""
+        if self._drag == "row":
+            return True
+        hover = self._session.timeline.strip_hover
+        if self._drag is not None or self._scrubbing or hover is None:
+            return False
+        target, row = hover
+        if target != "label" or row is None:
+            return False
+        key = self._actions.row_key(row)
+        return key is not None and self._can_move_row(key)
+
+    def row_move_hint(self, row: int) -> str:
+        """What dragging *row*'s label does, or why it cannot."""
+        key = self._actions.row_key(row)
+        if key is None or self._row_order is None:
+            return ""
+        return self._row_order.move_refusal(key) or "Drag to reorder"
 
     @property
     def panning(self) -> bool:
@@ -494,7 +553,10 @@ class TimelinePointer:
             return True
         if hit.target == "label":
             self._last_row_press = None
+            key = self._actions.row_key(hit.row)
             self._actions.open_row(hit.row)
+            if key is not None and self._row_order is not None:
+                self._row_pending = (y, key)
             return True
         now = self._clock()
         double = not (ctrl or shift) and self._is_double_click(
@@ -599,6 +661,66 @@ class TimelinePointer:
         self._snap_drag_x = x
         self._snap_drag_free = self._snap_bypassed()
         self._markers.update_drag(t_sec, snap=not self._snap_drag_free)
+
+    def _can_move_row(self, key: str) -> bool:
+        return self._row_order is not None and (
+            self._row_order.move_refusal(key) is None
+        )
+
+    def _begin_row_drag(self, key: str) -> None:
+        """Reorder the row in move mode, so Esc puts it back. A row that
+        cannot move says why."""
+        order = self._row_order
+        if order is None:
+            return
+        order.confirm_move_mode()
+        order.enter_move_mode(key)
+        if order.moving == key:
+            self._drag = "row"
+            self._row_drag_key = key
+            self._row_edge_step_at = None
+
+    def _drag_row(self) -> None:
+        """Move the dragged row under the pointer, among its own kind.
+
+        With rows out of view, a pointer past the edge of the rows area moves
+        the row on one at a time, and the rows scroll with it.
+        """
+        key, order = self._row_drag_key, self._row_order
+        if key is None or order is None:
+            return
+        if order.moving != key:
+            # Esc, or a take starting, ended the move.
+            self._drag = None
+            self._row_drag_key = None
+            if self._hover_at is not None:
+                self._update_hover(self._hover_at[0], self._row_drag_to_y)
+            return
+        place = row_place(self._session, key)
+        area = self._geometry.rows_area()
+        if place is None or area is None:
+            return
+        y = self._row_drag_to_y
+        top, bottom = area
+        if self._view.rows.max_offset and not top <= y < bottom:
+            now = self._clock()
+            last = self._row_edge_step_at
+            if last is not None and now - last < ROW_EDGE_STEP_SEC:
+                return
+            self._row_edge_step_at = now
+            target = place + (-1 if y < top else 1)
+        else:
+            self._row_edge_step_at = None
+            keys = rows_like(self._session, key)
+            first = strip_row_of(self._session, keys[0]) or 0
+            spans = [self._geometry.row_span(first + i) for i in range(len(keys))]
+            target = drop_index(spans, place, y)
+        if target != place:
+            order.move_to(key, target)
+        row = strip_row_of(self._session, key)
+        if row is not None:
+            self._view.reveal_row(row)
+            self._session.timeline.strip_hover = ("label", row)
 
     def _marker_time(self, index: int) -> float | None:
         markers = self._session.song_markers.markers
@@ -744,6 +866,15 @@ class TimelinePointer:
                 self._view.held = False
                 return
             self._drag = "marker"
+        row_pending = self._row_pending
+        if row_pending is not None and abs(y - row_pending[0]) >= PAN_DRAG_PX:
+            self._row_pending = None
+            self._begin_row_drag(row_pending[1])
+        if self._drag == "row":
+            self._row_drag_to_y = y
+            self._hover_at = (x, y, self._geometry.row_offset())
+            self._drag_row()
+            return
         if self._drag == "clip":
             self._drag_clip_to(x)
             return
@@ -769,6 +900,10 @@ class TimelinePointer:
             self._drag = None
         elif self._drag == "marker" and self._markers is not None:
             self._markers.end_drag()
+            self._drag = None
+        elif self._drag == "row" and self._row_order is not None:
+            if self._row_order.moving == self._row_drag_key:
+                self._row_order.confirm_move_mode()
             self._drag = None
         marker_t = (
             self._marker_time(self._marker_pending[1])
@@ -844,12 +979,17 @@ class TimelinePointer:
     def cancel(self) -> None:
         """Stop a scrub or drag without applying a pending scrub target.
 
-        A clip or song marker being dragged goes back where the drag began.
+        A clip, song marker, or row being dragged goes back where the drag began.
         """
         if self._drag == "clip" and self._drag_editor is not None:
             self._drag_editor.cancel_drag()
         elif self._drag == "marker" and self._markers is not None:
             self._markers.cancel_drag()
+        elif self._drag == "row" and self._row_order is not None:
+            if self._row_order.moving == self._row_drag_key:
+                self._row_order.cancel_move_mode()
+        self._row_pending = None
+        self._row_drag_key = None
         self._scrubbing = False
         self._pending_t = None
         self._drag = None
@@ -871,6 +1011,8 @@ class TimelinePointer:
             self.cancel()
             self.clear_hover()
             return
+        if self._drag == "row":
+            self._drag_row()
         if (
             self._hover_at is not None
             and self._drag is None

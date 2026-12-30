@@ -228,6 +228,22 @@ class StripHitMap:
         x, y, w, h = layout.transport_rects()[CORNER_BUTTONS.index("grid")]
         return (layout.panel_x + x, layout.panel_y - layout.badge_reserve + y, w, h)
 
+    def row_span(self, row: int) -> tuple[float, float] | None:
+        """Screen top and bottom of *row*, which may be scrolled out of view."""
+        layout = self.layout
+        if not 0 <= row < layout.row_count:
+            return None
+        top = layout.panel_y + layout.row_y(row)
+        return (float(top), float(top + layout.row_h))
+
+    def rows_area(self) -> tuple[float, float]:
+        """Screen top and bottom of the area the rows show through."""
+        layout = self.layout
+        return (
+            float(layout.panel_y + layout.bar_top),
+            float(layout.panel_y + layout.bar_bottom),
+        )
+
     def row_label_rect(self, row: int) -> tuple[int, int, int, int] | None:
         """Screen rect of the visible part of *row*'s label.
 

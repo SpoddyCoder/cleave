@@ -1241,10 +1241,12 @@ def _strip_host(
     rows_scrollbar_active=False,
     clip_gesture=None,
     marker_grabbable=False,
+    row_grabbable=False,
 ):
     host.strip.pointer = SimpleNamespace(
         clip_gesture=clip_gesture,
         marker_grabbable=marker_grabbable,
+        row_grabbable=row_grabbable,
         dragged_marker=None,
         over_ruler=over_ruler,
         scrubbing=scrubbing,
@@ -1281,6 +1283,8 @@ def test_strip_buttons_ask_for_the_hand_and_the_ruler_for_left_right() -> None:
         assert _gesture_pointer(host) is PointerShape.HAND
         _strip_host(host, hover=("label", 1))
         assert _gesture_pointer(host) is PointerShape.HAND
+        _strip_host(host, hover=("label", 1), row_grabbable=True)
+        assert _gesture_pointer(host) is PointerShape.MOVE
         _strip_host(host, hover=("power", 3))
         assert _gesture_pointer(host) is PointerShape.ARROW
         _strip_host(host, over_ruler=True)

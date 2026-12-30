@@ -444,6 +444,14 @@ class StripLayout:
     def row_label_width(self, row: int) -> int:
         return self.text_label_width if row < self.text_rows else self.label_width
 
+    def label_hover_rect(self, row: int) -> tuple[int, int, int, int]:
+        """Panel rect of the wash behind a row's label, which is its drag
+        handle. As tall as a header button's."""
+        row_y = self.row_y(row)
+        left = self.row_rect(row_y).x
+        right = self.padding + self.row_label_width(row)
+        return (left, self.icon_y(row_y), right - left, self.slot_w)
+
     def text_rule_y(self) -> int | None:
         """The rule between the text rows and the layer rows, a margin clear of
         both, or None with no text rows."""

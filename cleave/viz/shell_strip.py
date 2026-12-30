@@ -94,6 +94,12 @@ def strip_number_tooltip(*, in_take: bool) -> str:
     return "Arm this layer to record it"
 
 
+def _show_lines(*lines: str) -> None:
+    text = "\n".join(line for line in lines if line)
+    if text:
+        show_tooltip(text)
+
+
 class StripPointerRouter:
     """Forwards the pointer to the open timeline strip."""
 
@@ -224,12 +230,13 @@ class StripPointerRouter:
             return
         text = self._text_layer(row)
         if text is not None:
-            if target == "label":
-                show_tooltip(
+            if target == "label" and row is not None:
+                name = (
                     row_name(session, text_layer_key(text.id))
                     if text.name.strip()
                     else first_words(text)
                 )
+                _show_lines(name, pointer.row_move_hint(row))
             elif target == "power":
                 show_tooltip(
                     strip_text_switch_tooltip(
@@ -245,9 +252,9 @@ class StripPointerRouter:
             return
         if target == "label":
             detail = named_visualizer_tooltip(session.layers[slot])
-            if not detail:
-                return
-            text = f"{row_name(session, slot)}\n{detail}"
+            name = row_name(session, slot) if detail else ""
+            _show_lines(name, detail, pointer.row_move_hint(row))
+            return
         elif target == "arm":
             text = strip_arm_tooltip(
                 armed=slot in timeline.armed_slots,
@@ -302,14 +309,14 @@ class StripPointerRouter:
         show_tooltip(text)
 
     def pointer_shape(self) -> PointerShape | None:
-        """Hand over a strip button, left-right over the ruler, a song marker, a scrub, or a clip edge, up-down over the rows scrollbar, move over a clip."""
+        """Hand over a strip button, left-right over the ruler, a song marker, a scrub, or a clip edge, up-down over the rows scrollbar, move over a clip or a row name that can be dragged."""
         pointer = self.pointer
         if pointer is None:
             return None
         timeline = self._ctx.controls.session.timeline
         if not timeline.panel_open:
             return None
-        if pointer.panning:
+        if pointer.panning or pointer.row_grabbable:
             return PointerShape.MOVE
         if (
             pointer.scrubbing

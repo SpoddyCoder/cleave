@@ -57,10 +57,13 @@ class ComposedStrip:
         self.overlay = TimelineOverlay()
         self.now = 0.0
         self.free = False
+        # The band's height, or None to fit every row.
+        self.height: int | None = None
         self.pointer = TimelinePointer(
             self.overlay,
             self.strip,
             self.session,
+            row_order=self.controls.layer_rows,
             clock=lambda: self.now,
             snap_bypassed=lambda: self.free,
         )
@@ -74,10 +77,16 @@ class ComposedStrip:
             self.duration,
             focus_cursor=self.controls.focus_cursor,
             strip_focused=True,
+            moving_row=self.controls.layer_rows.moving,
         )
         height = timeline_band_height_px(
             len(state.row_keys), text_rows=len(state.text_rows)
         )
+        if self.height is not None:
+            height = self.height
+        view = self.session.timeline.strip_view
+        view.place_rows(self.overlay.rows_extent(state, height))
+        state.row_offset = view.row_offset
         assert self.overlay.compose_panel(
             state,
             viewport_width=1300,

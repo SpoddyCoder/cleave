@@ -16,7 +16,7 @@ from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.viz.modal import ModalHost, TextAnswer, TextField
 from cleave.viz.session import TuningSession
-from cleave.viz.strip_rows import row_name
+from cleave.viz.strip_rows import keeping_focus_row, row_name
 from cleave.viz.take_waits import (
     ADD_VISUALIZER,
     DELETE_LAYERS,
@@ -100,7 +100,8 @@ class LayerLifecycleController:
             return
         if self._waits(REORDER_LAYERS):
             return
-        order.insert(target, order.pop(index))
+        with keeping_focus_row(self.session):
+            order.insert(target, order.pop(index))
         self.apply_preview_resolutions()
 
     def confirm_move_mode(self) -> None:
@@ -109,7 +110,8 @@ class LayerLifecycleController:
 
     def cancel_move_mode(self) -> None:
         if self._move_mode_original_z_order is not None:
-            self.session.layer_z_order[:] = self._move_mode_original_z_order
+            with keeping_focus_row(self.session):
+                self.session.layer_z_order[:] = self._move_mode_original_z_order
             self.apply_preview_resolutions()
         self.move_mode_slot = None
         self._move_mode_original_z_order = None

@@ -551,6 +551,7 @@ def timeline_strip_section(
         mouse.extend(
             (
                 ("Click row", "select row / clip"),
+                ("Drag row name", "reorder the layers"),
                 ("Ctrl + click clip", "add to / take from selection"),
                 ("Shift + click clip", "select clips from the last one"),
                 ("Drag selected clip", "move every selected clip"),

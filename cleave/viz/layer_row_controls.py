@@ -14,8 +14,8 @@ from cleave.config_schema.layers import MAX_LAYER_COUNT
 from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.layer_lifecycle_controls import LayerLifecycleController
 from cleave.viz.session import TuningSession
-from cleave.viz.strip_rows import LayerType, row_place
-from cleave.viz.take_waits import ADD_VISUALIZER, take_hint
+from cleave.viz.strip_rows import LayerType, is_text_key, row_locked, row_place
+from cleave.viz.take_waits import ADD_VISUALIZER, REORDER_LAYERS, take_hint
 from cleave.viz.text_items import text_layer_id_of, text_layer_key
 from cleave.viz.text_layer_controls import TextLayersControls
 
@@ -65,6 +65,12 @@ class LayerRowControls:
         if reason is not None:
             self._notify(reason)
         return reason is not None
+
+    def move_refusal(self, key: str) -> str | None:
+        """Why a drag cannot move the layer now, for a tooltip, or None."""
+        if row_locked(self.session, key):
+            return "Locked: unlock to reorder"
+        return None if is_text_key(key) else take_hint(self.session, REORDER_LAYERS)
 
     def enter_move_mode(self, key: str) -> None:
         layer_id = text_layer_id_of(key)
