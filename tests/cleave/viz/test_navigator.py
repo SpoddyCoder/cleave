@@ -210,8 +210,8 @@ def test_full_tree_order_and_labels() -> None:
         "Mixer",
         "Regions",
         "Layers",
-        "Card 1",
-        "Card 2",
+        "TXT",
+        "TXT",
         "1  Drums",
         "Milkdrop Preset",
         "Preset List",
@@ -692,10 +692,10 @@ def test_page_status_names_the_nearest_off_and_locked_owner() -> None:
     add_cards(session)
     card(session).enabled = False
     assert page_status(session, "layers").off_by is None
-    assert page_status(session, f"layers.{CARD_1}").off_by == "Card 1"
+    assert page_status(session, f"layers.{CARD_1}").off_by == "TXT: Card 1"
     assert page_status(session, f"layers.{CARD_2}") == PageStatus()
     lock_text(session, ids=("card_2",))
-    assert page_status(session, f"layers.{CARD_2}").locked_by == "Card 2"
+    assert page_status(session, f"layers.{CARD_2}").locked_by == "TXT: Card 2"
     assert page_status(session, f"layers.{CARD_1}").locked_by is None
     assert page_status(session, "settings.ui") == PageStatus()
 
@@ -857,8 +857,8 @@ def test_layers_tabs_name_every_layer_text_first() -> None:
     text[0] = replace(text[0], name="A very long name indeed, too long")
 
     assert page_tabs(session, "layers") == (
-        PageTab(f"layers.{CARD_1}", "A very long name indeed…", False),
-        PageTab(f"layers.{CARD_2}", "Card 2", False),
+        PageTab(f"layers.{CARD_1}", "TXT: A very long name i…", False),
+        PageTab(f"layers.{CARD_2}", "TXT: Card 2", False),
         PageTab(layer_node_id("layer_2"), "1 Drums", False),
         PageTab(layer_node_id("layer_1"), "2 Bass", False),
     )

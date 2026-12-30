@@ -429,8 +429,16 @@ class TextField:
     """One text field of a dialog that has several."""
 
     label: str
-    initial: str
+    initial: str = ""
     single_line: bool = False
+    # Its label says so, and Enter in the field before passes over it.
+    optional: bool = False
+    # The most characters it takes, or None for any number.
+    max_length: int | None = None
+
+    @property
+    def shown_label(self) -> str:
+        return f"{self.label} (optional)" if self.optional else self.label
 
 
 # Every field's text.
@@ -499,13 +507,19 @@ class TextModalState:
         return self.field.spec.single_line
 
     @property
+    def max_length(self) -> int | None:
+        return self.field.spec.max_length
+
+    @property
     def answer(self) -> TextAnswer:
         return tuple(field.draft for field in self.fields)
 
     def next_field(self) -> int | None:
-        """The field after this one, or None on the last."""
-        following = self.field_index + 1
-        return following if following < len(self.fields) else None
+        """The next field that has to be filled in, or None after the last."""
+        for index in range(self.field_index + 1, len(self.fields)):
+            if not self.fields[index].spec.optional:
+                return index
+        return None
 
 
 @dataclass(frozen=True)
@@ -680,7 +694,7 @@ class ModalHost:
                 text_fields=tuple(
                     TextFieldView(
                         index,
-                        field.spec.label,
+                        field.spec.shown_label,
                         field.draft,
                         field.spec.single_line,
                         field.caret_index,
@@ -942,12 +956,13 @@ class ModalHost:
         single_line: bool = False,
         validate: Callable[[str], str | None] | None = None,
         select_all: bool = False,
+        max_length: int | None = None,
     ) -> None:
         """Open a dialog that edits *initial*. With *select_all* it starts
         selected, so typing replaces it."""
         self._open_text(
             cta,
-            (TextField("", initial, single_line),),
+            (TextField("", initial, single_line, max_length=max_length),),
             lambda answer: on_confirm(answer[0]),
             on_cancel,
             validate=None if validate is None else lambda answer: validate(answer[0]),
@@ -961,11 +976,19 @@ class ModalHost:
         on_confirm: Callable[[TextAnswer], None],
         *,
         validate: Callable[[TextAnswer], str | None] | None = None,
+        start: int = 0,
+        select_all: bool = False,
     ) -> None:
-        """Open a dialog with several text fields. It starts in the first. A
-        field nobody has typed in is selected when it is reached, so typing replaces its sample."""
+        """Open a dialog with several text fields, in the one at *start*. With
+        *select_all* a field nobody has typed in is selected when it is
+        reached, so typing replaces its sample."""
         self._open_text(
-            cta, fields, on_confirm, validate=validate, select_all=True
+            cta,
+            fields,
+            on_confirm,
+            validate=validate,
+            start=start,
+            select_all=select_all,
         )
 
     def _open_text(
@@ -976,6 +999,7 @@ class ModalHost:
         on_cancel: Callable[[], None] | None = None,
         *,
         validate: Callable[[TextAnswer], str | None] | None = None,
+        start: int = 0,
         select_all: bool = False,
     ) -> None:
         self.prompt(
@@ -997,7 +1021,7 @@ class ModalHost:
                 )
                 for spec in fields
             ),
-            field_index=0,
+            field_index=start,
             editing=True,
             focus_region=TextFocusRegion.FIELD,
             button_index=0,

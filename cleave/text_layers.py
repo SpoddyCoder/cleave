@@ -30,7 +30,7 @@ TextClips = tuple[TextClip, ...]
 
 def uses_titles(clips: Sequence[TextClip]) -> bool:
     """Whether a layer with these clips uses titles: one of them has one, or
-    there are none yet, so that an empty credits layer can still be styled."""
+    there are none yet, so that an empty layer's titles can still be styled."""
     return not clips or any(clip.title for clip in clips)
 
 

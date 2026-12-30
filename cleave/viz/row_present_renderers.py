@@ -22,6 +22,7 @@ from cleave.viz.row_spec import (
     row_available,
     row_blocked_by_section_lock,
     row_spec,
+    row_unset,
     section_lock_blocks_mutation,
     section_locked,
 )
@@ -163,6 +164,9 @@ def row_value_color_for(
         and state.tracks[stem].active_preset_list_index == desc.preset_index
     ):
         return palette().highlight
+
+    if row_unset(state, desc):
+        return palette().muted
 
     return palette().value
 

@@ -55,6 +55,7 @@ class InlineTextState:
     error: str | None = None
     caret_blink_sec: float = 0.0
     anchor_index: int | None = None
+    max_length: int | None = None
     single_line: ClassVar[bool] = True
 
 
@@ -138,6 +139,7 @@ class InlineEditController:
         on_commit: Callable[[str], None],
         *,
         validate: Callable[[str], str | None] | None = None,
+        max_length: int | None = None,
     ) -> None:
         self.finish()
         self._text = InlineTextState(
@@ -147,6 +149,7 @@ class InlineEditController:
             initial=initial,
             on_commit=on_commit,
             validate=validate,
+            max_length=max_length,
         )
         select_all(self._text)
         if self._on_start_text_input is not None:

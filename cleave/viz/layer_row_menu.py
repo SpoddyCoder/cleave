@@ -7,33 +7,32 @@ from collections.abc import Callable
 
 from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
-from cleave.viz.layer_row_controls import LayerChoice, LayerRowControls
+from cleave.viz.layer_row_controls import LayerRowControls
 from cleave.viz.session import TuningSession
-from cleave.viz.strip_rows import is_text_key, row_place, rows_like
+from cleave.viz.strip_rows import LayerType, is_text_key, row_place, rows_like
 from cleave.viz.take_waits import REORDER_LAYERS, take_hint
 
-# Text and credits ask for their words first, so they end in an ellipsis.
-_ADD_LABELS: tuple[tuple[LayerChoice, str], ...] = (
+# Text asks for its words first, so it ends in an ellipsis.
+_ADD_LABELS: tuple[tuple[LayerType, str], ...] = (
     ("visualizer", "Visualizer"),
     ("text", "Text…"),
-    ("credits", "Credits card…"),
 )
 
 
 def add_items(layers: LayerRowControls, id_prefix: str) -> tuple[ContextMenuItem, ...]:
-    """One item for each layer to start from. One that cannot be added says why."""
+    """One item for each type of layer. One that cannot be added says why."""
 
-    def item(choice: LayerChoice, label: str) -> ContextMenuItem:
-        hint = layers.add_refusal(choice)
+    def item(layer_type: LayerType, label: str) -> ContextMenuItem:
+        hint = layers.add_refusal(layer_type)
         return ContextMenuItem(
-            id=f"{id_prefix}.{choice}",
+            id=f"{id_prefix}.{layer_type}",
             label=label,
-            run=lambda: layers.add(choice),
+            run=lambda: layers.add(layer_type),
             enabled=hint is None,
             hint=hint,
         )
 
-    return tuple(item(choice, label) for choice, label in _ADD_LABELS)
+    return tuple(item(layer_type, label) for layer_type, label in _ADD_LABELS)
 
 
 def add_submenu(layers: LayerRowControls, item_id: str) -> ContextSubmenu:

@@ -42,6 +42,10 @@ class TextEditing(Protocol):
     @property
     def single_line(self) -> bool: ...
 
+    @property
+    def max_length(self) -> int | None:
+        """The most characters it takes, or None for any number."""
+
 
 def text_field_lines(
     draft: str,
@@ -352,8 +356,11 @@ def text_caret_visible(state: TextEditing) -> bool:
 
 
 def insert_text_at_caret(state: TextEditing, text: str) -> None:
-    """Insert *text* at the caret, replacing any selection."""
+    """Insert *text* at the caret, replacing any selection. What does not fit
+    a field with a longest length is left out."""
     delete_selection(state)
+    if state.max_length is not None:
+        text = text[: max(0, state.max_length - len(state.draft))]
     caret = state.caret_index
     state.draft = state.draft[:caret] + text + state.draft[caret:]
     state.caret_index = caret + len(text)

@@ -823,6 +823,10 @@ class PresetBrowser:
     def single_line(self) -> bool:
         return True
 
+    @property
+    def max_length(self) -> int | None:
+        return None
+
     def type_text(self, text: str) -> None:
         """Insert typed characters at the caret; the list follows at once."""
         if not self.editing:

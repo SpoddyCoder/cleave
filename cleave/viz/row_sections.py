@@ -592,6 +592,7 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
             RowKind.TEXT_LAYER_ENABLED,
             RowKind.TEXT_LAYER_LOCKED,
             RowKind.TEXT_LAYER_HOLD,
+            RowKind.TEXT_LAYER_NAME,
             RowKind.TEXT_LAYER_ON_SCREEN,
             text_layer=item,
         ),

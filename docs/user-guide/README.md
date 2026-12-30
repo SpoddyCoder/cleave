@@ -89,13 +89,14 @@ You don't need to read this guide cover to cover before starting. Open a song, p
   - [Regions](layout-and-mixer.md#regions)
   - [Mixer](layout-and-mixer.md#mixer)
   - [Washout Guards](layout-and-mixer.md#washout-guards)
-- **[Text and credits](text-and-credits.md)** - titles, credits, captions, and lyrics.
-  - [Text layers](text-and-credits.md#text-layers)
-  - [Titles and credits](text-and-credits.md#titles-and-credits)
-  - [Placing text](text-and-credits.md#placing-text)
-  - [Text on the strip](text-and-credits.md#text-on-the-strip)
-  - [Locking text](text-and-credits.md#locking-text)
-  - [Letters and symbols](text-and-credits.md#letters-and-symbols)
+- **[Text](text.md)** - titles, credits, captions, and lyrics.
+  - [Text layers](text.md#text-layers)
+  - [Naming text](text.md#naming-text)
+  - [Titles and credits](text.md#titles-and-credits)
+  - [Placing text](text.md#placing-text)
+  - [Text on the strip](text.md#text-on-the-strip)
+  - [Locking text](text.md#locking-text)
+  - [Letters and symbols](text.md#letters-and-symbols)
 - **[Finishing touches (Post-FX)](post-fx.md)** - mirror, bloom, colour, and fades on the finished picture.
   - [Mirror](post-fx.md#mirror)
   - [Bloom](post-fx.md#bloom)

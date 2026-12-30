@@ -69,7 +69,7 @@ Most Milkdrop presets are bright, saturated shapes on black, so small moves go a
 
 ## Fade
 
-Fade brings the picture up from black at the start of the song and takes it down to black at the end. It works last, on the finished picture. [Text](text-and-credits.md) is drawn over it, so your credits still show while the picture is black.
+Fade brings the picture up from black at the start of the song and takes it down to black at the end. It works last, on the finished picture. [Text](text.md) is drawn over it, so your credits still show while the picture is black.
 
 | Setting | What it does |
 | --- | --- |
@@ -81,4 +81,4 @@ One switch, **enabled**, covers both fades.
 
 ---
 
-Previous: [Text and credits](text-and-credits.md) | Next: [Previewing and rendering](preview-and-render.md)
+Previous: [Text](text.md) | Next: [Previewing and rendering](preview-and-render.md)

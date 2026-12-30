@@ -9,19 +9,15 @@ draws in front of the visualizers.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Literal
 
 from cleave.config_schema.layers import MAX_LAYER_COUNT
 from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.layer_lifecycle_controls import LayerLifecycleController
 from cleave.viz.session import TuningSession
-from cleave.viz.strip_rows import row_place
+from cleave.viz.strip_rows import LayerType, row_place
 from cleave.viz.take_waits import ADD_VISUALIZER, take_hint
 from cleave.viz.text_items import text_layer_id_of, text_layer_key
-from cleave.viz.text_layer_controls import TextLayersControls, TextStart
-
-# What Add layer offers. Text and credits both make a text layer.
-LayerChoice = Literal["visualizer"] | TextStart
+from cleave.viz.text_layer_controls import TextLayersControls
 
 
 class LayerRowControls:
@@ -47,20 +43,20 @@ class LayerRowControls:
             return text_layer_key(self._text.move_mode_layer)
         return self._visualizers.move_mode_slot
 
-    def add_refusal(self, choice: LayerChoice) -> str | None:
-        """Why this layer cannot be added now, or None."""
-        if choice != "visualizer":
+    def add_refusal(self, layer_type: LayerType) -> str | None:
+        """Why a layer of this type cannot be added now, or None."""
+        if layer_type != "visualizer":
             return None
         if not self._visualizers.can_add():
             return f"A project has at most {MAX_LAYER_COUNT} visualizers"
         return take_hint(self.session, ADD_VISUALIZER)
 
-    def add(self, choice: LayerChoice) -> None:
+    def add(self, layer_type: LayerType) -> None:
         """Add a visualizer at once, or ask for the words of a text layer."""
-        if choice == "visualizer":
+        if layer_type == "visualizer":
             self._visualizers.add()
         else:
-            self._text.prompt_add(choice)
+            self._text.prompt_add()
 
     def _locked(self, slot: str) -> bool:
         """Whether a visualizer's lock keeps it in place. Says so."""

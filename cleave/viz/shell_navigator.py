@@ -78,6 +78,7 @@ from cleave.viz.shell_widgets import (
 )
 from cleave.viz.text_fit import fit_text_to_width
 from cleave.viz.theme import palette
+from cleave.viz.tooltips import show_tooltip
 from cleave.viz.title_bar import paint_title_bar, title_bar_gap
 
 _NAVIGATOR_ROWS = "##navigator-rows"
@@ -677,9 +678,6 @@ class NavigatorPanel:
                         # The handle draws its part of the label itself.
                         lead = drag_glyph_lead() + space_lead(handle_text)
                         label = label[len(handle_text):]
-                    if node.is_text_row:
-                        # Its name is the user's, and may be of any length.
-                        label = self._fit_label(node, lead, label)
                     overlap = (
                         bool(node.toggles) or node.draggable or twisty is not None
                     )
@@ -691,6 +689,8 @@ class NavigatorPanel:
                     double_pressed = (
                         imgui.is_item_activated() and imgui.is_mouse_double_clicked(0)
                     )
+                    if node.tooltip and imgui.is_item_hovered():
+                        show_tooltip(node.tooltip)
                     # The band spans the whole row, under the tree gutter and
                     # twisty, from where an unindented row's highlight starts.
                     mark_band(left_x - math.floor(imgui.get_style().item_spacing.x * 0.5))
@@ -879,17 +879,6 @@ class NavigatorPanel:
             node.row_key is not None
             and node.row_key == self._ctx.controls.layer_rows.moving
         )
-
-    def _fit_label(self, node: NavNode, lead: str, label: str) -> str:
-        """*label* cut to end before the icons of the row about to be drawn."""
-        x = imgui.get_cursor_screen_pos().x
-        right_x = x + imgui.get_content_region_avail().x
-        xs = _nav_toggle_xs(node.toggles, right_x)
-        room = min(xs[toggle.id] for toggle in node.toggles) - icon_gap() - x
-        room -= imgui.calc_text_size(lead).x
-        if node.label_value:
-            room -= imgui.calc_text_size(f": {node.label_value}").x + icon_gap()
-        return fit_text_to_width(ImguiTextSizer(), label, max(0, int(room)))
 
     def _draw_drag_handle(
         self,

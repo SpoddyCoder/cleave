@@ -29,7 +29,14 @@ from cleave.viz.strip_rows import (
     row_name,
     strip_row_keys,
 )
-from cleave.viz.text_items import find_text_layer, text_layer_id_of, text_layer_key
+from cleave.viz.text_items import (
+    TEXT_LAYER_TAG,
+    find_text_layer,
+    first_words,
+    text_layer_detail,
+    text_layer_id_of,
+    text_layer_key,
+)
 from cleave.viz.theme import palette
 
 if TYPE_CHECKING:
@@ -220,9 +227,11 @@ class NavNode:
     # A rule above the row, between the text layers and the visualizers.
     rule_above: bool = False
     # Drawn after the label in the value colour: Layout's mode, as in "Layout:
-    # STACK", and what a closed row hides, as in "Post-FX: 2 on". The label
-    # itself stays the page's name.
+    # STACK", a text layer's name, and what a closed row hides, as in
+    # "Post-FX: 2 on". The label itself stays the page's name.
     label_value: str = ""
+    # Hover text for the row, for a label that does not say enough. Empty for none.
+    tooltip: str = ""
     toggles: tuple[NavToggle, ...] = ()
     # What the layers under a closed Layers row would show: a problem or notice
     # and a solo. Not ``toggles``: they act on a layer, not on this page.
@@ -233,6 +242,12 @@ class NavNode:
     # Start of the label that belongs to the drag handle: it washes and
     # takes the press with the handle (a visualizer's number).
     handle_text: str = ""
+
+    @property
+    def name(self) -> str:
+        """What the row is called away from the navigator, as in a breadcrumb.
+        A text layer's own name is its value, after the tag."""
+        return f"{self.label}: {self.label_value}" if self.is_text_row else self.label
 
     @property
     def is_text_row(self) -> bool:
@@ -247,7 +262,7 @@ class NavNode:
 
 # The first page tab: the root or layer page the other tabs sit under.
 _MAIN_TAB_LABEL = "Main"
-# Characters of a text layer's name its tab shows.
+# Characters of a text layer's label its tab shows.
 _TEXT_TAB_LENGTH = 24
 
 TOP_LEVEL_IDS: tuple[str, ...] = tuple(root.id for root in NAV_ROOTS)
@@ -610,7 +625,7 @@ def page_status(
     off_by: str | None = None
     locked_by: str | None = None
     for node in _page_chain(session, node_id, nodes):
-        name = " ".join(node.label.split())
+        name = " ".join(node.name.split())
         toggles = {toggle.id: toggle for toggle in node.toggles}
         switch = toggles.get(TOGGLE_ENABLED)
         if off_by is None and switch is not None and not switch.active:
@@ -673,7 +688,7 @@ def page_toggles(
                 continue
             if toggle.id in _PAGE_TOGGLE_ORDER and toggle.id not in found:
                 found[toggle.id] = PageToggle(
-                    toggle, node.id, " ".join(node.label.split())
+                    toggle, node.id, " ".join(node.name.split())
                 )
     return tuple(found[key] for key in _PAGE_TOGGLE_ORDER if key in found)
 
@@ -762,22 +777,16 @@ def _root_children(session: TuningSession, root: NavPage) -> tuple[NavNode, ...]
     )
 
 
-def clip_count_text(count: int) -> str:
-    """How many clips a text layer holds, in words."""
-    if not count:
-        return "no clips"
-    return "1 clip" if count == 1 else f"{count} clips"
-
-
 def _text_node(session: TuningSession, row: LayerRow, *, expandable: bool) -> NavNode:
-    """The row of the text layer *row*. It says how many clips it holds open or
-    closed, since no page under it does."""
+    """The row of the text layer *row*: ``TXT: Chorus``, or how many clips one
+    with no name holds, whose first words are its tooltip."""
     layer = find_text_layer(session.text, text_layer_id_of(row.key) or "")
     assert layer is not None
     return NavNode(
         id=row_node_id(row.key),
-        label=row.name,
-        label_value=clip_count_text(len(layer.clips)),
+        label=TEXT_LAYER_TAG,
+        label_value=text_layer_detail(layer),
+        tooltip="" if layer.name.strip() else first_words(layer),
         depth=1,
         parent_id="layers",
         expandable=expandable,
@@ -1047,8 +1056,8 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
 
     The first tab, Main, is the root or layer page itself. A root then lists its child pages the navigator shows (Layout's Mixer, then
     Guards in stack or Regions in split). Layers has no Main and lists one tab
-    per layer, in the navigator's order: text layers by name, then visualizers
-    by number and stem (1 Drums). They wrap onto as many lines as they need
+    per layer, in the navigator's order: text layers by name (TXT: Credits),
+    then visualizers by number and stem (1 Drums). They wrap onto as many lines as they need
     (``page_tabs_wrap``). A visualizer lists its Milkdrop Preset
     page, its Preset List while preset switching is on, then its Effects and
     Placement pages. A text layer lists its Style, Placement, and Animation
@@ -1105,8 +1114,8 @@ def page_tabs_wrap(node_id: str) -> bool:
 
 
 def _short_tab_label(label: str) -> str:
-    """*label*, cut where it is too long for a tab. A text layer's name is the
-    user's, and may be of any length."""
+    """*label*, cut where it is too long for a tab. A project file may hold a
+    longer name than the editor takes."""
     if len(label) <= _TEXT_TAB_LENGTH:
         return label
     return f"{label[: _TEXT_TAB_LENGTH - 1].rstrip()}…"

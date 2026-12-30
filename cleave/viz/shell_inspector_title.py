@@ -95,10 +95,10 @@ def inspector_title(nodes: Sequence[NavNode], selected_id: str) -> str:
     if node is None:
         return selected_id
     by_id = {item.id: item for item in nodes}
-    labels = [node.label]
+    labels = [node.name]
     parent = by_id.get(node.parent_id)
     while parent is not None:
-        labels.insert(0, parent.label)
+        labels.insert(0, parent.name)
         parent = by_id.get(parent.parent_id)
     return BREADCRUMB_SEPARATOR.join(labels)
 

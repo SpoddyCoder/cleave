@@ -37,7 +37,7 @@ from cleave.viz.edit_history import EditSnapshot
 from cleave.viz.row_lanes import row_lane
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import row_locked, row_name
-from cleave.viz.text_items import text_layer_key, text_layer_label
+from cleave.viz.text_items import text_layer_in_words, text_layer_key
 
 # Shown for a clip that continues the preset of the clip before it.
 CONTINUES_GLYPH = "\u21b3"
@@ -286,7 +286,7 @@ def rows_label(session: TuningSession, keys: Iterable[str]) -> str:
     layers by number, as in ``Credits and layer 2``."""
     keys = set(keys)
     names = [
-        text_layer_label(layer)
+        text_layer_in_words(layer)
         for layer in session.text.text_layers
         if text_layer_key(layer.id) in keys
     ]

@@ -1304,7 +1304,7 @@ class TuningControls:
         if not self.text_clip_editor.add_clip_after(key, self.playhead_sec()):
             self.show_notification("No room for a clip after the playhead")
             return
-        self.text_layers.prompt_new_clip(layer_id)
+        self.text_layers.prompt_clip_text(layer_id, new=True)
 
     def delete_text_clip(self, key: str) -> None:
         """Ask, then remove the clip the text layer's page shows."""

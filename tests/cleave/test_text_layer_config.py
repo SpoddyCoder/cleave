@@ -18,7 +18,7 @@ from cleave.config_schema.descriptors import ParseCtx
 from cleave.config_schema.layers import parse_layers_section
 from cleave.config_schema.text_layers import (
     DEFAULT_TEXT_PLACEMENT,
-    new_credits_layer,
+    new_text_layer,
 )
 from cleave.text_layers import TextClip
 from cleave.viz.session import TextLayersRuntime, text_layers_runtime_from_cfg
@@ -77,7 +77,7 @@ def test_tracks_keep_their_order_and_clips_are_sorted() -> None:
         ({}, r"layers\[0\]\.id is required"),
         (_text(id=3), r"layers\[0\]\.id is required"),
         (_text(type="card"), "type must be one of: visualizer, text"),
-        (_text(name=" "), "name must be a non-empty string"),
+        (_text(name=3), "name must be a string"),
         (_text(text={"align": "middle"}), "align must be one of"),
         (_text(animation={"type": "spin"}), "type must be one of"),
         (_text(clips={}), "clips must be a list"),
@@ -108,11 +108,12 @@ def test_a_clips_title_and_the_title_look_are_read() -> None:
     assert (layer.title.font_size, layer.title.colour) == (40, (255, 0, 0))
 
 
-def test_added_credits_look_like_a_new_projects() -> None:
+def test_added_text_looks_like_a_new_projects_credits() -> None:
     clip = TextClip(1.0, 2.0, "x", "T")
     (first,) = load_config(config_path=bundled_viz_template_path()).text_layers
-    added = new_credits_layer(first.id, first.name, (clip,))
-    assert added == replace(first, clips=(clip,))
+    added = new_text_layer(first.id, first.name, (clip,))
+    assert added == replace(first, clips=(clip,), placement=added.placement)
+    assert (added.placement.x, added.placement.y) == (0.5, 0.5)
 
 
 def test_each_text_layer_opens_with_its_own_lock(tmp_path: Path) -> None:

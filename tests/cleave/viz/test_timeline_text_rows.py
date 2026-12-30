@@ -12,7 +12,6 @@ import pytest
 from cleave.config_schema.text_layers import (
     NEW_TEXT_CLIP_SEC,
     NEW_TEXT_CLIP_TEXT,
-    NEW_TEXT_CLIP_TITLE,
 )
 from cleave.text_layers import TextClip
 from cleave.viz.commands import command_by_id, command_context
@@ -562,9 +561,12 @@ def _add_title(strip: ComposedStrip) -> None:
 def test_a_clips_menu_edits_its_title(strip: ComposedStrip) -> None:
     modal = strip.controls.modal_host
     for title in ("", "Name"):
-        _menu(strip, TOP, 15.0)["Edit title…"].run()
+        items = _menu(strip, TOP, 15.0)
+        assert "Edit title…" not in items
+        items["Edit text…"].run()
         view = modal.view_state()
-        assert (view.cta, view.draft) == ("Edit title", title)
+        assert (view.cta, view.text_field_index) == ("Edit text", 1)
+        assert view.text_fields[0].draft == title
         modal.cancel()
         _add_title(strip)
 
@@ -574,12 +576,16 @@ def test_a_clip_added_beside_a_titled_one_asks_for_its_title_too(strip: Composed
     end = strip.clips()[-1].end
     strip.double_click(TOP, end + 10.0)
     added = strip.clips()[-1]
-    assert (added.title, added.text) == (NEW_TEXT_CLIP_TITLE, NEW_TEXT_CLIP_TEXT)
+    assert (added.title, added.text) == ("", NEW_TEXT_CLIP_TEXT)
     view = strip.controls.modal_host.view_state()
-    assert [field.label for field in view.text_fields] == ["title", "text"]
-    for words in ("Verse", "La la"):
-        strip.controls.modal_host.handle_text_input(words)
-        strip.controls.modal_host.handle_keydown(keydown(pygame.K_RETURN))
+    assert [field.label for field in view.text_fields] == [
+        "title (optional)",
+        "text",
+    ]
+    # It opens on the words.
+    strip.controls.modal_host.handle_text_input("La la")
+    strip.controls.modal_host.handle_keydown(keydown(pygame.K_TAB, mod=pygame.KMOD_SHIFT))
+    strip.controls.modal_host.handle_text_input("Verse")
     strip.controls.modal_host.activate_text_button(0)
     assert (strip.clips()[-1].title, strip.clips()[-1].text) == ("Verse", "La la")
 
@@ -654,13 +660,6 @@ def test_the_menu_in_a_gap_adds_a_clip(strip: ComposedStrip) -> None:
     items["Add clip here…"].run()
     assert len(strip.clips(LOW)) == 2
     assert strip.controls.modal_host.view_state().cta == "Edit text"
-
-
-def test_the_menu_in_a_cards_gap_asks_for_the_title_and_words(strip: ComposedStrip) -> None:
-    _add_title(strip)
-    end = strip.clips()[-1].end
-    _menu(strip, TOP, end + 10.0)["Add clip here…"].run()
-    assert strip.controls.modal_host.view_state().cta == "Edit title and text"
 
 
 def test_a_locked_text_disables_its_menu_and_says_so(strip: ComposedStrip) -> None:
@@ -765,7 +764,7 @@ def test_hover_gives_the_words_and_the_name_in_full(strip: ComposedStrip, monkey
         strip.overlay.layout.header_button_x("power") + 2, strip.row_y(0)
     )
     router.show_button_tooltip()
-    assert shown == ["Hello\nthere", "Lyrics", "Turn this text off"]
+    assert shown == ["Hello\nthere", "TXT: Lyrics", "Turn this text off"]
 
 
 def test_a_gap_says_how_to_add_a_clip(strip: ComposedStrip, monkeypatch) -> None:

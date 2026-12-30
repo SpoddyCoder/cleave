@@ -36,7 +36,7 @@ LayerType = Literal["visualizer", "text"]
 @dataclass(frozen=True)
 class LayerRow:
     """What every type of layer has. ``name`` is a visualizer's number and stem
-    (``1 Drums``), or a text layer's own name."""
+    (``1 Drums``), or a text layer's label (``TXT: Credits``)."""
 
     key: str
     type: LayerType

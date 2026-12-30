@@ -1424,6 +1424,7 @@ def _open_fields(modal: ModalHost) -> list[TextAnswer]:
         ),
         confirmed.append,
         validate=lambda answer: None if answer[1].strip() else "Type",
+        select_all=True,
     )
     return confirmed
 
@@ -1446,6 +1447,33 @@ def test_tab_goes_round_the_fields_and_the_buttons() -> None:
     modal.handle_keydown(_keydown(pygame.K_TAB))
     assert _at(modal) == (TextFocusRegion.FIELD, "Title", True)
     modal.handle_keydown(_keydown(pygame.K_TAB, pygame.KMOD_SHIFT))
+    assert _at(modal)[0] is TextFocusRegion.BUTTONS
+
+
+def test_enter_passes_over_optional_fields_and_tab_does_not() -> None:
+    modal = ModalHost()
+    modal.prompt_text_fields(
+        "Add",
+        (
+            TextField("title", "Title", single_line=True, optional=True),
+            TextField("text", "Text"),
+            TextField("name", "Name", single_line=True, optional=True),
+        ),
+        lambda _answer: None,
+        start=1,
+    )
+    view = modal.view_state()
+    assert view is not None
+    assert [field.label for field in view.text_fields] == [
+        "title (optional)",
+        "text",
+        "name (optional)",
+    ]
+    assert _at(modal) == (TextFocusRegion.FIELD, "Text", True)
+    modal.handle_keydown(_keydown(pygame.K_TAB))
+    assert _at(modal)[1] == "Name"
+    modal.focus_text_field(0, field=1)
+    modal.handle_keydown(_keydown(pygame.K_RETURN))
     assert _at(modal)[0] is TextFocusRegion.BUTTONS
 
 

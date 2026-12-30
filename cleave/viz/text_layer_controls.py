@@ -8,25 +8,24 @@ it here, and the timeline's lock those to its clips, each saying what to unlock.
 
 from __future__ import annotations
 
+import itertools
 import re
 from collections.abc import Callable, Hashable, Sequence
 from contextlib import AbstractContextManager, nullcontext
 from dataclasses import replace
-from typing import Any, Literal
+from typing import Any
 
 from cleave.choice import step_choice
 from cleave.config import TextCardConfig, TextLayerConfig
 from cleave.config_schema.text_layers import (
-    DEFAULT_CREDITS_NAME,
     NEW_TEXT_CLIP_SEC,
     NEW_TEXT_CLIP_TEXT,
-    NEW_TEXT_CLIP_TITLE,
     TEXT_ANIMATION_DURATION_MIN,
     TEXT_ANIMATION_EASINGS,
     TEXT_ANIMATION_TYPES,
+    TEXT_LAYER_NAME_MAX,
     TEXT_SLIDE_DIRECTIONS,
     TextAlign,
-    new_credits_layer,
     new_text_layer,
 )
 from cleave.placement import (
@@ -53,7 +52,6 @@ from cleave.text_layers import (
     text_clip_at,
     text_clip_trim_limits,
     trim_text_clip,
-    uses_titles,
 )
 from cleave.timeline import ClipEdge
 from cleave.viz.card_placement import config_box_at_rest, config_size
@@ -75,22 +73,17 @@ from cleave.viz.text_items import (
     find_text_layer,
     swap_text_layer,
     text_layer_card_config,
+    text_layer_in_words,
     text_layer_key,
-    text_layer_label,
     text_layer_look,
     text_layer_or_blank,
     with_look,
 )
-from cleave.viz.text_layer_names import close_name_gap, next_text_name
 
 # How far an edge steps with no grid to step by.
 _FREE_STEP_SEC = 0.1
 
 StepTime = Callable[..., float]
-
-# What a new text layer starts from: plain words, or the look of a new project's
-# credits, with a title. Either way it is the same kind of layer.
-TextStart = Literal["text", "credits"]
 
 
 def _free_step(t_sec: float, *, forward: bool, large: bool) -> float:
@@ -413,17 +406,24 @@ class TextLayerControls:
                 )
 
 
-def _words_error(text: str) -> str | None:
-    """Why a new text layer cannot have these words."""
-    return None if text.strip() else "Type some words"
+def _clip_fields(title: str, text: str) -> tuple[TextField, TextField]:
+    """The fields of a dialog for a clip's words. It opens on ``_WORDS_FIELD``,
+    since most clips have no title."""
+    return (
+        TextField("title", title, single_line="\n" not in title, optional=True),
+        TextField("text", text),
+    )
 
 
-def _title_and_words_error(answer: TextAnswer) -> str | None:
+_WORDS_FIELD = 1
+
+
+def _clip_words_error(title: str, text: str) -> str | None:
     """Why a clip cannot have this title and these words. It may leave out one
     of the two."""
-    if any(words.strip() for words in answer):
+    if title.strip() or text.strip():
         return None
-    return "Type a title or some words"
+    return "Type some words or a title"
 
 
 def clip_title_error(clip: TextClip, title: str) -> str | None:
@@ -431,6 +431,11 @@ def clip_title_error(clip: TextClip, title: str) -> str | None:
     if title.strip() or clip.text.strip():
         return None
     return "Type a title, since this clip has no words"
+
+
+def _clean_name(name: str) -> str:
+    """*name* on one line, and no longer than a name may be."""
+    return " ".join(name.split())[:TEXT_LAYER_NAME_MAX].rstrip()
 
 
 class TextLayersControls:
@@ -530,29 +535,33 @@ class TextLayersControls:
         if timeline.clip_selection.sole_start(text_layer_key(layer_id)) == start:
             timeline.clip_selection = EMPTY_SELECTION
 
-    def prompt_add(self, start: TextStart) -> None:
-        """Ask for the words of a new text layer, then add it where the
-        playhead is now. Nothing is added until the dialog is confirmed."""
+    def prompt_add(self) -> None:
+        """Ask for the words of a new text layer, and a title and name if it is
+        to have them, then add it where the playhead is now. Nothing is added
+        until the dialog is confirmed."""
         if self._modal is None:
             return
         at = self._now()
-        if start == "text":
-            self._modal.prompt_text(
-                "Add text",
-                NEW_TEXT_CLIP_TEXT,
-                lambda text: self.add(text, at=at),
-                validate=_words_error,
-                select_all=True,
-            )
-            return
+
+        def add(answer: TextAnswer) -> None:
+            title, text, name = answer
+            self.add(text, title, name=name, at=at)
+
         self._modal.prompt_text_fields(
-            "Add credits",
+            "Add text",
             (
-                TextField("title", NEW_TEXT_CLIP_TITLE, True),
-                TextField("text", NEW_TEXT_CLIP_TEXT),
+                *_clip_fields("", NEW_TEXT_CLIP_TEXT),
+                TextField(
+                    "layer name",
+                    single_line=True,
+                    optional=True,
+                    max_length=TEXT_LAYER_NAME_MAX,
+                ),
             ),
-            lambda answer: self.add(answer[1], answer[0], start=start, at=at),
-            validate=_title_and_words_error,
+            add,
+            validate=lambda answer: _clip_words_error(*answer[:2]),
+            start=_WORDS_FIELD,
+            select_all=True,
         )
 
     def add(
@@ -560,7 +569,7 @@ class TextLayersControls:
         text: str = NEW_TEXT_CLIP_TEXT,
         title: str = "",
         *,
-        start: TextStart = "text",
+        name: str = "",
         at: float | None = None,
     ) -> None:
         """Add a layer with one clip at *at*, by default the playhead."""
@@ -574,12 +583,7 @@ class TextLayersControls:
             clean_clip_title(title),
         )
         clips = add_text_clip((), clip, self._duration_sec)
-        if start == "credits":
-            name = self._free_name(DEFAULT_CREDITS_NAME)
-            layer = new_credits_layer(self._new_id(), name, clips)
-        else:
-            name = next_text_name(self._layers)
-            layer = new_text_layer(self._new_id(), name, clips)
+        layer = new_text_layer(self._new_id(), _clean_name(name), clips)
         self._insert("Add text", len(self._layers), layer)
 
     def duplicate(self, layer_id: str) -> None:
@@ -600,7 +604,7 @@ class TextLayersControls:
         if self.layer(layer_id).refused("delete it"):
             return
         self._modal.prompt_confirm(
-            f"Delete {text_layer_label(layer)}?",
+            f"Delete {text_layer_in_words(layer)}?",
             "Delete text",
             lambda: self.delete(layer_id),
             body="Its clips and settings are removed.",
@@ -608,7 +612,7 @@ class TextLayersControls:
         )
 
     def delete(self, layer_id: str) -> None:
-        """Remove the layer. Texts numbered after it move down by one."""
+        """Remove the layer."""
         layer = find_text_layer(self.session.text, layer_id)
         if layer is None or self.layer(layer_id).refused("delete it"):
             return
@@ -620,7 +624,6 @@ class TextLayersControls:
             recording_text(self._history, "Delete text", text_layer_scope(layer_id)),
         ):
             self._layers.remove(layer)
-            self._layers[:] = close_name_gap(self._layers, layer)
             timeline.clip_selection = timeline.clip_selection.without_slot(
                 text_layer_key(layer_id)
             )
@@ -633,12 +636,15 @@ class TextLayersControls:
                 layer_id, None if nearest < 0 else self._layers[nearest].id
             )
         if self._on_notification is not None:
-            self._on_notification(f"Deleted {text_layer_label(layer)}")
+            self._on_notification(f"Deleted {text_layer_in_words(layer)}")
 
     def rename(self, layer_id: str, name: str) -> None:
+        """Name the layer, or leave it with no name when *name* is blank."""
         layer = find_text_layer(self.session.text, layer_id)
-        name = " ".join(name.split())
-        if layer is None or not name or name == layer.name:
+        if layer is None or name == layer.name:
+            return
+        name = _clean_name(name)
+        if name == layer.name:
             return
         if not self.layer(layer_id).refused("rename it"):
             swap_text_layer(self.session.text, replace(layer, name=name))
@@ -654,57 +660,25 @@ class TextLayersControls:
             initial=layer.name,
             on_confirm=lambda name: self.rename(layer_id, name),
             single_line=True,
-            validate=lambda name: None if name.strip() else "Type a name",
             select_all=True,
+            max_length=TEXT_LAYER_NAME_MAX,
         )
 
-    def prompt_new_clip(self, layer_id: str) -> None:
-        """Ask for the words of a clip just added, and its title on a layer
-        that uses them."""
+    def prompt_clip_text(self, layer_id: str, *, new: bool = False) -> None:
+        """Edit the words of the layer's current clip, over several lines, and
+        its title. Either may be left empty. The sample words of a *new* clip
+        start selected, so typing replaces them."""
         layer = self.layer(layer_id)
-        if not uses_titles(layer.clips()):
-            self.prompt_clip_text(layer_id, select_all=True)
-            return
         clip = layer.clip()
         if clip is None or self._modal is None or layer.clips_refused():
             return
         self._modal.prompt_text_fields(
-            "Edit title and text",
-            (TextField("title", clip.title, True), TextField("text", clip.text)),
+            "Edit text",
+            _clip_fields(clip.title, clip.text),
             lambda answer: layer.set_clip_words(clip, *answer),
-            validate=_title_and_words_error,
-        )
-
-    def prompt_clip_title(self, layer_id: str) -> None:
-        """Edit the title of the layer's current clip."""
-        layer = self.layer(layer_id)
-        clip = layer.clip()
-        if clip is None or self._modal is None or layer.clips_refused():
-            return
-        self._modal.prompt_text(
-            cta="Edit title",
-            initial=clip.title,
-            on_confirm=lambda title: layer.set_clip_title(clip, title),
-            single_line="\n" not in clip.title,
-            validate=lambda title: clip_title_error(clip, title),
-        )
-
-    def prompt_clip_text(self, layer_id: str, *, select_all: bool = False) -> None:
-        """Edit the words of the layer's current clip, over several lines. They
-        may be left empty under a title."""
-        layer = self.layer(layer_id)
-        clip = layer.clip()
-        if clip is None or self._modal is None or layer.clips_refused():
-            return
-        titled = bool(clip.title.strip())
-        self._modal.prompt_text(
-            cta="Edit text",
-            initial=clip.text,
-            on_confirm=lambda text: layer.set_clip_text(clip, text),
-            validate=lambda text: (
-                None if titled or text.strip() else "Type some words"
-            ),
-            select_all=select_all,
+            validate=lambda answer: _clip_words_error(*answer),
+            start=_WORDS_FIELD,
+            select_all=new,
         )
 
     def move_to(self, layer_id: str, target: int) -> None:
@@ -793,12 +767,15 @@ class TextLayersControls:
         return f"text_{self._last_number}"
 
     def _free_name(self, name: str) -> str:
-        """*name*, with the next free number after it when it is taken."""
+        """*name*, with the next free number after it when it is taken, and cut
+        short to fit one. No name stays no name."""
         taken = {layer.name for layer in self._layers}
-        if name not in taken:
+        if not name or name not in taken:
             return name
         stem = re.sub(r"\s+\d+$", "", name)
-        number = 2
-        while f"{stem} {number}" in taken:
-            number += 1
-        return f"{stem} {number}"
+        for number in itertools.count(2):
+            ending = f" {number}"
+            numbered = stem[: TEXT_LAYER_NAME_MAX - len(ending)].rstrip() + ending
+            if numbered not in taken:
+                return numbered
+        raise AssertionError("unreachable")

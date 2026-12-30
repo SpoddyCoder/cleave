@@ -363,7 +363,9 @@ def test_every_page_has_the_same_title_in_every_mode(split: bool) -> None:
     assert drawn["one-at-a-time"] == drawn["keep-open"]
     assert drawn["compact"] == drawn["keep-open"]
     for page_id, title in drawn["compact"].items():
-        assert ":" not in title and "_" not in title, page_id
+        # A page id in place of its name. A text layer's label has a colon.
+        named = title.replace("TXT: ", "")
+        assert ":" not in named and "_" not in named, page_id
         assert title.count(" > ") >= page_id.startswith(("layer:", "layers."))
 
 

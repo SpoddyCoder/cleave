@@ -63,6 +63,7 @@ class RowKind(Enum):
     TEXT_LAYER_ENABLED = auto()
     TEXT_LAYER_LOCKED = auto()
     TEXT_LAYER_HOLD = auto()
+    TEXT_LAYER_NAME = auto()
     TEXT_LAYER_ON_SCREEN = auto()
     TEXT_LAYER_ANIMATION_HEADER = auto()
     TEXT_LAYER_ENTER_EXIT_HEADER = auto()

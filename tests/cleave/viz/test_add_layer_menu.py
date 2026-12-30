@@ -28,8 +28,8 @@ from tests.support.text_cards import text_layer
 from tests.support.viz import keydown, make_controls_with_manager
 
 SLOTS = tuple(f"layer_{number}" for number in range(1, 9))
-ADD_IDS = ["layers.add.visualizer", "layers.add.text", "layers.add.credits"]
-SUBMENU_IDS = ["navigator.add.visualizer", "navigator.add.text", "navigator.add.credits"]
+ADD_IDS = ["layers.add.visualizer", "layers.add.text"]
+SUBMENU_IDS = ["navigator.add.visualizer", "navigator.add.text"]
 
 Frame = Callable[[], None]
 
@@ -132,7 +132,6 @@ def test_each_button_and_the_shortcut_open_the_same_menu(
         assert [entry.label for entry in controls.context_menu.items()] == [
             "Visualizer",
             "Text\u2026",
-            "Credits card\u2026",
         ]
         menu = controls.add_layer_menu
         assert controls.context_menu.button_rect == (
@@ -142,12 +141,11 @@ def test_each_button_and_the_shortcut_open_the_same_menu(
         assert controls.context_menu.highlight == (0 if source == "shortcut" else None)
         assert controls.context_menu.activate(0)
         manager.add_layer.assert_called_once_with()
-        for index, title in ((1, "Add text"), (2, "Add credits")):
-            _open_menu(source, controls, host, frame)
-            controls.context_menu.activate(index)
-            assert controls.modal_host.view_state().cta == title
-            controls.modal_host.cancel()
-            frame()
+        _open_menu(source, controls, host, frame)
+        controls.context_menu.activate(1)
+        assert controls.modal_host.view_state().cta == "Add text"
+        controls.modal_host.cancel()
+        frame()
     assert len(controls.session.text.text_layers) == 1
 
 
@@ -161,8 +159,8 @@ def test_every_row_in_the_list_has_the_same_submenu(node_id: str) -> None:
     assert all(item.enabled for item in items)
     items[0].run()
     manager.add_layer.assert_called_once_with()
-    items[2].run()
-    assert controls.modal_host.view_state().cta == "Add credits"
+    items[1].run()
+    assert controls.modal_host.view_state().cta == "Add text"
 
 
 @pytest.mark.parametrize(
@@ -180,14 +178,14 @@ def test_the_limit_and_a_take_hold_only_the_visualizer(
     with _shell(controls, monkeypatch) as (host, _bar, frame):
         for source in ("row", "page", "shortcut"):
             _open_menu(source, controls, host, frame)
-            visualizer, *text = controls.context_menu.items()
+            visualizer, text = controls.context_menu.items()
             assert (visualizer.enabled, visualizer.hint) == (False, hint)
-            assert [(item.enabled, item.hint) for item in text] == [(True, None)] * 2
+            assert (text.enabled, text.hint) == (True, None)
             controls.context_menu.close()
             frame()
-    visualizer, *text = _submenu(controls, "layers")
+    visualizer, text = _submenu(controls, "layers")
     assert (visualizer.enabled, visualizer.hint) == (False, hint)
-    assert all(item.enabled for item in text)
+    assert text.enabled
     manager.add_layer.assert_not_called()
 
 

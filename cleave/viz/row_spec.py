@@ -163,6 +163,8 @@ class RowSpec:
     second_choice: RowChoice | None = None
     # Icon buttons sit just left of the right-aligned value cluster, not after the label.
     nav_buttons_before_value: bool = False
+    # A text row that may be left empty. It says so, dimmed, while it is.
+    optional: bool = False
     # Hover text for the row (empty for none): a gesture its label does not
     # show, or why its preset file cannot play.
     tooltip: Callable[[TuningViewState, RowDescriptor], str] | None = None
@@ -223,6 +225,10 @@ class RowSpec:
     # Set on a row whose ``numeric`` is a time in the song: the time one step
     # on from another. A long hold or a fast drag then takes many steps at once.
     step_time: StepTimeFn | None = None
+
+
+# What an empty optional text row shows.
+OPTIONAL_TEXT = "optional"
 
 
 def row_inert(state: object, desc: RowDescriptor) -> bool:
@@ -469,7 +475,18 @@ def row_label(state: TuningViewState, desc: RowDescriptor) -> str:
 def format_row_value(state: TuningViewState, desc: RowDescriptor) -> str:
     spec = row_spec(desc.kind)
     assert spec.format_value is not None, f"no format_value for {desc.kind!r}"
-    return spec.format_value(state, desc)
+    value = spec.format_value(state, desc)
+    return OPTIONAL_TEXT if spec.optional and not value else value
+
+
+def row_unset(state: TuningViewState, desc: RowDescriptor) -> bool:
+    """Whether *desc* is an optional text row with nothing typed in it."""
+    spec = row_spec(desc.kind)
+    return (
+        spec.optional
+        and spec.format_value is not None
+        and not spec.format_value(state, desc)
+    )
 
 
 def row_is_two_line(kind: RowKind) -> bool:

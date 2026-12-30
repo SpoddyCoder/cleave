@@ -63,7 +63,6 @@ from cleave.viz.session import (
 )
 from cleave.viz.strip_rows import keeping_focus_row
 from cleave.viz.take_waits import CHANGE_PRESETS, wait_text
-from cleave.viz.text_layer_names import restored_name
 
 _MAX_ENTRIES = 100
 _MERGE_WINDOW_SEC = 1.0
@@ -763,20 +762,15 @@ class EditHistory:
 
     def _restore_text_layers(self, snapshot: EditSnapshot) -> None:
         """Put back the layers, their order, words, times, and place. A layer
-        keeps the look it has now, or had when a step took it away. When the step
-        adds or removes one, the numbered names go back to theirs too."""
+        keeps the look and name it has now, or had when a step took it away."""
         texts = self.session.text
         live = {layer.id: layer for layer in texts.text_layers}
-        renumber = live.keys() != {layer.id for layer in snapshot.text_layers}
         restored: list[TextLayerConfig] = []
         for layer in snapshot.text_layers:
             removed = self._removed_text_layers.pop(layer.id, layer)
             look = live.pop(layer.id, removed)
-            name = restored_name(look.name, layer.name) if renumber else look.name
             restored.append(
-                replace(
-                    look, name=name, clips=layer.clips, placement=layer.placement
-                )
+                replace(look, clips=layer.clips, placement=layer.placement)
             )
         self._removed_text_layers.update(live)
         texts.text_layers = restored

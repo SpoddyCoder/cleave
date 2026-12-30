@@ -2,6 +2,8 @@
 
 Two changes to text layers, in this order, each its own commit. Both are done.
 
+Later changes replace parts of this. Add layer has no **Credits card**: it offers one kind of text, with an optional title and an optional layer name, in one look. The numbered names are gone, and a text layer is listed as `TXT: <name>`, or by its number of clips. A clip's title and words share the **Edit text** dialog.
+
 1. Drop the card type. Any clip can have a title, so a card is just a clip with one.
 2. Split the text layer's long page into four: Main, Style, Placement, and Animation.
 
@@ -125,7 +127,7 @@ Most readers of `text_key_of` want the layer, whichever page is open, so `placem
 Each commit carries its own share of these:
 
 - **Changelog:** cards and their **type** row are under Unreleased only, so rewrite those bullets rather than add ones that undo them.
-- **User guide:** `text-and-credits.md` most of all, then `layers.md`, `the-editor.md` (page tabs), `clips.md`, `timeline.md`, `getting-started.md`, `keyboard-shortcuts.md`, and the contents in its README. Also the main README, which lists cards as a kind of layer.
+- **User guide:** `text.md` most of all, then `layers.md`, `the-editor.md` (page tabs), `clips.md`, `timeline.md`, `getting-started.md`, `keyboard-shortcuts.md`, and the contents in its README. Also the main README, which lists cards as a kind of layer.
 - **Agent docs:** `AGENTS.md`, `.claude/rules/live-tuning-ui.md`, `.claude/rules/architecture-principles.md`, and the `change-touchpoints` skill all describe a card as a type, or a text layer as one page.
 - **Lyrics in the to-do list:** it calls itself the fourth item "after Card", and puts its buttons on "the text layer's page". Update both.
 - **Screenshots:** the retake already on the to-do list should wait for part 2. Add the new pages to the `update-user-guide` scripts.

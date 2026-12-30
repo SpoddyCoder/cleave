@@ -34,6 +34,7 @@ from cleave.viz.navigator import (
     text_key_of,
 )
 from cleave.viz.navigator_context_menu import navigator_node_menu_entries
+from cleave.viz.row_present_renderers import row_value_color_for
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_sections import TEXT_LAYER_SECTION_KINDS
 from cleave.viz.row_spec import (
@@ -51,6 +52,7 @@ from cleave.viz.shell_host import draw_shell_frame
 from cleave.viz.shell_inspector_title import page_title, title_crumb_targets
 from cleave.viz.shell_navigator import NavigatorPanel
 from cleave.viz.shell_widgets import RowDrag
+from cleave.viz.theme import palette
 from cleave.viz.text_items import text_layer_key, text_layer_label
 from tests.support.confirm import confirm
 from tests.support.text_cards import (
@@ -164,7 +166,7 @@ def test_add_text_asks_for_the_words_and_adds_them_at_the_playhead(
     assert not controls.modal_host.active
     (layer,) = _layers(controls)
     assert layer.clips == (TextClip(12.0, 17.0, "Hello there\nyou"),)
-    assert layer.name == "Text 1"
+    assert layer.name == ""
     assert (layer.placement.anchor, layer.placement.x) == ("centre", 0.5)
     assert controls.shell_focus.selected_id == f"layers.{text_layer_key(layer.id)}"
     assert controls.shell_focus.inspector_cursor.kind is RowKind.TEXT_CLIP_TEXT
@@ -180,58 +182,56 @@ def test_text_added_near_the_end_keeps_its_length(controls) -> None:
     assert (clip.start, clip.end) == (115.0, 120.0)
 
 
-def test_add_credits_asks_for_a_title_and_words_together(controls) -> None:
+def test_add_text_takes_a_title_and_a_name_too(controls) -> None:
     _seek(controls, 12.0)
-    controls.layer_rows.add("credits")
-    assert controls.modal_host.view_state().cta == "Add credits"
-    assert _drafts(controls) == {"title": "Title", "text": "Text"}
-    controls.modal_host.handle_text_input("The Band")
-    _press(controls, pygame.K_RETURN)
+    controls.layer_rows.add("text")
+    assert _drafts(controls) == {
+        "title (optional)": "",
+        "text": "Text",
+        "layer name (optional)": "",
+    }
     controls.modal_host.handle_text_input("Live")
+    _press(controls, pygame.K_TAB, mod=pygame.KMOD_SHIFT)
+    controls.modal_host.handle_text_input("The Band")
+    _press(controls, pygame.K_TAB)
+    _press(controls, pygame.K_TAB)
+    controls.modal_host.handle_text_input("Opening titles")
     _press(controls, pygame.K_RETURN, pygame.K_RETURN)
     (layer,) = _layers(controls)
-    assert layer.name == "Credits"
-    assert controls.edit_history.undo_label == "Add text"
-    assert layer.placement.anchor == "bottom-left"
     assert layer.clips == (TextClip(12.0, 17.0, "Live", "The Band"),)
+    # Only as much of the name as fits.
+    assert layer.name == "Opening t"
+    assert controls.edit_history.undo_label == "Add text"
     controls.undo()
     assert _layers(controls) == []
 
 
-def test_credits_need_a_title_or_words(controls) -> None:
-    controls.text_layers.prompt_add("credits")
+def test_a_title_does_not_change_the_look_of_new_text(controls) -> None:
+    controls.text_layers.add("one")
+    controls.text_layers.add("one", "Name")
+    plain, titled = _layers(controls)
+    assert titled == replace(plain, id=titled.id, clips=titled.clips)
+
+
+def test_new_text_needs_a_title_or_words(controls) -> None:
+    controls.text_layers.prompt_add()
     host = controls.modal_host
-    for field in host._text_state.fields:
-        field.draft = " "
+    title, text, name = host._text_state.fields
+    title.draft = text.draft = " \n"
+    name.draft = "Chorus"
     host.activate_text_button(0)
-    assert host.view_state().error == "Type a title or some words"
-    host._text_state.fields[0].draft = "Name"
+    assert host.view_state().error == "Type some words or a title"
+    assert _layers(controls) == []
+    title.draft = "Name"
     host.activate_text_button(0)
     assert _layers(controls)[0].clips[0].title == "Name"
 
 
-@pytest.mark.parametrize("start", ("text", "credits"))
-def test_cancel_adds_nothing(controls, start: str) -> None:
-    controls.text_layers.prompt_add(start)
+def test_cancel_adds_nothing(controls) -> None:
+    controls.text_layers.prompt_add()
     controls.modal_host.activate_text_button(1)
     assert _layers(controls) == []
     assert controls.edit_history.undo_label is None
-
-
-def test_only_texts_count_up(controls) -> None:
-    layers = controls.text_layers
-    for start in ("text", "credits", "text", "credits"):
-        layers.add(start=start)
-    names = [layer.name for layer in _layers(controls)]
-    assert names == ["Text 1", "Credits", "Text 2", "Credits 2"]
-    layers.delete(_ids(controls)[0])
-    left = [layer.name for layer in _layers(controls)]
-    assert left == ["Credits", "Text 1", "Credits 2"]
-    controls.undo()
-    assert [layer.name for layer in _layers(controls)] == names
-    layers.delete(_ids(controls)[1])
-    left = [layer.name for layer in _layers(controls)]
-    assert left == ["Text 1", "Text 2", "Credits 2"]
 
 
 def _type_title(controls: TuningControls, title: str) -> None:
@@ -279,26 +279,22 @@ def test_a_clip_with_no_words_keeps_its_title(controls) -> None:
     # Clicking away drops it.
     edit.finish()
     assert _layers(controls)[0].clips == (clip,)
-    controls.text_layers.prompt_clip_title("text_1")
-    _type(controls, "")
-    assert "no words" in controls.modal_host.view_state().error
-    _type(controls, "Other")
+    controls.text_layers.prompt_clip_text("text_1")
+    fields = controls.modal_host._text_state.fields
+    fields[0].draft = ""
+    controls.modal_host.activate_text_button(0)
+    assert controls.modal_host.view_state().error == "Type some words or a title"
+    fields[0].draft = "Other"
+    controls.modal_host.activate_text_button(0)
     assert _layers(controls)[0].clips == (replace(clip, title="Other"),)
 
 
-def test_blank_words_are_refused(controls) -> None:
-    controls.text_layers.prompt_add("text")
-    _type(controls, "  \n")
-    assert controls.modal_host.view_state().error == "Type some words"
-    assert _layers(controls) == []
-
-
-def test_new_text_goes_last_with_a_name_and_id_of_its_own(controls) -> None:
+def test_new_text_goes_last_with_an_id_of_its_own(controls) -> None:
     layers = controls.text_layers
     for _ in range(3):
         layers.add()
         controls.modal_host.dismiss()
-    assert [t.name for t in _layers(controls)] == ["Text 1", "Text 2", "Text 3"]
+    assert _ids(controls) == ["text_1", "text_2", "text_3"]
     layers.delete("text_3")
     layers.add()
     # Undo can bring text_3 back, so its id is not used again.
@@ -308,33 +304,75 @@ def test_new_text_goes_last_with_a_name_and_id_of_its_own(controls) -> None:
     assert _ids(controls) == ["text_1", "text_2", "text_3"]
 
 
-def test_deleting_text_closes_the_gap_in_the_numbers(controls) -> None:
-    def named() -> list[tuple[str, str]]:
-        return [(layer.id, layer.name) for layer in _layers(controls)]
+def _type_name(controls: TuningControls, name: str) -> None:
+    """Type *name* into the name row on the page, and press Enter."""
+    row = _row(RowKind.TEXT_LAYER_NAME)
+    row_spec(RowKind.TEXT_LAYER_NAME).apply_action(controls, row)
+    controls.inline_edit.handle_keydown(keydown(pygame.K_BACKSPACE))
+    controls.inline_edit.handle_text_input(name)
+    controls.inline_edit.handle_keydown(keydown(pygame.K_RETURN))
 
+
+def test_the_name_row_names_the_layer_and_clears_its_name(controls) -> None:
+    _layers(controls).append(replace(text_layer(ONE, FAR), name=""))
+    _open(controls)
+    row = _row(RowKind.TEXT_LAYER_NAME)
+
+    def shown() -> tuple[str, str, bool]:
+        view = _view(controls)
+        label = text_layer_label(_layers(controls)[0])
+        muted = row_value_color_for(view, row) == palette().muted
+        return label, format_row_value(view, row), muted
+
+    assert shown() == ("TXT: 2 clips", "optional", True)
+    _type_name(controls, "Second  verse")
+    assert shown() == ("TXT: Second v", "Second v", False)
+    _type_name(controls, "")
+    assert shown() == ("TXT: 2 clips", "optional", True)
+    assert controls.edit_history.undo_label is None
+
+
+def test_a_name_stays_with_its_layer_when_the_order_changes(controls) -> None:
     layers = controls.text_layers
-    for _ in range(4):
-        layers.add()
-        controls.modal_host.dismiss()
-    layers.rename("text_3", "Chorus")
-    before = named()
+    layers.add("one", name="Verse")
+    layers.add("two", name="Chorus")
+    controls.layer_rows.move_to(text_layer_key("text_2"), 0)
+    assert [(t.name, t.clips[0].text) for t in _layers(controls)] == [
+        ("Chorus", "two"),
+        ("Verse", "one"),
+    ]
     layers.delete("text_2")
-    one_gone = [("text_1", "Text 1"), ("text_3", "Chorus"), ("text_4", "Text 3")]
-    assert named() == one_gone
-    layers.delete("text_1")
-    both_gone = [("text_3", "Chorus"), ("text_4", "Text 2")]
-    assert named() == both_gone
     controls.undo()
-    assert named() == one_gone
-    controls.undo()
-    assert named() == before
-    controls.redo()
-    assert named() == one_gone
-    controls.redo()
-    assert named() == both_gone
-    # A name the user typed has no number to close up after.
-    layers.delete("text_3")
-    assert named() == [("text_4", "Text 2")]
+    assert [t.name for t in _layers(controls)] == ["Chorus", "Verse"]
+
+
+def test_a_copys_name_fits_and_no_name_stays_none(controls) -> None:
+    layers = controls.text_layers
+    layers.add(name="Interlude")
+    for _ in range(2):
+        layers.duplicate("text_1")
+    assert sorted(t.name for t in _layers(controls)) == [
+        "Interlu 2",
+        "Interlu 3",
+        "Interlude",
+    ]
+    layers.add()
+    layers.duplicate(_ids(controls)[-1])
+    assert [t.name for t in _layers(controls)][-2:] == ["", ""]
+
+
+def test_messages_name_an_unnamed_layer_by_its_words(controls) -> None:
+    long = replace(ONE, text="Midnight drive through the city")
+    _layers(controls).extend(
+        replace(text_layer(*clips, layer_id=layer_id), name="")
+        for layer_id, clips in (("a", (long,)), ("b", ()))
+    )
+    controls.text_layers.prompt_delete("a")
+    message = controls.modal_host.view_state().message
+    assert message == 'Delete text "Midnight drive through\u2026"?'
+    controls.modal_host.cancel()
+    controls.text_layers.prompt_delete("b")
+    assert controls.modal_host.view_state().message == "Delete text with no clips?"
 
 
 def test_a_label_survives_a_save(controls) -> None:
@@ -545,11 +583,9 @@ def test_add_clip_works_on_an_empty_layer_and_says_when_there_is_no_room(
     _open(controls)
     add = command_by_id("text_layer.add_clip")
     add.run(controls)
-    # A layer with no clips asks for a title too, which can be left out.
-    assert _drafts(controls) == {"title": "Title", "text": "Text"}
-    for words in (" ", "first"):
-        controls.modal_host.handle_text_input(words)
-        _press(controls, pygame.K_RETURN)
+    assert _drafts(controls) == {"title (optional)": "", "text": "Text"}
+    controls.modal_host.handle_text_input("first")
+    _press(controls, pygame.K_RETURN)
     _press(controls, pygame.K_RETURN)
     (added,) = _layers(controls)[0].clips
     assert (added.title, added.text) == ("", "first")
@@ -599,9 +635,10 @@ def test_each_text_layer_is_a_row_under_layers_with_a_switch(controls) -> None:
     session = controls.session
     rows = [n for n in build_navigator(session, {"layers"}) if n.is_text_row]
     assert [(row.label, row.label_value, row.depth) for row in rows] == [
-        ("A - B# #c", "1 clip", 1),
-        ("Lyrics", "3 clips", 1),
+        ("TXT", "A - B# #c", 1),
+        ("TXT", "Lyrics", 1),
     ]
+    assert [row.tooltip for row in rows] == ["", ""]
     assert rows[0].draggable and not rows[0].drag_blocked
     controls.navigator.select(rows[0].id)
     assert controls.navigator.handle_hotkey(keydown(pygame.K_e))
@@ -612,16 +649,16 @@ def test_each_text_layer_is_a_row_under_layers_with_a_switch(controls) -> None:
 def test_a_texts_page_is_under_layers(controls) -> None:
     _layers(controls).append(text_layer(ONE))
     page = "layers.text_layer:text_1"
-    assert title_crumb_targets(page, "Layers > Lyrics") == ("layers", page)
+    assert title_crumb_targets(page, "Layers > TXT: Lyrics") == ("layers", page)
     assert parent_id_of(page) == "layers"
     style = f"{page}:style"
-    assert title_crumb_targets(style, "Layers > Lyrics > Style") == (
+    assert title_crumb_targets(style, "Layers > TXT: Lyrics > Style") == (
         "layers",
         page,
         style,
     )
     assert parent_id_of(style) == page
-    assert page_title(controls.session, set(), style) == "Layers > Lyrics > Style"
+    assert page_title(controls.session, set(), style) == "Layers > TXT: Lyrics > Style"
 
 
 def test_a_press_on_a_layers_tab_opens_that_layer(
@@ -661,7 +698,9 @@ def test_a_press_on_a_layers_tab_opens_that_layer(
 
 
 def test_a_blank_name_still_has_a_label() -> None:
-    assert text_layer_label(replace(text_layer(), name="")) == "Text"
+    unnamed = replace(text_layer(), name="")
+    assert text_layer_label(unnamed) == "TXT: no clips"
+    assert text_layer_label(replace(unnamed, clips=(ONE,))) == "TXT: 1 clip"
 
 
 def test_a_texts_menu_edits_it(controls) -> None:
@@ -681,11 +720,11 @@ def test_a_texts_menu_edits_it(controls) -> None:
         "navigator.text.delete",
     ]
     items["navigator.text.rename"].run()
-    _type(controls, " Verse\n one ")
-    assert _layers(controls)[0].name == "Verse one"
+    _type(controls, " Verse\n 1 ")
+    assert _layers(controls)[0].name == "Verse 1"
     items["navigator.text.duplicate"].run()
     original, copy = _layers(controls)
-    assert copy.name == "Verse one 2"
+    assert copy.name == "Verse 2"
     assert copy.id != original.id
     assert replace(copy, id=original.id, name=original.name) == original
     assert controls.shell_focus.selected_id == f"layers.{text_layer_key(copy.id)}"
@@ -700,11 +739,11 @@ PAGE = "layers.text_layer:text_1"
 
 
 def test_a_text_row_opens_onto_its_pages(controls) -> None:
-    _layers(controls).append(text_layer(ONE, FAR))
+    _layers(controls).append(replace(text_layer(ONE, FAR), name=""))
     session = controls.session
     rows = build_navigator(session, {"layers"})
     row = next(node for node in rows if node.is_text_row)
-    assert row.expandable and row.label_value == "2 clips"
+    assert row.expandable and (row.label_value, row.tooltip) == ("2 clips", "one")
     assert not any(node.parent_id == row.id for node in rows)
 
     rows = build_navigator(session, {"layers", row.id})
@@ -1176,7 +1215,6 @@ def test_a_locked_text_refuses_every_edit_and_says_why(controls) -> None:
         lambda: layers.rename("text_1", "x"),
         lambda: layers.prompt_rename("text_1"),
         lambda: layers.prompt_clip_text("text_1"),
-        lambda: layers.prompt_clip_title("text_1"),
         lambda: layers.layer("text_1").set_clip_words(clip, "x", "y"),
         lambda: layers.layer("text_1").trim_to("end", 1.5),
         lambda: layers.layer("text_1").set_body_font_size(9),

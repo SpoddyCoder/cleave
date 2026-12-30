@@ -35,6 +35,7 @@ class _Field:
     error: str | None = None
     caret_blink_sec: float = 0.0
     single_line: bool = True
+    max_length: int | None = None
 
 
 @pytest.fixture
@@ -183,3 +184,15 @@ def test_letters_without_ctrl_are_not_shortcuts() -> None:
     field = _Field("abc")
     assert not apply_text_shortcut(field, pygame.K_a, 0)
     assert not apply_text_shortcut(field, pygame.K_z, _CTRL)
+
+
+def test_a_field_takes_no_more_than_its_longest_length() -> None:
+    field = _Field("Chorus", 6, max_length=9)
+    insert_text_at_caret(field, " two")
+    assert (field.draft, field.caret_index) == ("Chorus tw", 9)
+    insert_text_at_caret(field, "o")
+    assert field.draft == "Chorus tw"
+    # Typing over a selection has the room it frees.
+    field.anchor_index = 0
+    insert_text_at_caret(field, "Verse")
+    assert field.draft == "Verse"

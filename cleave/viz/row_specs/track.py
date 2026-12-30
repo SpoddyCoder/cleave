@@ -1599,8 +1599,8 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Add Layer",
         help_description=(
-            "Opens a menu of what to add: a visualizer, text, or a credits card. The new layer goes behind the others of its kind, and its page opens.",
-            "Text puts plain words on the video, such as a label or a caption. Credits card starts with a title over the words, in the look of a new project's credits. Type the words, and they start at the playhead. Both make the same kind of layer, so any clip on it can have a title or go without.",
+            "Opens a menu of what to add: a visualizer or text. The new layer goes behind the others of its kind, and its page opens.",
+            "Text puts words on the video, such as a caption or the credits. Type the words, with a title above them if you want one, and they start at the playhead. You can also name the layer, to tell it from others in the editor.",
             "For more words with the same look and place, such as the next line of a verse, use Add clip on the layer's page instead.",
             "A project can hold up to eight visualizers, and as much text as you like.",
         ),

@@ -11,7 +11,7 @@ Everything on the picture is a **layer**. There are two types:
 
 A layer of any type shows when it is turned on and the playhead is on one of its clips on [the timeline](timeline.md). Each has its own on/off switch and lock.
 
-The **Layers** list in the navigator holds them all, from the front of the picture to the back: text first, then a line, then the visualizers. Text always sits in front, and you can have as many text layers as you like. Most of this page is about visualizers; for the rest, see [Text and credits](text-and-credits.md).
+The **Layers** list in the navigator holds them all, from the front of the picture to the back: text first, then a line, then the visualizers. Text always sits in front, and you can have as many text layers as you like. Most of this page is about visualizers; for the rest, see [Text](text.md).
 
 Visualizers stack from the top of their list down, so the first one sits in front of the others. Milkdrop renders on black, and the default blend mode, colour, lets the bright parts of each visualizer show through over the ones below while keeping their colours vivid where they overlap. Every visualizer's blend mode and opacity are set together on Layout > [Mixer](layout-and-mixer.md#mixer). To place visualizers side by side instead, set the [Layout](layout-and-mixer.md) to split, or to put one in a box anywhere on the frame, make it a [placed visualizer](#placement).
 
@@ -27,7 +27,7 @@ Each visualizer has these pages in the navigator:
 
 ## Managing layers
 
-- **Add** a layer with the **+** on the Layers row, **Add layer** on the Layers page, or Ctrl+L, then choose **Visualizer**, **Text**, or **Credits card** from the menu. **Add layer** in the right-click menu of the Layers row, or of any layer, has the same choices. A visualizer is added at once: it goes at the end of the list, behind the others, and starts on the full mix. Text and Credits card both make a text layer, and [ask for its words first](text-and-credits.md#text-layers). With eight visualizers, or while you [record a take](timeline.md#recording-a-take), you can still add text.
+- **Add** a layer with the **+** on the Layers row, **Add layer** on the Layers page, or Ctrl+L, then choose **Visualizer** or **Text** from the menu. **Add layer** in the right-click menu of the Layers row, or of any layer, has the same choices. A visualizer is added at once: it goes at the end of the list, behind the others, and starts on the full mix. Text [asks for its words first](text.md#text-layers). With eight visualizers, or while you [record a take](timeline.md#recording-a-take), you can still add text.
 - **Delete** a layer with **Delete visualizer** or **Delete text** on its page, from its context menu, or with the Delete key on its row. Cleave asks first. A locked layer has to be unlocked before you can delete it, and a project keeps at least one visualizer.
 - **Shake up the presets** with **Randomize presets** on the Layers page; see [Randomizing presets](presets.md#randomizing-presets).
 - **Reorder** by dragging the dotted handle in front of a layer's name, or by pressing M and moving it with Up/Down. **Move up** and **Move down** in its right-click menu do the same. A layer moves among its own kind: text stops at the line above the visualizers, and visualizers stop below it. A locked layer stays where it is, though others can move past it.
@@ -113,7 +113,7 @@ While any page of a placed visualizer is open, the preview shows an outline arou
 | Press Esc while dragging | Put it back where it was. |
 | Arrow keys, with the preview focused | Nudge the box. Hold Shift to go further. |
 
-The box snaps to the frame's edges and centre lines, to a margin just inside the edges, and to the edges of other placed visualizers and any [text](text-and-credits.md#text-layers) that is on. A yellow line shows what it has caught on. One drag is one step for [Undo](the-editor.md#undo).
+The box snaps to the frame's edges and centre lines, to a margin just inside the edges, and to the edges of other placed visualizers and any [text](text.md#text-layers) that is on. A yellow line shows what it has caught on. One drag is one step for [Undo](the-editor.md#undo).
 
 Only the visualizer you have selected shows its outline, so pick another visualizer in the navigator to work on that one. A locked visualizer shows a plain outline with no handles. The outline and handles never appear in a render, a grabbed still, or Play full screen.
 
@@ -137,7 +137,7 @@ Under a split Layout, a placed visualizer leaves the split. The other visualizer
 
 ## Is a layer on screen?
 
-The **on screen now** line on a layer's page answers for the playhead: **yes**, or **no** and the reason. It is on every visualizer's page, on every [text layer's](text-and-credits.md#text-layers) own page, and on the page that opens when you click a visualizer's row on the strip. Reasons to do with solo, stems, and takes are for visualizers only.
+The **on screen now** line on a layer's page answers for the playhead: **yes**, or **no** and the reason. It is on every visualizer's page, on every [text layer's](text.md#text-layers) own page, and on the page that opens when you click a visualizer's row on the strip. Reasons to do with solo, stems, and takes are for visualizers only.
 
 | Reason | What to do |
 | --- | --- |

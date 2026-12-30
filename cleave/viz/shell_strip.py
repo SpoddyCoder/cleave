@@ -20,6 +20,8 @@ from cleave.viz.text_items import (
     find_text_layer,
     text_layer_id_of,
     text_layer_key,
+    first_words,
+    text_layer_in_words,
     text_layer_label,
 )
 from cleave.viz.timeline_clip_edits import clip_edits_allowed
@@ -223,7 +225,9 @@ class StripPointerRouter:
         text = self._text_layer(row)
         if text is not None:
             if target == "label":
-                show_tooltip(text_layer_label(text))
+                show_tooltip(
+                    text_layer_label(text) if text.name.strip() else first_words(text)
+                )
             elif target == "power":
                 show_tooltip(
                     strip_text_switch_tooltip(
@@ -277,7 +281,7 @@ class StripPointerRouter:
         if text is not None and clip_edits_allowed(
             self._ctx.controls.session, text_layer_key(text.id)
         ):
-            show_tooltip(f"Double-click to add a clip to {text_layer_label(text)}")
+            show_tooltip(f"Double-click to add a clip to {text_layer_in_words(text)}")
 
     def _show_marker_tooltip(self, index: int) -> None:
         """Say when song marker *index* is, and its type when it has one."""

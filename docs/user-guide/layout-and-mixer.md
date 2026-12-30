@@ -136,4 +136,4 @@ Each guard has more settings under its switch, such as the limiter's **ratio** (
 
 ---
 
-Previous: [Song markers and Generate timeline](song-markers-and-generate.md) | Next: [Text and credits](text-and-credits.md)
+Previous: [Song markers and Generate timeline](song-markers-and-generate.md) | Next: [Text](text.md)

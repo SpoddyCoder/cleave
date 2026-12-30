@@ -13,6 +13,7 @@ from cleave.config_schema.text_layers import (
     TEXT_ANIMATION_EASING_HELP_ENTRIES,
     TEXT_ANIMATION_TYPES,
     TEXT_ANIMATION_TYPE_HELP_ENTRIES,
+    TEXT_LAYER_NAME_MAX,
     TEXT_SLIDE_DIRECTIONS,
     TEXT_SLIDE_DIRECTION_HELP_ENTRIES,
 )
@@ -43,7 +44,7 @@ from cleave.viz.row_specs.common import (
 )
 from cleave.viz.strip_rows import row_locked
 from cleave.viz.text_card_layout import card_rest_box
-from cleave.viz.text_items import text_layer_id_of
+from cleave.viz.text_items import find_text_layer, text_layer_id_of
 from cleave.viz.text_layer_controls import TextLayerControls, clip_title_error
 from cleave.viz.tuning_view_state import TextLayerBlock, TuningViewState
 
@@ -60,6 +61,19 @@ def _controls(controls: TuningControls, desc: RowDescriptor) -> TextLayerControl
     layer_id = text_layer_id_of(desc.text_layer)
     assert layer_id is not None
     return controls.text_layers.layer(layer_id)
+
+
+def _edit_name(controls: TuningControls, desc: RowDescriptor) -> None:
+    layer_id = text_layer_id_of(desc.text_layer)
+    assert layer_id is not None
+    layer = find_text_layer(controls.session.text, layer_id)
+    if layer is not None:
+        controls.inline_edit.begin_text(
+            desc,
+            layer.name,
+            lambda name: controls.text_layers.rename(layer_id, name),
+            max_length=TEXT_LAYER_NAME_MAX,
+        )
 
 
 def _format_clip_title(state: TuningViewState, desc: RowDescriptor) -> str:
@@ -615,7 +629,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Words on the picture, in one or more clips. This page has the settings of one clip; the Style, Placement, and Animation pages have what every clip shares. A clip can have a title above its words. Text always draws in front of the visualizers, and a text layer higher in the list draws in front of those below it.",
             "Add a clip for more words in the same look and place. Add a text layer for another look or place, or for words on screen at the same time as others.",
-            "Drag the row to reorder it. Right-click it to rename, duplicate, or delete it.",
+            "Drag the row to reorder it. Right-click it to rename, duplicate, or delete it. A name is optional: a layer without one shows how many clips it holds.",
         ),
         toggle_enabled=_toggle_enabled,
         toggle_hold_text=_toggle_hold,
@@ -634,6 +648,21 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         parent_group="text_layer",
         blocked_by_section_lock=False,
+    ),
+    RowKind.TEXT_LAYER_NAME: RowSpec(
+        affordance=RowAffordance.VALUE_TEXT,
+        panel_label="layer name",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=lambda s, d: " ".join(_block(s, d).layer.name.split()),
+        optional=True,
+        apply_action=_edit_name,
+        help_title="Text Layer Name",
+        help_entries=(("Enter", "edit the name"),),
+        help_description=(
+            f"What this layer is called in the editor, in up to {TEXT_LAYER_NAME_MAX} characters. It never shows on the video; for words that do, use the clip's title. With no name, the layer goes by how many clips it holds.",
+        ),
+        parent_group="text_layer",
+        blocked_by_section_lock=True,
     ),
     RowKind.TEXT_LAYER_HOLD: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -763,7 +792,7 @@ SPECS: dict[RowKind, RowSpec] = {
         apply_action=_edit_clip_text,
         help_title="Clip Text",
         help_entries=(("Enter", "edit the words"),),
-        help_description=("The words, which can span several lines. They can be left empty under a title.",),
+        help_description=("The words, which can span several lines, and the title above them. Leave out either one.",),
         parent_group="text_layer",
         blocked_by_section_lock=True,
     ),
@@ -831,6 +860,7 @@ SPECS: dict[RowKind, RowSpec] = {
         panel_label="title",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_clip_title,
+        optional=True,
         apply_action=_edit_clip_title,
         help_title="Clip Title",
         help_entries=(("Enter", "edit the title"),),

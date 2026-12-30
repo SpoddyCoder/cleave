@@ -16,7 +16,7 @@ These work anywhere in the editor. Press H to see the keys for whatever you are 
 | Ctrl+Z / Ctrl+Y | Undo / redo. |
 | Ctrl+X / Ctrl+C / Ctrl+V | Cut, copy, or paste a preset on a preset list entry or the preset row. Ctrl+Shift+V pastes after the entry, Ctrl+D duplicates it. On the timeline strip they cut, copy, paste, and duplicate the selected clips instead. |
 | Ctrl+Enter | Drop a song marker. |
-| Ctrl+L | [Add a layer](layers.md#managing-layers): opens a menu to choose a visualizer, text, or a credits card. |
+| Ctrl+L | [Add a layer](layers.md#managing-layers): opens a menu to choose a visualizer or text. |
 | 1 to 8 | Jump to a visualizer, from the number row or the number pad. While you [record a take](timeline.md#recording-a-take), show or hide an armed visualizer instead. |
 | R | Start or stop [recording a take](timeline.md#recording-a-take). |
 | Ctrl+R | Render. |
@@ -42,7 +42,7 @@ These act on the highlighted row, or on the part of the show whose page is open.
 | E | Turn a layer of any type, a Post-FX effect, or the Washout Guards on or off. |
 | S | Solo a visualizer. |
 | L | Lock or unlock a layer of any type, or all of Layout, Timeline, or Post-FX. |
-| V | On text, [hold all text on screen](text-and-credits.md#text-layers), or let it go. |
+| V | On text, [hold all text on screen](text.md#text-layers), or let it go. |
 | M | Pick up a layer of any type, or a preset list entry; Up/Down moves it, and M puts it down. On a [Mixer](layout-and-mixer.md#mixer) card, M mutes instead. |
 | P | Add the preset you are looking at to the visualizer's preset list, while preset switching is on. |
 | F / B / T | Favourite, blacklist, or tag the highlighted preset. |
@@ -55,7 +55,7 @@ These act on the highlighted row, or on the part of the show whose page is open.
 - [The preset browser](presets.md#searching-and-keys)
 - [The Mixer](layout-and-mixer.md#mixer)
 - [Text boxes](the-editor.md#editing-text)
-- [Moving a box on the preview](layers.md#drag-it-on-the-preview), and [text](text-and-credits.md#placing-text)
+- [Moving a box on the preview](layers.md#drag-it-on-the-preview), and [text](text.md#placing-text)
 
 ---
 

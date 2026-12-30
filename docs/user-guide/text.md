@@ -1,6 +1,6 @@
 [User guide](README.md)
 
-# Text and credits
+# Text
 
 **Text layers** put words on the video: the credits with the track title and artist, a label, a caption, or a few lines of lyrics. A new project starts with one, **Credits**, which shows the track title near the start of the song and the credits at the end.
 
@@ -18,14 +18,16 @@ Text follows its own clips, whatever the visualizers do on the [timeline](timeli
 To add your first text:
 
 1. Move the playhead to where the words should appear.
-2. Click the **+** on the **Layers** row, or press Ctrl+L, and choose **Text** for plain words or **Credits card** for a title with words under it. See [Adding a layer](layers.md#managing-layers) for the other ways.
-3. Type the words, and for credits the title, then choose **Confirm**. Tab moves between the two. Shift+Enter starts a new line in the words. Cancel adds nothing.
+2. Click the **+** on the **Layers** row, or press Ctrl+L, and choose **Text**. See [Adding a layer](layers.md#managing-layers) for the other ways.
+3. Type the words, then choose **Confirm**. Shift+Enter starts a new line, and Cancel adds nothing. The other two boxes are optional; Tab and Shift+Tab move between them:
+   - **title**: a line above the words, in a style of its own. See [Titles and credits](#titles-and-credits).
+   - **layer name**: what to call the layer in the editor, such as Chorus, in up to 9 characters. It never shows on the video.
 
-Text and Credits card are two starting points for the same kind of layer. **Text** makes **Text 1**, **Text 2**, and so on, with a plain look, in the middle of the frame. **Credits card** makes **Credits**, then **Credits 2**, with the look and place of a new project's credits, in the bottom left. New ones go at the end of the text layers, behind the ones before them. The first clip runs for 5 seconds from the playhead. The layer's own page, **Main**, opens so you can change it. It has the layer's switch, then the settings of one clip:
+New text starts in the middle of the frame, in the look of a new project's credits, whether or not it has a title. It goes at the end of the text layers, behind the ones before it. The first clip runs for 5 seconds from the playhead. The layer's own page, **Main**, opens so you can change it. It has the layer's switch, then the settings of one clip:
 
 | Main | What you set |
 | --- | --- |
-| General | Whether the text layer is on, its lock, and **hold all text** (below). Off hides all its clips. |
+| General | Whether the text layer is on (off hides all its clips), its lock, **hold all text** (below), and its [**layer name**](#naming-text). |
 | Clip | One clip: which one you are editing (**2 of 5**), its title, its words, and when it starts and ends. Step **clip** to go to another, or double-click it to type a number. **Add clip** and **Delete clip**, which asks first, are here too. |
 
 The other three pages apply to every clip on the layer:
@@ -44,27 +46,35 @@ Click a text row to edit it, or a colour swatch to pick a colour with a live pre
 
 Text normally appears only at its set times. Turn on **View > Hold text on screen** to keep every text layer that is on in view while you work, wherever the playhead is. It is also **hold all text** on a text layer's own page, and V on any of its pages or navigator rows turns it on and off. It is only for the editor: it is never saved or rendered, and it ends by itself when no text layer is on. A clip also stays on screen while any of its layer's pages is open, until the song plays through it, when you see its animation instead.
 
-To go from one text layer to another, use the rows in the navigator, which say how many clips each one holds, or the [tabs](the-editor.md#page-tabs) on the Layers page. To arrange them, use the navigator rows:
+To go from one text layer to another, use the rows in the navigator, or the [tabs](the-editor.md#page-tabs) on the Layers page. To arrange them, use the navigator rows:
 
 | Do this | To |
 | --- | --- |
 | Drag a text layer's row up or down, or press M, move it with Up/Down, and press M again | Change which one is in front. The top row is in front of the ones under it. It stops at the line above the visualizers. Esc puts it back. |
-| Right-click the row, then **Rename** | Give it a name of its own. The name shows only in the editor. |
+| Right-click the row, then **Rename** | [Name it](#naming-text), or change its name. |
 | Right-click the row, then **Duplicate** | Make a copy with the same look, place, and clips, right after it in the list. |
-| Choose **Delete text** at the bottom of its own page, or right-click the row, then **Delete**, or press Delete on the row | Remove it and all its clips, once you confirm. The numbered ones after it move down by one, so deleting **Text 2** makes **Text 3** the new **Text 2**. Names you typed stay as they are. Ctrl+Z brings it back. |
+| Choose **Delete text** at the bottom of its own page, or right-click the row, then **Delete**, or press Delete on the row | Remove it and all its clips, once you confirm. Ctrl+Z brings it back. |
+
+## Naming text
+
+A text layer is listed as **TXT** and its name, such as **TXT: Chorus**, in the navigator, the tabs, the inspector title, and the timeline strip. A name is optional. With none, the layer shows how many clips it holds instead, such as **TXT: 3 clips**, and pointing at its row in the navigator, or its name on the strip, shows its first words.
+
+Name a layer when you add it, in the **layer name** row on its own page, or by right-clicking its row and choosing **Rename**. A name can have up to 9 characters, so that it fits on the strip. It stays with the layer when you reorder it. Clear it to go back to the number of clips. A copy of a named layer gets a number, such as **Chorus 2**.
+
+The name is only for the editor. For words above the text on the video, use a title.
 
 ## Titles and credits
 
-Any clip can have a title. Type one in the clip's **title** row on the layer's own page, or right-click the clip on the strip, then **Edit title**. It sits above the words, in a style of its own, and the two animate as one: with the **cascade** animation the panel comes in first, then the title's background, the title, and the words. One layer can hold clips with titles and clips without, such as a run of credits that share one look.
+Any clip can have a title. Type one in the clip's **title** row on the layer's own page, or double-click the clip on the strip to edit its title and words together. It sits above the words, in a style of its own, and the two animate as one: with the **cascade** animation the panel comes in first, then the title's background, the title, and the words. One layer can hold clips with titles and clips without, such as a run of credits that share one look.
 
-Leave a clip's title empty to show only its words, or its words empty to show only the title. It needs one or the other. The **Title** settings show on the Style page while any clip on the layer has a title. Empty the last one and they go, but they are kept for the next title you type. While a layer uses titles, or has no clips yet, adding a clip to it asks for a title along with the words.
+Leave a clip's title empty to show only its words, or its words empty to show only the title. It needs one or the other. The **Title** settings show on the Style page while any clip on the layer has a title. Empty the last one and they go, but they are kept for the next title you type. Adding a clip to any text layer offers a title along with the words.
 
 A new project has one text layer, **Credits**, in the bottom left. It has two clips of 30 seconds each; change their words to suit:
 
 - **Your Track Title**, from 5 seconds in, for the track's title, artist, and album.
 - **Credits**, at the end. It finishes on the song's last whole second, so its animation is over before the music stops.
 
-A clip that does not fit is left out: a song under 65 seconds has no Credits clip, and one under 35 seconds starts with an empty layer. For credits in another place or look, add another **Credits card**.
+A clip that does not fit is left out: a song under 65 seconds has no Credits clip, and one under 35 seconds starts with an empty layer. For credits in another place or look, add another text layer.
 
 ## Placing text
 
@@ -102,12 +112,12 @@ Text covers the same share of the frame in the preview and at any render size. I
 
 ## Text on the strip
 
-Each text layer has a row on the [timeline strip](timeline.md#reading-the-strip), above the visualizers and in the same order as in the navigator. The row shows its name and a **power** icon that turns it on or off. Its clips show their words, after the title if they have one; point at one to read it in full. Clips on one row can touch but not overlap.
+Each text layer has a row on the [timeline strip](timeline.md#reading-the-strip), above the visualizers and in the same order as in the navigator. The row shows its [name](#naming-text) and a **power** icon that turns it on or off. Its clips show their words, after the title if they have one; point at one to read it in full. Clips on one row can touch but not overlap.
 
 | To do this | Do this |
 | --- | --- |
-| Add a clip | Double-click a gap, or right-click it and choose Add clip here, then type the words, and a title if the layer uses them. Point at a gap for a reminder. |
-| Change a clip's words | Double-click it. To add or change its title, right-click it, then **Edit title**. |
+| Add a clip | Double-click a gap, or right-click it and choose Add clip here, then type the words, and a title if you want one. Point at a gap for a reminder. |
+| Change a clip's words or title | Double-click it, or right-click it, then **Edit text**. |
 | Move it, or change when it starts or ends | Drag it, or drag either end. |
 | Split it at the playhead | Ctrl+K. Both halves keep the words and title. |
 | Delete it | Press Delete, then confirm. |

@@ -25,6 +25,10 @@ from cleave.viz.session import TextLayersRuntime, TuningSession
 from cleave.viz.text_cards import text_clip_card_config
 
 _TEXT_LAYER_PREFIX = "text_layer:"
+# Marks a text layer in the lists of layers, before its name.
+TEXT_LAYER_TAG = "TXT"
+# Characters of a clip's words that stand for an unnamed layer in a message.
+_FIRST_WORDS_MAX = 24
 
 
 def text_layer_key(layer_id: str) -> str:
@@ -44,11 +48,41 @@ def find_text_layer(
     return next((t for t in texts.text_layers if t.id == layer_id), None)
 
 
-def text_layer_label(layer: TextLayerConfig) -> str:
-    """The layer's name for a label or breadcrumb: on one line, and without the
-    marks that ImGui (``##``) and breadcrumbs (``>``) give a meaning."""
+def text_layer_detail(layer: TextLayerConfig) -> str:
+    """What tells the layer from the others in a list: its name, or how many
+    clips an unnamed one holds. On one line, and without the marks that ImGui
+    (``##``) and breadcrumbs (``>``) give a meaning."""
     name = " ".join(layer.name.replace("##", "# #").replace(">", "-").split())
-    return name or DEFAULT_TEXT_LAYER_NAME
+    if name:
+        return name
+    count = len(layer.clips)
+    if count == 0:
+        return "no clips"
+    return "1 clip" if count == 1 else f"{count} clips"
+
+
+def text_layer_label(layer: TextLayerConfig) -> str:
+    """The layer's label wherever layers are listed, and in breadcrumbs:
+    ``TXT: Chorus``, or ``TXT: 3 clips`` with no name."""
+    return f"{TEXT_LAYER_TAG}: {text_layer_detail(layer)}"
+
+
+def first_words(layer: TextLayerConfig) -> str:
+    """The words of the layer's first clip on one line, cut short when long.
+    Empty with no clips."""
+    words = clip_words(layer.clips[0]) if layer.clips else ""
+    if len(words) <= _FIRST_WORDS_MAX:
+        return words
+    return f"{words[: _FIRST_WORDS_MAX - 1].rstrip()}\u2026"
+
+
+def text_layer_in_words(layer: TextLayerConfig) -> str:
+    """The layer in a sentence: its name, or its first words with no name, since
+    several may hold the same number of clips."""
+    if layer.name.strip():
+        return text_layer_detail(layer)
+    words = first_words(layer)
+    return f'text "{words}"' if words else "text with no clips"
 
 
 def current_text_clip(

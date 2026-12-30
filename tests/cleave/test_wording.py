@@ -13,9 +13,8 @@ _SOURCE = Path(cleave.__file__).parent
 _OVERLAY = re.compile(r"\boverlays?\b", re.IGNORECASE)
 _OLD_CUT_NAMES = re.compile(r"\bclip cuts\b|\bset cut type\b", re.IGNORECASE)
 _CARD = re.compile(r"\bcards?\b", re.IGNORECASE)
-# What still goes by the word: the Mixer's cards, a graphics card, and the one
-# menu item, which its help names.
-_CARD_ALLOWED = re.compile(r"mixer|graphics card|credits card", re.IGNORECASE)
+# What still goes by the word: the Mixer's cards, and a graphics card.
+_CARD_ALLOWED = re.compile(r"mixer|graphics card", re.IGNORECASE)
 _CARD_FILES = ("viz/row_specs/mixer.py", "viz/shell_inspector")
 # Neither is about text on the picture.
 _ALLOWED = (
@@ -73,5 +72,3 @@ def test_no_text_layer_goes_by_card() -> None:
         if not path.startswith(_CARD_FILES) and not _CARD_ALLOWED.search(text)
     ]
     assert found == []
-    named = {path for path, text in _shown_with(re.compile("credits card", re.IGNORECASE))}
-    assert named == {"viz/layer_row_menu.py", "viz/row_specs/track.py"}

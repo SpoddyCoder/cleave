@@ -8,7 +8,7 @@ from typing import Any
 from cleave.config_schema.text_layers import (
     DEFAULT_TEXT_ANIMATION_DURATION,
     DEFAULT_TEXT_PLACEMENT,
-    new_credits_layer,
+    new_text_layer,
 )
 from cleave.placement import CardPlacement
 from cleave.config import (
@@ -100,10 +100,10 @@ def card_layer(
 ) -> TextLayerConfig:
     """A text layer with a title, in the look of a new project's credits."""
     name = {"card_1": "Card 1", "card_2": "Card 2"}.get(key, key)
-    layer = new_credits_layer(
+    layer = new_text_layer(
         key, name, clips or (TextClip(5.0, 35.0, "Line one\nLine two", "Title"),)
     )
-    return replace(layer, enabled=enabled)
+    return replace(layer, enabled=enabled, placement=DEFAULT_TEXT_PLACEMENT)
 
 
 def card_layers() -> tuple[TextLayerConfig, ...]:

@@ -1,4 +1,4 @@
-"""The Add layer menu: Visualizer, Text, or Credits card.
+"""The Add layer menu: Visualizer or Text.
 
 It opens against the button that asked for it.
 

@@ -123,18 +123,19 @@ TEXT_TYPE = "text"
 TextAlign = Literal["left", "centre", "right"]
 TEXT_ALIGNS: tuple[TextAlign, ...] = ("left", "centre", "right")
 DEFAULT_TEXT_LAYER_ALIGN: TextAlign = "centre"
-DEFAULT_TEXT_LAYER_NAME = "Text"
+# A layer needs no name. An unnamed one goes by how many clips it has.
+DEFAULT_TEXT_LAYER_NAME = ""
+# The most characters of a name that fit the timeline strip's row header after "TXT: ".
+TEXT_LAYER_NAME_MAX = 9
 DEFAULT_TEXT_LAYER_ENABLED = True
-DEFAULT_CREDITS_NAME = "Credits"
 DEFAULT_TEXT_LAYER_LOCKED = False
 # What Add layer > Text makes: words in the middle of the frame, to drag from there.
 NEW_TEXT_CLIP_TEXT = "Text"
-NEW_TEXT_CLIP_TITLE = "Title"
 NEW_TEXT_CLIP_SEC = 5.0
 NEW_TEXT_LAYER_SPOT: CardAnchor = "centre"
-# The look of what Add layer > Credits card makes, as a project file has it: that
-# of the credits a new project starts with (assets/project-templates).
-NEW_CREDITS_LAYER: dict[str, Any] = {
+# The look of every new text layer, as a project file has it: that of the credits
+# a new project starts with (assets/project-templates).
+NEW_TEXT_LAYER: dict[str, Any] = {
     "title": {
         "font_size": 40,
         "colour": "#f0f4ff",
@@ -449,8 +450,8 @@ def _parse_text_align(raw: Any, ctx: ParseCtx, label: str) -> TextAlign:
 
 
 def _parse_text_layer_string(raw: Any, ctx: ParseCtx, label: str) -> str:
-    if not isinstance(raw, str) or not raw.strip():
-        raise ValueError(f"{label} must be a non-empty string")
+    if not isinstance(raw, str):
+        raise ValueError(f"{label} must be a string")
     return raw
 
 
@@ -566,21 +567,16 @@ def parse_text_layer(layer_raw: dict[str, Any], ctx: ParseCtx, label: str) -> An
 
 
 def new_text_layer(layer_id: str, name: str, clips: TextClips) -> Any:
-    """A text layer with the default look, placed in the middle of the frame."""
-    layer = parse_text_layer({"id": layer_id, "name": name}, ParseCtx(), layer_id)
+    """A text layer in the look of a new project's credits, placed in the
+    middle of the frame."""
+    layer = parse_text_layer(
+        {"id": layer_id, "name": name, **NEW_TEXT_LAYER}, ParseCtx(), layer_id
+    )
     return replace(
         layer,
         placement=card_at_spot(layer.placement, NEW_TEXT_LAYER_SPOT),
         clips=clips,
     )
-
-
-def new_credits_layer(layer_id: str, name: str, clips: TextClips) -> Any:
-    """A text layer in the look and corner of a new project's credits."""
-    layer = parse_text_layer(
-        {"id": layer_id, "name": name, **NEW_CREDITS_LAYER}, ParseCtx(), layer_id
-    )
-    return replace(layer, clips=clips)
 
 
 def persist_text_layers(ctx: PersistCtx) -> list[dict[str, Any]]:

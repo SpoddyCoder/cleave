@@ -17,7 +17,6 @@ from dataclasses import dataclass, replace
 from cleave.config_schema.text_layers import (
     NEW_TEXT_CLIP_SEC,
     NEW_TEXT_CLIP_TEXT,
-    NEW_TEXT_CLIP_TITLE,
 )
 from cleave.text_layers import (
     TextClip,
@@ -31,7 +30,6 @@ from cleave.text_layers import (
     text_clip_at,
     text_clips_move_bounds,
     trim_text_clip,
-    uses_titles,
 )
 from cleave.timeline import MIN_CLIP_SEC, ClipGrip
 from cleave.viz.clip_selection import ClipSelection
@@ -180,7 +178,6 @@ class TextClipEditor:
             start,
             start + NEW_TEXT_CLIP_SEC,
             NEW_TEXT_CLIP_TEXT,
-            NEW_TEXT_CLIP_TITLE if uses_titles(clips) else "",
         )
         added = add_text_clip(clips, clip, self.duration_sec)
         if added == clips:

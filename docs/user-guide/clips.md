@@ -2,7 +2,7 @@
 
 # Editing clips
 
-A clip is a stretch of time when a layer plays. This page covers moving, trimming, and copying a visualizer's clips on [the timeline](timeline.md), the presets they play, and how visualizers fade in and out at their edges. Text layers have clips too, which hold their words; see [Text on the strip](text-and-credits.md#text-on-the-strip).
+A clip is a stretch of time when a layer plays. This page covers moving, trimming, and copying a visualizer's clips on [the timeline](timeline.md), the presets they play, and how visualizers fade in and out at their edges. Text layers have clips too, which hold their words; see [Text on the strip](text.md#text-on-the-strip).
 
 ## Selecting and changing clips
 
