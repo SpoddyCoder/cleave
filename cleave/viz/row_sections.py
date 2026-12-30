@@ -547,6 +547,16 @@ def _any_has_title(state: TuningViewState, item: str) -> bool:
     return group is not None and group.has_title
 
 
+def _any_has_body(state: TuningViewState, item: str) -> bool:
+    group = state.text.text_layer(item).group
+    return group is not None and group.has_body
+
+
+def _any_has_title_gap(state: TuningViewState, item: str) -> bool:
+    group = state.text.text_layer(item).group
+    return group is not None and group.has_title_gap
+
+
 def _any_slides(state: TuningViewState, item: str) -> bool:
     group = state.text.text_layer(item).group
     return group is not None and group.slides
@@ -565,20 +575,61 @@ def _text_look_page(
 
 
 def _text_title_section(item: str) -> SectionNode:
-    """The title's style, while a clip the page edits has a title."""
+    """The title's style, while a clip the page edits has a title. With no body
+    section to hold it, how lines line up is here."""
+    gap = ConditionalRowsDef(
+        name=f"text_{item}_title_gap",
+        predicate=lambda state, _desc: _any_has_title_gap(state, item),
+        children=(SectionNode(leaf_kind=RowKind.TEXT_LAYER_TITLE_MARGIN_BOTTOM),),
+    )
+    align = ConditionalRowsDef(
+        name=f"text_{item}_title_align",
+        predicate=lambda state, _desc: not _any_has_body(state, item),
+        children=(SectionNode(leaf_kind=RowKind.TEXT_LAYER_ALIGN),),
+    )
+    rows = (
+        RowKind.TEXT_LAYER_TITLE_COLOUR,
+        RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,
+        RowKind.TEXT_LAYER_TITLE_FONT,
+        RowKind.TEXT_LAYER_TITLE_FONT_SIZE,
+    )
     return SectionNode(
         conditional=ConditionalRowsDef(
             name=f"text_{item}_title",
             predicate=lambda state, _desc: _any_has_title(state, item),
             children=(
+                SectionNode(
+                    subsection=SectionDef(
+                        header_kind=RowKind.TEXT_LAYER_TITLE_HEADER,
+                        context="global",
+                        text_layer=item,
+                        children=(
+                            *(SectionNode(leaf_kind=row) for row in rows),
+                            SectionNode(conditional=gap),
+                            SectionNode(conditional=align),
+                        ),
+                    )
+                ),
+            ),
+        )
+    )
+
+
+def _text_body_section(item: str) -> SectionNode:
+    """The body's style, while a clip the page edits has a body."""
+    return SectionNode(
+        conditional=ConditionalRowsDef(
+            name=f"text_{item}_body",
+            predicate=lambda state, _desc: _any_has_body(state, item),
+            children=(
                 _text_item_section(
                     item,
-                    RowKind.TEXT_LAYER_TITLE_HEADER,
-                    RowKind.TEXT_LAYER_TITLE_COLOUR,
-                    RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,
-                    RowKind.TEXT_LAYER_TITLE_FONT,
-                    RowKind.TEXT_LAYER_TITLE_FONT_SIZE,
-                    RowKind.TEXT_LAYER_TITLE_MARGIN_BOTTOM,
+                    RowKind.TEXT_LAYER_BODY_HEADER,
+                    RowKind.TEXT_LAYER_BODY_COLOUR,
+                    RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR,
+                    RowKind.TEXT_LAYER_BODY_FONT,
+                    RowKind.TEXT_LAYER_BODY_FONT_SIZE,
+                    RowKind.TEXT_LAYER_ALIGN,
                 ),
             ),
         )
@@ -667,15 +718,7 @@ def text_style_section(item: str, *, has_clips: bool) -> SectionDef:
         item,
         RowKind.TEXT_LAYER_STYLE_HEADER,
         _text_title_section(item),
-        _text_item_section(
-            item,
-            RowKind.TEXT_LAYER_BODY_HEADER,
-            RowKind.TEXT_LAYER_BODY_COLOUR,
-            RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR,
-            RowKind.TEXT_LAYER_BODY_FONT,
-            RowKind.TEXT_LAYER_BODY_FONT_SIZE,
-            RowKind.TEXT_LAYER_ALIGN,
-        ),
+        _text_body_section(item),
         _text_item_section(
             item,
             RowKind.TEXT_LAYER_BACKGROUND_HEADER,
@@ -1687,6 +1730,7 @@ TEXT_LAYER_SECTION_KINDS = (
     | {
         RowKind.TEXT_CLIP_TEXT_HEADER,
         RowKind.TEXT_CLIP_TIMING_HEADER,
+        RowKind.TEXT_LAYER_BODY_HEADER,
         RowKind.TEXT_LAYER_CLIP,
         RowKind.TEXT_CLIP_PICK,
         RowKind.TEXT_LAYER_DELETE,

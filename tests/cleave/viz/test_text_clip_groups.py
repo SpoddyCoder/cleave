@@ -183,6 +183,41 @@ def test_title_style_and_slide_direction_show_when_any_clip_uses_them(controls) 
     assert RowKind.TEXT_LAYER_TITLE_FONT_SIZE not in kinds
 
 
+def test_body_style_shows_when_any_clip_has_a_body(controls) -> None:
+    text = controls.session.text
+    bare = replace(_styled(TWO, body_font_size=70), body="", title="Name")
+    other = replace(bare, start=20.0, end=25.0)
+    text.text_layers[0] = text_layer(ONE, bare, other)
+    kinds = _kinds(controls)
+    assert RowKind.TEXT_LAYER_TITLE_HEADER in kinds
+    assert RowKind.TEXT_LAYER_BODY_HEADER in kinds
+    assert kinds.count(RowKind.TEXT_LAYER_ALIGN) == 1
+    # From the clip that has one, not the one selected last.
+    assert _shown(controls, RowKind.TEXT_LAYER_BODY_FONT_SIZE) == "30px"
+    assert _shown(controls, RowKind.TEXT_LAYER_ALIGN) == "mixed"
+    for keys in (((A, 3.0),), ((A, 3.0), (A, 20.0))):
+        _select(controls, *keys)
+        kinds = _kinds(controls)
+        assert RowKind.TEXT_LAYER_TITLE_HEADER in kinds
+        assert RowKind.TEXT_LAYER_BODY_HEADER not in kinds
+        assert RowKind.TEXT_LAYER_BODY_FONT_SIZE not in kinds
+        # It lines up a title too.
+        assert kinds.count(RowKind.TEXT_LAYER_ALIGN) == 1
+
+
+def test_the_gap_under_a_title_shows_when_any_clip_has_both(controls) -> None:
+    gap = RowKind.TEXT_LAYER_TITLE_MARGIN_BOTTOM
+    both = replace(_styled(ONE, title_margin_bottom=33), title="Name")
+    bare = replace(_styled(TWO, title_margin_bottom=5), body="", title="Name")
+    controls.session.text.text_layers[0] = text_layer(both, bare, THREE)
+    assert gap in _kinds(controls)
+    # From the one clip that uses it.
+    assert _shown(controls, gap) == "33px"
+    for keys in (((A, 3.0),), ((A, 20.0),), ((A, 3.0), (A, 20.0))):
+        _select(controls, *keys)
+        assert gap not in _kinds(controls), keys
+
+
 def test_a_layer_whose_clips_were_not_selected_last_shows_a_selected_one(
     controls,
 ) -> None:

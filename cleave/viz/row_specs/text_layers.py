@@ -775,7 +775,10 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Body Style",
-        help_description=("The typeface, size, and colour of the body, and how lines line up.",),
+        help_description=(
+            "The typeface, size, and colour of the body, and how lines line up. These settings show while a clip you are editing has a body, and are kept when it has none.",
+            "The body itself is set on the clip's own page.",
+        ),
         parent_group="text_layer",
     ),
     RowKind.TEXT_LAYER_ALIGN: RowSpec(
@@ -1048,7 +1051,7 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_TITLE_MARGIN_BOTTOM_ENTRY,
         help_title="Title Margin Bottom",
         help_description=(
-            "Gap between the title and the body under it.",
+            "Gap between the title and the body under it. It shows while a clip you are editing has both.",
         ),
         repeatable=True,
         parent_group="text_layer_title",

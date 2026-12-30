@@ -1075,14 +1075,16 @@ def view_state_structure_signature(
         },
         "layers": layers,
         "text": {
-            # The rows follow the clips the pages edit: whether any has a title
-            # or slides, and what belongs to one clip alone.
+            # The rows follow the clips the pages edit: whether any has a title,
+            # has a body, has both, or slides, and what belongs to one clip alone.
             "text_layers": [
                 {
                     "id": layer.id,
                     "enabled": layer.enabled,
                     "has_clip": group is not None,
                     "has_title": group is not None and group.has_title,
+                    "has_body": group is not None and group.has_body,
+                    "has_title_gap": group is not None and group.has_title_gap,
                     "slides": group is not None and group.slides,
                     "several": group is not None and group.multiple,
                 }

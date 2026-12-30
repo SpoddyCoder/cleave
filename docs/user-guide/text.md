@@ -51,8 +51,8 @@ Click a clip in the layer's list, or on the [strip](#text-on-the-strip), to open
 | --- | --- | --- |
 | Main | Text | The clip's **title** and **body**. Fill in either one, or both. |
 | Main | Timing | When the clip starts and ends. **Add clip** and **Delete clip**, which asks first, are at the bottom of the page. |
-| Style | Title | The title's colour, background, font, size, and the gap under it. It shows while the clip has a title. |
-| Style | Body | The body's colour, background, font, and size, and **align**: which side the lines, and the title, line up on. |
+| Style | Title | The title's colour, background, font, size, and, with a body too, the gap between them. It shows while the clip has a title. |
+| Style | Body | The body's colour, background, font, and size, and **align**: which side the lines, and the title, line up on. It shows while the clip has a body; with only a title, **align** is under Title. |
 | Style | Background, Border | The panel behind the words. While you set the border, the outline and handles on the preview hide so you can see it; point at the text to bring them back. |
 | Placement | Placement, Text wrapping | Where the text sits, how big it is, and where long lines break (see [Placing text](#placing-text)). |
 | Animation | Enter and exit | How the clip comes on and goes off: fade, slide, wipe, cascade, and more. **duration** is how long that takes (0.8 seconds unless you change it), and **easing** is how it speeds up and slows down: **linear**, **smooth**, **cubic**, **expo** (the default, fast then settling), or **back** (overshoots a little, then settles). When the clip is on screen for less time than the animation takes, it speeds up to fit. |
@@ -103,7 +103,7 @@ With several selected, the pages are for all of them. The buttons of the selecte
 | Dragging the text on the preview | Moves each clip by the same distance. A corner scales each by the same factor. |
 | A square on the placement grid | Moves all of them to that spot. |
 
-A title, body, start, and end belong to one clip, so with several selected, Main asks you to select one clip instead. With every clip on the layer selected, Main is the layer's own page. **Delete clips** removes every selected clip, once you confirm. The **Title** settings show when any of the clips has a title. **wrap width** changes only the clips that wrap.
+A title, body, start, and end belong to one clip, so with several selected, Main asks you to select one clip instead. With every clip on the layer selected, Main is the layer's own page. **Delete clips** removes every selected clip, once you confirm. The **Title** settings show when any of the clips has a title, and the **Body** settings when any has a body. **wrap width** changes only the clips that wrap.
 
 If any of the clips is on a locked text layer, nothing changes, and a message says what to unlock.
 
@@ -121,7 +121,7 @@ The name is only for the editor. For a heading on the video, use a clip's title.
 
 A clip's text is a title, a body, or both. Type them in the **title** and **body** rows on the clip's own page, or double-click the clip on the strip to edit the two together. The title sits above the body, in a style of its own, and they animate as one: with the **cascade** animation the panel comes in first, then the title's background, the title, and the body. One layer can hold clips with titles and clips without, such as a run of credits.
 
-Both are optional, but a clip needs at least one: leave the title empty to show only the body, or the body empty to show only the title. The **Title** settings show on the Style page while the clip has a title. Empty it and they go, but they are kept for the next title you give that clip. Adding a clip to any text layer asks for the same two.
+Both are optional, but a clip needs at least one: leave the title empty to show only the body, or the body empty to show only the title. On the Style page, the **Title** settings show while the clip has a title, and the **Body** settings while it has a body. Empty either one and its settings go, but they are kept for the next time you fill it in. Adding a clip to any text layer asks for the same two.
 
 A new project has one text layer, **Credits**, in the bottom left. It has two clips of 30 seconds each; change their words to suit:
 

@@ -282,6 +282,16 @@ class TextClipGroup:
         return any(clip.title for _, clip in self.clips)
 
     @property
+    def has_body(self) -> bool:
+        """Whether any of them has a body, whose style then shows."""
+        return any(clip.body for _, clip in self.clips)
+
+    @property
+    def has_title_gap(self) -> bool:
+        """Whether any of them has a body under a title, with a gap between."""
+        return any(_has_title_gap(clip) for _, clip in self.clips)
+
+    @property
     def slides(self) -> bool:
         """Whether any of them comes from a side, which can then be set."""
         return any(_slides(clip) for _, clip in self.clips)
@@ -299,12 +309,14 @@ class TextClipGroup:
         """The lead's look. What does not show on it, as the title's style on a
         clip with no title, comes from the first clip where it does."""
         look = text_clip_look(self.lead)
-        titled = self._first(lambda clip: bool(clip.title))
-        if titled is not None:
-            style = text_clip_look(titled)
-            look = replace(
-                look, **{name: getattr(style, name) for name in _TITLE_FIELDS}
-            )
+        for fields, shown in (
+            (_TITLE_FIELDS, self._first(lambda clip: bool(clip.title))),
+            (_BODY_FIELDS, self._first(lambda clip: bool(clip.body))),
+            (("title_margin_bottom",), self._first(_has_title_gap)),
+        ):
+            if shown is not None:
+                style = text_clip_look(shown)
+                look = replace(look, **{name: getattr(style, name) for name in fields})
         sliding = self._first(_slides)
         if sliding is not None:
             direction = sliding.look.animation.slide_direction
@@ -328,8 +340,7 @@ class TextClipGroup:
         values = (
             look_value(look, field)
             for clip, look in self._looks
-            if (clip.title or field not in _TITLE_FIELDS)
-            and (_slides(clip) or field != "slide_direction")
+            if _shows_field(clip, field)
         )
         first = next(values, None)
         return any(value != first for value in values)
@@ -359,9 +370,33 @@ _TITLE_FIELDS = frozenset(
         "title_font_size",
         "title_colour",
         "title_background_colour",
-        "title_margin_bottom",
     }
 )
+# The parts that show only on a clip with a body. ``align`` is not one: it lines
+# up a title too.
+_BODY_FIELDS = frozenset(
+    {
+        "body_font",
+        "body_font_size",
+        "body_colour",
+        "body_background_colour",
+    }
+)
+
+
+def _shows_field(clip: TextClip, field: str) -> bool:
+    """Whether *field* of a look makes a difference on *clip*."""
+    if field in _TITLE_FIELDS:
+        return bool(clip.title)
+    if field in _BODY_FIELDS:
+        return bool(clip.body)
+    if field == "title_margin_bottom":
+        return _has_title_gap(clip)
+    return field != "slide_direction" or _slides(clip)
+
+
+def _has_title_gap(clip: TextClip) -> bool:
+    return bool(clip.title and clip.body)
 
 
 def _slides(clip: TextClip) -> bool:

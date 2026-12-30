@@ -180,7 +180,9 @@ def test_each_text_setting_is_on_the_layers_pages_or_its_clips() -> None:
     # Which clips it changes is in the title of every one of them.
     assert all(page.clip_buttons == name.startswith("text ") for name, page in _PAGES.items())
     for settings in (layer, clip):
-        assert len(settings) == len(set(settings))
+        # Align is under Title only while there is no Body group to hold it.
+        assert settings.count(RowKind.TEXT_LAYER_ALIGN) == 2
+        assert len(settings) == len(set(settings)) + 1
     # Both have the whole look; only a clip has words and times.
     words = {
         RowKind.TEXT_CLIP_TITLE,
