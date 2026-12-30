@@ -1,5 +1,5 @@
 """Draw choice controls with ImGui: segments, a combo box, its open list, a stepper,
-a vertical radio list, and a checklist tickbox.
+a vertical radio list, a checklist tickbox, and an on/off button with one.
 
 Draw only. Callers turn the returned hit rects and ``ChoiceListPointer`` into
 their own mutations, so the inspector and form dialogs share the look.
@@ -32,6 +32,7 @@ from cleave.viz.button_paint import (
     ButtonState,
     ButtonTone,
     button_look,
+    button_text_role,
     paint_button,
 )
 from cleave.viz.choice_list import CHOICE_LIST_MAX_VISIBLE, ChoiceListView
@@ -52,6 +53,9 @@ _LIST_WINDOW_FLAGS = (
     | int(imgui.WindowFlags_.no_scrollbar)
 )
 _CHOSEN_MARK = "✓ "
+# Characters of space in a tick button: one before the box, and the rest shared
+# between the sides, so a one-digit button is still easy to hit.
+_TICK_BUTTON_SPACES = 4
 
 
 class ChoiceTone(Enum):
@@ -138,7 +142,7 @@ def draw_segments(
             rx, ry, rw, rh = rect
             border = button_look(ButtonTone.PLAIN, state).border
             draw.add_rect(_vec(rx, ry), _vec(rx + rw, ry + rh), _u32(border))
-        role = segment_text_role(index == chosen, enabled=enabled, tone=tone)
+        role = _segment_text_role(index == chosen, enabled=enabled, tone=tone)
         if state is not ButtonState.REST:
             role = palette().on_hover
         _centred_text(draw, measure, rect, labels[index], role)
@@ -162,7 +166,7 @@ def _chosen_tone(*, enabled: bool, tone: ChoiceTone) -> ButtonTone:
     return ButtonTone.PRIMARY
 
 
-def segment_text_role(
+def _segment_text_role(
     chosen: bool, *, enabled: bool, tone: ChoiceTone
 ) -> tuple[int, int, int]:
     """Chosen and unchosen option text. A lock tints even a refused control."""
@@ -479,6 +483,71 @@ def _draw_list_rows(
     )
 
 
+def tick_button_width(labels: Sequence[str]) -> float:
+    """How wide :func:`draw_tick_button` is, to fit the widest of *labels*."""
+    space = imgui.calc_text_size(" ").x
+    widest = max((imgui.calc_text_size(label).x for label in labels), default=0.0)
+    side = tickbox_side(int(imgui.get_text_line_height()))
+    pad = imgui.get_style().frame_padding.x
+    return pad * 2.0 + side + widest + space * _TICK_BUTTON_SPACES
+
+
+def draw_tick_button(
+    label: str,
+    *,
+    width: float,
+    checked: bool,
+    tone: ChoiceTone = ChoiceTone.NORMAL,
+    selected: bool = False,
+) -> bool:
+    """An on/off button *width* wide at the cursor: *label*, then a tickbox,
+    centred together, filled like a chosen segment while *checked*. Returns whether it was
+    clicked, anywhere on it. *selected* rings the one the keys are on. Text
+    after ``##`` is the id only."""
+    text = label.split("##", 1)[0]
+    pad = imgui.get_style().frame_padding
+    line = imgui.get_text_line_height()
+    height = line + pad.y * 2.0
+    clicked = imgui.invisible_button(label, _vec(width, height))
+    state = ButtonState.REST
+    if imgui.is_item_hovered():
+        request_pointer(PointerShape.HAND)
+        state = ButtonState.PRESSED if imgui.is_item_active() else ButtonState.HOVER
+    paint = _chosen_tone if checked else _rest_tone
+    button_tone = paint(enabled=True, tone=tone)
+    low = imgui.get_item_rect_min()
+    draw = imgui.get_window_draw_list()
+    paint_button(draw, (low.x, low.y, width, height), button_tone, state)
+    role = button_text_role(button_tone, state) or _segment_text_role(
+        checked, enabled=True, tone=tone
+    )
+    space = imgui.calc_text_size(" ").x
+    side = tickbox_side(int(line))
+    text_w = imgui.calc_text_size(text).x
+    text_x = int(low.x + (width - text_w - space - side) / 2.0)
+    draw_tickbox(
+        draw,
+        x=int(text_x + text_w + space),
+        y=int(low.y),
+        row_h=int(height),
+        line_h=int(line),
+        checked=checked,
+        lit=False,
+        role=role,
+    )
+    draw.add_text(_vec(text_x, low.y + pad.y), _u32(role), text)
+    if selected:
+        # Outside the button and bright, since the usual blue edge is lost on a
+        # checked one's fill.
+        gap = float(ui_px(2))
+        draw.add_rect(
+            _vec(low.x - gap, low.y - gap),
+            _vec(low.x + width + gap, low.y + height + gap),
+            _u32(palette().value),
+        )
+    return clicked
+
+
 def draw_tickbox(
     draw: imgui.ImDrawList,
     *,
@@ -488,19 +557,21 @@ def draw_tickbox(
     line_h: int,
     checked: bool,
     lit: bool,
+    role: tuple[int, int, int] | None = None,
 ) -> None:
     """A square tickbox at *x*, centred in a row *row_h* tall from *y*.
 
     The box is muted at rest and takes the value colour when ticked or *lit*
-    (hovered or focused); a tick draws in highlight, never as a fill.
+    (hovered or focused); a tick draws in highlight, never as a fill. On a
+    filled button, *role* colours both, as it does the button's text.
     """
     side = tickbox_side(line_h)
     top = y + (row_h - side) // 2
-    role = palette().value if checked or lit else palette().muted
+    box_role = role or (palette().value if checked or lit else palette().muted)
     draw.add_rect(
         _vec(x, top),
         _vec(x + side, top + side),
-        _u32(role),
+        _u32(box_role),
         rounding=0.0,
         thickness=float(BORDER_WIDTH),
     )
@@ -515,5 +586,5 @@ def draw_tickbox(
         imgui.ImVec2(right, upper),
     ]
     draw.add_polyline(
-        points, _u32(palette().highlight), thickness=max(1.5, float(ui_px(2))), flags=0
+        points, _u32(role or palette().highlight), thickness=max(1.5, float(ui_px(2))), flags=0
     )

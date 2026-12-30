@@ -9,6 +9,7 @@ import pytest
 from imgui_bundle import imgui
 
 from cleave.viz import shell_inspector
+from cleave.viz.choice_widgets import draw_tick_button
 from cleave.viz.controls import TuningControls
 from cleave.viz.inspector import build_inspector_rows, page_command_ids
 from cleave.viz.navigator import (
@@ -22,7 +23,6 @@ from cleave.viz.row_spec import apply_field_action, format_row_value, row_label
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_inspector import InspectorPanel, inspector_selectable_id
 from cleave.viz.shell_inspector_title import page_title, title_crumb_targets
-from cleave.viz.shell_widgets import draw_button
 from cleave.viz.text_items import text_clip_look, text_layer_key
 from cleave.viz.timeline_clip_edits import (
     clear_clip_selection,
@@ -305,18 +305,18 @@ def test_many_clip_buttons_wrap_inside_the_panel_and_a_click_presses_one(control
     press = False
 
     def button(label: str, **kwargs) -> bool:
-        clicked = draw_button(label, **kwargs)
+        clicked = draw_tick_button(label, **kwargs)
         if RowKind.TEXT_CLIP_PICK.name in label:
             low, high = imgui.get_item_rect_min(), imgui.get_item_rect_max()
             right = imgui.get_window_pos().x + imgui.get_window_width()
-            boxes.append((low.y, high.x, right, kwargs["chosen"]))
+            boxes.append((low.y, high.x, right, kwargs["checked"]))
             return press and label.endswith(inspector_selectable_id(pressed))
         return clicked
 
     with headless_shell_host() as host:
         host.context.controls = controls
         host.inspector.draw = lambda frame: InspectorPanel.draw(host.inspector, frame)
-        with patch.object(shell_inspector, "draw_button", button):
+        with patch.object(shell_inspector, "draw_tick_button", button):
             for press in (False, False, True, False):
                 boxes.clear()
                 host.set_layout(host.layout)
@@ -324,5 +324,5 @@ def test_many_clip_buttons_wrap_inside_the_panel_and_a_click_presses_one(control
     assert len(boxes) == 60
     assert len({top for top, *_ in boxes}) > 1
     assert all(edge <= right for _, edge, right, _ in boxes)
-    assert [chosen for *_, chosen in boxes] == [n != 7 for n in range(60)]
+    assert [checked for *_, checked in boxes] == [n != 7 for n in range(60)]
     assert controls.shell_focus.inspector_cursor == pressed

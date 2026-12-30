@@ -454,7 +454,7 @@ def _toggle_hold(controls: TuningControls, _desc: RowDescriptor) -> None:
 
 
 _CLIP_ON_SHOW_HELP = (
-    "Opened from the text layer, this page selects and changes every clip on it. Opened from a clip, it changes that clip, or all the clips selected on the timeline strip, on any text layer. The lit buttons at the top say which, and you can turn clips on and off there.",
+    "Opened from the text layer, this page selects and changes every clip on it. Opened from a clip, it changes that clip, or all the clips selected on the timeline strip, on any text layer. The ticked buttons at the top say which, and you can turn clips on and off there.",
     "With several selected, a setting they do not share reads mixed. Changing it changes only that setting, on all of them: a number you step moves each by the same amount, and one you type, or a choice, goes to every clip.",
 )
 
@@ -598,7 +598,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Select Clips",
         help_description=(
-            "The clips of this text layer, by number. The lit ones take every change to style, placement, and animation.",
+            "The clips of this text layer, by number. The ticked ones take every change to style, placement, and animation.",
         ),
         parent_group="text_layer",
     ),
@@ -618,7 +618,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("Enter", "select or deselect the clip"),
         ),
         help_description=(
-            "One button for each clip on this text layer, in the order they play. The lit ones are selected, and take every change to style, placement, and animation. At least one always is.",
+            "One button for each clip on this text layer, in the order they play. The ticked ones are selected, and take every change to style, placement, and animation. At least one always is.",
             "Point at a button to see when its clip starts, and its words. The timeline strip outlines the same clips.",
         ),
         parent_group="text_layer",

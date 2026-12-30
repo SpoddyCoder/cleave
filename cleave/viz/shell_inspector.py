@@ -11,7 +11,7 @@ from imgui_bundle import imgui
 
 from cleave.preset_library import BlacklistReason, marker_tooltip
 from cleave.viz.button_paint import ButtonState, ButtonTone, button_text_role, paint_button
-from cleave.viz.choice_widgets import ChoiceTone, segment_text_role
+from cleave.viz.choice_widgets import ChoiceTone, draw_tick_button, tick_button_width
 from cleave.viz.config_pages import is_config_page
 from cleave.viz.commands import command_by_id, command_context, CommandContext
 from cleave.viz.drag_reorder import DRAG_MIXER, DRAG_PRESET
@@ -1500,27 +1500,25 @@ class InspectorPanel:
             self._ctx.controls.inline_edit.pointer(pointer)
 
     def _draw_wrapped_buttons(self, state: TuningViewState, row: InspectorRow) -> None:
-        """The row's on/off buttons, on as many lines as they need. A click
-        focuses that button, then runs it."""
+        """The row's on/off buttons, all one width so they line up, on as many
+        lines as they need. A click focuses that button, then runs it."""
         focus = self._ctx.controls.shell_focus
         # The content region stops short of the scrollbar while there is one.
         right = imgui.get_cursor_screen_pos().x + imgui.get_content_region_avail().x
+        labels = [row_label(state, desc) for desc in row.buttons]
+        width = tick_button_width(labels)
         for index, desc in enumerate(row.buttons):
-            # A space each side keeps a one-digit number easy to hit.
-            label = f" {row_label(state, desc)} "
             if index:
                 end = imgui.get_item_rect_max().x + imgui.get_style().item_spacing.x
-                if end + button_width(label) <= right:
+                if end + width <= right:
                     imgui.same_line()
-            tone = choice_tone(inspector_field_colors(state, desc)[1])
-            chosen = format_row_value(state, desc) == "on"
             selected = _inspector_row_selected(focus, desc)
-            clicked = draw_button(
-                f"{label}{inspector_selectable_id(desc)}",
-                text_role=segment_text_role(chosen, enabled=True, tone=tone),
+            clicked = draw_tick_button(
+                f"{labels[index]}{inspector_selectable_id(desc)}",
+                width=width,
+                checked=format_row_value(state, desc) == "on",
+                tone=choice_tone(inspector_field_colors(state, desc)[1]),
                 selected=selected,
-                off=tone is not ChoiceTone.NORMAL,
-                chosen=chosen,
             )
             tooltip = row_spec(desc.kind).tooltip
             if tooltip is not None and imgui.is_item_hovered():
