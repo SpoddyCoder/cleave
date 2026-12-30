@@ -625,6 +625,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_description=(
             "One button for each clip on this text layer, in the order they play. The ticked ones are selected, and take every change to style, placement, and animation. At least one always is.",
+            "Click a number to select that clip alone, or a tick box to add its clip or take it out.",
             "Point at a button to see when its clip starts, and its words. The timeline strip outlines the same clips.",
         ),
         parent_group="text_layer",

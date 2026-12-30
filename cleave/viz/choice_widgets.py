@@ -492,6 +492,13 @@ def tick_button_width(labels: Sequence[str]) -> float:
     return pad * 2.0 + side + widest + space * _TICK_BUTTON_SPACES
 
 
+class TickButtonPart(Enum):
+    """What a click on a tick button landed on."""
+
+    LABEL = auto()
+    TICKBOX = auto()
+
+
 def draw_tick_button(
     label: str,
     *,
@@ -500,51 +507,57 @@ def draw_tick_button(
     checked: bool,
     tone: ChoiceTone = ChoiceTone.NORMAL,
     selected: bool = False,
-) -> bool:
+    split: bool = True,
+) -> TickButtonPart | None:
     """An on/off button *width* by *height* at the cursor: *label*, then a tickbox,
-    centred together, filled like a chosen segment while *checked*. Returns whether it was
-    clicked, anywhere on it. *selected* rings the one the keys are on. Text
-    after ``##`` is the id only."""
+    centred together, filled like a chosen segment while *checked*. Returns the
+    part clicked, if any: the tickbox takes the button's right end, from half way
+    between it and the label. Without *split* the whole button is the label.
+    *selected* lights the one the keys are on as the pointer would, with no
+    outline, since the buttons sit too close for one. Text after ``##`` is the
+    id only."""
     text = label.split("##", 1)[0]
     line = imgui.get_text_line_height()
     clicked = imgui.invisible_button(label, _vec(width, height))
-    state = ButtonState.REST
+    low = imgui.get_item_rect_min()
+    space = imgui.calc_text_size(" ").x
+    side = tickbox_side(int(line))
+    text_w = imgui.calc_text_size(text).x
+    text_x = int(low.x + (width - text_w - space - side) / 2.0)
+    box_x = int(text_x + text_w + space)
+    split_x = box_x - space / 2.0
+    over_box = False
+    state = ButtonState.HOVER if selected else ButtonState.REST
     if imgui.is_item_hovered():
         request_pointer(PointerShape.HAND)
-        state = ButtonState.PRESSED if imgui.is_item_active() else ButtonState.HOVER
+        over_box = split and imgui.get_io().mouse_pos.x >= split_x
+        if imgui.is_item_active():
+            state = ButtonState.PRESSED
+        elif not over_box:
+            state = ButtonState.HOVER
     paint = _chosen_tone if checked else _rest_tone
     button_tone = paint(enabled=True, tone=tone)
-    low = imgui.get_item_rect_min()
     draw = imgui.get_window_draw_list()
     paint_button(draw, (low.x, low.y, width, height), button_tone, state)
     role = button_text_role(button_tone, state) or _segment_text_role(
         checked, enabled=True, tone=tone
     )
-    space = imgui.calc_text_size(" ").x
-    side = tickbox_side(int(line))
-    text_w = imgui.calc_text_size(text).x
-    text_x = int(low.x + (width - text_w - space - side) / 2.0)
     draw_tickbox(
         draw,
-        x=int(text_x + text_w + space),
+        x=box_x,
         y=int(low.y),
         row_h=int(height),
         line_h=int(line),
         checked=checked,
         lit=False,
         role=role,
+        # The tickbox stands out, not the button, while a click would only tick.
+        thickness=float(BORDER_WIDTH + ui_px(1)) if over_box else float(BORDER_WIDTH),
     )
     draw.add_text(_vec(text_x, int(low.y + (height - line) / 2.0)), _u32(role), text)
-    if selected:
-        # Outside the button and bright, since the usual blue edge is lost on a
-        # checked one's fill.
-        gap = float(ui_px(2))
-        draw.add_rect(
-            _vec(low.x - gap, low.y - gap),
-            _vec(low.x + width + gap, low.y + height + gap),
-            _u32(palette().value),
-        )
-    return clicked
+    if not clicked:
+        return None
+    return TickButtonPart.TICKBOX if over_box else TickButtonPart.LABEL
 
 
 def draw_tickbox(
@@ -557,6 +570,7 @@ def draw_tickbox(
     checked: bool,
     lit: bool,
     role: tuple[int, int, int] | None = None,
+    thickness: float = float(BORDER_WIDTH),
 ) -> None:
     """A square tickbox at *x*, centred in a row *row_h* tall from *y*.
 
@@ -572,7 +586,7 @@ def draw_tickbox(
         _vec(x + side, top + side),
         _u32(box_role),
         rounding=0.0,
-        thickness=float(BORDER_WIDTH),
+        thickness=thickness,
     )
     if not checked:
         return

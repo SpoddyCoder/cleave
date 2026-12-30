@@ -9,7 +9,7 @@ import pytest
 from imgui_bundle import imgui
 
 from cleave.viz import shell_inspector
-from cleave.viz.choice_widgets import draw_tick_button
+from cleave.viz.choice_widgets import TickButtonPart, draw_tick_button
 from cleave.viz.controls import TuningControls
 from cleave.viz.inspector import build_inspector_rows, page_command_ids
 from cleave.viz.navigator import (
@@ -355,6 +355,79 @@ def test_clips_selected_on_another_layer_are_counted(controls) -> None:
     assert note(LAYER) is None
 
 
+def test_a_clips_number_selects_it_alone(controls) -> None:
+    controls.navigator.select(LAYER)
+    controls.pick_only_text_clip(A, 1)
+    assert _open_id(controls) == CLIP
+    assert _picked(controls) == [False, True, False]
+    controls.navigator.select(LAYER_STYLE)
+    assert _picked(controls) == [True, True, True]
+    controls.pick_only_text_clip(A, 2)
+    controls.tick(0.1)
+    assert _open_id(controls) == CLIP_STYLE
+    assert _picked(controls) == [False, False, True]
+    # Again changes nothing: it is never a way to select none.
+    controls.pick_only_text_clip(A, 2)
+    assert _picked(controls) == [False, False, True]
+    controls.session.timeline.recording = True
+    controls.pick_only_text_clip(A, 0)
+    assert _picked(controls) == [False, False, True]
+    assert controls.notification_active().message == "Stop recording to select clips"
+
+
+@pytest.mark.parametrize(
+    ("share", "picked"),
+    # Of the button's width: beside the number, then on the tick box.
+    ((0.08, [False, True, False]), (0.7, [True, False, True])),
+)
+def test_a_click_beside_the_number_or_on_the_tick_box(
+    controls, share: float, picked: list[bool]
+) -> None:
+    controls.navigator.select(LAYER_STYLE)
+    spot: list[tuple[int, int]] = []
+    lit: list[bool] = []
+
+    def button(label: str, **kwargs):
+        part = draw_tick_button(label, **kwargs)
+        lit.append(kwargs["selected"])
+        if label.endswith(inspector_selectable_id(_button(1))):
+            low, high = imgui.get_item_rect_min(), imgui.get_item_rect_max()
+            spot[:] = [
+                (round(low.x + (high.x - low.x) * share), round((low.y + high.y) / 2))
+            ]
+        return part
+
+    with headless_shell_host() as host:
+        host.context.controls = controls
+        host.inspector.draw = lambda frame: InspectorPanel.draw(host.inspector, frame)
+
+        def frame(down: bool | None = None) -> None:
+            host.set_layout(host.layout)
+            if spot:
+                io = imgui.get_io()
+                io.add_mouse_pos_event(*spot[0])
+                if down is not None:
+                    io.add_mouse_button_event(0, down)
+            draw_shell(host)
+
+        with (
+            patch.object(shell_inspector, "draw_tick_button", button),
+            patch("pygame.mouse.get_pos", lambda: spot[0] if spot else (0, 0)),
+        ):
+            for down in (None, None, None, True, None, False, None, None):
+                frame(down)
+            assert _picked(controls) == picked
+            assert controls.shell_focus.inspector_cursor == _button(1)
+            # A click lights nothing; the keys do.
+            lit.clear()
+            frame()
+            assert not any(lit)
+            controls.inspector.handle_keydown(keydown(pygame.K_RIGHT))
+            lit.clear()
+            frame()
+            assert lit == [False, False, False, True]
+
+
 def test_many_clip_buttons_wrap_inside_the_panel_and_a_click_presses_one(controls) -> None:
     clips = [text_clip(n * 2.0, n * 2.0 + 2.0, f"line {n}") for n in range(60)]
     controls.session.text.text_layers[0] = text_layer(*clips)
@@ -363,7 +436,7 @@ def test_many_clip_buttons_wrap_inside_the_panel_and_a_click_presses_one(control
     boxes: list[tuple[float, float, float, bool]] = []
     press = False
 
-    def button(label: str, **kwargs) -> bool:
+    def button(label: str, **kwargs) -> TickButtonPart | None:
         clicked = draw_tick_button(label, **kwargs)
         if RowKind.TEXT_CLIP_PICK.name in label:
             low, high = imgui.get_item_rect_min(), imgui.get_item_rect_max()
@@ -371,7 +444,8 @@ def test_many_clip_buttons_wrap_inside_the_panel_and_a_click_presses_one(control
             if "PICK_ALL" in label:
                 return clicked
             boxes.append((low.y, high.x, right, kwargs["checked"]))
-            return press and label.endswith(inspector_selectable_id(pressed))
+            hit = press and label.endswith(inspector_selectable_id(pressed))
+            return TickButtonPart.TICKBOX if hit else None
         return clicked
 
     with headless_shell_host() as host:

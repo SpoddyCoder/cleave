@@ -1257,6 +1257,15 @@ class TuningControls:
         if whole_layer and not self._every_clip_selected(key):
             self.show_text_clip_page(key)
 
+    def pick_only_text_clip(self, key: str, index: int) -> None:
+        """Select the text layer's clip at *index* and no other, from the number
+        on its clip button. The layer's own page gives way to the clip's."""
+        if waits_for_take(self.session, SELECT_CLIPS, self.show_notification):
+            return
+        self.text_clip_editor.select_index(key, index)
+        if self.shell_focus.selected_id == row_node_id(key):
+            self.show_text_clip_page(key)
+
     def _every_clip_selected(self, key: str) -> bool:
         """Whether the selection is every clip on the text layer, and no other."""
         clips = {(key, clip.start) for clip in self.text_clip_editor.clips(key)}

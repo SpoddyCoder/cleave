@@ -11,7 +11,7 @@ from imgui_bundle import imgui
 
 from cleave.preset_library import BlacklistReason, marker_tooltip
 from cleave.viz.button_paint import ButtonState, ButtonTone, button_text_role, paint_button
-from cleave.viz.choice_widgets import ChoiceTone, draw_tick_button
+from cleave.viz.choice_widgets import ChoiceTone, TickButtonPart, draw_tick_button
 from cleave.viz.config_pages import is_config_page
 from cleave.viz.commands import command_by_id, command_context, CommandContext
 from cleave.viz.drag_reorder import DRAG_MIXER, DRAG_PRESET
@@ -765,6 +765,8 @@ class InspectorPanel:
         self.values = ValueControls(context)
         self._mixer = MixerCards(context, self.values, row_drag)
         self._follow = ScrollFollow()
+        # The clip button the keys are on because of a click, not a key.
+        self._clicked_clip: RowDescriptor | None = None
         # Swipes the toast's accent bar under the inspector title when the
         # selection changes.
         self._title_attention = AttentionClock()
@@ -1523,28 +1525,39 @@ class InspectorPanel:
     def _draw_clip_button(
         self, state: TuningViewState, row: InspectorRow, desc: RowDescriptor, box: FRect
     ) -> None:
-        """One of the clip buttons in the title. A click focuses it, then runs it."""
+        """One of the clip buttons in the title. A click focuses it, then its
+        number selects that clip alone, and its tickbox adds it or takes it out.
+        It is lit while the keys are on it, once they have moved."""
         focus = self._ctx.controls.shell_focus
         x, y, width, height = box
         imgui.set_cursor_screen_pos(imgui.ImVec2(x, y))
         selected = _inspector_row_selected(focus, desc)
-        clicked = draw_tick_button(
+        if self._clicked_clip is not None and focus.inspector_cursor != self._clicked_clip:
+            self._clicked_clip = None
+        part = draw_tick_button(
             f"{row_label(state, desc)}{inspector_selectable_id(desc)}",
             width=width,
             height=height,
             checked=row.all_on or format_row_value(state, desc) == "on",
             tone=choice_tone(inspector_field_colors(state, desc)[1]),
-            selected=selected,
+            selected=selected and desc != self._clicked_clip,
+            split=desc.kind is RowKind.TEXT_CLIP_PICK,
         )
         tooltip = row_spec(desc.kind).tooltip
         if tooltip is not None and imgui.is_item_hovered():
             show_tooltip(tooltip(state, desc))
         if selected:
             self._follow.follow((focus.selected_id, desc))
-        if clicked:
+        if part is not None:
             focused = replace(row, descriptor=desc)
+            self._clicked_clip = desc
             self._ctx.controls.inspector.focus_row(focused)
-            self._ctx.controls.inspector.activate(focused)
+            if part is TickButtonPart.LABEL and desc.kind is RowKind.TEXT_CLIP_PICK:
+                self._ctx.controls.pick_only_text_clip(
+                    desc.text_layer or "", desc.clip_index or 0
+                )
+            else:
+                self._ctx.controls.inspector.activate(focused)
 
     def _draw_command_row(self, row: InspectorRow) -> None:
         """One row of buttons. A click focuses that button, then runs it."""

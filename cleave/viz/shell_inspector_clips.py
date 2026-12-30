@@ -16,7 +16,7 @@ from cleave.viz.icon_button import FRect, icon_gap
 from cleave.viz.imgui_theme import row_band_side
 from cleave.viz.shell_inspector_title import tab_lines_shown, wrap_tabs
 from cleave.viz.shell_widgets import PANEL_BORDER_PX, packed_color
-from cleave.viz.theme import palette, ui_px
+from cleave.viz.theme import palette
 
 CLIP_BUTTONS_LABEL = "Clips"
 _CLIP_BUTTONS = "##inspector-clip-buttons"
@@ -100,20 +100,18 @@ class TitleClipButtons:
             packed_color(palette().label),
             CLIP_BUTTONS_LABEL,
         )
-        # Room for the ring outside the button the keys are on.
-        ring = float(ui_px(2) + 1)
-        imgui.set_cursor_screen_pos(imgui.ImVec2(self.x - ring, self.y - ring))
+        imgui.set_cursor_screen_pos(imgui.ImVec2(self.x, self.y))
         imgui.begin_child(
             _CLIP_BUTTONS,
-            imgui.ImVec2(self.room + 2.0 * ring, self.height + 2.0 * ring),
+            imgui.ImVec2(self.room, self.height),
             window_flags=imgui.WindowFlags_.no_background,
         )
         try:
             origin = imgui.get_cursor_screen_pos()
             for index, (left, line, width) in enumerate(self.places):
                 box = (
-                    origin.x + ring + left,
-                    origin.y + ring + line * stride,
+                    origin.x + left,
+                    origin.y + line * stride,
                     width,
                     side,
                 )
@@ -122,15 +120,15 @@ class TitleClipButtons:
                 left, line = self.note_place
                 imgui.get_window_draw_list().add_text(
                     imgui.ImVec2(
-                        origin.x + ring + left + space_w,
-                        origin.y + ring + line * stride + text_drop,
+                        origin.x + left + space_w,
+                        origin.y + line * stride + text_drop,
                     ),
                     packed_color(palette().muted),
                     self.note,
                 )
             imgui.set_cursor_screen_pos(origin)
             imgui.dummy(
-                imgui.ImVec2(1.0, self.line_count * stride - icon_gap() + 2.0 * ring)
+                imgui.ImVec2(1.0, self.line_count * stride - icon_gap())
             )
         finally:
             imgui.end_child()

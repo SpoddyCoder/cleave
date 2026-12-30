@@ -41,7 +41,7 @@ Click a text layer's row in the navigator to open its own page, **Main**:
 
 The layer's **Style**, **Placement**, and **Animation** pages are for the whole layer. Opening one selects every clip on it, so a change goes to [all of them at once](#several-clips-at-once).
 
-The [**Clips** buttons](#the-clips-buttons) above the tabs are all ticked on the layer's pages, its own page included. Turn a clip's button off to leave it out; the pages are then those of the clips still selected. On a layer with no clips, these pages have only an **Add clip** button.
+The [**Clips** buttons](#the-clips-buttons) above the tabs are all ticked on the layer's pages, its own page included. Untick a clip to leave it out; the pages are then those of the clips still selected. On a layer with no clips, these pages have only an **Add clip** button.
 
 ### A clip's pages
 
@@ -77,7 +77,8 @@ To go from one text layer to another, use the rows in the navigator, or the [tab
 
 Every page of a text layer and its clips has a **Clips** line in the inspector title, above the tabs. It says which clips the page is for: pick the clips first, then the tab with the settings you want.
 
-- Each clip on the layer has a numbered button with a tick box, in the order they play. The ticked ones are selected. Click anywhere on a button to add its clip or take it out; at least one always stays selected.
+- Each clip on the layer has a numbered button with a tick box, in the order they play. The ticked ones are selected.
+- Click the number to select that clip alone. Click the tick box to add its clip to the others, or take it out; at least one always stays selected.
 - **All** selects every clip on the layer. Click it again to go back to one. A layer with one clip has no **All**.
 - Point at a button to see when its clip starts, and its words.
 - Many clips take more than one line, and a long list scrolls. The line stays in view while you scroll the settings.
@@ -87,7 +88,7 @@ Every page of a text layer and its clips has a **Clips** line in the inspector t
 To restyle a whole verse, or move every line of a song, select the clips and change them together:
 
 - Open the text layer's own **Style**, **Placement**, or **Animation** page. That selects every clip on the layer.
-- Click the numbered [**Clips** buttons](#the-clips-buttons) above the tabs, or **All** for every clip on the layer.
+- Click the numbered [**Clips** buttons](#the-clips-buttons) above the tabs, or **All** for every clip on the layer. Tick the box on each clip you want; its number selects that clip alone.
 - **Select all clips**, in the right-click menu of the layer's row, selects them all too.
 - On the [strip](#text-on-the-strip), Ctrl+click adds a clip to the selection, Shift+click extends it, and Ctrl+A takes the clips of every text layer. The clips can be on different layers.
 
