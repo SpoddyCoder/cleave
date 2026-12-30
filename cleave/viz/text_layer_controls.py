@@ -411,7 +411,7 @@ def _clip_fields(title: str, text: str) -> tuple[TextField, TextField]:
     since most clips have no title."""
     return (
         TextField("title", title, single_line="\n" not in title, optional=True),
-        TextField("text", text),
+        TextField("text", text, tip="Shift+Enter for a new line"),
     )
 
 
@@ -424,6 +424,13 @@ def _clip_words_error(title: str, text: str) -> str | None:
     if title.strip() or text.strip():
         return None
     return "Type some words or a title"
+
+
+def _new_layer_error(name: str, title: str, text: str) -> str | None:
+    """Why a new layer cannot have this name and these words."""
+    if not name.strip():
+        return "Type a layer name"
+    return _clip_words_error(title, text)
 
 
 def clip_title_error(clip: TextClip, title: str) -> str | None:
@@ -536,31 +543,32 @@ class TextLayersControls:
             timeline.clip_selection = EMPTY_SELECTION
 
     def prompt_add(self) -> None:
-        """Ask for the words of a new text layer, and a title and name if it is
-        to have them, then add it where the playhead is now. Nothing is added
-        until the dialog is confirmed."""
+        """Ask for the name and words of a new text layer, and a title if it is
+        to have one, then add it where the playhead is now. The dialog opens on
+        the words, with a free name filled in. Nothing is added until it is
+        confirmed."""
         if self._modal is None:
             return
         at = self._now()
 
         def add(answer: TextAnswer) -> None:
-            title, text, name = answer
+            name, title, text = answer
             self.add(text, title, name=name, at=at)
 
         self._modal.prompt_text_fields(
             "Add text",
             (
-                *_clip_fields("", NEW_TEXT_CLIP_TEXT),
                 TextField(
                     "layer name",
+                    self._new_name(),
                     single_line=True,
-                    optional=True,
                     max_length=TEXT_LAYER_NAME_MAX,
                 ),
+                *_clip_fields("", NEW_TEXT_CLIP_TEXT),
             ),
             add,
-            validate=lambda answer: _clip_words_error(*answer[:2]),
-            start=_WORDS_FIELD,
+            validate=lambda answer: _new_layer_error(*answer),
+            start=1 + _WORDS_FIELD,
             select_all=True,
         )
 
@@ -765,6 +773,16 @@ class TextLayersControls:
         self._note_ids()
         self._last_number += 1
         return f"text_{self._last_number}"
+
+    def _new_name(self) -> str:
+        """``Text 1``, or the first number after it that no layer's name has,
+        in any case."""
+        taken = {layer.name.casefold() for layer in self._layers}
+        return next(
+            name
+            for name in (f"Text {number}" for number in itertools.count(1))
+            if name.casefold() not in taken
+        )
 
     def _free_name(self, name: str) -> str:
         """*name*, with the next free number after it when it is taken, and cut

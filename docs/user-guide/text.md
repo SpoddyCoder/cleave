@@ -19,9 +19,10 @@ To add your first text:
 
 1. Move the playhead to where the words should appear.
 2. Click the **+** on the **Layers** row, or press Ctrl+L, and choose **Text**. See [Adding a layer](layers.md#managing-layers) for the other ways.
-3. Type the words, then choose **Confirm**. Shift+Enter starts a new line, and Cancel adds nothing. The other two boxes are optional; Tab and Shift+Tab move between them:
-   - **title**: a line above the words, in a style of its own. See [Titles and credits](#titles-and-credits).
-   - **layer name**: what to call the layer in the editor, such as Chorus, in up to 9 characters. It never shows on the video.
+3. Type the words, then choose **Confirm**. Cancel adds nothing. The dialog opens with the cursor in **text**; Tab and Shift+Tab move between its three boxes:
+   - **layer name**: what to call the layer in the editor, such as Chorus, in up to 9 characters. It starts as **Text 1**, or the next number that is free, and never shows on the video.
+   - **title** (optional): a line above the words, in a style of its own. See [Titles and credits](#titles-and-credits).
+   - **text**: the words. Shift+Enter starts a new line.
 
 New text starts in the middle of the frame, in the look of a new project's credits, whether or not it has a title. It goes at the end of the text layers, behind the ones before it. The first clip runs for 5 seconds from the playhead. The layer's own page, **Main**, opens so you can change it. It has the layer's switch, then the settings of one clip:
 
@@ -57,9 +58,9 @@ To go from one text layer to another, use the rows in the navigator, or the [tab
 
 ## Naming text
 
-A text layer is listed as **TXT** and its name, such as **TXT: Chorus**, in the navigator, the tabs, the inspector title, and the timeline strip. A name is optional. With none, the layer shows how many clips it holds instead, such as **TXT: 3 clips**, and pointing at its row in the navigator, or its name on the strip, shows its first words.
+A text layer is listed as **TXT** and its name, such as **TXT: Chorus**, in the navigator, the tabs, the inspector title, and the timeline strip. New text is named **Text 1**, **Text 2**, and so on unless you type another name. You can clear the name later: with none, the layer shows how many clips it holds instead, such as **TXT: 3 clips**, and pointing at its row in the navigator, or its name on the strip, shows its first words.
 
-Name a layer when you add it, in the **layer name** row on its own page, or by right-clicking its row and choosing **Rename**. A name can have up to 9 characters, so that it fits on the strip. It stays with the layer when you reorder it. Clear it to go back to the number of clips. A copy of a named layer gets a number, such as **Chorus 2**.
+Change the name when you add the layer, in the **layer name** row on its own page, or by right-clicking its row and choosing **Rename**. A name can have up to 9 characters, so that it fits on the strip. It stays with the layer when you reorder it. Clear it to go back to the number of clips. A copy of a named layer gets a number, such as **Chorus 2**.
 
 The name is only for the editor. For words above the text on the video, use a title.
 

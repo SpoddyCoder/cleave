@@ -691,6 +691,8 @@ def measure_text_panel(
     fields_h = sum(block.height for block in blocks)
     if state.text_fields:
         field_w += text_box_pad() * 2
+        label_w = max(measure.size(field.label)[0] for field in state.text_fields)
+        field_w = max(field_w, label_w)
         fields_h += len(blocks) * labelled_field_overhead(line_h, line_gap)
         fields_h += (len(blocks) - 1) * line_gap * 2
     error_line = text_error_line(state)

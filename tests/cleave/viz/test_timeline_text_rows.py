@@ -580,7 +580,7 @@ def test_a_clip_added_beside_a_titled_one_asks_for_its_title_too(strip: Composed
     view = strip.controls.modal_host.view_state()
     assert [field.label for field in view.text_fields] == [
         "title (optional)",
-        "text",
+        "text (Shift+Enter for a new line)",
     ]
     # It opens on the words.
     strip.controls.modal_host.handle_text_input("La la")

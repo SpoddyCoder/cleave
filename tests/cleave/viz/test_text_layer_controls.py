@@ -69,6 +69,7 @@ TITLED = replace(ONE, title="Name")
 TWO = TextClip(3.0, 5.0, "two two")
 FAR = TextClip(20.0, 25.0, "far")
 WIDE = 16 / 9
+TEXT_LABEL = "text (Shift+Enter for a new line)"
 
 
 @pytest.fixture
@@ -166,7 +167,7 @@ def test_add_text_asks_for_the_words_and_adds_them_at_the_playhead(
     assert not controls.modal_host.active
     (layer,) = _layers(controls)
     assert layer.clips == (TextClip(12.0, 17.0, "Hello there\nyou"),)
-    assert layer.name == ""
+    assert layer.name == "Text 1"
     assert (layer.placement.anchor, layer.placement.x) == ("centre", 0.5)
     assert controls.shell_focus.selected_id == f"layers.{text_layer_key(layer.id)}"
     assert controls.shell_focus.inspector_cursor.kind is RowKind.TEXT_CLIP_TEXT
@@ -185,18 +186,19 @@ def test_text_added_near_the_end_keeps_its_length(controls) -> None:
 def test_add_text_takes_a_title_and_a_name_too(controls) -> None:
     _seek(controls, 12.0)
     controls.layer_rows.add("text")
-    assert _drafts(controls) == {
-        "title (optional)": "",
-        "text": "Text",
-        "layer name (optional)": "",
-    }
+    assert list(_drafts(controls).items()) == [
+        ("layer name", "Text 1"),
+        ("title (optional)", ""),
+        (TEXT_LABEL, "Text"),
+    ]
     controls.modal_host.handle_text_input("Live")
     _press(controls, pygame.K_TAB, mod=pygame.KMOD_SHIFT)
     controls.modal_host.handle_text_input("The Band")
-    _press(controls, pygame.K_TAB)
-    _press(controls, pygame.K_TAB)
+    _press(controls, pygame.K_TAB, mod=pygame.KMOD_SHIFT)
+    # Typing replaces the name filled in.
     controls.modal_host.handle_text_input("Opening titles")
-    _press(controls, pygame.K_RETURN, pygame.K_RETURN)
+    # Enter passes over the title to the words, then to the buttons.
+    _press(controls, pygame.K_RETURN, pygame.K_RETURN, pygame.K_RETURN)
     (layer,) = _layers(controls)
     assert layer.clips == (TextClip(12.0, 17.0, "Live", "The Band"),)
     # Only as much of the name as fits.
@@ -206,6 +208,23 @@ def test_add_text_takes_a_title_and_a_name_too(controls) -> None:
     assert _layers(controls) == []
 
 
+@pytest.mark.parametrize(
+    "names,expected",
+    (
+        ((), "Text 1"),
+        (("Credits", ""), "Text 1"),
+        (("Text 1", "text 2"), "Text 3"),
+        (("Text 1", "Text 3"), "Text 2"),
+    ),
+)
+def test_add_text_fills_in_the_first_free_name(controls, names, expected) -> None:
+    for index, name in enumerate(names, 1):
+        layer = replace(text_layer(ONE), id=f"text_{index}", name=name)
+        _layers(controls).append(layer)
+    controls.text_layers.prompt_add()
+    assert _drafts(controls)["layer name"] == expected
+
+
 def test_a_title_does_not_change_the_look_of_new_text(controls) -> None:
     controls.text_layers.add("one")
     controls.text_layers.add("one", "Name")
@@ -213,10 +232,13 @@ def test_a_title_does_not_change_the_look_of_new_text(controls) -> None:
     assert titled == replace(plain, id=titled.id, clips=titled.clips)
 
 
-def test_new_text_needs_a_title_or_words(controls) -> None:
+def test_new_text_needs_a_name_and_a_title_or_words(controls) -> None:
     controls.text_layers.prompt_add()
     host = controls.modal_host
-    title, text, name = host._text_state.fields
+    name, title, text = host._text_state.fields
+    name.draft = " "
+    host.activate_text_button(0)
+    assert host.view_state().error == "Type a layer name"
     title.draft = text.draft = " \n"
     name.draft = "Chorus"
     host.activate_text_button(0)
@@ -583,7 +605,7 @@ def test_add_clip_works_on_an_empty_layer_and_says_when_there_is_no_room(
     _open(controls)
     add = command_by_id("text_layer.add_clip")
     add.run(controls)
-    assert _drafts(controls) == {"title (optional)": "", "text": "Text"}
+    assert _drafts(controls) == {"title (optional)": "", TEXT_LABEL: "Text"}
     controls.modal_host.handle_text_input("first")
     _press(controls, pygame.K_RETURN)
     _press(controls, pygame.K_RETURN)

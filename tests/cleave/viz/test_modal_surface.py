@@ -475,6 +475,26 @@ def test_a_dialog_with_fields_draws_each_one_inside_the_panel() -> None:
             assert top <= y and y + h <= top + height
 
 
+def test_a_dialog_is_wide_enough_for_a_label_and_its_tip() -> None:
+    dialog = ModalHost()
+    tip = "a tip much longer than the words, so that it sets the width " * 2
+    dialog.prompt_text_fields(
+        "Add", (TextField("name"), TextField("text", tip=tip)), lambda _a: None
+    )
+    view = dialog.view_state()
+    assert view is not None
+    label = view.text_fields[1].label
+    assert label == f"text ({tip})"
+    with headless_shell_host() as host:
+        measure = ImGuiTextMeasure()
+        surface = ModalSurface(view, measure)
+        _idle(host, surface)
+        assert surface.panel_rect is not None
+        x = surface._text_field_hits[1].press_rect[0]
+        left, _, width, _ = surface.panel_rect
+        assert x + measure.size(label)[0] <= left + width
+
+
 def test_a_click_reaches_the_field_under_it() -> None:
     dialog = _fields()
     view = dialog.view_state()

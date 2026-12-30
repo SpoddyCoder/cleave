@@ -435,10 +435,13 @@ class TextField:
     optional: bool = False
     # The most characters it takes, or None for any number.
     max_length: int | None = None
+    # A short tip, in brackets after the label.
+    tip: str = ""
 
     @property
     def shown_label(self) -> str:
-        return f"{self.label} (optional)" if self.optional else self.label
+        notes = ", ".join(filter(None, ("optional" if self.optional else "", self.tip)))
+        return f"{self.label} ({notes})" if notes else self.label
 
 
 # Every field's text.
