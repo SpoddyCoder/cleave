@@ -11,6 +11,10 @@ What is left of the [layers and clips proposal](plans-completed/layer-visibility
 - **Retake the user guide screenshots.** Most are from before phases 2 and 4. They show the Overlay section, the opening and closing cards, eye icons on the strip, **Override visibility**, Clip Cuts, and stem names in capitals, and the text page from before it was [split into four](plans/text-layer-pages.md). Use the `update-user-guide` skill. Its scripts have been brought up to date but not run since, so expect to fix some. Rename `overlay-card.png` while there, in the guide and in the skill's scripts.
 - **"6 clips on 3 layers" should say visualizers.** It is the inspector's title with clips selected on several visualizers (`timeline_row_title` in `cleave/viz/navigator.py`). Only visualizers reach it, so it is the one title that missed the new words. `docs/user-guide/clips.md` quotes it, and two tests check it.
 
+## Text clips with their own look
+
+Each text clip gets its own style, placement, and animation in place of sharing the layer's, and an edit applies to every selected clip. Plan: [text-clip-looks.md](plans/text-clip-looks.md). It belongs in 0.6.0, before [Lyrics](#lyrics) and before the user guide screenshots are retaken.
+
 ## Bug Fixes
 
 Outstanding bugs and issues.
@@ -30,7 +34,7 @@ Outstanding bugs and issues.
 
 ## Lyrics
 
-Lyrics are a text layer with one clip for each line. Text layers are built; what is left is a quick way to get a song's words in and timed. From the [text layers plan](plans-completed/text-layers-plan.md). Ship the first two together, since pasted lyrics are little use until they are timed.
+Lyrics are a text layer with one clip for each line. [Text clips with their own look](#text-clips-with-their-own-look) comes first. After that, what is left is a quick way to get a song's words in and timed. From the [text layers plan](plans-completed/text-layers-plan.md). Ship the first two together, since pasted lyrics are little use until they are timed.
 
 ### Paste lyrics
 
@@ -38,7 +42,7 @@ Lyrics are a text layer with one clip for each line. Text layers are built; what
 - Each line becomes a clip. Blank lines and section headings such as `[Chorus]` are skipped, and the dialog says how many lines it will add.
 - Lines are spread evenly from the playhead to the end of the song. They are real clips from the start, so there is no separate "untimed" state to store or show.
 - **Edit lyrics** on the text layer's own page (its Main tab), under **Clip** beside Add clip, opens the same dialog with the current lines. If the number of lines is unchanged, each keeps its time. Otherwise, matching lines keep theirs, and new ones share the gap between their neighbours. If there is no gap, the line before gives up half its time. The layer's lock and the timeline's lock both refuse it, as they do any change to its clips.
-- The Lyrics text layer starts centred near the bottom, wrapped, with no background, and with a short fade.
+- The clips it makes start centred near the bottom, wrapped, with no background, and with a short fade. Lines added later take the look of the line before.
 
 **Done when** pasting a full song's words gives an editable text layer in one undo step, with accents and non-Latin text either drawn or reported as missing from the font.
 
@@ -72,8 +76,6 @@ What was found while building text layers:
 - Import and export timed lyric files (`.lrc`).
 - Highlight each word as it is sung, inside a line's clip.
 - Time lines from the vocal stem. Its loud and quiet parts could suggest line starts without speech recognition.
-- Placement for each clip, together with the same idea for visualizers in the [roadmap](roadmap.md).
-- Copy one text layer's look to others, if matching them by hand becomes a chore. **Duplicate** covers starting from a copy.
 - Measure six text layers in a 4K render. Each panel is uploaded on every frame, changed or not, at about 1 ms for a line. If that is too slow, keep a texture for each text layer and upload only when its text changes.
 
 ## Backlog
