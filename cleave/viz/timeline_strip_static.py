@@ -54,6 +54,7 @@ from cleave.viz.timeline_strip_layout import (
     layer_name_label,
     layer_num_label,
     scrollbar_thumb_span,
+    text_num_label,
     time_in_view,
     time_to_x,
 )
@@ -589,19 +590,22 @@ def _draw_text_row_header(
     layout: StripLayout,
     font: pygame.font.Font,
     *,
+    number: int,
     row_y: int,
     lit: bool,
     hovered: bool,
 ) -> None:
-    """The track's name, and its power button."""
+    """The layer's number and name, and its power button."""
     color = _row_label_color(lit=lit, off=not row.enabled)
-    # One character in, in line with the layer numbers.
-    indent = font.size(" ")[0]
-    name = fit_text_to_width(font, row.name, layout.text_label_width - indent)
-    if name:
-        surf = font.render(name, True, color)
-        name_y = row_y + max(0, (layout.row_h - surf.get_height()) // 2)
-        panel.blit(surf, (layout.padding + indent, name_y))
+    # In the same columns as a visualizer's.
+    name_w = layout.text_label_width - layout.layer_num_width
+    name = fit_text_to_width(font, layer_name_label(row.name), name_w)
+    for text, x in (
+        (text_num_label(number), layout.padding),
+        (name, layout.padding + layout.layer_num_width),
+    ):
+        surf = font.render(text, True, color)
+        panel.blit(surf, (x, row_y + max(0, (layout.row_h - surf.get_height()) // 2)))
     panel.blit(
         render_power_icon(
             on=row.enabled, hovered=hovered, line_height=layout.icon_h
@@ -804,6 +808,7 @@ def build_static_panel(
                 text_row,
                 layout,
                 font,
+                number=row_index + 1,
                 row_y=row_y,
                 lit=focused,
                 hovered=hover_target == "power",

@@ -144,13 +144,13 @@ def test_clip_pages_have_their_own_tabs_and_title(controls) -> None:
     ]
     assert tabs[0].page_id == CLIP
     title = page_title(session, set(), CLIP_STYLE, 0.0)
-    assert title == "Layers > TXT: Lyrics > Clip 2 > Style"
+    assert title == "Layers > TXT 1: Lyrics > Clip 2 > Style"
     assert title_crumb_targets(CLIP_STYLE, title) == ("layers", LAYER, CLIP, CLIP_STYLE)
     # With none selected it follows the playhead, as the page does.
     clear_clip_selection(session)
-    assert page_title(session, set(), CLIP, 21.0) == "Layers > TXT: Lyrics > Clip 3"
+    assert page_title(session, set(), CLIP, 21.0) == "Layers > TXT 1: Lyrics > Clip 3"
     controls.text_layers.select_all_clips("text_1")
-    assert page_title(session, set(), CLIP, 0.0) == "Layers > TXT: Lyrics > 3 clips"
+    assert page_title(session, set(), CLIP, 0.0) == "Layers > TXT 1: Lyrics > 3 clips"
     # The layer's row stands for them in the navigator, and stays closed.
     controls.shell_focus.nav_expanded.discard(LAYER)
     controls.navigator.select(CLIP_STYLE)

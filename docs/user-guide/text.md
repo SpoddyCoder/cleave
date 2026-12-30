@@ -58,7 +58,7 @@ Click a clip in the layer's list, or on the [strip](#text-on-the-strip), to open
 | Animation | Transition | How the clip comes on and goes off. **type** is fade, slide, wipe, cascade, and more, or **none** for text that appears and disappears at once. All but none and fade have a **slide direction** too. |
 | Animation | Speed | **duration** is how long the transition takes (0.8 seconds unless you change it), and **easing** is how it speeds up and slows down: **linear**, **smooth**, **cubic**, **expo** (the default, fast then settling), or **back** (overshoots a little, then settles). When the clip is on screen for less time than the animation takes, it speeds up to fit. It shows unless **type** is none. |
 
-The layer's Style, Placement, and Animation pages have the same settings. Go between the pages of a layer, or of a clip, with the [tabs](the-editor.md#page-tabs) in the inspector title. To go from a clip back to its layer, click the layer's name in the title, as in Layers > **TXT: Credits** > Clip 2 > Style, or its row in the navigator.
+The layer's Style, Placement, and Animation pages have the same settings. Go between the pages of a layer, or of a clip, with the [tabs](the-editor.md#page-tabs) in the inspector title. To go from a clip back to its layer, click the layer's name in the title, as in Layers > **TXT 1: Credits** > Clip 2 > Style, or its row in the navigator.
 
 Click a text row to edit it, or a colour swatch to pick a colour with a live preview. A clip's pages show the clip selected on the strip, or else the one at the playhead or nearest it. Changing a clip selects it, and a selected clip stays on the pages while the song plays through others, so your changes stay on the clip you started with. Click a gap on the strip to clear the selection and follow the playhead again.
 
@@ -112,7 +112,7 @@ Click a clip on the strip or in the layer's list to go back to one.
 
 ## Naming text
 
-A text layer is listed as **TXT** and its name, such as **TXT: Chorus**, in the navigator, the tabs, and the inspector title, and as **T: Chorus** on the timeline strip. New text is named **Text 1**, **Text 2**, and so on unless you type another name. You can clear the name later: with none, the layer shows how many clips it holds instead, such as **TXT: 3 clips**, and pointing at its row in the navigator, or its name on the strip, shows its first words.
+A text layer is listed as **TXT**, its number, and its name, such as **TXT 1: Chorus**, in the navigator, the tabs, and the inspector title, and as **T1: Chorus** on the timeline strip. The number is its place among the text layers, counted from the front, so it changes when you reorder them. New text is named **Text 1**, **Text 2**, and so on unless you type another name. You can clear the name later: with none, the layer shows how many clips it holds instead, such as **TXT 1: 3 clips**, and pointing at its row in the navigator, or its name on the strip, shows its first words.
 
 Change the name when you add the layer, in the **layer name** row on its own page, or by right-clicking its row and choosing **Rename**. A name can have up to 9 characters, so that it fits on the strip. It stays with the layer when you reorder it. Clear it to go back to the number of clips. A copy of a named layer gets a number, such as **Chorus 2**.
 

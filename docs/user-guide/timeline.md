@@ -14,7 +14,7 @@ In the [screenshot of the editor](the-editor.md), the strip (number 7) has a cli
 
 Each row of the strip is a layer, in the same order as the Layers list in the navigator: text at the top, then a line, then the visualizers. Coloured blocks, called **clips**, show when the layer is in, and gaps show when it is out. Red lines are song markers, and the white line is the playhead.
 
-The strip is short of room, so it shortens **VIZ** to **V** and **TXT** to **T**. A text row's header has its [name](text.md#naming-text), such as **T: Credits**, and a power icon. Each visualizer row's header holds:
+The strip is short of room, so it shortens **VIZ** to **V** and **TXT** to **T**. A text row's header has its number and [name](text.md#naming-text), such as **T1: Credits**, and a power icon. Each visualizer row's header holds:
 
 - the visualizer's **number** and [name](layers.md#naming-visualizers), such as **V1: Drums**; while you [record a take](#recording-a-take), the number of a row in the take becomes a button that shows and hides the visualizer
 - **arm**, which chooses the visualizer for [recording a take](#recording-a-take); it stays lit until you click it again

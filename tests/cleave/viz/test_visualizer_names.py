@@ -97,10 +97,10 @@ def test_the_navigator_says_what_drives_a_named_one(controls) -> None:
 
 
 def test_a_closed_rows_value_follows_a_comma(controls) -> None:
-    text, visualizer = "TXT: Chorus", "VIZ 1: Drums, 2 effects"
+    text, visualizer = "TXT 1: Chorus", "VIZ 1: Drums, 2 effects"
     assert _node(controls).value_mark == visualizer[len("VIZ 1: Drums")]
     root = build_navigator(controls.session, ())[0]
-    assert root.value_mark == text[len("TXT")]
+    assert root.value_mark == text[len("TXT 1")]
 
 
 def _rename_items(controls):

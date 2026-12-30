@@ -36,7 +36,7 @@ LayerType = Literal["visualizer", "text"]
 @dataclass(frozen=True)
 class LayerRow:
     """What every type of layer has. ``name`` is its label: ``VIZ 1: Drums``, or
-    ``TXT: Credits``."""
+    ``TXT 1: Credits``."""
 
     key: str
     type: LayerType
@@ -55,7 +55,7 @@ def layer_row(session: TuningSession, key: str | None) -> LayerRow | None:
         return LayerRow(
             text_layer_key(layer_id),
             "text",
-            text_layer_label(text),
+            text_layer_label(session.text.text_layers.index(text) + 1, text),
             text.enabled,
             text.locked,
         )

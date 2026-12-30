@@ -8,7 +8,7 @@ from typing import Literal, Protocol
 
 import pygame
 
-from cleave.layer_names import LAYER_NAME_MAX, STRIP_VISUALIZER_TAG
+from cleave.layer_names import LAYER_NAME_MAX, STRIP_TEXT_TAG, STRIP_VISUALIZER_TAG
 from cleave.viz.icon_button import icon_gap, icon_row, transport_button_gap
 from cleave.viz.material_icons import visibility_icon_slot_width
 from cleave.viz.theme import palette, timeline_panel_height_px, timeline_ui_metrics
@@ -259,6 +259,11 @@ def layer_num_label(layer_num: int, *, button: bool = False) -> str:
     """The start of a layer row's label, as in ``V1: Drums``. As a take's
     *button* it has no colon, and is as wide."""
     return f" {STRIP_VISUALIZER_TAG}{layer_num}{' ' if button else ':'}"
+
+
+def text_num_label(number: int) -> str:
+    """The start of a text row's label, as in ``T1: Chorus``."""
+    return f" {STRIP_TEXT_TAG}{number}:"
 
 
 def layer_name_label(name: str) -> str:
@@ -575,8 +580,14 @@ def compute_strip_layout(
     )
     panel_w = band_w
 
-    prefix = layer_num_label(max(row_count - text_rows, 1))
-    layer_num_width = font.render(prefix, True, palette().label).get_width()
+    # One column for the numbers of both kinds, so that their names line up.
+    layer_num_width = max(
+        font.render(prefix, True, palette().label).get_width()
+        for prefix in (
+            layer_num_label(max(row_count - text_rows, 1)),
+            text_num_label(max(text_rows, 1)),
+        )
+    )
     name_width = layer_name_width(font, layer_names)
     prefix_width = row_prefix_width(
         layer_num_width, name_width, icon_h, padding=padding

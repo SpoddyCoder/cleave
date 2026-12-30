@@ -41,7 +41,7 @@ from cleave.viz.editor_mode_controls import (
 from cleave.viz.focus_nav import FocusCursor, TimelineFocus
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import layer_rows, row_locked, text_row_keys
-from cleave.viz.text_items import strip_text_label, text_layer_key
+from cleave.viz.text_items import text_layer_detail, text_layer_key
 from cleave.viz.timeline_strip_flash import (
     prune_expired_arm_flashes,
     prune_expired_selected_clip_flash,
@@ -417,7 +417,7 @@ def build_timeline_view_state(
     text_rows = tuple(
         TextRow(
             key,
-            strip_text_label(text_layer),
+            text_layer_detail(text_layer),
             text_layer.enabled,
             text_layer.clips,
         )

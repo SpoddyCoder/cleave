@@ -23,7 +23,6 @@ from cleave.viz.text_items import (
     text_layer_key,
     first_words,
     text_layer_in_words,
-    text_layer_label,
 )
 from cleave.viz.timeline_clip_edits import clip_edits_allowed
 from cleave.viz.timeline_pointer import TimelinePointer
@@ -227,7 +226,9 @@ class StripPointerRouter:
         if text is not None:
             if target == "label":
                 show_tooltip(
-                    text_layer_label(text) if text.name.strip() else first_words(text)
+                    row_name(session, text_layer_key(text.id))
+                    if text.name.strip()
+                    else first_words(text)
                 )
             elif target == "power":
                 show_tooltip(

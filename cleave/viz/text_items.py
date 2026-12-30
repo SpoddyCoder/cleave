@@ -22,7 +22,7 @@ from cleave.config_schema.text_layers import (
     new_text_layer,
     new_text_look,
 )
-from cleave.layer_names import STRIP_TEXT_TAG, TEXT_TAG, shown_layer_name
+from cleave.layer_names import shown_layer_name, text_tag
 from cleave.placement import CardPlacement, Placement
 from cleave.text_layers import TextClip, nearest_text_clip, text_clip_at
 from cleave.viz.clip_selection import ClipKey
@@ -65,15 +65,10 @@ def text_layer_detail(layer: TextLayerConfig) -> str:
     return "1 clip" if count == 1 else f"{count} clips"
 
 
-def text_layer_label(layer: TextLayerConfig) -> str:
+def text_layer_label(number: int, layer: TextLayerConfig) -> str:
     """The layer's label wherever layers are listed but the strip, and in
-    breadcrumbs: ``TXT: Chorus``, or ``TXT: 3 clips`` with no name."""
-    return f"{TEXT_TAG}: {text_layer_detail(layer)}"
-
-
-def strip_text_label(layer: TextLayerConfig) -> str:
-    """The label on the timeline strip: ``T: Chorus``."""
-    return f"{STRIP_TEXT_TAG}: {text_layer_detail(layer)}"
+    breadcrumbs: ``TXT 1: Chorus``, or ``TXT 1: 3 clips`` with no name."""
+    return f"{text_tag(number)}: {text_layer_detail(layer)}"
 
 
 def first_words(layer: TextLayerConfig) -> str:

@@ -11,7 +11,7 @@ from operator import attrgetter
 from typing import TYPE_CHECKING
 
 from cleave.effects.registry import effect_roster
-from cleave.layer_names import TEXT_TAG, visualizer_tag
+from cleave.layer_names import text_tag, visualizer_tag
 from cleave.stems import stem_phrase
 from cleave.viz.config_pages import is_config_page
 from cleave.viz.editor_mode_controls import curation_focus_slot, is_preset_curation_mode
@@ -244,7 +244,7 @@ class NavNode:
     draggable: bool = False
     drag_blocked: bool = False
     # Start of the label that belongs to the drag handle: it washes and
-    # takes the press with the handle (a visualizer's ``VIZ 1``).
+    # takes the press with the handle (a layer's ``VIZ 1`` or ``TXT 1``).
     handle_text: str = ""
 
     @property
@@ -367,7 +367,7 @@ def text_clip_node_ids(session: TuningSession) -> tuple[str, ...]:
 
 
 def text_clip_page_title(session: TuningSession, node_id: str, t_sec: float) -> str:
-    """Breadcrumb for a clip page, such as ``Layers > TXT: Chorus > Clip 2 > Style``,
+    """Breadcrumb for a clip page, such as ``Layers > TXT 1: Chorus > Clip 2 > Style``,
     or ``... > 4 clips > Style`` with several selected. *t_sec* is the playhead,
     which picks the clip on show while none is selected."""
     key = text_key_of(node_id) or ""
@@ -844,13 +844,14 @@ def _root_children(session: TuningSession, root: NavPage) -> tuple[NavNode, ...]
 
 
 def _text_node(session: TuningSession, row: LayerRow, *, expandable: bool) -> NavNode:
-    """The row of the text layer *row*: ``TXT: Chorus``, or how many clips one
+    """The row of the text layer *row*: ``TXT 1: Chorus``, or how many clips one
     with no name holds, whose first words are its tooltip."""
     layer = find_text_layer(session.text, text_layer_id_of(row.key) or "")
     assert layer is not None
+    tag = text_tag(session.text.text_layers.index(layer) + 1)
     return NavNode(
         id=row_node_id(row.key),
-        label=TEXT_TAG,
+        label=tag,
         label_value=text_layer_detail(layer),
         tooltip="" if layer.name.strip() else first_words(layer),
         depth=1,
@@ -863,6 +864,7 @@ def _text_node(session: TuningSession, row: LayerRow, *, expandable: bool) -> Na
         ),
         draggable=True,
         drag_blocked=row.locked,
+        handle_text=tag,
     )
 
 
@@ -1129,7 +1131,7 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
 
     The first tab, Main, is the root or layer page itself. A root then lists its child pages the navigator shows (Layout's Mixer, then
     Guards in stack or Regions in split). Layers has no Main and lists one tab
-    per layer, in the navigator's order: text layers by name (TXT: Credits),
+    per layer, in the navigator's order: text layers (TXT 1: Credits),
     then visualizers (VIZ 1: Drums). They wrap onto as many lines as they need
     (``page_tabs_wrap``). A visualizer lists its Milkdrop Preset
     page, its Preset List while preset switching is on, then its Effects and

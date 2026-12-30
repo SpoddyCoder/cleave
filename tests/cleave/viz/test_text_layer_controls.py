@@ -397,15 +397,15 @@ def test_the_name_row_names_the_layer_and_clears_its_name(controls) -> None:
 
     def shown() -> tuple[str, str, bool]:
         view = _view(controls)
-        label = text_layer_label(_layers(controls)[0])
+        label = text_layer_label(1, _layers(controls)[0])
         muted = row_value_color_for(view, row) == palette().muted
         return label, format_row_value(view, row), muted
 
-    assert shown() == ("TXT: 2 clips", "optional", True)
+    assert shown() == ("TXT 1: 2 clips", "optional", True)
     _type_name(controls, "Second  verse")
-    assert shown() == ("TXT: Second v", "Second v", False)
+    assert shown() == ("TXT 1: Second v", "Second v", False)
     _type_name(controls, "")
-    assert shown() == ("TXT: 2 clips", "optional", True)
+    assert shown() == ("TXT 1: 2 clips", "optional", True)
     assert controls.edit_history.undo_label is None
 
 
@@ -830,8 +830,8 @@ def test_each_text_layer_is_a_row_under_layers_with_a_switch(controls) -> None:
     session = controls.session
     rows = [n for n in build_navigator(session, {"layers"}) if n.is_text_row]
     assert [(row.label, row.label_value, row.depth) for row in rows] == [
-        ("TXT", "A - B# #c", 1),
-        ("TXT", "Lyrics", 1),
+        ("TXT 1", "A - B# #c", 1),
+        ("TXT 2", "Lyrics", 1),
     ]
     assert [row.tooltip for row in rows] == ["", ""]
     assert rows[0].draggable and not rows[0].drag_blocked
@@ -844,16 +844,16 @@ def test_each_text_layer_is_a_row_under_layers_with_a_switch(controls) -> None:
 def test_a_texts_page_is_under_layers(controls) -> None:
     _layers(controls).append(text_layer(ONE))
     page = "layers.text_layer:text_1"
-    assert title_crumb_targets(page, "Layers > TXT: Lyrics") == ("layers", page)
+    assert title_crumb_targets(page, "Layers > TXT 1: Lyrics") == ("layers", page)
     assert parent_id_of(page) == "layers"
     style = f"{page}:style"
-    assert title_crumb_targets(style, "Layers > TXT: Lyrics > Style") == (
+    assert title_crumb_targets(style, "Layers > TXT 1: Lyrics > Style") == (
         "layers",
         page,
         style,
     )
     assert parent_id_of(style) == page
-    assert page_title(controls.session, set(), style, 0.0) == "Layers > TXT: Lyrics > Style"
+    assert page_title(controls.session, set(), style, 0.0) == "Layers > TXT 1: Lyrics > Style"
 
 
 def test_a_press_on_a_layers_tab_opens_that_layer(
@@ -894,8 +894,8 @@ def test_a_press_on_a_layers_tab_opens_that_layer(
 
 def test_a_blank_name_still_has_a_label() -> None:
     unnamed = replace(text_layer(), name="")
-    assert text_layer_label(unnamed) == "TXT: no clips"
-    assert text_layer_label(replace(unnamed, clips=(ONE,))) == "TXT: 1 clip"
+    assert text_layer_label(1, unnamed) == "TXT 1: no clips"
+    assert text_layer_label(1, replace(unnamed, clips=(ONE,))) == "TXT 1: 1 clip"
 
 
 def test_a_texts_menu_edits_it(controls) -> None:

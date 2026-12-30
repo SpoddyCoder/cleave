@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pygame
 import pytest
 
@@ -56,6 +58,7 @@ from cleave.viz.timeline_strip_layout import (
     layer_name_label,
     layer_name_width,
     layer_num_label,
+    text_num_label,
     playhead_x,
     row_header_target_at,
     row_prefix_width,
@@ -68,6 +71,7 @@ from cleave.viz.timeline_strip_live import (
     SELECTED_CLIP_FLASH_TICK_WIDTH,
 )
 from cleave.viz.timeline_strip_state import (
+    TextRow,
     TimelineViewState,
     bar_level_breakpoints_for_row,
     bar_tick_times_for_row,
@@ -624,8 +628,21 @@ def test_a_text_name_of_any_length_the_editor_takes_fits_its_row() -> None:
     surface = pygame.Surface((1280, 720), pygame.SRCALPHA)
     _draw(overlay, surface, strip_view_state())
     font = overlay_font(timeline_ui_metrics().font_size)
-    label = " T: " + "M" * LAYER_NAME_MAX
-    assert font.size(label)[0] <= overlay.layout.text_label_width
+    layout = overlay.layout
+    name_w = font.size(layer_name_label("M" * LAYER_NAME_MAX))[0]
+    assert layout.layer_num_width + name_w <= layout.text_label_width
+
+
+def test_the_number_column_fits_text_and_visualizer_numbers() -> None:
+    pygame.init()
+    overlay = TimelineOverlay()
+    surface = pygame.Surface((1280, 720), pygame.SRCALPHA)
+    texts = tuple(TextRow(f"text_layer:{i}", "Text", True) for i in range(12))
+    _draw(overlay, surface, replace(strip_view_state(), text_rows=texts))
+    font = overlay_font(timeline_ui_metrics().font_size)
+    assert text_num_label(12) == " T12:"
+    for label in (text_num_label(12), layer_num_label(4)):
+        assert font.size(label)[0] <= overlay.layout.layer_num_width
 
 
 def test_playhead_x_at_known_position() -> None:

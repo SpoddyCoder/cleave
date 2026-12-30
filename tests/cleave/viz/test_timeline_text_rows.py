@@ -986,7 +986,7 @@ def test_hover_gives_the_words_and_the_name_in_full(strip: ComposedStrip, monkey
         strip.overlay.layout.header_button_x("power") + 2, strip.row_y(0)
     )
     router.show_button_tooltip()
-    assert shown == ["Hello\nthere", "TXT: Lyrics", "Turn this text off"]
+    assert shown == ["Hello\nthere", "TXT 1: Lyrics", "Turn this text off"]
 
 
 def test_a_gap_says_how_to_add_a_clip(strip: ComposedStrip, monkeypatch) -> None:

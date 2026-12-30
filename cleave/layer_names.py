@@ -1,9 +1,11 @@
-"""What layers are called: ``VIZ 1: Drums`` and ``TXT: Chorus``.
+"""What layers are called: ``VIZ 1: Drums`` and ``TXT 1: Chorus``.
 
 A visualizer's number is its place in the stack, which is also the key that
 opens its page and plays it in a take. Its name is its driving stem's until the
-user types one. Text has no number, since no key goes with it. The timeline
-strip has less room, so it shortens the tags: ``V1: Drums`` and ``T: Chorus``.
+user types one. A text layer's number is its place among the text, counted from
+the front. No key goes with it; it keeps the names of both kinds lined up. The
+timeline strip has less room, so it shortens the tags: ``V1: Drums`` and
+``T1: Chorus``.
 """
 
 from __future__ import annotations
@@ -44,6 +46,11 @@ def own_visualizer_name(name: str, stem: StemSource) -> str:
 def visualizer_tag(number: int) -> str:
     """``VIZ 1``, the start of the label."""
     return f"{VISUALIZER_TAG} {number}"
+
+
+def text_tag(number: int) -> str:
+    """``TXT 1``, the start of the label."""
+    return f"{TEXT_TAG} {number}"
 
 
 def visualizer_label(number: int, name: str, stem: StemSource) -> str:
