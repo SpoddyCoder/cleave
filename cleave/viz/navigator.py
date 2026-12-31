@@ -508,8 +508,12 @@ def build_navigator(
     expanded: Collection[str] | None = None,
     *,
     layer_pages: bool = True,
+    hidden: Collection[str] = (),
 ) -> tuple[NavNode, ...]:
     """Visible navigator rows for *session*.
+
+    *hidden* are the layers to mark as hidden by the split screen
+    (``layer_visibility.hidden_by_split``).
 
     *expanded* defaults to ``DEFAULT_EXPANDED_IDS``. A node's children are
     included only while its id is in *expanded*. Preset curation omits every
@@ -529,7 +533,7 @@ def build_navigator(
             continue
         nodes.append(root)
         if page.id == "layers":
-            nodes.extend(_layer_children(session, expanded, layer_pages))
+            nodes.extend(_layer_children(session, expanded, layer_pages, hidden))
         else:
             nodes.extend(_root_children(session, page))
     return tuple(nodes)
@@ -898,7 +902,6 @@ def _text_node(session: TuningSession, row: LayerRow, *, expandable: bool) -> Na
         expandable=expandable,
         row_key=row.key,
         toggles=(
-            *_hidden_mark(session, row.key),
             NavToggle(TOGGLE_ENABLED, row.enabled, row.locked),
             NavToggle(TOGGLE_LOCK, row.locked),
         ),
@@ -917,7 +920,10 @@ def _visible_children(session: TuningSession, root: NavPage) -> tuple[NavPage, .
 
 
 def _layer_children(
-    session: TuningSession, expanded: Collection[str], layer_pages: bool
+    session: TuningSession,
+    expanded: Collection[str],
+    layer_pages: bool,
+    hidden: Collection[str],
 ) -> tuple[NavNode, ...]:
     """A row for each layer, front to back, with the pages of each open one, and
     the Post-FX line and the split screen where they are among them. The
@@ -937,6 +943,8 @@ def _layer_children(
             nodes.append(_split_screen_node(session))
         elif key in rows:
             layer = _open_layer_nodes(session, rows[key], expanded, layer_pages)
+            if key in hidden:
+                layer = (_marked_hidden(layer[0]), *layer[1:])
             if key in group:
                 layer = tuple(replace(node, depth=node.depth + 1) for node in layer)
             nodes.extend(layer)
@@ -983,7 +991,11 @@ def split_screen_tooltip(session: TuningSession) -> str:
         return "No visualizer is in the split screen, so they draw as they do without it"
     return (
         "The visualizers in the split screen share the frame in regions.\n"
-        "Layers in front of it show over them, and it hides the ones behind it"
+        + (
+            "Layers in front of it show over them, and it hides the ones behind it"
+            if session.layout.split_solid
+            else "Layers in front of it show over them, and the ones behind it show through"
+        )
     )
 
 
@@ -1007,8 +1019,6 @@ def post_fx_line_tooltip(session: TuningSession) -> str:
         "Post-FX and the Washout Guards apply to the layers below this line,",
         "and leave the ones above it alone",
     ]
-    if session.layout.split:
-        lines.append("The split screen stays below it")
     if not session.post_fx.any_on:
         lines.append("No Post-FX effect is on")
     return "\n".join(lines)
@@ -1094,14 +1104,16 @@ def placed_mark_tooltip(*, split: bool) -> str:
 
 BEHIND_SPLIT_TOOLTIP = (
     "Hidden by the split screen, which is in front of it.\n"
-    "Move it in front of the split screen to show it"
+    "To show it, move it in front of the split screen, or give the split screen\n"
+    "another blend mode or a lower opacity on Layout > Mixer"
 )
 
 
-def _hidden_mark(session: TuningSession, key: str) -> tuple[NavToggle, ...]:
-    if key not in session.behind_split:
-        return ()
-    return (NavToggle(TOGGLE_HIDDEN, True, detail=BEHIND_SPLIT_TOOLTIP),)
+def _marked_hidden(node: NavNode) -> NavNode:
+    """*node* with the mark of a layer the split screen hides, before its power."""
+    at = [toggle.id for toggle in node.toggles].index(TOGGLE_ENABLED)
+    mark = NavToggle(TOGGLE_HIDDEN, True, detail=BEHIND_SPLIT_TOOLTIP)
+    return replace(node, toggles=(*node.toggles[:at], mark, *node.toggles[at:]))
 
 
 def preset_preview_tooltip(owner: str) -> str:
@@ -1144,7 +1156,7 @@ def _layer_toggles(session: TuningSession, slot: str) -> tuple[NavToggle, ...]:
                 detail=placed_mark_tooltip(split=session.layout.split),
             )
         )
-    return (*lead, *_hidden_mark(session, slot)) + (
+    return tuple(lead) + (
         NavToggle(
             TOGGLE_ENABLED,
             layer.enabled,

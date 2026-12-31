@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import os
+
 import pygame
 import pytest
+from imgui_bundle import imgui
 
 from cleave.layer_order import POST_FX_LINE, SPLIT_SCREEN, text_layer_key
 from cleave.viz.context_menu import ContextMenuItem
@@ -12,7 +15,6 @@ from cleave.viz.layer_visibility import build_timeline_view_state
 from cleave.viz.navigator import (
     SPLIT_SCREEN_ID,
     TOGGLE_HIDDEN,
-    build_navigator,
     layer_node_id,
 )
 from cleave.viz.navigator_context_menu import (
@@ -27,7 +29,7 @@ from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.timeline_panel_cache import timeline_static_signature
 from cleave.viz.tuning_view_state import view_state_structure_signature
 from tests.support.text_cards import put_text_layers, text_clip, text_layer
-from tests.support.viz import keydown, make_controls
+from tests.support.viz import keydown, make_controls, press_layer_row
 
 A, B = text_layer_key("a"), text_layer_key("b")
 V1, V2, V3 = "layer_1", "layer_2", "layer_3"
@@ -50,8 +52,7 @@ def controls():
 
 
 def _nodes(controls):
-    focus = controls.shell_focus
-    return build_navigator(controls.session, focus.nav_expanded)
+    return controls.navigator.rows()
 
 
 def _menu(entries) -> dict[str, ContextMenuItem]:
@@ -91,6 +92,20 @@ def test_a_layer_behind_the_split_is_marked_and_says_why(controls) -> None:
     assert _view(controls).tracks[V1].on_screen.reason == BEHIND_SPLIT
     # Soloed, it is drawn alone, with no split over it.
     controls.session.solo_slot = V1
+    assert marked() == []
+    controls.session.solo_slot = None
+    # The split lets it show with another blend mode, or less than full opacity.
+    layout = controls.session.layout
+    layout.split_blend_mode = "cover"
+    assert marked() == []
+    assert _view(controls).tracks[V1].on_screen.reason != BEHIND_SPLIT
+    layout.split_blend_mode, layout.split_opacity_pct = "solid", 99
+    assert marked() == []
+    layout.split_opacity_pct = 100
+    assert marked() == [V1, B]
+    # Nobody in the split shows, so nothing covers them.
+    for slot in (V2, V3):
+        controls.session.layers[slot].enabled = False
     assert marked() == []
 
 
@@ -136,8 +151,8 @@ def test_the_menus_move_into_and_out_of_the_split(controls, listed: bool) -> Non
     assert not refused.enabled
     assert refused.hint == "Turn placed visualizer off first"
     own = menu(SPLIT_SCREEN)
-    assert {"Move up", "Move down"} <= own.keys()
-    assert not any("Post-FX" in label for label in own)
+    assert own.keys() >= {"Move up", "Move down", "Move above Post-FX"}
+    assert not any("split screen" in label for label in own)
     own["Move down"].run()
     assert session.layer_order == [A, POST_FX_LINE, V3, B, V1, V2]
     session.layout.mode = "stack"
@@ -224,3 +239,127 @@ def test_visualizer_cuts_has_only_the_notice_while_every_one_is_in_the_split(
     assert "Layout > Regions" in row_spec(RowKind.TIMELINE_CUTS_NOTICE).panel_label
     controls.session.layers[V2].placed = True
     assert len(page()) > 1
+
+
+# --- The Mixer's Split screen card ----------------------------------------------
+
+SPLIT_CARD = RowDescriptor(RowKind.MIXER_SPLIT)
+
+
+def _mixer_page(controls) -> list[str]:
+    rows = []
+    for row in build_inspector_rows(_view(controls), "layout.mixer"):
+        if row.post_fx_line:
+            rows.append(POST_FX_LINE)
+        elif row.descriptor is not None:
+            rows.append(row.descriptor.slot or row.descriptor.kind.name)
+    return rows
+
+
+def test_the_mixer_has_a_split_card_where_the_group_is(controls) -> None:
+    session = controls.session
+    assert _mixer_page(controls) == [V1, "MIXER_SPLIT", V2, V3, "MIXER_OUTPUT"]
+    set_layer_order(session, [A, V2, V3, POST_FX_LINE, V1, B])
+    assert _mixer_page(controls) == [
+        "MIXER_SPLIT", V2, V3, POST_FX_LINE, V1, "MIXER_OUTPUT",
+    ]  # fmt: skip
+    set_layer_order(session, [A, V1, POST_FX_LINE, V2, V3, B])
+    assert _mixer_page(controls)[:3] == [V1, POST_FX_LINE, "MIXER_SPLIT"]
+    for slot in (V2, V3):
+        session.layers[slot].in_split = False
+    assert "MIXER_SPLIT" not in _mixer_page(controls)
+    session.layout.mode = "stack"
+    assert "MIXER_SPLIT" not in _mixer_page(controls)
+
+
+def test_the_split_card_takes_the_keys_of_a_layer_card(controls) -> None:
+    layout = controls.session.layout
+
+    def press(key: int, mod: int = 0) -> None:
+        controls.shell_focus.selected_id = "layout.mixer"
+        press_layer_row(controls, SPLIT_CARD, keydown(key, mod=mod))
+
+    press(pygame.K_LEFT)
+    assert layout.split_opacity_pct == 99
+    press(pygame.K_PAGEDOWN)
+    assert layout.split_opacity_pct == 89
+    press(pygame.K_b, pygame.KMOD_SHIFT)
+    assert layout.split_blend_mode == "cover"
+    press(pygame.K_b)
+    assert layout.split_blend_mode == "solid"
+    layout.locked = True
+    press(pygame.K_b, pygame.KMOD_SHIFT)
+    press(pygame.K_PAGEUP)
+    assert (layout.split_blend_mode, layout.split_opacity_pct) == ("solid", 89)
+
+
+def test_the_split_card_draws_and_its_fader_drags(controls) -> None:
+    from types import SimpleNamespace
+
+    from cleave.viz.inspector import InspectorRow
+    from cleave.viz.shell_inspector_mixer import MixerCards
+
+    combos: list[str] = []
+    shell = SimpleNamespace(
+        controls=SimpleNamespace(
+            layout=controls.layout,
+            inspector=SimpleNamespace(focus_row=lambda _row: None),
+        ),
+        input_blocked=lambda: False,
+    )
+    values = SimpleNamespace(
+        control_hovered=False,
+        press_swallowed=False,
+        draw_choice_value=lambda _s, _r, _d, _o, shown, **_k: combos.append(shown),
+    )
+    cards = MixerCards(shell, values, None)
+    state = _view(controls)
+    row = InspectorRow(SPLIT_CARD, is_heading=False, depth=1, navigable=True)
+    context = imgui.create_context()
+    try:
+        io = imgui.get_io()
+        io.set_ini_filename(os.devnull)
+        io.display_size = imgui.ImVec2(1000.0, 200.0)
+        io.backend_flags = int(io.backend_flags) | int(
+            imgui.BackendFlags_.renderer_has_textures
+        )
+        spot = [0.0, 0.0]
+
+        def frame() -> None:
+            imgui.new_frame()
+            imgui.set_next_window_pos(imgui.ImVec2(0.0, 0.0))
+            imgui.set_next_window_size(imgui.ImVec2(900.0, 180.0))
+            imgui.begin("panel")
+            imgui.selectable("##card", False)
+            top, bottom = imgui.get_item_rect_min(), imgui.get_item_rect_max()
+            spot[:] = [bottom.x - 60.0, (top.y + bottom.y) / 2]
+            cards.draw(
+                state, row, SPLIT_CARD,
+                activated=imgui.is_item_activated(),
+                active=imgui.is_item_active(),
+                hovered=False, stepped=True, tone=None,
+            )
+            imgui.end()
+            imgui.render()
+
+        frame()
+        assert combos == ["solid"]
+        assert [label for _x, label, _c in _headings(cards, state)] == [
+            "blend mode", "opacity", "audio",
+        ]  # fmt: skip
+        io.add_mouse_pos_event(*spot)
+        frame()
+        frame()
+        io.add_mouse_button_event(0, True)
+        frame()
+        assert 50 < controls.session.layout.split_opacity_pct < 100
+    finally:
+        imgui.destroy_context(context)
+
+
+def _headings(cards, state):
+    imgui.new_frame()
+    try:
+        return cards.column_headings(state)
+    finally:
+        imgui.end_frame()

@@ -347,16 +347,23 @@ def _append_dynamic_rows(
         return
     dynamic: list[RowDescriptor] = []
     section.append_dynamic_children(dynamic, state, slot)
-    above = state.above_post_fx
+    above = [_above_post_fx(state, desc) for desc in dynamic]
     for index, desc in enumerate(dynamic):
         if index and section.divide_dynamic_children:
             if row_spec(desc.kind).double_divider_before:
                 rows.append(DOUBLE_DIVIDER_ROW)
-            elif dynamic[index - 1].slot in above and desc.slot not in above:
+            elif above[index - 1] and not above[index]:
                 rows.append(POST_FX_LINE_ROW)
             else:
                 rows.append(DIVIDER_ROW)
         rows.append(_dynamic_row(desc, depth))
+
+
+def _above_post_fx(state: TuningViewState, desc: RowDescriptor) -> bool:
+    slot = desc.slot
+    if desc.kind is RowKind.MIXER_SPLIT and state.split_group:
+        slot = state.split_group[0]
+    return slot in state.above_post_fx
 
 
 def _dynamic_row(desc: RowDescriptor, depth: int) -> InspectorRow:

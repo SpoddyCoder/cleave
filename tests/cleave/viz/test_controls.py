@@ -1834,6 +1834,9 @@ def test_generate_leaves_layers_above_the_post_fx_line_alone() -> None:
 
 def test_generate_refuses_with_every_layer_placed_or_above_the_line() -> None:
     controls = _place_before_generate("stack", "layer_4")
+    # Any that are to be in the split screen could still be arranged as one.
+    for slot in ("layer_1", "layer_2", "layer_3"):
+        controls.session.layers[slot].in_split = False
     set_layer_order(
         controls.session, ["layer_1", "layer_2", "layer_3", POST_FX_LINE, "layer_4"]
     )

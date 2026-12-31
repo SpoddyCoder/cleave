@@ -17,8 +17,9 @@ set only there on the Mixer (and on the layer's page). Under split the line's
 faders sit on line 2 after the buttons, and the card stays two lines.
 Each meter starts with its icon at the column's left edge (a speaker, a light
 bulb), so it reads at a glance; the bar fills the rest of the column.
-Under split the card drops the blend mode and fader, and the headings row
-goes, and the meters move up to line 1 in their place.
+A visualizer in the split screen has no blend mode or fader on its card, and
+the meters move up to line 1 in their place. The split screen's own card, a
+single line in front of theirs, has both.
 
 The Output card closes the page on the same grid, metering only: the
 limiter's gain reduction (a figure, then a bar filling from the right) under
@@ -80,6 +81,7 @@ from cleave.viz.navigator import (
     LAYER_PAGE_EFFECTS,
     LAYER_PAGE_PLACEMENT,
     layer_page_node_id,
+    SPLIT_SCREEN_LABEL,
     placed_mark_tooltip,
 )
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
@@ -284,9 +286,9 @@ def gain_tooltip(gain: float) -> str:
     return f"Audio gain: {gain:.2f}"
 
 
-def opacity_tooltip(block: TrackBlock, pct: int) -> str:
-    """The opacity fader's tooltip: the opacity, and the clip's at the playhead."""
-    level = block.mixer_level_pct
+def opacity_tooltip(level: int | None, pct: int) -> str:
+    """The opacity fader's tooltip: the opacity, and the *level* the timeline
+    gives it at the playhead."""
     if level is not None and level != pct:
         return f"Opacity: {pct}% ({level}% at the playhead)"
     return f"Opacity: {pct}%"
@@ -370,6 +372,9 @@ class MixerCards:
             ),
             default=0.0,
         )
+        if state.split_group:
+            label_w = imgui.calc_text_size(SPLIT_SCREEN_LABEL).x
+            names = max(names, lead + label_w)
         buttons = _LINE2_BUTTONS * row_band_side() + (_LINE2_BUTTONS - 1) * icon_gap()
         return max(names, buttons) + imgui.calc_text_size("  ").x
 
@@ -393,18 +398,13 @@ class MixerCards:
 
         Each is an x offset from the rows' left edge, where a card's name
         starts, its label, and the column its Set all to menu sets. The
-        audio switch ends the row flush right (no offset). With every layer
-        in the split, none has a blend mode or opacity, so it keeps only the
-        audio switch.
+        audio switch ends the row flush right (no offset).
         """
-        audio = (None, AUDIO_HEADING, MixerColumn.AUDIO)
-        if state.every_layer_in_split:
-            return (audio,)
         blend_x, _blend_w, fader_x = self._columns(state, 0.0)
         return (
             (blend_x, BLEND_HEADING, MixerColumn.BLEND),
             (fader_x, OPACITY_HEADING, MixerColumn.OPACITY),
-            audio,
+            (None, AUDIO_HEADING, MixerColumn.AUDIO),
         )
 
     def draw(
@@ -421,6 +421,12 @@ class MixerCards:
     ) -> None:
         if desc.kind == RowKind.MIXER_OUTPUT:
             self._draw_output(state)
+            return
+        if desc.kind == RowKind.MIXER_SPLIT:
+            self._draw_split_screen(
+                state, row, desc, activated=activated, active=active,
+                stepped=stepped, tone=tone,
+            )
             return
         assert desc.slot is not None
         slot = desc.slot
@@ -515,9 +521,16 @@ class MixerCards:
                 rail_left, line1_y, OPACITY_FADER_GLYPH,
                 pal.label if stepped else pal.disabled, _METER_LINES,
             )
+            level = block.mixer_level_pct
             self._draw_fader(
-                state, row, desc, block, fader_left, rail_right, line1_y,
-                dimmed, stepped, activated, active, hover_left=rail_left,
+                row, desc, fader_left, rail_right, line1_y,
+                pct=block.runtime.opacity_pct,
+                level=level,
+                colour=layer_colour(state, slot),
+                tooltip=opacity_tooltip(level, block.runtime.opacity_pct),
+                set_pct=lambda pct: self._ctx.controls.mixer.set_opacity(slot, pct),
+                dimmed=dimmed, stepped=stepped, activated=activated, active=active,
+                hover_left=rail_left,
             )
 
         # Line 2: the audio meter under the blend mode, the light meter under
@@ -561,6 +574,61 @@ class MixerCards:
             if parts:
                 show_tooltip("; ".join(parts))
                 self._values.control_hovered = True
+
+    def _draw_split_screen(
+        self,
+        state: TuningViewState,
+        row: InspectorRow,
+        desc: RowDescriptor,
+        *,
+        activated: bool,
+        active: bool,
+        stepped: bool,
+        tone: ChoiceTone,
+    ) -> None:
+        """The split screen's card: its blend mode and opacity over what is behind
+        it, on the first line of the layer cards' grid."""
+        pal = palette()
+        rect_max = imgui.get_item_rect_max()
+        origin_x, text_y = selectable_label_origin()
+        blend_x, _blend_w, fader_x = self._columns(state, origin_x)
+        layout = state.layout
+        dimmed = not any(
+            state.tracks[slot].on_screen.showing for slot in state.split_group or ()
+        )
+        imgui.get_window_draw_list().add_text(
+            imgui.ImVec2(origin_x + imgui.calc_text_size(drag_glyph_lead()).x, text_y),
+            imgui.get_color_u32(rgba(pal.disabled if dimmed else pal.value)),
+            SPLIT_SCREEN_LABEL,
+        )
+        # The combo places itself from the card's selectable, so it goes first.
+        self._values.draw_choice_value(
+            state,
+            row,
+            desc,
+            tuple(BLEND_MODES),
+            layout.split_blend_mode,
+            enabled=stepped,
+            tone=tone,
+            activated=activated,
+            second=True,
+            left_x=blend_x,
+        )
+        fader_left = self._draw_meter_icon(
+            fader_x, text_y, OPACITY_FADER_GLYPH,
+            pal.label if stepped else pal.disabled, _METER_LINES,
+        )
+        right = rect_max.x - imgui.get_style().frame_padding.x - right_margin()
+        self._draw_fader(
+            row, desc, fader_left, right, text_y,
+            pct=layout.split_opacity_pct,
+            level=None,
+            colour=pal.value,
+            tooltip=opacity_tooltip(None, layout.split_opacity_pct),
+            set_pct=self._ctx.controls.layout.set_split_opacity_pct,
+            dimmed=dimmed, stepped=stepped, activated=activated, active=active,
+            hover_left=fader_x,
+        )
 
     def _draw_output(self, state: TuningViewState) -> None:
         """The Output card: the finished frame's meters, on the layer cards' grid."""
@@ -1234,22 +1302,26 @@ class MixerCards:
 
     def _draw_fader(
         self,
-        state: TuningViewState,
         row: InspectorRow,
         desc: RowDescriptor,
-        block: TrackBlock,
         left: float,
         right: float,
         text_y: float,
+        *,
+        pct: int,
+        level: int | None,
+        colour: tuple[int, int, int],
+        tooltip: str,
+        set_pct: Callable[[int], None],
         dimmed: bool,
         stepped: bool,
         activated: bool,
         active: bool,
-        *,
         hover_left: float,
     ) -> None:
-        """The opacity rail from *left* to *right*; its icon starts at
-        *hover_left*, and a press there sets the opacity too."""
+        """The opacity rail from *left* to *right*, at *pct*, with a tick at the
+        timeline's *level*; its icon starts at *hover_left*, and a press there
+        sets the opacity too."""
         pal = palette()
         draw = imgui.get_window_draw_list()
         line = imgui.get_text_line_height()
@@ -1267,8 +1339,7 @@ class MixerCards:
         if over or self._fader_drag == desc:
             request_pointer(PointerShape.RESIZE_EW)
             self._values.control_hovered = True
-            assert desc.slot is not None
-            show_tooltip(opacity_tooltip(block, controls.session.layers[desc.slot].opacity_pct))
+            show_tooltip(tooltip)
         if over and activated:
             self._fader_drag = desc
             controls.inspector.focus_row(row)
@@ -1276,24 +1347,23 @@ class MixerCards:
             if not (active or imgui.is_mouse_down(0)):
                 self._fader_drag = None
             else:
-                assert desc.slot is not None
-                pct = opacity_at(left, width, mouse.x)
-                if pct != controls.session.layers[desc.slot].opacity_pct:
-                    controls.mixer.set_opacity(desc.slot, pct)
+                pointed = opacity_at(left, width, mouse.x)
+                if pointed != pct:
+                    set_pct(pointed)
                 self._values.press_swallowed = True
 
-        # A thin rail, part filled in the layer's colour, then the thumb at
+        # A thin rail, part filled in *colour*, then the thumb at
         # the opacity, then the playhead tick, so the thumb never hides it.
         rail_h = max(2.0, round(line * _FADER_RAIL_LINES))
         top = round(text_y + (line - rail_h) * 0.5)
         bottom = top + rail_h
-        fill_colour = pal.disabled if dimmed or not stepped else layer_colour(state, desc.slot or "")
+        fill_colour = pal.disabled if dimmed or not stepped else colour
         draw.add_rect_filled(
             imgui.ImVec2(left, top),
             imgui.ImVec2(left + width, bottom),
             imgui.get_color_u32(rgba(pal.fader_track)),
         )
-        thumb_x = left + width * block.runtime.opacity_pct / 100.0
+        thumb_x = left + width * pct / 100.0
         if thumb_x > left:
             draw.add_rect_filled(
                 imgui.ImVec2(left, top),
@@ -1315,12 +1385,11 @@ class MixerCards:
             thumb_h,
         )
         if live and not dimmed:
-            # The layer's own colour, with the shared button gradient.
+            # In *colour*, with the shared button gradient.
             paint_look(draw, thumb, colour_look(fill_colour, thumb_state))
         else:
             paint_button(draw, thumb, ButtonTone.OFF, thumb_state)
-        level = block.mixer_level_pct
-        if level is not None and level != block.runtime.opacity_pct:
+        if level is not None and level != pct:
             tick_x = round(left + width * level / 100.0)
             overhang = round(line * _TICK_OVERHANG_LINES)
             draw.add_rect_filled(

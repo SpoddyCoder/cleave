@@ -24,8 +24,10 @@ from OpenGL.GL import (
     GL_SRC_ALPHA,
     GL_TEXTURE_ENV,
     GL_TEXTURE_ENV_MODE,
+    GL_ZERO,
     glBlendEquation,
     glBlendFunc,
+    glBlendFuncSeparate,
     glTexEnvi,
 )
 
@@ -99,3 +101,14 @@ def apply_flash_blend() -> None:
     """Additive blend for a beat flash quad that carries strength in alpha."""
     glBlendEquation(GL_FUNC_ADD)
     glBlendFunc(GL_SRC_ALPHA, GL_ONE)
+
+
+def apply_region_blend(*, flash: bool = False) -> None:
+    """Blend for a split screen region, or its beat flash, onto a buffer whose
+    alpha adds up how much of each pixel the regions hold. A region draws as
+    screen; its flash holds no more of the pixel than it does."""
+    glBlendEquation(GL_FUNC_ADD)
+    if flash:
+        glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ZERO, GL_ONE)
+    else:
+        glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_COLOR, GL_ONE, GL_ONE)

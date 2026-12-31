@@ -1,5 +1,5 @@
 """Layout > Mixer row specs: one card per layer with its blend mode and opacity,
-then the Output card."""
+one for the split screen, then the Output card."""
 
 from __future__ import annotations
 
@@ -60,6 +60,14 @@ def _read_opacity(controls: TuningControls, desc: RowDescriptor) -> float:
 def _write_opacity(controls: TuningControls, desc: RowDescriptor, value: float) -> None:
     if desc.slot is not None:
         controls.mixer.set_opacity(desc.slot, int(value))
+
+
+def _apply_split_opacity(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, large: bool
+) -> None:
+    step = OPACITY_STEP_LARGE if large else OPACITY_STEP
+    now = controls.session.layout.split_opacity_pct
+    controls.layout.set_split_opacity_pct(now + (step if forward else -step))
 
 
 def _in_split(state: TuningViewState, desc: RowDescriptor) -> bool:
@@ -126,7 +134,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         split_help=SplitHelp(
             description=(
-                "Every visualizer on one page, in the order the frame is built, with its audio and light meters, then the Output card's meters.",
+                "Every visualizer on one page, in the order the frame is built, with its audio and light meters, then the Output card's meters. The Split screen card sets how the whole split screen goes over the layers behind it.",
             ),
         ),
         parent_group="layout",
@@ -147,7 +155,7 @@ SPECS: dict[RowKind, RowSpec] = {
             combo=True,
         ),
         tooltip=_tooltip,
-        # Split uses each layer at full opacity with screen blend, but for placed ones.
+        # The split screen shows each visualizer in it at full strength.
         inert=_in_split,
         toggle_enabled=_toggle_mute,
         toggle_solo=_toggle_solo,
@@ -191,6 +199,42 @@ SPECS: dict[RowKind, RowSpec] = {
             numeric=False,
         ),
         repeatable=True,
+        parent_group="layout.mixer",
+        blocked_by_section_lock=True,
+    ),
+    RowKind.MIXER_SPLIT: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="",
+        present_style=RowPresentStyle.MIXER_CHANNEL,
+        format_value=lambda s, _d: f"{s.layout.split_opacity_pct}%",
+        apply_horizontal=_apply_split_opacity,
+        numeric=NumericEntry(
+            read=lambda c, _d: float(c.session.layout.split_opacity_pct),
+            write=lambda c, _d, value: c.layout.set_split_opacity_pct(int(value)),
+            minimum=0,
+            maximum=100,
+            unit="%",
+        ),
+        second_choice=options_choice(
+            BLEND_MODES,
+            lambda s, _d: s.layout.split_blend_mode,
+            jump=lambda c, _d, delta: c.layout.step_split_blend(delta=delta),
+            combo=True,
+        ),
+        help_title="Split Screen",
+        help_entries=(
+            ("Left/Right", "opacity +/- 1%"),
+            ("PgUp/PgDn", "opacity +/- 10%"),
+            ("B / Shift+B", "next / previous blend mode"),
+            ("A", "show / hide audio controls"),
+        ),
+        help_description=(
+            "How the whole split screen goes over the layers behind it, as if its regions were one layer. The visualizers in it are the cards below.",
+            "On solid at 100% the regions hide everything behind them. With cover or screen, text or a visualizer behind shows through the dark parts of the presets.",
+            "With nothing behind the split screen, solid at 100% is the one to use: cover and screen look the same as solid there, and take a little more work to draw.",
+        ),
+        help_mode_entries=BLEND_MODE_HELP_ENTRIES,
+        help_mode_title="Blend modes",
         parent_group="layout.mixer",
         blocked_by_section_lock=True,
     ),

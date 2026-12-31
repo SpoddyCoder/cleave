@@ -210,6 +210,9 @@ class LayerFbo:
     # of the way to the box's middle its edges fade (0 to 1).
     placement: Placement | None = None
     edge_softness: float = 0.0
+    # The texture's alpha says how much of each pixel the picture fills, with its
+    # colour already scaled by it. A projectM texture's alpha means nothing.
+    has_alpha: bool = False
 
     @property
     def full_frame_width(self) -> float:
@@ -289,6 +292,10 @@ class GlCompositor:
         self._content_texture_id: int = 0
         self._content_depth_rbo_id: int = 0
         self._present_rect: tuple[int, int, int, int] | None = None
+        self._split_buffer: LayerFbo | None = None
+        # The split screen's own picture, while this frame has one that goes over
+        # other layers as a layer does. Set by ``LayerFramePipeline.composite``.
+        self.split_picture: LayerFbo | None = None
 
     def init(self) -> None:
         """Initialize GL state after a pygame OPENGL context exists."""
@@ -353,7 +360,31 @@ class GlCompositor:
         self._content_texture_id = texture_id
         self._content_depth_rbo_id = depth_rbo_id
 
+    def split_buffer(self) -> LayerFbo:
+        """The buffer the split screen draws into to go over other layers, in the
+        content frame's size and format. Made when first asked for."""
+        self._ensure_init()
+        if self._split_buffer is None:
+            width, height = self.content_width, self.content_height
+            fbo_id, texture_id, depth_rbo_id = self._allocate_layer_framebuffer(
+                "split screen", width, height
+            )
+            self._split_buffer = LayerFbo(
+                name="split screen",
+                width=width,
+                height=height,
+                fbo_id=fbo_id,
+                texture_id=texture_id,
+                depth_rbo_id=depth_rbo_id,
+                has_alpha=True,
+            )
+        return self._split_buffer
+
     def _destroy_content_fbo(self) -> None:
+        if self._split_buffer is not None:
+            self._split_buffer.destroy()
+            self._split_buffer = None
+            self.split_picture = None
         if self._content_texture_id:
             glDeleteTextures(1, [self._content_texture_id])
             self._content_texture_id = 0
@@ -958,7 +989,7 @@ class GlCompositor:
             apply_layer_blend_mode(layer.blend_mode)
             tint_rgb = self._lerp_tint_rgb(layer.hue_rgb, layer.hue_mix)
             rgba = self._layer_gl_color(tint_rgb, layer.opacity)
-            with opacity_as_alpha(layer.blend_mode == "solid"):
+            with opacity_as_alpha(layer.blend_mode == "solid" and not layer.has_alpha):
                 if softness_px > 0.0:
                     self._draw_soft_box(
                         layer.texture_id, box, softness_px, rgba, (0.0, 0.0, 0.0, 0.0)

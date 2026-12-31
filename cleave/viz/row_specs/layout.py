@@ -235,7 +235,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Layout",
         help_description=(
-            "How the visualizers share the frame. They lie on top of one another, each with its own blend mode and opacity, or with split screen on the ones in the split screen sit side by side, each visible one in its own region of the frame. Choose which those are under Split screen in the Layers list.",
+            "How the visualizers share the frame. They lie on top of one another, each with its own blend mode and opacity, or with split screen on the ones in the split screen sit side by side, each visible one in its own region of the frame. The Split screen card on Layout > Mixer sets how they go over the layers behind. Choose which those are under Split screen in the Layers list.",
         ),
     ),
     RowKind.LAYOUT_REGIONS_HEADER: RowSpec(

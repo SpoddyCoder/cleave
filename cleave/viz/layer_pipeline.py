@@ -6,7 +6,7 @@ import functools
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from cleave.config import CleaveConfig, project_resolution
 from cleave.milk_textures import project_texture_search_paths
@@ -17,6 +17,7 @@ from cleave.gl_post_process import BLOOM_BLUR_RADIUS, GlPostProcess
 from cleave.gl_state import reset_gl_for_projectm
 from cleave.layer_colour import NEUTRAL_LAYER_COLOUR
 from cleave.layer_composite import LayerCompositeRequest
+from cleave.layer_order import SPLIT_SCREEN
 from cleave.split_mask import SplitMaskParams
 from cleave.split_transition import MaskTransition
 from cleave.song_length import song_length_seconds
@@ -176,6 +177,73 @@ def _split_draw_fbo(session: TuningSession, layer: StemLayer) -> LayerFbo:
     if session.layer_in_split(layer.slot):
         return layer.fbo
     return replace(layer.fbo, blend_mode="screen")
+
+
+def _split_hides_the_rest(
+    session: TuningSession,
+    split: SplitFrame,
+    below: Sequence[str],
+    masked_compositor: GlMaskedCompositor,
+    song_time_sec: float,
+) -> bool:
+    """Whether nothing shows behind the split screen among *below*, the layers
+    below the Post-FX line: it is solid at full opacity, and either there is none
+    behind it or its regions fill the frame. A wipe may leave part of it empty."""
+    if not session.layout.split_solid or SPLIT_SCREEN not in below:
+        return False
+    if below[-1] == SPLIT_SCREEN:
+        return True
+    change = split.transition
+    wiping = (
+        masked_compositor.wiping(song_time_sec)
+        if change is None
+        else change.kind != "clear"
+    )
+    return any(split.active) and not wiping
+
+
+def _draw_split(
+    compositor: GlCompositor,
+    masked_compositor: GlMaskedCompositor,
+    post_process: GlPostProcess,
+    session: TuningSession,
+    layers_by_slot: dict[str, StemLayer],
+    split: SplitFrame,
+    song_time_sec: float,
+    *,
+    target_fbo_id: int,
+    held_as_alpha: bool,
+) -> None:
+    """Draw the regions of *split* into the target, which it clears first."""
+    layout = session.layout
+    masked_compositor.set_content_size(
+        compositor.content_width, compositor.content_height
+    )
+    masked_compositor.composite(
+        LayerCompositeRequest(
+            target_fbo_id=target_fbo_id,
+            layers=[
+                _split_draw_fbo(session, layers_by_slot[slot]) for slot in split.slots
+            ],
+            color_format=compositor.color_format,
+            mask=SplitMaskParams(
+                mask_type=layout.pattern,
+                feather_pct=layout.feather_pct,
+                density=layout.density,
+                invert=layout.invert,
+                seed=layout.seed,
+            ),
+            active_slots=split.active,
+            held=split.held,
+            song_time_sec=song_time_sec,
+            transition=split.transition,
+            shader_blend=post_process,
+            held_as_alpha=held_as_alpha,
+        )
+    )
+    masked_compositor.transitions.commit(
+        split.active, song_time_sec, slots=split.slots, held=split.held
+    )
 
 
 def _split_live_slots(
@@ -794,14 +862,46 @@ class LayerFramePipeline:
         paused: bool = False,
         text: FrameText | None = None,
     ) -> None:
-        """Draw the layers below the Post-FX line, from the split screen on: what
-        is behind it is hidden."""
+        """Draw the layers below the Post-FX line, on a clear frame.
+
+        The split screen is drawn here on either side of the line. It goes straight
+        onto the frame where nothing would show behind it. Otherwise it has a
+        buffer of its own that goes over the rest as one layer, which
+        ``finish_content_frame`` draws when it is above the line.
+        """
         below = session.drawn_layers(above_post_fx=False)
         split = split_frame(
             session, layers_by_slot, masked_compositor, song_time_sec, paused=paused
         )
-        if split is None:
-            # The layers start from a clear frame; the split draws its own.
+        compositor.split_picture = None
+        straight = False
+        if split is not None:
+            assert masked_compositor is not None
+            straight = _split_hides_the_rest(
+                session, split, below, masked_compositor, song_time_sec
+            )
+            if straight:
+                below = below[: below.index(SPLIT_SCREEN)]
+                target = compositor.content_fbo_id
+            else:
+                buffer = compositor.split_buffer()
+                buffer.blend_mode = session.layout.split_blend_mode
+                buffer.opacity = session.layout.split_opacity_pct / 100.0
+                compositor.split_picture = buffer
+                target = buffer.fbo_id
+            _draw_split(
+                compositor,
+                masked_compositor,
+                post_process,
+                session,
+                layers_by_slot,
+                split,
+                song_time_sec,
+                target_fbo_id=target,
+                held_as_alpha=not straight,
+            )
+        if not straight:
+            # The split clears the frame itself when it goes straight onto it.
             compositor.composite(
                 LayerCompositeRequest(
                     target_fbo_id=compositor.content_fbo_id,
@@ -811,42 +911,6 @@ class LayerFramePipeline:
                     shader_blend=post_process,
                 )
             )
-        else:
-            assert masked_compositor is not None
-            layout = session.layout
-            masked_compositor.set_content_size(
-                compositor.content_width, compositor.content_height
-            )
-            masked_compositor.composite(
-                LayerCompositeRequest(
-                    target_fbo_id=compositor.content_fbo_id,
-                    layers=[
-                        _split_draw_fbo(session, layers_by_slot[slot])
-                        for slot in split.slots
-                    ],
-                    color_format=compositor.color_format,
-                    mask=SplitMaskParams(
-                        mask_type=layout.pattern,
-                        feather_pct=layout.feather_pct,
-                        density=layout.density,
-                        invert=layout.invert,
-                        seed=layout.seed,
-                    ),
-                    active_slots=split.active,
-                    held=split.held,
-                    song_time_sec=song_time_sec,
-                    transition=split.transition,
-                    shader_blend=post_process,
-                )
-            )
-            masked_compositor.transitions.commit(
-                split.active, song_time_sec, slots=split.slots, held=split.held
-            )
-            below = tuple(
-                key
-                for key in below
-                if key not in layers_by_slot or not session.layer_in_split(key)
-            )
         draw_layers(
             compositor,
             post_process,
@@ -855,6 +919,7 @@ class LayerFramePipeline:
             below,
             song_time_sec,
             text if text is not None else FrameText(None),
+            split=compositor.split_picture,
         )
 
     @staticmethod

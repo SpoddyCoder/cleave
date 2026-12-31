@@ -36,7 +36,9 @@ class LayerCompositeRequest:
     screen's, front to back, then ``held`` more that have left it and only wipe out.
     ``mask`` is ``None`` for the unmasked path. ``transition`` is set only when
     the active slot set changed; an in-flight wipe continues from stored state
-    and ``song_time_sec``.
+    and ``song_time_sec``. ``held_as_alpha`` leaves the target's alpha at how much
+    of each pixel the regions hold, 0 where there is none, so the split can go over
+    other layers. Otherwise the target is opaque.
     """
 
     target_fbo_id: int
@@ -48,6 +50,7 @@ class LayerCompositeRequest:
     song_time_sec: float = 0.0
     transition: MaskTransition | None = None
     shader_blend: LayerShaderBlend | None = None
+    held_as_alpha: bool = False
 
 
 class LayerShaderBlend(Protocol):

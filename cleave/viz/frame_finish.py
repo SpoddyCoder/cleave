@@ -6,7 +6,8 @@ display transform (always), optional user highlight rolloff, chroma boost,
 the visual limiter's washout sample, post-FX mirror, post-FX bloom, post-FX
 colour, post-FX fade, the output dither (16-bit buffers only; 8-bit steps
 live, 10-bit steps for a 10-bit render), the layers above the Post-FX line, then
-present to the display framebuffer. With a visualizer above the line, the dither
+present to the display framebuffer. With a visualizer or the split screen above the
+line, the dither
 runs after it instead, so its gradients do not band.
 
 An HDR render (``OutputEncoding.hdr``) scales the display transform to its
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol
 
+from cleave.layer_order import SPLIT_SCREEN
 from cleave.output_encoding import SDR_OUTPUT, OutputEncoding
 
 if TYPE_CHECKING:
@@ -182,14 +184,26 @@ def finish_content_frame(
     core.compositor.apply_frame_fade(frame_fade_alpha)
     above = session.drawn_layers(above_post_fx=True)
     visualizers = {} if blank_visualizers else core.layers_by_slot
+    split = None if blank_visualizers else compositor.split_picture
     dither_last = output.hdr or any(
-        key in visualizers and _on_show(visualizers[key]) for key in above
+        (key == SPLIT_SCREEN and split is not None)
+        or (key in visualizers and _on_show(visualizers[key]))
+        for key in above
     )
     if not dither_last:
         # Last pass on the picture before it is quantised for the window,
         # the render, or a still; the text layers draw crisp on top.
         _apply_output_dither(core, output)
-    draw_layers(compositor, core.post_process, session, visualizers, above, t_sec, text)
+    draw_layers(
+        compositor,
+        core.post_process,
+        session,
+        visualizers,
+        above,
+        t_sec,
+        text,
+        split=split,
+    )
     if output.hdr:
         # The cards' white lands at SDR white; the dither then breaks up
         # bands in the code values the file stores.

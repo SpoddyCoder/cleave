@@ -1123,8 +1123,8 @@ LAYOUT_REGIONS_SECTION = SectionDef(
     ),
 )
 
-# The Washout Guards page, listed in the navigator only while the layout is stack:
-# what guards against layers piling up, which only stacking does, and the
+# The Washout Guards page, listed in the navigator only while they have something
+# to act on: what guards against layers piling up, and the
 # chroma boost that wins back the colour those guards take. Enabled heads the
 # page; the visual limiter comes first after it, since the Mixer's Output card
 # meters it.
@@ -1144,14 +1144,18 @@ def _append_mixer_channel_rows(
     state: TuningViewState,
     _slot: str | None,
 ) -> None:
+    group = state.split_group or ()
     for slot in state.layer_z_order:
+        if slot in group[:1]:
+            row_list.append(RowDescriptor(RowKind.MIXER_SPLIT))
         row_list.append(RowDescriptor(RowKind.MIXER_CHANNEL, slot=slot))
     row_list.append(RowDescriptor(RowKind.MIXER_OUTPUT))
 
 
 # The Mixer page, in both layouts: one card per layer, in the order the
-# navigator lists them, with its blend mode, opacity (both switched off under
-# split), solo, and mute, then the Output card's meters.
+# navigator lists them, with its blend mode, opacity (both switched off in the
+# split screen), solo, and mute, then the Output card's meters. The split screen
+# has a card in front of its visualizers', with its own blend mode and opacity.
 LAYOUT_MIXER_SECTION = SectionDef(
     header_kind=RowKind.MIXER_HEADER,
     context="global",

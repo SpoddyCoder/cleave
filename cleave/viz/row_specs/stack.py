@@ -1,8 +1,8 @@
 """Washout Guards page row specs: highlight rolloff, chroma boost, and the visual limiter.
 
 Each guards against layers piling up past white, or wins back the colour that
-guarding takes, which only stacking needs, so the page is listed only while
-the layout is stack and none of them runs under split.
+guarding takes. The page is listed only while there is a visualizer for them to
+act on (``TuningSession.guards_act``): the regions of a split screen never pile up.
 """
 
 from __future__ import annotations
@@ -408,7 +408,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Washout Guards",
         help_description=(
             "Guards for when visualizers lie on top of one another and bright ones pile up toward white: highlight rolloff, chroma boost, and the visual limiter tame what piles up past white.",
-            "They work on the layers below the Post-FX line in the navigator, and leave the ones above it at full strength.",
+            "They work on the layers below the Post-FX line in the navigator, and leave the ones above it at full strength. With split screen on, they work on a visualizer in front of the regions, or one that shows through from behind them. The limiter never dims a region.",
         ),
         help_entries=(("E", "enable/disable"),),
         toggle_enabled=_toggle_washout_guards_enabled,

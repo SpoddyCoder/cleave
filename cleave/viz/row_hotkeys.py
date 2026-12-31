@@ -297,6 +297,15 @@ def _hotkey_for_descriptor(
             controls.mixer.toggle_audio_line()
             return True
 
+    if kind == RowKind.MIXER_SPLIT and not mod_ctrl(event.mod):
+        if event.key == pygame.K_b:
+            delta = -1 if event.mod & pygame.KMOD_SHIFT else 1
+            controls.layout.step_split_blend(delta=delta)
+            return True
+        if event.key == pygame.K_a:
+            controls.mixer.toggle_audio_line()
+            return True
+
     if event.key == pygame.K_m:
         if kind in (RowKind.TEXT_LAYER_HEADER, RowKind.TRACK_HEADER):
             controls.layer_rows.enter_move_mode(desc.text_layer or desc.slot or "")

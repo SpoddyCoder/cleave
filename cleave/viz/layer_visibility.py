@@ -251,6 +251,20 @@ def layer_enabled_in_mix(
     return lane_level_at(playing_lane(session, slot), t_sec) > LEVEL_EPS
 
 
+def hidden_by_split(session: TuningSession, t_sec: float) -> tuple[str, ...]:
+    """The layers behind the split screen that it hides at *t_sec*, front to back:
+    all of them while it is solid at full opacity and a visualizer in it shows,
+    since the ones that show fill the frame between them. None is hidden while
+    none shows, nor where the split screen lets them through. A wipe from an
+    empty split counts as filled from its start."""
+    if not session.draws_split or not session.layout.split_solid:
+        return ()
+    group = session.split_group or ()
+    if not any(layer_enabled_in_mix(session, slot, t_sec) for slot in group):
+        return ()
+    return session.behind_split
+
+
 def timeline_drives_level(session: TuningSession, slot: str) -> bool:
     """True when the clips set *slot*'s opacity and blend now."""
     if session.solo_slot is not None or session.audition is not None:
@@ -452,7 +466,7 @@ def build_timeline_view_state(
         empty_rows=_empty_row_texts(session, rows, text_rows, duration_sec),
         locked_rows=frozenset(layer.key for layer in layers if layer.locked),
         dimmed_slots=_strip_dimmed_slots(session),
-        hidden_rows=frozenset(session.behind_split),
+        hidden_rows=frozenset(hidden_by_split(session, position_sec)),
         split_rows=_split_rows(session),
         position_sec=position_sec,
         duration_sec=duration_sec,

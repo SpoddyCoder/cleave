@@ -212,3 +212,141 @@ def test_with_nobody_in_the_split_the_visualizers_stack(frames) -> None:
         layer.fbo.blend_mode = "add"
     frames.arrange("abc", "abc")
     assert np.allclose(_settled(frames), (0.8, 0.8, 0.8), atol=STEP)
+
+
+# --- Over the layers behind it --------------------------------------------------
+
+
+BEHIND = (0.4, 0.4, 0.4)
+settled_splits = pytest.mark.parametrize(
+    ("pattern", "feather", "invert"),
+    [
+        (pattern, feather, False)
+        for pattern in ("strips", "radial", "checker", "plasma")
+        for feather in (0, 40)
+    ],
+)
+
+
+def _behind(frames: _Frames) -> None:
+    """Put "a" behind the split of the other two, a flat grey."""
+    fbo = frames.layers["a"].fbo
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo.fbo_id)
+    glClearColor(*BEHIND, 1.0)
+    glClear(GL_COLOR_BUFFER_BIT)
+    fbo.blend_mode = "solid"
+    frames.arrange("bca", "a")
+
+
+def _alone(frames: _Frames, t_sec: float) -> np.ndarray:
+    """The split at *t_sec* with nothing behind it, straight onto the frame."""
+    fbo, layout = frames.layers["a"].fbo, frames.session.layout
+    look = layout.split_blend_mode, layout.split_opacity_pct
+    layout.split_blend_mode, layout.split_opacity_pct = "solid", 100
+    fbo.enabled = False
+    picture = frames.draw(t_sec)
+    fbo.enabled = True
+    layout.split_blend_mode, layout.split_opacity_pct = look
+    return picture
+
+
+@settled_splits
+@pytest.mark.parametrize(
+    ("blend", "opacity", "over"),
+    [
+        ("solid", 100, lambda split, back: split),
+        ("solid", 70, lambda split, back: split * 0.7 + back * 0.3),
+        ("screen", 100, lambda split, back: split + back * (1 - split)),
+        ("add", 50, lambda split, back: split * 0.5 + back),
+        ("lighten", 100, np.maximum),
+        ("multiply", 60, lambda split, back: back * (split * 0.6 + 0.4)),
+    ],
+)
+def test_the_split_blends_over_what_is_behind_it(frames, blend, opacity, over) -> None:
+    _behind(frames)
+    split = _alone(frames, 1.0)
+    layout = frames.session.layout
+    layout.split_blend_mode, layout.split_opacity_pct = blend, opacity
+    back = np.broadcast_to(np.float32(BEHIND), split.shape)
+    expected = np.clip(over(split, back), 0.0, 1.0)
+    # Feathered weights are kept in 8 bits, so they add up to one within a step.
+    assert np.allclose(frames.draw(1.0), expected, atol=2 * STEP)
+
+
+@settled_splits
+@pytest.mark.parametrize("blend", ["cover", "screen"])
+def test_with_nothing_behind_a_blended_split_looks_solid(frames, blend) -> None:
+    _behind(frames)
+    split = _alone(frames, 1.0)
+    frames.session.layout.split_blend_mode = blend
+    frames.layers["a"].fbo.enabled = False
+    assert np.allclose(frames.draw(1.0), split, atol=STEP)
+
+
+@settled_splits
+@pytest.mark.parametrize("blend", ["solid", "multiply", "cover"])
+def test_an_empty_split_shows_what_is_behind(frames, blend) -> None:
+    _behind(frames)
+    frames.session.layout.split_blend_mode = blend
+    for slot in "bc":
+        frames.layers[slot].fbo.enabled = False
+    assert np.allclose(frames.draw(1.0), BEHIND, atol=STEP)
+    # A visualizer wipes in over it, with no dark gap between the two.
+    frames.layers["b"].fbo.enabled = True
+    frames.layers["b"].fbo.flash_alpha = 0.0
+    if blend == "solid":
+        seen = []
+        for t_sec in (1.1, 1.3, 1.5, 1.7, 1.9):
+            frame = frames.draw(t_sec)
+            green = (frame[..., 1] - BEHIND[1]) / (COLOURS["b"][1] - BEHIND[1])
+            mixed = np.float32(BEHIND) * (1 - green[..., None])
+            mixed = mixed + np.float32(COLOURS["b"]) * green[..., None]
+            assert np.allclose(frame, mixed, atol=2 * STEP)
+            seen.append(float(green.mean()))
+        assert seen == sorted(seen) and seen[0] < 0.3 and seen[-1] > 0.6
+        frames.draw(2.0)
+        frames.draw(2.2)
+        assert np.allclose(frames.draw(2.4), COLOURS["b"], atol=STEP)
+        # And out again.
+        frames.layers["b"].fbo.enabled = False
+        for t_sec in (2.5, 2.7, 2.9):
+            frame = frames.draw(t_sec)
+        assert frame[..., 1].max() > 0.5 and 0.42 < frame[..., 1].mean() < 0.75
+        assert np.allclose(frames.draw(4.0), BEHIND, atol=STEP)
+
+
+@pytest.mark.parametrize(
+    ("pattern", "feather", "invert"), [("strips", 0, False), ("strips", 40, False)]
+)
+def test_a_dimmed_region_does_not_show_what_is_behind(frames) -> None:
+    _behind(frames)
+    frames.session.layout.split_opacity_pct = 50
+    for slot in "bc":
+        frames.layers[slot].fbo.opacity = 0.5
+    split = _alone(frames, 1.0)
+    expected = split * 0.5 + np.float32(BEHIND) * 0.5
+    assert np.allclose(frames.draw(1.0), expected, atol=2 * STEP)
+
+
+@pytest.mark.parametrize(("pattern", "feather", "invert"), [("strips", 40, False)])
+def test_the_buffer_is_only_made_when_something_shows_behind(frames, monkeypatch) -> None:
+    asked: list[int] = []
+    made = frames.comp.split_buffer
+    monkeypatch.setattr(
+        frames.comp, "split_buffer", lambda: asked.append(1) or made()
+    )
+    _settled(frames)
+    frames.arrange("abc", "a")
+    frames.draw(10.1)
+    frames.draw(12.0)
+    assert not asked
+    # Behind it, a layer is hidden but for the wipes from and to nothing.
+    _behind(frames)
+    frames.draw(12.1)
+    frames.draw(14.0)
+    asked.clear()
+    frames.draw(14.1)
+    assert not asked
+    frames.session.layout.split_opacity_pct = 99
+    frames.draw(14.2)
+    assert asked

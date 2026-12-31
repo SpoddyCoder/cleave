@@ -325,12 +325,9 @@ def test_mix_tooltip_names_the_share() -> None:
 
 
 def test_opacity_tooltip_names_the_opacity_and_the_playhead_level() -> None:
-    block = SimpleNamespace(mixer_level_pct=None)
-    assert opacity_tooltip(block, 60) == "Opacity: 60%"
-    block.mixer_level_pct = 30
-    assert opacity_tooltip(block, 60) == "Opacity: 60% (30% at the playhead)"
-    block.mixer_level_pct = 60
-    assert opacity_tooltip(block, 60) == "Opacity: 60%"
+    assert opacity_tooltip(None, 60) == "Opacity: 60%"
+    assert opacity_tooltip(30, 60) == "Opacity: 60% (30% at the playhead)"
+    assert opacity_tooltip(60, 60) == "Opacity: 60%"
 
 
 def test_light_meter_tooltip_adds_the_max_hold_once_there_is_one() -> None:

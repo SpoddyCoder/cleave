@@ -384,6 +384,8 @@ def _state_text_layer_locked(state: object, key: str) -> bool:
 def row_lock_section(kind: RowKind) -> str | None:
     if kind == RowKind.MIXER_CHANNEL:
         return "mixer"
+    if kind == RowKind.MIXER_SPLIT:
+        return "layout"
     if kind in TRACK_LOCK_KINDS:
         return "track"
     if kind in TEXT_LAYER_SECTION_KINDS:

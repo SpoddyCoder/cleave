@@ -15,9 +15,8 @@ from cleave.layer_order import (
     moves,
     text_layer_key,
 )
-from cleave.viz.layer_row_controls import LINE_ABOVE_SPLIT
 from cleave.viz.session import set_layer_order
-from cleave.viz.split_group import arrangement_of
+from cleave.viz.split_group import arrangement_of, set_split_screen
 from tests.support.text_cards import put_text_layers, text_clip, text_layer
 from tests.support.viz import make_controls
 
@@ -94,8 +93,6 @@ def test_every_move_keeps_the_rules(key, can_join, group) -> None:
     for option in options:
         assert sorted(option.order) == sorted(start.order)
         assert is_gathered(option.order, option.group)
-        line = option.order.index(LINE)
-        assert all(option.order.index(member) > line for member in option.group)
         assert set(option.group) ^ set(group) <= {key}
         moved = [other for other in option.order if other != key]
         if key != SPLIT_SCREEN:
@@ -224,16 +221,65 @@ def test_text_passes_the_group_as_one_place(split) -> None:
     assert session.layer_order == [A, LINE, B, V1, V2, V3, V4]
 
 
-def test_the_group_and_the_line_never_pass(split) -> None:
+def test_the_group_and_the_line_pass_each_other(split) -> None:
     session, rows = split.session, split.layer_rows
     rows.step(SPLIT_SCREEN, -1)
-    order = list(session.layer_order)
-    assert order == [A, LINE, V1, V2, V3, V4, B]
+    assert session.layer_order == [A, LINE, V1, V2, V3, V4, B]
     rows.step(SPLIT_SCREEN, -1)
-    assert _said(split) == LINE_ABOVE_SPLIT
-    rows.step(LINE, 1)
-    assert session.layer_order == order
-    assert rows.step_refusal(LINE, 1) == LINE_ABOVE_SPLIT
+    above = [A, V1, V2, V3, V4, LINE, B]
+    assert session.layer_order == above
+    assert session.split_above_post_fx and session.split_group == (V1, V2, V3, V4)
+    rows.step(LINE, -1)
+    assert session.layer_order == [A, LINE, V1, V2, V3, V4, B]
+    rows.cross_line(SPLIT_SCREEN)
+    assert session.layer_order == above
+    rows.cross_line(SPLIT_SCREEN)
+    assert not session.split_above_post_fx
+
+
+# --- Either side of the line -------------------------------------------------
+
+
+def test_on_leaves_out_those_above_the_line_and_off_puts_them_back(controls) -> None:
+    session = controls.session
+    set_layer_order(session, [A, V1, LINE, V2, B, V3, V4])
+    before = _state(controls)
+    controls.layout.set_mode("split")
+    assert session.layer_order == [A, V1, LINE, B, V2, V3, V4]
+    assert session.split_group == (V2, V3, V4)
+    assert not session.layers[V1].in_split
+    on = _state(controls)
+    controls.layout.set_mode("stack")
+    assert _state(controls) == before
+    controls.undo()
+    assert _state(controls) == on
+    controls.undo()
+    assert _state(controls) == before
+
+
+def test_on_with_every_one_above_the_line_splits_there(controls) -> None:
+    session = controls.session
+    set_layer_order(session, [A, V1, V2, V3, V4, LINE, B])
+    set_split_screen(session, True)
+    assert session.split_group == (V1, V2, V3, V4) and session.split_above_post_fx
+
+
+def test_one_placed_out_of_an_emptied_split_brings_in_no_other(controls) -> None:
+    session = controls.session
+    set_layer_order(session, [A, V1, LINE, V2, B, V3, V4])
+    controls.layout.set_mode("split")
+    for slot in (V2, V3, V4):
+        controls.layer_mutations.set_placed(slot, True)
+    assert session.split_group == ()
+
+
+def test_a_file_with_one_above_the_line_is_not_split_across_it(controls) -> None:
+    session = controls.session
+    set_layer_order(session, [A, V1, LINE, V2, B, V3, V4])
+    session.layout.mode = "split"
+    session.gather_split()
+    assert session.layer_order == [A, V1, LINE, B, V2, V3, V4]
+    assert session.split_group == (V2, V3, V4)
 
 
 def test_the_locks_that_hold_a_move(split) -> None:
@@ -253,7 +299,7 @@ def test_the_locks_that_hold_a_move(split) -> None:
 def test_one_brought_below_the_line_stays_out(split) -> None:
     session, rows = split.session, split.layer_rows
     rows.cross_line(V2)
-    assert session.above_post_fx(V2) and session.layers[V2].in_split
+    assert session.above_post_fx(V2) and not session.layers[V2].in_split
     rows.cross_line(V2)
     assert not session.above_post_fx(V2)
     assert V2 not in session.split_group
@@ -261,6 +307,11 @@ def test_one_brought_below_the_line_stays_out(split) -> None:
     rows.cross_line(V2)
     rows.move_to(LINE, 0)
     assert V2 not in session.split_group
+    # From above the line it can go straight back in.
+    rows.cross_line(V2)
+    rows.set_in_split(V2, True)
+    assert session.split_group == (V2, V1, V3, V4)
+    assert not session.above_post_fx(V2)
 
 
 def test_a_move_under_way_is_not_saved(split) -> None:
@@ -372,7 +423,7 @@ def test_the_header_drags_the_group_a_row_at_a_time() -> None:
     down = _drag(GROUPED, SPLIT_SCREEN, [46.0], header=True)
     assert down.order == (A, LINE, V1, B, V2, V3)
     top = _drag(GROUPED, SPLIT_SCREEN, [1.0], header=True)
-    assert top.order == (A, LINE, V2, V3, V1, B)
+    assert top.order == (V2, V3, A, LINE, V1, B)
 
 
 def test_an_empty_group_takes_a_visualizer_past_its_row() -> None:

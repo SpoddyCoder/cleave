@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
+from cleave.blend_modes import BLEND_MODES, BlendMode
 from cleave.config_schema.descriptors import (
     FieldDescriptor,
     ParseCtx,
@@ -59,6 +60,10 @@ SPLIT_SEED_MAX = 2_147_483_647
 DEFAULT_RENDER_LAYOUT_TRANSITION = 1.0
 DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT: SongLengthUnit = "beats"
 DEFAULT_RENDER_LAYOUT_LOCKED = False
+# How the split screen, as one picture, goes over the layers behind it. Solid at
+# full opacity hides them.
+DEFAULT_RENDER_LAYOUT_SPLIT_BLEND_MODE: BlendMode = "solid"
+DEFAULT_RENDER_LAYOUT_SPLIT_OPACITY_PCT = 100
 # One switch for every Washout Guard: highlight rolloff, chroma boost, and
 # the visual limiter. Each keeps its own setting.
 DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS = True
@@ -99,6 +104,21 @@ def clamp_split_feather_pct(value: int) -> int:
         SPLIT_FEATHER_PCT_MIN,
         min(SPLIT_FEATHER_PCT_MAX, int(value)),
     )
+
+
+def clamp_split_opacity_pct(value: int) -> int:
+    return max(0, min(100, int(value)))
+
+
+def _parse_split_blend_mode(
+    value: Any,
+    _ctx: ParseCtx,
+    label: str = "render.layout.split_blend_mode",
+) -> BlendMode:
+    if value not in BLEND_MODES:
+        allowed = ", ".join(f"'{item}'" for item in BLEND_MODES)
+        raise ValueError(f"{label} must be one of: {allowed}")
+    return value  # type: ignore[return-value]
 
 
 def _parse_layout_mode(
@@ -194,6 +214,18 @@ RENDER_LAYOUT_FIELDS: tuple[SchemaField, ...] = (
         dump_scalar,
     ),
     FieldDescriptor(
+        "split_blend_mode",
+        DEFAULT_RENDER_LAYOUT_SPLIT_BLEND_MODE,
+        _parse_split_blend_mode,
+        dump_scalar,
+    ),
+    FieldDescriptor(
+        "split_opacity_pct",
+        DEFAULT_RENDER_LAYOUT_SPLIT_OPACITY_PCT,
+        lambda raw, _ctx, _label: clamp_split_opacity_pct(int(float(raw))),
+        dump_scalar,
+    ),
+    FieldDescriptor(
         "washout_guards",
         DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,
         lambda raw, _ctx, _label: bool(raw),
@@ -239,6 +271,8 @@ def layout_persist_values(ctx: PersistCtx) -> dict[str, Any]:
         "transition_unit": runtime.transition_unit,
         "transition": runtime.transition,
         "seed": runtime.seed,
+        "split_blend_mode": runtime.split_blend_mode,
+        "split_opacity_pct": runtime.split_opacity_pct,
         "washout_guards": runtime.washout_guards,
         "highlight_rolloff": {
             "enabled": runtime.highlight_rolloff.enabled,
@@ -274,6 +308,8 @@ def default_render_layout_runtime_values() -> dict[str, Any]:
         "transition_unit": DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
         "transition": DEFAULT_RENDER_LAYOUT_TRANSITION,
         "seed": DEFAULT_RENDER_LAYOUT_SEED,
+        "split_blend_mode": DEFAULT_RENDER_LAYOUT_SPLIT_BLEND_MODE,
+        "split_opacity_pct": DEFAULT_RENDER_LAYOUT_SPLIT_OPACITY_PCT,
         "locked": DEFAULT_RENDER_LAYOUT_LOCKED,
         "washout_guards": DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,
         "highlight_rolloff": default_highlight_rolloff_runtime_values(),

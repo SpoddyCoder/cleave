@@ -1,6 +1,6 @@
 """Context menu items for every type of layer: what Add layer offers, Rename,
 Move up and Move down, the move across the Post-FX line, and into or out of the
-split screen. The split screen's own row has the first two."""
+split screen. The split screen's own row has the moves alone."""
 
 from __future__ import annotations
 
@@ -64,9 +64,9 @@ def rename_item(
 def move_items(
     layers: LayerRowControls, key: str, id_prefix: str
 ) -> tuple[ContextMenuItem, ...]:
-    """Move the layer *key* names, or the split screen, one place. A layer can
-    also go to the other side of the Post-FX line, and a visualizer into or out
-    of the split screen while it is on. Empty for a layer that is gone, and for
+    """Move the layer *key* names, or the split screen, one place, or to the other
+    side of the Post-FX line, and a visualizer into or out of the split screen
+    while it is on. Empty for a layer that is gone, and for
     an empty split screen. A take holds the visualizers' order, since their
     numbers play it."""
     session = layers.session
@@ -92,11 +92,9 @@ def move_items(
         item("Move up", lambda: layers.step(key, -1), layers.step_refusal(key, -1)),
         item("Move down", lambda: layers.step(key, 1), layers.step_refusal(key, 1)),
     ]
-    if key == SPLIT_SCREEN:
-        return tuple(items)
-    other_side = "below" if session.above_post_fx(key) else "above"
+    other_side = "below" if layers.above_line(key) else "above"
     items.append(item(f"Move {other_side} Post-FX", lambda: layers.cross_line(key)))
-    if session.layout.split and not is_text_key(key):
+    if session.layout.split and key != SPLIT_SCREEN and not is_text_key(key):
         inside = session.layer_in_split(key)
         items.append(
             item(

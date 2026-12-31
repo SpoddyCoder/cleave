@@ -944,6 +944,8 @@ def test_write_session_snapshot_persists_layout(tmp_path: Path) -> None:
         "transition_unit": "beats",
         "transition": 1.0,
         "seed": 77,
+        "split_blend_mode": "solid",
+        "split_opacity_pct": 100,
         "washout_guards": False,
     }
 
@@ -1011,6 +1013,8 @@ def test_write_session_snapshot_overwrites_stale_layout(tmp_path: Path) -> None:
         "transition_unit": "beats",
         "transition": 0.0,
         "seed": 0,
+        "split_blend_mode": "solid",
+        "split_opacity_pct": 100,
         "washout_guards": True,
     }
 

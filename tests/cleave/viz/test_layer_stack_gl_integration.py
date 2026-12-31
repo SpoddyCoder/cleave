@@ -419,6 +419,7 @@ def test_crossing_the_line_wipes_the_split(frames) -> None:
     frames.draw(1.0)
     before = share()
     assert 0.3 < before < 0.7
+    session.layers["layer_1"].in_split = False
     frames.order(TEXT, "layer_1", POST_FX_LINE, "layer_2")
     closing = []
     for t_sec in (1.1, 1.35, 1.6, 1.85, 2.5):
@@ -426,6 +427,7 @@ def test_crossing_the_line_wipes_the_split(frames) -> None:
         closing.append(share())
     assert closing == sorted(closing, reverse=True)
     assert before > closing[2] > closing[-1] == 0.0
+    session.layers["layer_1"].in_split = True
     frames.order(TEXT, POST_FX_LINE, "layer_1", "layer_2")
     opening = []
     for t_sec in (2.6, 2.85, 3.1, 3.35, 4.5):
@@ -479,3 +481,48 @@ def test_the_panel_cache_changes_no_pixels(frames) -> None:
     frames.panel_cache = CardPanelCaches()
     assert np.array_equal(frames.draw(), rendered)
     assert np.array_equal(frames.draw(), rendered)
+
+
+@pytest.mark.parametrize("feather", [0, 40])
+@pytest.mark.parametrize("output", [SDR_OUTPUT, HDR], ids=["sdr", "hdr"])
+def test_the_split_above_the_line_goes_over_the_finished_picture(
+    frames, feather, output
+) -> None:
+    _split(frames)
+    layout = frames.session.layout
+    layout.feather_pct = feather
+    frames.order("layer_1", "layer_2", POST_FX_LINE, TEXT)
+    hidden = frames.draw(output=output)
+    # What it is drawn over, which is all the light meters see.
+    assert frames.probed is not None
+    assert _text(frames.probed).min() > 0.5
+    assert np.ptp(_text(frames.probed)) < STEP
+    assert _is(_corner(frames.probed), (0.0, 0.0, 0.0))
+    assert {int(colour.argmax()) for colour in hidden[5]} == {0, 1}
+    assert _text(hidden).min() < 0.3
+    layout.split_blend_mode = "screen"
+    over = frames.draw(output=output)
+    assert _text(over).min() > _text(hidden).min() + 0.2
+    assert np.allclose(over[5], hidden[5], atol=3 * STEP)
+    # A layer in front of it there still shows whole.
+    frames.order(TEXT, "layer_1", "layer_2", POST_FX_LINE)
+    layout.split_blend_mode = "solid"
+    white = (
+        (float(pq_encode(HDR.sdr_white_nits)),) * 3 if output is HDR else WHITE
+    )
+    assert _is(_text(frames.draw(output=output)), white, atol=3.0 / 255.0)
+    # With the visualizers blanked, it goes too.
+    assert _corner(frames.draw(blank=True)).max() < 3 * STEP
+
+
+@pytest.mark.parametrize("blend", ["cover", "colour", "difference"])
+def test_every_kind_of_blend_draws_the_split_on_both_sides(frames, blend) -> None:
+    _split(frames)
+    frames.session.layout.split_blend_mode = blend
+    frames.order(POST_FX_LINE, "layer_1", "layer_2", TEXT)
+    below = frames.draw()
+    frames.order("layer_1", "layer_2", POST_FX_LINE, TEXT)
+    above = frames.draw()
+    for frame in (below, above):
+        assert {int(colour.argmax()) for colour in frame[5]} == {0, 1}
+        assert np.isfinite(frame).all()

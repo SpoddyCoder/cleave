@@ -11,6 +11,7 @@ from cleave.config_schema.editor import navigator_lists_layer_pages
 from cleave.viz.config_pages import available_config_page_ids, is_config_page
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.inspector import InspectorRow, build_inspector_rows
+from cleave.viz.layer_visibility import hidden_by_split
 from cleave.viz.navigator import (
     NavNode,
     all_navigator_ids,
@@ -344,6 +345,9 @@ class NavigatorControls:
             self._controls.shell_focus.nav_expanded,
             layer_pages=navigator_lists_layer_pages(
                 self._controls.cfg.editor.navigator_sections
+            ),
+            hidden=hidden_by_split(
+                self._controls.session, self._controls.playhead_sec()
             ),
         )
 

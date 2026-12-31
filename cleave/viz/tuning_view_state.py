@@ -120,6 +120,7 @@ from cleave.config_schema.render import (
     default_render_layout_runtime_values,
     default_render_post_fx_runtime_values,
 )
+from cleave.blend_modes import BlendMode
 from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_HARD_CROSSFADE,
     DEFAULT_TIMELINE_SOFT_CROSSFADE,
@@ -572,6 +573,8 @@ class LayoutBlock:
         "transition_unit"
     ]
     seed: int = _RO_LAYOUT_DEFAULTS["seed"]
+    split_blend_mode: BlendMode = _RO_LAYOUT_DEFAULTS["split_blend_mode"]
+    split_opacity_pct: int = _RO_LAYOUT_DEFAULTS["split_opacity_pct"]
     locked: bool = _RO_LAYOUT_DEFAULTS["locked"]
     washout_guards: bool = _RO_LAYOUT_DEFAULTS["washout_guards"]
     highlight_rolloff: HighlightRolloffBlock = field(
@@ -584,6 +587,11 @@ class LayoutBlock:
     def split(self) -> bool:
         return self.mode == "split"
 
+    @property
+    def split_solid(self) -> bool:
+        """``LayoutRuntime.split_solid``, for the panel."""
+        return self.split_blend_mode == "solid" and self.split_opacity_pct >= 100
+
     @classmethod
     def from_runtime(cls, layout: LayoutRuntime) -> LayoutBlock:
         return cls(
@@ -595,6 +603,8 @@ class LayoutBlock:
             transition=layout.transition,
             transition_unit=layout.transition_unit,
             seed=layout.seed,
+            split_blend_mode=layout.split_blend_mode,
+            split_opacity_pct=layout.split_opacity_pct,
             locked=layout.locked,
             washout_guards=layout.washout_guards,
             highlight_rolloff=HighlightRolloffBlock.from_runtime(
@@ -965,7 +975,6 @@ class TuningViewState:
             self.layout.split
             and self.tracks[slot].runtime.in_split
             and not self.tracks[slot].runtime.placed
-            and slot not in self.above_post_fx
         )
 
     @property
@@ -981,10 +990,14 @@ class TuningViewState:
         group = self.split_group
         if not group:
             return True
-        in_front = self.layer_z_order[: self.layer_z_order.index(group[0])]
+        behind = self.layer_z_order[self.layer_z_order.index(group[-1]) + 1 :]
+        covered = self.layout.split_solid and group[0] not in self.above_post_fx
         return any(
-            not self.tracks[slot].runtime.placed and slot not in self.above_post_fx
-            for slot in in_front
+            not self.tracks[slot].runtime.placed
+            and slot not in self.above_post_fx
+            and slot not in group
+            and not (covered and slot in behind)
+            for slot in self.layer_z_order
         )
 
     @property
@@ -1576,7 +1589,7 @@ class TuningViewStateBuilder:
             solo_slot=session.solo_slot,
             solo_active=session.solo_slot is not None,
             layer_order=tuple(session.layer_order),
-            above_post_fx=frozenset(session.drawn_layers(above_post_fx=True)),
+            above_post_fx=frozenset(filter(session.above_post_fx, session.layer_order)),
             text=TextLayersBlock.from_session(
                 session, self.duration_sec, position_sec
             ),

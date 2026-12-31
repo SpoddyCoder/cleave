@@ -60,6 +60,7 @@ from cleave.config_schema.layers import (
 )
 from cleave.layer_order import (
     POST_FX_LINE,
+    SPLIT_SCREEN,
     complete_layer_order,
     gathered,
     is_gathered,
@@ -69,6 +70,8 @@ from cleave.layer_order import (
 from cleave.stem_presence import StemPresenceCache, StemSnap
 from cleave.config_schema.render import (
     DEFAULT_RENDER_LAYOUT_LOCKED,
+    DEFAULT_RENDER_LAYOUT_SPLIT_BLEND_MODE,
+    DEFAULT_RENDER_LAYOUT_SPLIT_OPACITY_PCT,
     DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,
     DEFAULT_RENDER_LAYOUT_TRANSITION,
     default_split_density,
@@ -317,6 +320,8 @@ class LayoutRuntime:
     transition_unit: SongLengthUnit = (
         DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT
     )
+    split_blend_mode: BlendMode = DEFAULT_RENDER_LAYOUT_SPLIT_BLEND_MODE
+    split_opacity_pct: int = DEFAULT_RENDER_LAYOUT_SPLIT_OPACITY_PCT
     locked: bool = DEFAULT_RENDER_LAYOUT_LOCKED
     washout_guards: bool = DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS
     # All three stand down while ``TuningSession.guards_live`` is off.
@@ -329,6 +334,11 @@ class LayoutRuntime:
     @property
     def split(self) -> bool:
         return self.mode == "split"
+
+    @property
+    def split_solid(self) -> bool:
+        """Whether the regions of the split screen hide what is behind them."""
+        return self.split_blend_mode == "solid" and self.split_opacity_pct >= 100
 
     def change_pattern(self, pattern: SplitPattern) -> None:
         """Switch to *pattern*; density follows its default unless hand-set."""
@@ -668,6 +678,9 @@ class SplitMemory:
     counts only while the order is still what it was changed to. Never saved."""
 
     split_on: tuple[tuple[str, ...], tuple[str, ...]] | None = None
+    # The visualizers that turning it on left on the other side of the Post-FX
+    # line, and so out of it.
+    left_out: tuple[str, ...] = ()
     placed: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = field(
         default_factory=dict
     )
@@ -737,6 +750,8 @@ class TuningSession:
     def gather_split(self) -> None:
         """Bring the visualizers of the split screen together, which a project
         file may have apart."""
+        if self.layout.split:
+            self.leave_out_of_split()
         self.layer_order[:] = gathered(self.layer_order, self.split_group or ())
 
     @property
@@ -747,16 +762,36 @@ class TuningSession:
 
     @property
     def split_members(self) -> tuple[str, ...]:
-        """The visualizers that hold a region while split screen is on, whether
-        it is or not."""
-        below = self.layer_order[self.layer_order.index(POST_FX_LINE) + 1 :]
+        """The visualizers in the split screen, or while it is off, those that
+        turning it on would put in it."""
+        members = self._split_candidates()
+        return members if self.layout.split else self._on_one_side(members)
+
+    def _split_candidates(self) -> tuple[str, ...]:
         return tuple(
             slot
-            for slot in visualizer_slots(below)
+            for slot in self.layer_z_order
             if (layer := self.layers.get(slot)) is not None
             and layer.in_split
             and not layer.placed
         )
+
+    def _on_one_side(self, slots: tuple[str, ...]) -> tuple[str, ...]:
+        """Those of *slots* below the Post-FX line, or all when none is."""
+        line = self.layer_order.index(POST_FX_LINE)
+        below = tuple(s for s in slots if self.layer_order.index(s) > line)
+        return below or slots
+
+    def leave_out_of_split(self) -> tuple[str, ...]:
+        """Take out of the split screen the visualizers above the Post-FX line,
+        when others that would be in it are below. Without this, bringing them
+        together would carry those across the line. Returns the ones taken out."""
+        slots = self._split_candidates()
+        stay = self._on_one_side(slots)
+        left_out = tuple(slot for slot in slots if slot not in stay)
+        for slot in left_out:
+            self.layers[slot].in_split = False
+        return left_out
 
     @property
     def layer_z_order(self) -> tuple[str, ...]:
@@ -779,36 +814,42 @@ class TuningSession:
         return order.index(key) < order.index(POST_FX_LINE)
 
     def drawn_layers(self, *, above_post_fx: bool) -> tuple[str, ...]:
-        """The layers on one side of the Post-FX line, front to back, without
-        those behind the split screen. While one preset is judged plainly, the
-        visualizers alone, all below the line."""
+        """What is drawn on one side of the Post-FX line, front to back: the row
+        keys of the layers, with :data:`SPLIT_SCREEN` in place of the visualizers
+        in the split screen. While one preset is judged plainly, the visualizers
+        alone, all below the line."""
         if not render_sections_active(self):
             return () if above_post_fx else self.layer_z_order
         line = self.layer_order.index(POST_FX_LINE)
-        if above_post_fx:
-            return tuple(self.layer_order[:line])
-        hidden = self.behind_split
-        return tuple(key for key in self.layer_order[line + 1 :] if key not in hidden)
+        side = self.layer_order[:line] if above_post_fx else self.layer_order[line + 1 :]
+        group = (self.split_group or ()) if self.draws_split else ()
+        return tuple(
+            SPLIT_SCREEN if group and key == group[0] else key
+            for key in side
+            if key not in group[1:]
+        )
 
     @property
     def draws_split(self) -> bool:
         """Whether the split screen is drawn. It is not while nobody is in it, nor
-        while one preset is judged plainly, nor while a visualizer behind it is
-        shown alone, which it would hide."""
+        while one preset is judged plainly."""
+        return bool(self.split_group) and render_sections_active(self)
+
+    @property
+    def split_above_post_fx(self) -> bool:
+        """Whether the split screen is above the Post-FX line."""
         group = self.split_group
-        if not group or not render_sections_active(self):
-            return False
-        alone = self.solo_slot if self.audition is None else self.audition.slot
-        return alone is None or alone not in self._after(group[-1])
+        return bool(group) and self.above_post_fx(group[0])
 
     @property
     def behind_split(self) -> tuple[str, ...]:
-        """The layers the split screen hides, which is opaque, front to back."""
+        """The layers behind the split screen, front to back. Whether it hides
+        them is ``layer_visibility.hidden_by_split``."""
         group = self.split_group
-        return self._after(group[-1]) if group and self.draws_split else ()
-
-    def _after(self, key: str) -> tuple[str, ...]:
-        return tuple(self.layer_order[self.layer_order.index(key) + 1 :])
+        if not group:
+            return ()
+        after = self.layer_order[self.layer_order.index(group[-1]) + 1 :]
+        return tuple(key for key in after if key != POST_FX_LINE)
 
     def stands_apart(self, slot: str) -> bool:
         """Whether *slot* sits over the picture instead of building it: in a box
@@ -818,39 +859,34 @@ class TuningSession:
     def layer_in_split(self, slot: str) -> bool:
         """Whether *slot* holds a region of the split screen.
 
-        One left out of it, placed, or above the Post-FX line never does: it
-        draws on its own, with its own blend mode, opacity, and clip fades, as
-        with split screen off.
+        One left out of it or placed never does: it draws on its own, with its
+        own blend mode, opacity, and clip fades, as with split screen off.
         """
-        return (
-            self.layout.split
-            and self.layers[slot].in_split
-            and not self.stands_apart(slot)
-        )
+        layer = self.layers[slot]
+        return self.layout.split and layer.in_split and not layer.placed
 
     def stacks(self, slot: str) -> bool:
         """Whether *slot* helps build the picture by adding its light to what is
-        behind it, so the frame can wash out: not in the split screen or behind
-        it, nor apart from the picture. The limiter dims only these."""
-        if self.stands_apart(slot):
+        behind it, or has light added over it, so the frame can wash out. One in
+        the split screen does not, nor one behind it while it is solid at full
+        opacity, nor one apart from the picture. The limiter dims only these."""
+        if self.stands_apart(slot) or self.layer_in_split(slot):
             return False
-        group = self.split_group
-        if not group:
-            return True
-        return slot not in group and slot not in self._after(group[-1])
+        covered = self.layout.split_solid and not self.split_above_post_fx
+        return not covered or slot not in self.behind_split
 
     def guarded(self, slot: str) -> bool:
         """Whether the per layer Washout Guards act on *slot*. A placed one counts
-        only while no visualizer is in the split screen."""
-        if self.split_group:
+        only while no split screen is part of the picture they work on."""
+        if self.split_group and not self.split_above_post_fx:
             return self.stacks(slot)
         return not self.above_post_fx(slot)
 
     @property
     def guards_act(self) -> bool:
         """Whether the Washout Guards have anything to act on. The regions of a
-        split never add up, so they need a visualizer over it. That goes by how
-        the layers are set up and not by the playhead, so the look does not jump
+        split never add up, so they need a visualizer over it, or behind it where
+        it lets that show. That goes by how the layers are set up and not by the playhead, so the look does not jump
         as clips come and go."""
         return not self.split_group or any(map(self.stacks, self.layer_z_order))
 
@@ -1001,6 +1037,8 @@ def layout_runtime_from_cfg(
             transition=layout.transition,
             transition_unit=layout.transition_unit,
             seed=layout.seed,
+            split_blend_mode=layout.split_blend_mode,
+            split_opacity_pct=layout.split_opacity_pct,
             highlight_rolloff=replace(
                 default_highlight_rolloff_runtime(),
                 enabled=layout.highlight_rolloff.enabled,

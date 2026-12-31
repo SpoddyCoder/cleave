@@ -61,13 +61,13 @@ To move a layer to the other side, drag it across the line, or right-click it an
 
 Double-click the line to open the Post-FX page. The line is dimmed while every Post-FX effect is off, and still decides what the Washout Guards cover. The **post-fx** row on a layer's own page says which side the layer is on: **applies**, or **skipped (above the line)**.
 
-With [split screen](layout-and-mixer.md) on, a visualizer above the line is never in the split screen, and is drawn over it.
+With [split screen](layout-and-mixer.md) on, the whole split screen is on one side of the line. Move it across by dragging its row, or with **Move above Post-FX** or **Move below Post-FX** in its right-click menu. Moving one of its visualizers across alone takes that one out.
 
 ## The split screen in the list
 
 While [split screen](layout-and-mixer.md) is on, the Layers list has a **Split screen** row, in the navigator and on the Layers page, with the visualizers in it indented underneath. They share the frame in regions. Every other layer is an ordinary one, in front of the split screen or behind it, so the list shows what is drawn. A full-frame visualizer in front of it, such as sparkles over the regions, keeps its own blend mode, opacity, and clip fades, and still gets Post-FX.
 
-The split screen covers the whole frame, so it hides every layer behind it. Those layers have a crossed-out eye icon in the navigator, are grey on the timeline strip, and say **hidden by the split screen** when you ask [why they are not on screen](#is-a-layer-on-screen).
+The split screen starts solid, so its regions hide every layer behind it. Those layers have a crossed-out eye icon in the navigator, are grey on the timeline strip, and say **hidden by the split screen** when you ask [why they are not on screen](#is-a-layer-on-screen). They come into view while none of the visualizers in it is on screen. To let them show through the regions, change the split screen's [blend mode or opacity](layout-and-mixer.md#blending-the-split-screen) on the Mixer.
 
 | To | Do this |
 | --- | --- |
@@ -76,11 +76,11 @@ The split screen covers the whole frame, so it hides every layer behind it. Thos
 | Move the whole split screen | Drag the **Split screen** row, or select it and press M, then Up/Down. |
 | Change the regions | Click the **Split screen** row, which opens Layout > [Regions](layout-and-mixer.md#regions). |
 
-**Move up**, **Move down**, and M take a visualizer into or out of the split screen as they pass its edge. Text and [placed visualizers](#placement) cannot be in it, so they pass it as one place. The split screen stays below the Post-FX line: drag a visualizer out of it to put it above. If a visualizer goes in or out while the song plays, the regions wipe to make room or close up.
+**Move up**, **Move down**, and M take a visualizer into or out of the split screen as they pass its edge. Text and [placed visualizers](#placement) cannot be in it, so they pass it as one place. If a visualizer goes in or out while the song plays, the regions wipe to make room or close up.
 
 A locked visualizer cannot be moved in or out, but it moves with the whole split screen. Layout's lock holds the **Split screen** row. While you [record a take](timeline.md#recording-a-take), only text can move.
 
-Turning split screen on brings its visualizers together where the rearmost one is, which can change their numbers. Turning it off puts the layers back in their old order, if you have not moved, added, or deleted any since. Ctrl+Z undoes either. With no visualizer in the split screen the row is empty, at the end of the list, and everything draws as it does with split screen off.
+Turning split screen on brings its visualizers together where the rearmost one is, which can change their numbers. If they are on both sides of the Post-FX line, those above it are left out of the split screen. Turning it off puts the layers back in their old order, if you have not moved, added, or deleted any since. Ctrl+Z undoes either. With no visualizer in the split screen the row is empty, at the end of the list, and everything draws as it does with split screen off.
 
 On the timeline strip there is no extra row: a bar at the left joins the rows that are in the split screen, and dragging rows there works the same way.
 
@@ -205,7 +205,7 @@ The **on screen now** line on a layer's page answers for the playhead: **yes**, 
 | no more clips | The layer has played its last clip. |
 | row has no clips | Add clips by hand. A visualizer's row can also be [filled](timeline.md#filling-and-clearing-rows), or recorded in a take. |
 | stem has no sound | Give the visualizer another stem, or clips of its own. |
-| hidden by the split screen | The layer is behind [the split screen](#the-split-screen-in-the-list), which covers the frame. Move it in front. |
+| hidden by the split screen | The layer is behind [the split screen](#the-split-screen-in-the-list), which covers the frame. Move it in front, or [let it show through](layout-and-mixer.md#blending-the-split-screen). |
 | hidden in this take | You took the visualizer out in the take you are recording. Press its number to bring it back. |
 
 A layer counts as on screen while it fades in or out. It is about the song: a text layer held on the preview while you edit it can still say no, because it does not play at that moment.

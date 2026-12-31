@@ -701,6 +701,8 @@ def test_persist_layout_round_trip() -> None:
                     "transition_unit": "seconds",
                     "transition": 0.8,
                     "seed": 99,
+                    "split_blend_mode": "cover",
+                    "split_opacity_pct": 70,
                     "locked": True,
                 },
             }
@@ -730,6 +732,8 @@ def test_persist_layout_round_trip() -> None:
         "transition_unit": "seconds",
         "transition": 0.8,
         "seed": 99,
+        "split_blend_mode": "cover",
+        "split_opacity_pct": 70,
         "washout_guards": True,
     }
     round_trip = parse_render_section({"render": payload})
@@ -743,6 +747,8 @@ def test_persist_layout_round_trip() -> None:
         seed=99,
         transition=0.8,
         transition_unit="seconds",
+        split_blend_mode="cover",
+        split_opacity_pct=70,
         locked=True,
     )
 
@@ -1152,3 +1158,13 @@ def test_soft_layout_1d_two_to_three_moves_before_half(
     assert near_keep > near_new
     assert sixth_new < sixth_keep
     assert not np.allclose(at_25, at_0)
+
+
+def test_split_blend_and_opacity_are_checked() -> None:
+    from cleave.config_schema.render import clamp_split_opacity_pct
+
+    assert [clamp_split_opacity_pct(value) for value in (-5, 40, 250)] == [0, 40, 100]
+    layout = parse_render_section({"render": {"fps": 24, "layout": {}}}).layout
+    assert (layout.split_blend_mode, layout.split_opacity_pct) == ("solid", 100)
+    with pytest.raises((ValueError, SystemExit)):
+        parse_render_section({"render": {"layout": {"split_blend_mode": "sparkle"}}})

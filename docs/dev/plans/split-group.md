@@ -2,7 +2,7 @@
 
 Make the split screen one group in the Layers list. Visualizers in the group share the frame in regions. Every other layer is an ordinary one that goes in front of the group or behind it, and the list matches what is drawn.
 
-Status: the [names](#names) are changed and step 1 is built. Its [Washout Guards](#washout-guards) still need checking by eye on real songs. The [trial](#trial) for step 2 is done, its code is removed, and step 2 is worth building. It is next, and not started.
+Status: the [names](#names) are changed and step 1 is built. [Step 2](#step-2-blend-mode-and-opacity-for-the-split) is built. Left to do: check the [Washout Guards](#washout-guards) by eye on real songs, over the split screen and behind it, and look at the Mixer card in the editor.
 
 ---
 
@@ -193,6 +193,14 @@ The trial code is removed. Commit `700fbeb3` has it, as a starting point for the
 4. Washout Guards with a visualizer behind the split.
 5. The **Split screen** card on the Mixer.
 6. Measure 4K preview and render. Then changelog, README, user guide, and help column.
+
+### As built
+
+- `render.layout` has `split_blend_mode` and `split_opacity_pct`. The Mixer card has them as **blend mode** and **opacity**, under the same headings as the other cards.
+- The split goes straight onto the frame when it is solid at 100%, below the Post-FX line, and either nothing is behind it or its regions fill the frame. Otherwise it goes through the buffer.
+- A visualizer is in the split screen whichever side of the line the group is on. Where the ones that would be in it are on both sides, turning split screen on leaves out those above.
+- `GlMaskedCompositor` cuts, not wipes, on a seek or while paused, so an empty split shows what is behind at once then.
+- Measured at 4K on an RTX 5080 through WSL, compositing three flat layers, not a real project. An ordinary split took 0.3 to 0.6 ms a frame before and after. With a visualizer behind, cover took 0.6 to 0.9 ms and solid at 70% took 0.5 to 0.7 ms.
 
 **Done when** each blend mode works on the split in the preview, a render, and an HDR render, with hard and feathered regions, and an ordinary split runs at the same frame rate as before.
 

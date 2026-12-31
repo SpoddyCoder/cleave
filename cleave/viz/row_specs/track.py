@@ -157,8 +157,6 @@ def _out_of_split_because(state: TuningViewState, desc: RowDescriptor) -> str | 
     """Why the visualizer cannot be in the split screen, or None."""
     if _track_block(state, desc).runtime.placed:
         return "A placed visualizer is never in the split screen"
-    if desc.slot in state.above_post_fx:
-        return "A visualizer above the Post-FX line is never in the split screen"
     return None
 
 
@@ -1579,7 +1577,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
             "On gives this visualizer a region of the split screen. Off takes it out, to just in front: it fills the frame with its own blend mode, opacity, and clip fades.",
-            "A placed visualizer, and one above the Post-FX line, is never in the split screen.",
+            "A placed visualizer is never in the split screen.",
         ),
         parent_group="track",
     ),

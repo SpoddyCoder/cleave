@@ -11,6 +11,7 @@ from cleave.config import _parse_layers
 from cleave.config_snapshot import persisted_session_payload
 from cleave.layer_order import (
     POST_FX_LINE,
+    SPLIT_SCREEN,
     complete_layer_order,
     moved_among,
     visualizer_slots,
@@ -96,6 +97,7 @@ def test_new_text_goes_just_above_the_line_or_behind_the_layer_named() -> None:
 def test_which_side_of_the_line_a_layer_is_on() -> None:
     session: TuningSession = make_controls(text_layers=[text_layer(layer_id="text_1")]).session
     session.layout.mode = "split"
+    session.layers["layer_1"].in_split = False
     set_layer_order(session, ["layer_1", POST_FX_LINE, A, "layer_2"])
     assert session.above_post_fx("layer_1")
     assert not any(session.above_post_fx(key) for key in (A, "layer_2", "gone"))
@@ -104,7 +106,7 @@ def test_which_side_of_the_line_a_layer_is_on() -> None:
         True,
     ]
     assert session.drawn_layers(above_post_fx=True) == ("layer_1",)
-    assert session.drawn_layers(above_post_fx=False) == (A, "layer_2")
+    assert session.drawn_layers(above_post_fx=False) == (A, SPLIT_SCREEN)
     # One preset is judged plainly: no text, and no line.
     session.settings.editor_mode = "preset_curation"
     assert not session.above_post_fx("layer_1")

@@ -126,9 +126,8 @@ def gathered(order: Sequence[str], group: Collection[str]) -> list[str]:
 def moves(start: Arrangement, key: str, *, can_join: bool) -> list[Arrangement]:
     """Every arrangement that moving *key* from *start* can give, front to back,
     *start* among them. *key* is a layer, the Post-FX line, or the group's own
-    row, which moves its visualizers as one. The group and the line never pass
-    each other. *can_join* says whether *key* may hold a region: anything else
-    passes the whole group as one place.
+    row, which moves its visualizers as one. *can_join* says whether *key* may
+    hold a region: anything else passes the whole group as one place.
 
     Beside the group there are two for one place in the order: in the group, and
     out of it.
@@ -164,27 +163,16 @@ def moves(start: Arrangement, key: str, *, can_join: bool) -> list[Arrangement]:
                 found.append(joined)
             if at == last:
                 found.append(apart)
-    if key == POST_FX_LINE and group:
-        found = [move for move in found if move.order.index(key) <= first]
-    line = [move.order.index(POST_FX_LINE) for move in found if POST_FX_LINE in move.order]
-    if not line:
-        return found
-    # Nothing above the line holds a region.
-    return [
-        move
-        for move, at in zip(found, line, strict=True)
-        if not move.group or move.order.index(move.group[0]) > at
-    ]
+    return found
 
 
 def _group_moves(order: Sequence[str], group: tuple[str, ...]) -> list[Arrangement]:
     if not group:
         return []
     rest = [key for key in order if key not in group]
-    front = rest.index(POST_FX_LINE) + 1 if POST_FX_LINE in rest else 0
     return [
         Arrangement((*rest[:at], *group, *rest[at:]), group)
-        for at in range(front, len(rest) + 1)
+        for at in range(len(rest) + 1)
     ]
 
 

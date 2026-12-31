@@ -28,7 +28,7 @@ from cleave.preset_playlist import PresetPlaylist  # noqa: E402
 from cleave.viz.layer import StemLayer  # noqa: E402
 from cleave.viz.layer_pipeline import LayerFramePipeline  # noqa: E402
 from cleave.viz.layer_placement import apply_layer_placements  # noqa: E402
-from cleave.viz.session import LayerRuntime, TuningSession  # noqa: E402
+from cleave.viz.session import LayerRuntime, TuningSession, set_layer_order  # noqa: E402
 
 W, H = 160, 90
 SLOTS = ("a", "b", "c")
@@ -90,6 +90,10 @@ class _Frames:
             layer = self.session.layers[slot]
             layer.placed, layer.placement = slot in slots, BOX
             self.layers[slot].fbo.blend_mode = "solid" if slot in slots else "screen"
+        # As placing one does, in front of the split.
+        rest = [key for key in self.session.layer_order if key not in SLOTS]
+        order = sorted(SLOTS, key=lambda slot: slot not in slots)
+        set_layer_order(self.session, [*rest, *order])
 
     def draw(self, t_sec: float) -> np.ndarray:
         apply_layer_placements(self.session, self.layers, t_sec)
@@ -139,7 +143,7 @@ def test_the_other_layers_divide_the_whole_frame(frames) -> None:
     placed = frames.draw(1.0)
     inside = _in_box()
     assert np.allclose(placed[~inside], without[~inside], atol=STEP)
-    # The last layer in z-order still sits over the regions.
+    # It sits over the regions.
     assert np.allclose(placed[inside], COLOURS["b"], atol=STEP)
     assert len(frames.masked.region_shares(1.0)) == 2
 

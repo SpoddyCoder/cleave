@@ -11,7 +11,6 @@ from __future__ import annotations
 from collections.abc import Collection, Sequence
 
 from cleave.layer_order import (
-    POST_FX_LINE,
     Arrangement,
     arrangement,
     gathered,
@@ -31,21 +30,17 @@ def arrangement_of(session: TuningSession) -> Arrangement:
 
 def can_hold_region(session: TuningSession, key: str) -> bool:
     """Whether *key* names a visualizer that may be in the split screen: any that
-    is not placed. Its place in the order decides the rest."""
+    is not placed."""
     layer = session.layers.get(key)
     return layer is not None and not layer.placed
 
 
-def _below_line(order: Sequence[str]) -> Sequence[str]:
-    return order[order.index(POST_FX_LINE) + 1 :]
-
-
 def arrange(session: TuningSession, wanted: Arrangement) -> None:
     """Put the layers in *wanted*'s order, with its visualizers and no others in
-    the split screen. One that is placed or above the Post-FX line keeps its own
-    setting, which has no effect there."""
+    the split screen. One that is placed keeps its own setting, which has no
+    effect until it is not."""
     if wanted.group is not None:
-        for slot in _below_line(wanted.order):
+        for slot in visualizer_slots(wanted.order):
             if can_hold_region(session, slot):
                 session.layers[slot].in_split = slot in wanted.group
     _reorder(session, wanted.order)
@@ -89,10 +84,20 @@ def set_split_screen(session: TuningSession, on: bool) -> None:
     before, after = tuple(session.layer_order), _order_switched(session, on)
     if session.layout.split == on:
         return
-    session.layout.mode = "split" if on else "stack"
-    _reorder(session, after)
     if on:
+        left_out = session.leave_out_of_split()
+        session.layout.mode = "split"
+        _reorder(session, after)
         session.split_memory.split_on = (before, after)
+        session.split_memory.left_out = left_out
+        return
+    memory = session.split_memory
+    restores = _remembered(session, memory.split_on, ()) is not None
+    session.layout.mode = "stack"
+    _reorder(session, after)
+    if restores:
+        for slot in memory.left_out:
+            session.layers[slot].in_split = True
 
 
 def _beside(order: Order, group: Sequence[str], slot: str, *, inside: bool) -> Order:
@@ -111,11 +116,7 @@ def set_in_split(session: TuningSession, slot: str, on: bool) -> None:
     Where it can hold no region now, only its setting changes."""
     group = session.split_group
     layer = session.layers[slot]
-    if (
-        group is None
-        or not can_hold_region(session, slot)
-        or slot not in _below_line(session.layer_order)
-    ):
+    if group is None or not can_hold_region(session, slot):
         layer.in_split = on
     elif (slot in group) != on:
         others = [member for member in group if member != slot]
@@ -132,7 +133,7 @@ def _order_placed(session: TuningSession, slot: str, placed: bool) -> Order:
         return order
     if placed:
         return _beside(order, group, slot, inside=False) if slot in group else order
-    if not layer.in_split or slot not in _below_line(order):
+    if not layer.in_split:
         return order
     held = _remembered(session, session.split_memory.placed.get(slot), (*group, slot))
     return held or _beside(order, group, slot, inside=True)

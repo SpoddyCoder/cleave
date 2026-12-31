@@ -10,6 +10,7 @@ from cleave.song_markers import DEFAULT_SONG_MARKER_TYPE, format_marker_time
 from cleave.stems import StemSource, stem_phrase
 from cleave.config import TextLayerConfig
 from cleave.viz.layer_mutations import SWITCH_DURING_TAKE_REASON
+from cleave.viz.layer_visibility import hidden_by_split
 from cleave.viz.navigator import (
     BEHIND_SPLIT_TOOLTIP,
     named_visualizer_tooltip,
@@ -297,7 +298,8 @@ class StripPointerRouter:
         session = self._ctx.controls.session
         if key in (session.split_group or ()):
             return "In the split screen"
-        return BEHIND_SPLIT_TOOLTIP if key in session.behind_split else ""
+        hidden = hidden_by_split(session, self._ctx.controls.playhead_sec())
+        return BEHIND_SPLIT_TOOLTIP if key in hidden else ""
 
     def _text_layer(self, row: int | None) -> TextLayerConfig | None:
         """The text on strip *row*, or None on a layer row."""

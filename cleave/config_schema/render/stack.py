@@ -1,8 +1,8 @@
-"""Stack-only render settings: highlight rolloff, chroma boost, and the visual limiter.
+"""Washout Guards render settings: highlight rolloff, chroma boost, and the visual limiter.
 
-All three live under ``render.layout``. They act only while the layout is
-stack; under split each pixel is a weighted mix of at most the brightest
-layer, so nothing piles up to clip, crowd, or wash out.
+All three live under ``render.layout``. They act on visualizers that lie over
+one another. In the split screen each pixel is a weighted mix of at most the
+brightest layer, so nothing piles up to clip, crowd, or wash out.
 """
 
 from __future__ import annotations

@@ -54,6 +54,19 @@ def test_they_act_once_a_visualizer_is_over_the_split(controls) -> None:
     assert not _acts(controls)
     set_layer_order(session, [POST_FX_LINE, V2, V3, V1])
     assert not _acts(controls)
+    # Behind the split, once that lets it show.
+    session.layout.split_blend_mode = "cover"
+    assert _acts(controls)
+    session.layout.split_blend_mode = "solid"
+    session.layout.split_opacity_pct = 70
+    assert _acts(controls)
+    session.layout.split_opacity_pct = 100
+    # With the split above the line, those below it are a picture of their own.
+    set_layer_order(session, [V2, V3, POST_FX_LINE, V1])
+    assert _acts(controls)
+    set_layer_order(session, [V1, V2, V3, POST_FX_LINE])
+    assert not _acts(controls)
+    set_layer_order(session, [POST_FX_LINE, V2, V3, V1])
     # Nobody in the split: they stack, as with it off.
     for layer in session.layers.values():
         layer.in_split = False
@@ -66,6 +79,16 @@ def test_they_leave_the_regions_alone(controls) -> None:
     frame = LimiterFrameState.from_session(session)
     assert frame.exempt_slots == {V2, V3}
     assert [slot for slot in session.layers if session.guarded(slot)] == [V1]
+    # Behind a split that lets it show, it is still the only one.
+    set_layer_order(session, [POST_FX_LINE, V2, V3, V1])
+    session.layout.split_blend_mode = "screen"
+    frame = LimiterFrameState.from_session(session)
+    assert frame.exempt_slots == {V2, V3} and frame.over_split
+    # Above the line, the split's light is not in what the limiter reads.
+    set_layer_order(session, [V2, V3, POST_FX_LINE, V1])
+    frame = LimiterFrameState.from_session(session)
+    assert frame.exempt_slots == {V2, V3} and not frame.over_split
+    set_layer_order(session, [POST_FX_LINE, V1, V2, V3])
     session.layout.mode = "stack"
     frame = LimiterFrameState.from_session(session)
     assert not frame.exempt_slots and not frame.over_split

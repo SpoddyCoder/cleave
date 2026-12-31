@@ -24,9 +24,11 @@ from cleave.config_schema.render import (
     clamp_visual_limiter_release,
     clamp_visual_limiter_threshold,
     clamp_split_feather_pct,
+    clamp_split_opacity_pct,
     LAYOUT_TRANSITION_MAX,
     clamp_layout_transition,
 )
+from cleave.blend_modes import BLEND_MODES
 from cleave.choice import step_choice
 from cleave.config_schema.render.layout import SPLIT_SEED_MAX
 from cleave.song_length import (
@@ -190,6 +192,18 @@ class LayoutControls:
         self.session.layout.feather_pct = clamp_split_feather_pct(
             feather_pct
         )
+
+    def step_split_blend(self, *, delta: int) -> None:
+        """How the split screen, as one layer, goes over what is behind it."""
+        layout = self.session.layout
+        if not layout.locked:
+            layout.split_blend_mode = step_choice(
+                BLEND_MODES, layout.split_blend_mode, delta
+            )
+
+    def set_split_opacity_pct(self, opacity_pct: int) -> None:
+        if not self.session.layout.locked:
+            self.session.layout.split_opacity_pct = clamp_split_opacity_pct(opacity_pct)
 
     def set_seed(self, seed: int) -> None:
         self.session.layout.seed = int(seed)

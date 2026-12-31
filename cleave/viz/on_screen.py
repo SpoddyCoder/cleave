@@ -18,7 +18,7 @@ from cleave.layer_order import text_layer_key
 from cleave.text_layers import TextClip, text_clip_at
 from cleave.timeline import LEVEL_EPS, TimelineClip, lane_clips
 from cleave.viz.editor_mode_controls import curation_focus_slot
-from cleave.viz.layer_visibility import timeline_level_multiplier
+from cleave.viz.layer_visibility import hidden_by_split, timeline_level_multiplier
 from cleave.viz.row_lanes import row_lane
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import row_name
@@ -82,7 +82,7 @@ def layer_on_screen(
     layer = session.layers[slot]
     if not layer.enabled:
         return OnScreen(LAYER_OFF)
-    if slot in session.behind_split:
+    if slot in hidden_by_split(session, t_sec):
         return OnScreen(BEHIND_SPLIT)
     if timeline_level_multiplier(session, slot, t_sec) > LEVEL_EPS:
         return ON_SCREEN
@@ -103,7 +103,7 @@ def text_on_screen(
     """Whether a text layer is on screen at *t_sec*. Solo leaves text alone."""
     if not layer.enabled:
         return OnScreen(LAYER_OFF)
-    if text_layer_key(layer.id) in session.behind_split:
+    if text_layer_key(layer.id) in hidden_by_split(session, t_sec):
         return OnScreen(BEHIND_SPLIT)
     if text_clip_at(layer.clips, t_sec) is not None:
         return ON_SCREEN

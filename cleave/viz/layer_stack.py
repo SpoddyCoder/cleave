@@ -14,9 +14,9 @@ from dataclasses import dataclass, field
 import pygame
 
 from cleave.config import TextCardConfig
-from cleave.gl_compositor import GlCompositor
+from cleave.gl_compositor import GlCompositor, LayerFbo
 from cleave.gl_post_process import GlPostProcess
-from cleave.layer_order import text_layer_id_of
+from cleave.layer_order import SPLIT_SCREEN, text_layer_id_of
 from cleave.viz.layer import StemLayer
 from cleave.viz.session import TuningSession
 from cleave.viz.text_cards import (
@@ -140,15 +140,21 @@ def draw_layers(
     keys: Sequence[str],
     t_sec: float,
     text: FrameText,
+    *,
+    split: LayerFbo | None = None,
 ) -> None:
     """Draw the layers *keys* names, front to back, over what the frame holds.
 
-    A visualizer *layers_by_slot* does not have is left out. Not to be called
+    *split* is the split screen's own picture, for its key. It is left out
+    without one, as is a visualizer *layers_by_slot* does not have. Not to be called
     inside ``GlPostProcess.batch``: a shader blend saves GL state itself.
     """
     for key in reversed(keys):
         layer_id = text_layer_id_of(key)
         if layer_id is not None:
             _draw_text(compositor, session, layer_id, t_sec, text)
+        elif key == SPLIT_SCREEN:
+            if split is not None:
+                compositor.draw_layer(split, post_process)
         elif key in layers_by_slot:
             compositor.draw_layer(layers_by_slot[key].fbo, post_process)

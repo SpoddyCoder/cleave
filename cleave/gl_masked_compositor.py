@@ -19,6 +19,9 @@ Soft path (feather above 0%): one pass per layer. Spatial weights modulate
 opacity, then the layer's GL blend mode, hue tint, and flash (same contract
 as ``GlCompositor.draw_layer``).
 
+With ``held_as_alpha`` the target's alpha is how much of each pixel the regions
+hold, whatever their opacity, and its RGB is scaled by that already.
+
 Under the split layout, layer blend mode and layer opacity do not apply.
 The frame path forces identity blend (``screen``) and treats each layer's
 base opacity as 100% before effect pulse, timeline level, and limiter gain.
@@ -40,6 +43,7 @@ from cleave.layer_blend import (
     LAYER_FLASH_RGB,
     apply_flash_blend,
     apply_layer_blend_mode,
+    apply_region_blend,
 )
 from cleave.layer_composite import LayerCompositeRequest
 from cleave.split_transition import (
@@ -140,6 +144,7 @@ uniform sampler2DArray layers;
 uniform sampler2D mask;
 uniform int layer_count;
 uniform float opacities[8];
+uniform float empty_alpha;
 in vec2 uv;
 out vec4 fragColor;
 
@@ -148,7 +153,7 @@ void main() {
     int idx = int(r * 255.0 + 0.5);
     // No layer owns this pixel (split_mask.EMPTY_LAYER).
     if (idx >= layer_count) {
-        fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+        fragColor = vec4(0.0, 0.0, 0.0, empty_alpha);
         return;
     }
     vec4 color = texture(layers, vec3(uv, float(idx)));
@@ -169,6 +174,7 @@ uniform float hue_mix;
 uniform int flash_only;
 uniform vec3 flash_rgb;
 uniform float flash_alpha;
+uniform int held_as_alpha;
 in vec2 uv;
 out vec4 fragColor;
 
@@ -182,7 +188,7 @@ void main() {
     vec3 tint = mix(vec3(1.0), hue_rgb, hue_mix);
     vec3 tinted = color.rgb * tint;
     float op = layer_opacity * w;
-    fragColor = vec4(tinted * op, op);
+    fragColor = vec4(tinted * op, held_as_alpha != 0 ? w : op);
 }
 """
 
@@ -351,6 +357,7 @@ uniform float hue_mix;
 uniform int flash_only;
 uniform vec3 flash_rgb;
 uniform float flash_alpha;
+uniform int held_as_alpha;
 in vec2 uv;
 out vec4 fragColor;
 
@@ -366,7 +373,7 @@ void main() {
     vec3 tint = mix(vec3(1.0), hue_rgb, hue_mix);
     vec3 tinted = color.rgb * tint;
     float op = layer_opacity * w;
-    fragColor = vec4(tinted * op, op);
+    fragColor = vec4(tinted * op, held_as_alpha != 0 ? w : op);
 }
 """
 
@@ -453,6 +460,7 @@ uniform float hue_mix;
 uniform int flash_only;
 uniform vec3 flash_rgb;
 uniform float flash_alpha;
+uniform int held_as_alpha;
 in vec2 uv;
 out vec4 fragColor;
 
@@ -466,7 +474,7 @@ void main() {
     vec3 tint = mix(vec3(1.0), hue_rgb, hue_mix);
     vec3 tinted = color.rgb * tint;
     float op = layer_opacity * weight;
-    fragColor = vec4(tinted * op, op);
+    fragColor = vec4(tinted * op, held_as_alpha != 0 ? weight : op);
 }
 """
 )
@@ -1859,6 +1867,7 @@ class GlMaskedCompositor:
                 held=request.held,
                 song_time_sec=request.song_time_sec,
                 transition=request.transition,
+                held_as_alpha=request.held_as_alpha,
             )
         else:
             self._composite_hard(
@@ -1869,6 +1878,7 @@ class GlMaskedCompositor:
                 held=request.held,
                 song_time_sec=request.song_time_sec,
                 transition=request.transition,
+                held_as_alpha=request.held_as_alpha,
             )
 
     def _composite_hard(
@@ -1881,6 +1891,7 @@ class GlMaskedCompositor:
         held: int,
         song_time_sec: float,
         transition: MaskTransition | None,
+        held_as_alpha: bool,
     ) -> None:
         self._ensure_init()
         assert self._ctx is not None
@@ -1892,7 +1903,7 @@ class GlMaskedCompositor:
         try:
             glBindFramebuffer(GL_FRAMEBUFFER, content_fbo_id)
             glViewport(0, 0, self.content_width, self.content_height)
-            glClearColor(*self._bg)
+            glClearColor(*self._bg[:3], 0.0 if held_as_alpha else self._bg[3])
             glClear(GL_COLOR_BUFFER_BIT)
 
             if layer_count <= 0:
@@ -1929,6 +1940,7 @@ class GlMaskedCompositor:
                     layers,
                     transitioning=True,
                     song_time_sec=song_time_sec,
+                    held_as_alpha=held_as_alpha,
                 )
                 return
 
@@ -1949,6 +1961,7 @@ class GlMaskedCompositor:
             self._masked_prog["mask"].value = 1
             self._masked_prog["layer_count"].value = layer_count
             self._masked_prog["opacities"].value = tuple(opacities)
+            self._masked_prog["empty_alpha"].value = 0.0 if held_as_alpha else 1.0
             self._quad_vao.render(moderngl.TRIANGLE_STRIP)
         finally:
             restore_gl_state(saved, self._ctx)
@@ -1964,6 +1977,7 @@ class GlMaskedCompositor:
         held: int,
         song_time_sec: float,
         transition: MaskTransition | None,
+        held_as_alpha: bool,
     ) -> None:
         self._ensure_init()
         assert self._ctx is not None
@@ -1975,7 +1989,7 @@ class GlMaskedCompositor:
         try:
             glBindFramebuffer(GL_FRAMEBUFFER, content_fbo_id)
             glViewport(0, 0, self.content_width, self.content_height)
-            glClearColor(*self._bg)
+            glClearColor(*self._bg[:3], 0.0 if held_as_alpha else self._bg[3])
             glClear(GL_COLOR_BUFFER_BIT)
 
             if layer_count <= 0:
@@ -2019,6 +2033,7 @@ class GlMaskedCompositor:
                 song_time_sec=song_time_sec,
                 layout_morph=layout_morphing,
                 params=params,
+                held_as_alpha=held_as_alpha,
             )
         finally:
             restore_gl_state(saved, self._ctx)
@@ -2057,6 +2072,7 @@ class GlMaskedCompositor:
         song_time_sec: float,
         layout_morph: bool = False,
         params: SplitMaskParams | None = None,
+        held_as_alpha: bool = False,
     ) -> None:
         weight_array = None
         if layout_morph:
@@ -2091,13 +2107,17 @@ class GlMaskedCompositor:
             prog["layer_tex"].value = 0
             prog["weight_array"].value = 1
 
+        prog["held_as_alpha"].value = 1 if held_as_alpha else 0
         for index, layer in enumerate(layers):
             if index >= MAX_LAYER_COUNT:
                 break
             active = bool(layer.enabled and layer.opacity > 0.0)
             if not active and not transitioning:
                 continue
-            apply_layer_blend_mode(layer.blend_mode)
+            if held_as_alpha:
+                apply_region_blend()
+            else:
+                apply_layer_blend_mode(layer.blend_mode)
             layer_tex = self._bind_layer_tex_mgl(layer)
             layer_tex.use(0)
             if transitioning and not layout_morph:
@@ -2121,7 +2141,10 @@ class GlMaskedCompositor:
             prog["flash_alpha"].value = 0.0
             vao.render(moderngl.TRIANGLE_STRIP)
             if layer.flash_alpha >= LAYER_FLASH_MIN_ALPHA:
-                apply_flash_blend()
+                if held_as_alpha:
+                    apply_region_blend(flash=True)
+                else:
+                    apply_flash_blend()
                 prog["flash_only"].value = 1
                 prog["flash_alpha"].value = float(layer.flash_alpha)
                 vao.render(moderngl.TRIANGLE_STRIP)

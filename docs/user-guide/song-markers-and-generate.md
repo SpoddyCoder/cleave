@@ -142,7 +142,7 @@ Frame fill chooses among the presets in each visualizer's folder, so a folder of
 
 ### What Generate changes
 
-The line under the dialog's settings says how many clips Generate replaces. [Placed visualizers](layers.md#placement), and those above [the Post-FX line](layers.md#the-post-fx-line), are left out altogether, and so are those outside [the split screen](layers.md#the-split-screen-in-the-list) when you arrange as split screen. The line names them: they keep their clips and settings, and one that [follows its stem](timeline.md#visualizers-that-follow-their-stems) goes on following it.
+The line under the dialog's settings says how many clips Generate replaces. [Placed visualizers](layers.md#placement) are left out altogether. So are those above [the Post-FX line](layers.md#the-post-fx-line) when you arrange as layered, and those outside [the split screen](layers.md#the-split-screen-in-the-list) when you arrange as split screen. The line names them: they keep their clips and settings, and one that [follows its stem](timeline.md#visualizers-that-follow-their-stems) goes on following it.
 
 The visualizers Generate arranges get their own clips and stop [following their stems](timeline.md#visualizers-that-follow-their-stems). It arranges visualizers that are off too, and leaves them off; the message says how many, such as "1 visualizer still off".
 

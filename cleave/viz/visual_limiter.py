@@ -6,7 +6,7 @@ frame the Mixer's washout lamp reads, runs a gain-compensated envelope follower
 with ratio-based gain reduction, and multiplies ``StemLayer.limiter_gain`` into
 opacity. The threshold is a washout share, 0 to 1. Cue roles weight which hot
 layers absorb the cut; a clip with no role ducks at the pulse weight. Persisted
-knobs live under ``render.layout.limiter``, and only while the layout is stack.
+knobs live under ``render.layout.limiter``, and only while the guards are live.
 Post-FX solo does not gate this path.
 Attack stays a fixed module constant.
 """
@@ -74,9 +74,10 @@ class LimiterFrameState:
     # Layers whose switch is off, so none of their clips show.
     off_slots: frozenset[str] = frozenset()
     # Layers the limiter never dims: in a box of their own, above the Post-FX
-    # line, in the split screen, or behind it.
+    # line, in the split screen, or hidden behind it.
     exempt_slots: frozenset[str] = frozenset()
-    # Whether the layers it dims are over the split screen, whose light stays.
+    # Whether the layers it dims share the frame it reads with the split screen,
+    # whose light stays.
     over_split: bool = False
 
     @classmethod
@@ -97,7 +98,7 @@ class LimiterFrameState:
             exempt_slots=frozenset(
                 slot for slot in session.layers if not session.stacks(slot)
             ),
-            over_split=session.draws_split,
+            over_split=session.draws_split and not session.split_above_post_fx,
         )
 
 
@@ -166,7 +167,7 @@ def visual_limiter_active(frame: LimiterFrameState) -> bool:
     if not frame.limiter.enabled:
         return False
     # The Washout Guards switch turns the limiter off with them, and so does a
-    # split with no visualizer over it.
+    # split with no visualizer over it or showing behind it.
     if not frame.guards_live:
         return False
     return True
@@ -193,7 +194,7 @@ def compensated_washout(
     The frame's luma is scaled back up by the layers' average gain before it is
     counted; dimming layers mostly darkens what they lift. The split screen
     counts as one more layer at full, since its light is in the frame undimmed:
-    scaled up in full, it would keep the visualizers over it down for good.
+    scaled up in full, it would keep the visualizers around it down for good.
     """
     if not gains:
         return washout_fraction(tone_grid)

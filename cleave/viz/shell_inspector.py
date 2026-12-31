@@ -1154,7 +1154,10 @@ class InspectorPanel:
                 selected=selected,
                 band_left=band_left,
                 two_line=row_is_two_line(desc.kind)
-                or spec.present_style is RowPresentStyle.MIXER_CHANNEL,
+                or (
+                    spec.present_style is RowPresentStyle.MIXER_CHANNEL
+                    and desc.kind is not RowKind.MIXER_SPLIT
+                ),
                 three_line=mixer_card_three_line(state, desc),
                 stepped=inspector_row_stepped(state, desc),
             )

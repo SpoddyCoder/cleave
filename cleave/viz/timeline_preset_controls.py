@@ -121,7 +121,7 @@ _GENERATE_HELP = (
     "Each section is arranged to suit its song marker's type and intensity: how many visualizers play, which one leads, how bright each is, and how often presets change. Back-to-back markers of one type make one longer section, such as a build that rises across all of them. Settings are kept for the rest of the session.",
     "In a split screen timeline every change of visualizers is a wipe. Two or more visualizers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
     "opacity, preset switching, preset folder, and preset list change the same settings on each visualizer's own pages, so the plan shows as planned. keep current leaves them as they are. Ctrl+Z undoes the changes with the rest of Generate. A locked visualizer keeps its clips, so unlock every visualizer it arranges first.",
-    "Placed visualizers, and those above the Post-FX line, are left out: the arrangement treats every visualizer as a full picture. As split screen, it arranges only the visualizers in the split screen; as layered, the others too. One left out keeps its clips, presets, and settings, and goes on following its stem if it does now.",
+    "Placed visualizers are left out, and in a layered timeline those above the Post-FX line are too: the arrangement treats every visualizer as a full picture. As split screen, it arranges only the visualizers in the split screen. One left out keeps its clips, presets, and settings, and goes on following its stem if it does now.",
 )
 _NONE_TO_ARRANGE = (
     "Every visualizer is placed or above the Post-FX line, so Generate has none to arrange"

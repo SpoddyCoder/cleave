@@ -7,11 +7,11 @@ The **Layout** page decides how your visualizers share the frame. Its one settin
 - **off**: visualizers lie on top of one another, front to back in the Layers list. Each visualizer's blend mode and opacity, set on the [Mixer](#mixer) page, decide how it combines with the ones below.
 - **on** (how a new project starts): the frame is divided into regions, one per visible visualizer in the split screen, using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline, or [visualizers that follow their stems](timeline.md#visualizers-that-follow-their-stems), bring visualizers in and out, the regions resize to make room. Each visualizer fills its own region at full strength, so blend mode and opacity no longer apply to it: they are left off its Mixer card, and the clip rows on the timeline leave them out. Your settings are kept for when you turn split screen off. This is why a project can look brighter with split screen on than with it off, where you may have lowered opacity to keep the visualizers from washing out.
 
-You choose who is in it. The Layers list has a **Split screen** row with its visualizers under it, and every other layer goes in front of it or behind it: see [The split screen in the list](layers.md#the-split-screen-in-the-list). Each visualizer starts in the split screen, except a [placed visualizer](layers.md#placement) and one above [the Post-FX line](layers.md#the-post-fx-line), which never are.
+You choose who is in it. The Layers list has a **Split screen** row with its visualizers under it, and every other layer goes in front of it or behind it: see [The split screen in the list](layers.md#the-split-screen-in-the-list). Each visualizer starts in the split screen, except a [placed visualizer](layers.md#placement), which never is. The split screen as a whole has [a blend mode and opacity](#blending-the-split-screen) that decide how it goes over the layers behind it.
 
 Layout sits at the top of the navigator, and reads **Layout: SPLIT SCREEN** while split screen is on. To turn it on or off, click the icon left of its lock (side-by-side panels on magenta while on, stacked sheets on blue while off), click the same icon beside the lock at the top right of the Layout or Mixer page, use the Layout row's right-click menu, or choose **Split screen** in the preview's right-click menu.
 
-Layout always lists **Mixer**. It lists **Regions** while split screen is on, and [Washout Guards](#washout-guards) while visualizers lie on top of one another: with split screen off, or with a visualizer over the split screen.
+Layout always lists **Mixer**. It lists **Regions** while split screen is on, and [Washout Guards](#washout-guards) while visualizers lie on top of one another: with split screen off, or with a visualizer over the split screen or showing through it.
 
 The Layout page itself holds **split screen** and the lock.
 
@@ -73,7 +73,7 @@ The Layout lock and the visualizer's own lock both stop the card being changed. 
 - **cover** hides what is behind the visualizer's bright parts and lets it show through the dark ones, so shapes pass in front of [text](text.md#text-and-post-fx) or another visualizer instead of glowing over it. Anything from about half brightness up covers completely. Lowering its opacity darkens the bright parts first, then makes them see-through.
 - **solid** covers the visualizers beneath it, black included. Use it for a [placed visualizer](layers.md#placement), or lower its opacity to let what is behind show through evenly.
 
-Highlight a card to see every mode described in the help column. A visualizer in the split screen has no blend mode of its own, since nothing shows through its region.
+Highlight a card to see every mode described in the help column. A visualizer in the split screen has no blend mode of its own; the [split screen](#blending-the-split-screen) has one for all of them.
 
 ### Opacity
 
@@ -99,9 +99,23 @@ Click the **audio** button at the right end of the headings row, or press A on a
 
 ### The Mixer with split screen on
 
-While split screen is on, each visualizer in it fills its own region at full strength, so its card leaves out the blend mode and opacity, and their headings go (your settings are kept for when you turn it off). A visualizer outside the split screen keeps both, and **Set all to** changes only those. The audio and light meters move up to the first line in their place. Solo, mute, FX, and the meters still work. The light meter shows how bright the visualizer's own picture is, at full strength, however small its region, so a visualizer with a quarter of the frame can still read full. It measures the whole picture, not only the part its region shows, and reads empty while the visualizer has no region. The Output card's regions bar shows how much of the frame each visualizer holds.
+While split screen is on, each visualizer in it fills its own region at full strength, so its card leaves out the blend mode and opacity (your settings are kept for when you turn it off). A visualizer outside the split screen keeps both, and **Set all to** changes only those. The audio and light meters move up to the first line in their place. Solo, mute, FX, and the meters still work. The light meter shows how bright the visualizer's own picture is, at full strength, however small its region, so a visualizer with a quarter of the frame can still read full. It measures the whole picture, not only the part its region shows, and reads empty while the visualizer has no region. The Output card's regions bar shows how much of the frame each visualizer holds.
 
-With split screen on the headings row holds only **audio** unless a visualizer is outside the split screen, and the cards of visualizers in the split screen stay two lines: the gain and mix faders sit on the second line, under the meters.
+The cards of visualizers in the split screen stay two lines with the audio controls showing: the gain and mix faders sit on the second line, under the meters.
+
+### Blending the split screen
+
+In front of the cards of the visualizers in it, the split screen has a card of its own, **Split screen**, with a **blend mode** and an **opacity**. They treat the regions as one layer and decide how it goes over the layers behind it, such as text or a full-frame visualizer. It starts on solid at 100%, which hides whatever is behind.
+
+| To | Set |
+| --- | --- |
+| Let what is behind show through the dark parts of the presets | **cover**, which keeps the regions in front, or **screen**, which lights both up |
+| Let it show evenly through the whole split screen | **solid**, with the opacity lowered |
+| Hide it completely | **solid** at 100% |
+
+All of the [blend modes](#blend-modes) work here. How much shows depends on the presets: ones that leave much of the frame black leave room for it, and ones that fill the frame hide nearly all of it with cover. A bright visualizer behind can take over the regions, so lower its own opacity if it does. Any part of the frame that no visualizer holds shows what is behind, whatever the setting.
+
+Select the card and press Left/Right or PgUp/PgDn for the opacity, and B or Shift+B for the blend mode. The Layout lock holds the card. With nothing behind the split screen, leave it on solid at 100%.
 
 ### Output
 
@@ -123,7 +137,7 @@ The limiter, drive, and washout lamp show while the Washout Guards [have somethi
 
 Where visualizers lie on top of one another, use the card to tune how the visualizers combine. If the drive sits past the threshold and the limiter works hard through most of the song, the visualizers are too bright together: lower their opacity, or pick a gentler blend mode, rather than leaning on the limiter. If the washout lamp keeps lighting, the visualizers are piling up to a pale wash even where the limiter lets them through: lower the opacity of the brightest visualizers (their light meters show which), pick a gentler blend mode, or raise chroma boost to win back colour. The guards keep a stacked frame from reaching white, which is why there is a washout lamp here instead of the hot lamp. **WG** opens the Washout Guards page, as does Enter or a double-click on the card. **M**, in line with the visualizer cards' mute buttons, mutes all the guards at once, the same switch as the on/off icon on the Washout Guards row in the navigator, and lights while they are off: mute them to watch the meters with the visualizers stacked raw, then unmute, and each guard comes back as it was. It does nothing while Layout is locked. **FX**, in line with the visualizer cards' FX buttons, opens Post-FX on its first page, Mirror, where the tabs lead on to the other effects on the finished frame.
 
-With split screen on and no visualizer over it the Washout Guards stand down, so the card leaves out WG, M, and the limiter. Its first line holds the hot lamp before Output, then the regions bar, then the light; the second line keeps FX.
+With split screen on and no visualizer over it or showing through it, the Washout Guards stand down, so the card leaves out WG, M, and the limiter. Its first line holds the hot lamp before Output, then the regions bar, then the light; the second line keeps FX.
 
 ## Washout Guards
 
@@ -135,10 +149,11 @@ With split screen on and no visualizer over it the Washout Guards stand down, so
 
 The **enabled** row under **General**, at the top of the page, switches all three at once, as does the on/off icon on the Washout Guards row in the navigator (or E on the page). They cover the layers below [the Post-FX line](layers.md#the-post-fx-line): a visualizer above it is never dimmed, and does not count as washout. Turn the guards off to see the visualizers stacked raw; each guard keeps its own setting, so turning them back on restores them as they were.
 
-The regions of a split screen never pile up: each pixel is a mix of the visualizers that meet there, never brighter than the brightest of them. So with split screen on the guards run, and the page is listed, only while a visualizer sits in front of the split screen, below the Post-FX line, and is not a placed visualizer. It counts whether or not it is showing, so the look does not jump as its clips come and go. Then:
+The regions of a split screen never pile up: each pixel is a mix of the visualizers that meet there, never brighter than the brightest of them. So with split screen on the guards run, and the page is listed, only while a visualizer below the Post-FX line sits in front of the split screen, or behind it where it [shows through](#blending-the-split-screen). A placed visualizer does not count. Any other counts whether or not it is showing, so the look does not jump as its clips come and go. Then:
 
-- The visual limiter dims only the visualizers in front, since dimming one in the split screen would leave a dark patch.
+- The visual limiter dims only those visualizers, since dimming one in the split screen would leave a dark patch.
 - Highlight rolloff and chroma boost, when they apply to each layer, change only those too. When they apply to the finished picture, they change all of it, the regions included.
+- With the split screen above the Post-FX line, the guards treat the picture under it as they do with split screen off, and leave the split screen alone.
 
 Their settings are kept while they do not run.
 

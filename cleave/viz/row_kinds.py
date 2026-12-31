@@ -193,6 +193,7 @@ class RowKind(Enum):
     WASHOUT_GUARDS_HEADER = auto()
     MIXER_HEADER = auto()
     MIXER_CHANNEL = auto()
+    MIXER_SPLIT = auto()
     MIXER_OUTPUT = auto()
     WASHOUT_GUARDS_ENABLED = auto()
     LAYOUT_MODE = auto()

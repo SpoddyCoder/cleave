@@ -253,9 +253,9 @@ RepopulatePlan = dict[str, list[Pick | PresetListEntry]]
 
 def generate_slots(session: TuningSession, *, split: bool | None = None) -> list[str]:
     """Layers Generate timeline arranges, as a *split* screen or layered, or as
-    split screen is now. One that is placed or above the Post-FX line is not a
-    full picture to lead with, and one outside the split screen has no region to
-    give, so Generate leaves it, its clips, and its presets alone."""
+    split screen is now. One that is placed, or layered above the Post-FX line, is
+    not a full picture to lead with, and one outside the split screen has no region
+    to give, so Generate leaves it, its clips, and its presets alone."""
     if session.layout.split if split is None else split:
         return list(session.split_members)
     return [slot for slot in session.layer_z_order if not session.stands_apart(slot)]

@@ -138,6 +138,8 @@ from cleave.config_schema.render import (
     DEFAULT_HIGHLIGHT_ROLLOFF_APPLY_MODE,
     DEFAULT_HIGHLIGHT_ROLLOFF_CURVE,
     DEFAULT_RENDER_LAYOUT_LOCKED,
+    DEFAULT_RENDER_LAYOUT_SPLIT_BLEND_MODE,
+    DEFAULT_RENDER_LAYOUT_SPLIT_OPACITY_PCT,
     DEFAULT_RENDER_LAYOUT_TRANSITION,
     DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
     DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,
@@ -487,10 +489,12 @@ class RenderLayoutConfig:
     transition_unit: SongLengthUnit = (
         DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT
     )
+    split_blend_mode: BlendMode = DEFAULT_RENDER_LAYOUT_SPLIT_BLEND_MODE
+    split_opacity_pct: int = DEFAULT_RENDER_LAYOUT_SPLIT_OPACITY_PCT
     locked: bool = DEFAULT_RENDER_LAYOUT_LOCKED
     washout_guards: bool = DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS
-    # Stack only: all three stand down while the layout is split or the
-    # Washout Guards are off.
+    # All three stand down while the Washout Guards are off, or with nothing for
+    # them to act on (``TuningSession.guards_act``).
     highlight_rolloff: HighlightRolloffConfig = field(
         default_factory=lambda: HighlightRolloffConfig(
             **default_highlight_rolloff_runtime_values()

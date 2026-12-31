@@ -51,7 +51,10 @@ from cleave.viz.take_waits import (
 )
 from cleave.viz.text_layer_controls import TextLayersControls
 
-LINE_ABOVE_SPLIT = "The split screen stays below the Post-FX line"
+
+def _above_line(at: Arrangement, key: str) -> bool:
+    place = at.place(key)
+    return place is not None and place < at.order.index(POST_FX_LINE)
 
 
 class LayerRowControls:
@@ -113,7 +116,7 @@ class LayerRowControls:
 
     def _held_by_take(self, key: str) -> str | None:
         """A take is played by the visualizers' numbers, and the line decides the
-        split, so both stay put. Text can still move past either."""
+        picture, so both stay put. Text can still move past either."""
         if is_text_key(key):
             return None
         verbs = {POST_FX_LINE: MOVE_POST_FX_LINE, SPLIT_SCREEN: MOVE_SPLIT_SCREEN}
@@ -213,12 +216,6 @@ class LayerRowControls:
         *delta*, or None when it has."""
         if self._stepped(key, delta) is not None:
             return None
-        now = arrangement_of(self.session)
-        if now.group and (
-            (key == SPLIT_SCREEN and delta < 0 and POST_FX_LINE in now.order[: now.place(key)])
-            or (key == POST_FX_LINE and delta > 0)
-        ):
-            return LINE_ABOVE_SPLIT
         return "Already at the front" if delta < 0 else "Already at the back"
 
     def step(self, key: str, delta: int) -> None:
@@ -229,23 +226,24 @@ class LayerRowControls:
         wanted = self._stepped(key, delta)
         if wanted is not None:
             self._move(key, wanted)
-        elif self.step_refusal(key, delta) == LINE_ABOVE_SPLIT:
-            self._notify(LINE_ABOVE_SPLIT)
 
     def cross_line(self, key: str) -> None:
-        """Move the layer next to the Post-FX line, on its other side, and never
-        into the split screen."""
-        order = self.session.layer_order
-        if key not in order:
+        """Move the layer, or the split screen, next to the Post-FX line, on its
+        other side. A layer never goes into the split screen."""
+        if self._place(key) is None:
             return
-        above = order.index(key) < order.index(POST_FX_LINE)
+        above = self.above_line(key)
         across = [
             option
             for option in self._options(key)
-            if (option.order.index(key) < option.order.index(POST_FX_LINE)) != above
+            if _above_line(option, key) != above
         ]
         if across:
             self._move(key, across[0] if above else across[-1])
+
+    def above_line(self, key: str) -> bool:
+        """Whether the layer or the split screen is above the Post-FX line."""
+        return _above_line(arrangement_of(self.session), key)
 
     def in_split_refusal(self, slot: str) -> str | None:
         """Why the visualizer cannot be moved into the split screen, or out of it,
@@ -253,8 +251,6 @@ class LayerRowControls:
         layer = self.session.layers[slot]
         if layer.placed:
             return "Turn placed visualizer off first"
-        if self.session.above_post_fx(slot):
-            return "Move it below the Post-FX line first"
         return self.move_refusal(slot)
 
     def set_in_split(self, slot: str, on: bool) -> None:
