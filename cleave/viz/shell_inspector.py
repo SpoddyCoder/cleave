@@ -1491,6 +1491,7 @@ class InspectorPanel:
             double_click_row=(
                 look.spec.activate_on_double_click
                 or look.spec.double_click_action is not None
+                or look.spec.double_click_page is not None
                 or look.spec.numeric is not None
             ),
             clicked=item.clicked,

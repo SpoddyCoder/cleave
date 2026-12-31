@@ -582,10 +582,13 @@ def timeline_strip_section(
     return HelpSection("Timeline", tuple(entries), tuple(mouse))
 
 
-_NUMERIC_MOUSE_ENTRIES: tuple[HelpEntry, ...] = (
-    ("Drag left/right", "adjust"),
-    ("Double-click", "type a value"),
-)
+def _value_mouse_entries(behavior: RowSpec) -> tuple[HelpEntry, ...]:
+    typed = behavior.numeric is not None and behavior.apply_action is None
+    entries: tuple[HelpEntry, ...] = (("Drag left/right", "adjust"),) if typed else ()
+    double_click = behavior.help_double_click or ("type a value" if typed else "")
+    if double_click:
+        entries = (*entries, ("Double-click", double_click))
+    return entries
 
 
 def _value_step_section(row_kind: RowKind, behavior: RowSpec) -> HelpSection:
@@ -606,10 +609,9 @@ def _value_step_section(row_kind: RowKind, behavior: RowSpec) -> HelpSection:
         entries = (*entries, ("Enter", "open the list"))
     if behavior.numeric is not None and behavior.apply_action is None:
         entries = (*entries, ("Enter", "type a value"))
-        return HelpSection(
-            behavior.help_title or "Edit", entries, _NUMERIC_MOUSE_ENTRIES
-        )
-    return HelpSection(behavior.help_title or "Edit", entries)
+    return HelpSection(
+        behavior.help_title or "Edit", entries, _value_mouse_entries(behavior)
+    )
 
 
 def _description_section(

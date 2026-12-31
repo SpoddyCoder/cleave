@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from cleave.blend_modes import BLEND_MODE_HELP_ENTRIES, BLEND_MODES
+from cleave.viz.navigator import SPLIT_SCREEN_PAGE_ID, layer_node_id
 from cleave.viz.numeric_entry import NumericEntry
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec, SplitHelp
@@ -74,6 +75,11 @@ def _in_split(state: TuningViewState, desc: RowDescriptor) -> bool:
     return desc.slot is not None and state.layer_in_split(desc.slot)
 
 
+def _layer_page(desc: RowDescriptor) -> str:
+    assert desc.slot is not None
+    return layer_node_id(desc.slot)
+
+
 def _open_washout_guards(controls: TuningControls, _desc: RowDescriptor) -> None:
     """Open Mixer > Washout Guards from the Output card."""
     controls.navigator.select("mixer.washout_guards")
@@ -107,7 +113,7 @@ _OPACITY_ENTRY = NumericEntry(
 # Help shared by a card's stack and split help.
 _CARD_INTRO = "One card per visualizer, in the order the frame is built. Hover a control to see what it is."
 _LAYER_TOPIC = ("Visualizer", (
-    "Drag the handle by the visualizer's name to move the visualizer up or down the stack. The name dims while the visualizer is not on screen; hover it to see why. Its preset and stem are on its own page under Layers.",
+    "Drag the handle by the visualizer's name to move the visualizer up or down the stack. The name dims while the visualizer is not on screen; hover it to see why. Its preset and stem are on its own page under Layers, which a double-click on the card opens.",
 ))
 _BUTTONS_TOPIC = ("S, M, FX", (
     "S plays this visualizer on its own and M turns it off, the same switch as its power button. FX opens the visualizer's Effects page.",
@@ -142,6 +148,8 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_format_opacity,
         apply_horizontal=_apply_opacity,
         numeric=_OPACITY_ENTRY,
+        double_click_page=_layer_page,
+        help_double_click="open the visualizer's page",
         # Blend mode is the row's second dropdown, so Left/Right and Enter
         # stay on opacity.
         second_choice=options_choice(
@@ -211,6 +219,8 @@ SPECS: dict[RowKind, RowSpec] = {
             maximum=100,
             unit="%",
         ),
+        double_click_page=lambda _d: SPLIT_SCREEN_PAGE_ID,
+        help_double_click="open Split Screen",
         second_choice=options_choice(
             BLEND_MODES,
             lambda s, _d: s.layout.split_blend_mode,

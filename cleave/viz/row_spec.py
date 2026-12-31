@@ -188,6 +188,11 @@ class RowSpec:
     double_click_action: ActionMutator | None = None
     # With double_click_action: what a single click runs besides focusing.
     click_action: ActionMutator | None = None
+    # The page a double-click opens, in place of typing the row's number, which
+    # stays on Enter. It changes nothing, so no lock refuses it.
+    double_click_page: Callable[[RowDescriptor], str] | None = None
+    # What the help column says a double-click does, with double_click_page.
+    help_double_click: str = ""
     fit_strategy: FitStrategy = FitStrategy.PLAIN
     visibility_icon: VisibilityIconFn | None = None
     header_glyph: str | None = None
@@ -664,6 +669,9 @@ def apply_field_double_click(
 ) -> bool:
     """Run the row's double-click action. False when it has none."""
     spec = ROW_SPECS.get(desc.kind)
+    if spec is not None and spec.double_click_page is not None:
+        controls.navigator.follow_link(spec.double_click_page(desc))
+        return True
     if spec is None or spec.double_click_action is None:
         return False
     if refused_by_lock(controls, desc):

@@ -17,6 +17,8 @@ The **Mixer** page shows every visualizer on one card, in the same order as the 
 
 To change the visualizer order, drag the handle in front of a card's number (or the number itself) up or down, the same as a visualizer row in the navigator. With split screen on you can also drag it [into the split screen or out of it](#the-mixer-with-split-screen-on). The card lands next to the one it passed, and text layers stay where they are. When there are visualizers on both sides of [the Post-FX line](layers.md#the-post-fx-line), it shows between their cards. Press Esc while dragging to put the visualizer back. A locked visualizer's handle cannot be dragged.
 
+Double-click a card to open the visualizer's own page in the inspector, where its preset, stem, and other settings are. This works on a locked card too. Double-clicking the **Split screen** card opens [Split Screen](#split-screen), and the **Output** card opens [Washout Guards](#washout-guards).
+
 Keys on a selected card:
 
 | Key | What it does |
@@ -26,6 +28,7 @@ Keys on a selected card:
 | B / Shift+B | Next / previous blend mode. |
 | S | Solo. |
 | M or E | Mute. |
+| Enter | Type an opacity. |
 | A | Show or hide the [audio controls](#audio-controls). |
 
 The clip under the playhead can change a visualizer. A yellow tick on the fader shows the opacity the visualizer actually has at the playhead (its opacity times the clip's level). A `*` after the blend mode, as in `add*`, means the clip uses another blend mode. Hover over the card to see both.
@@ -49,7 +52,7 @@ Highlight a card to see every mode described in the help column. A visualizer in
 
 ### Opacity
 
-**Opacity** sets how strongly the visualizer shows, down to 0% for hidden. Drag the fader's handle, or click anywhere along the fader, to set it, or select the card and press Left/Right (1%) or PgUp/PgDn (10%). Double-click the card, or press Enter, to type a value.
+**Opacity** sets how strongly the visualizer shows, down to 0% for hidden. Drag the fader's handle, or click anywhere along the fader, to set it, or select the card and press Left/Right (1%) or PgUp/PgDn (10%). Press Enter on the card to type a value.
 
 ### Setting every visualizer at once
 

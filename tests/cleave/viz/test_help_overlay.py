@@ -1205,6 +1205,9 @@ def test_mixer_card_help_follows_the_layout_mode() -> None:
     split_keys = dict(_keyboard_section(split).entries)
     assert set(split_keys) == {"S", "M", "A"}
     assert "Left/Right" in dict(_keyboard_section(stack).entries)
+    opens = "open the visualizer's page"
+    assert dict(_keyboard_section(stack).mouse_entries)["Double-click"] == opens
+    assert _keyboard_section(split).mouse_entries == (("Double-click", opens),)
     text = help_column_text(split).lower()
     assert "blend mode" not in text and "opacity" not in text and "split" not in text
 

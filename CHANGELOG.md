@@ -57,6 +57,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- Double-click a card on the **Mixer** to open that visualizer's own page, or **Split Screen** from the Split screen card. It works on locked cards and on visualizers in the split screen too, where a double-click used to do nothing. To type an opacity, select the card and press Enter.
 - **Mixer** and **Split Screen** are now at the top of the navigator, in place of **Layout**. **Washout Guards** is under the Mixer. **Split Screen** has a normal on/off icon. Its page holds the switch and the shape of the regions, which had a page of their own, and **Animation**, a page under it, holds how long they take to wipe. The settings are dimmed while split screen is off.
 - The Mixer and Split Screen each have a lock, in place of Layout's one. The Mixer's holds its cards and the Washout Guards, and Split Screen's holds its pages and the split screen's place in the Layers list. A project saved with Layout locked opens with both locked.
 - Layout's **stack** and **split** modes are now one setting, **split screen**, off or on. The navigator, right-click menus, help, and messages all use the new name, and the preview's right-click menu has a **Split screen** item in place of its **Layout** submenu. In the **Generate timeline** dialog, **mode** is now **arrange as**, with **layered** or **split screen**. Projects open as they were.

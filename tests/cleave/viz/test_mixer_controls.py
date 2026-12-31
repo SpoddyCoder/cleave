@@ -12,7 +12,8 @@ from cleave.viz.session import set_layer_order
 from cleave.layer_order import POST_FX_LINE
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.mixer_controls import mixer_channel_state
-from cleave.viz.row_spec import row_inert
+from cleave.viz.navigator import SPLIT_SCREEN_PAGE_ID, layer_node_id
+from cleave.viz.row_spec import apply_field_double_click, row_inert
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_specs.mixer import mixer_playhead_text
 from cleave.viz.drag_reorder import DRAG_MIXER
@@ -224,6 +225,31 @@ def test_a_placed_layer_keeps_blend_and_opacity_in_split() -> None:
     assert controls.mixer.shared_opacity() == 75
     placed.locked = True
     assert controls.mixer.set_all_refusal() is not None
+
+
+@pytest.mark.parametrize("mode", ("stack", "split"))
+@pytest.mark.parametrize("locked", (False, True))
+def test_a_double_click_on_a_card_opens_the_layers_page(mode: str, locked: bool) -> None:
+    controls = make_controls(("layer_1", "layer_2"))
+    session = controls.session
+    session.layout.mode = mode
+    session.mixer_locked = session.layers["layer_2"].locked = locked
+    controls.navigator.select("mixer")
+    assert apply_field_double_click(
+        controls, RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_2")
+    )
+    assert controls.shell_focus.selected_id == layer_node_id("layer_2")
+    assert controls.inline_edit.text_target is None
+
+
+@pytest.mark.parametrize("locked", (False, True))
+def test_a_double_click_on_the_split_card_opens_split_screen(locked: bool) -> None:
+    controls = make_controls(("layer_1",))
+    controls.session.layout.mode = "split"
+    controls.session.mixer_locked = locked
+    controls.navigator.select("mixer")
+    assert apply_field_double_click(controls, RowDescriptor(RowKind.MIXER_SPLIT))
+    assert controls.shell_focus.selected_id == SPLIT_SCREEN_PAGE_ID
 
 
 def test_output_row_opens_washout_guards_whether_or_not_they_act() -> None:
