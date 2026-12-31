@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from typing import TYPE_CHECKING
 
 import pygame
@@ -14,9 +14,11 @@ from cleave.viz.inspector import InspectorRow, build_inspector_rows
 from cleave.viz.layer_visibility import hidden_by_split
 from cleave.viz.navigator import (
     NavNode,
+    SPLIT_SCREEN_ID,
     all_navigator_ids,
     ancestor_ids,
     build_navigator,
+    layer_node_id,
     parent_id_of,
     root_id,
     row_key_of,
@@ -286,24 +288,29 @@ class NavigatorControls:
         if not node.expandable:
             return
         focus = self._controls.shell_focus
-        if node.id not in focus.nav_expanded:
-            focus.nav_expanded.add(node.id)
+        if not focus.is_open(node.id):
+            focus.set_open(node.id, True)
             return
-        child = self._first_child(node.id)
+        child = self._first_child(node)
         if child is not None:
             self.select(child.id)
 
     def _collapse_or_parent(self, node: NavNode) -> None:
         focus = self._controls.shell_focus
-        if node.expandable and node.id in focus.nav_expanded:
-            focus.nav_expanded.discard(node.id)
+        if node.expandable and focus.is_open(node.id):
+            focus.set_open(node.id, False)
             return
-        if node.parent_id is not None:
+        if node.in_split and node.row_key is not None:
+            self.select(SPLIT_SCREEN_ID)
+        elif node.parent_id is not None:
             self.select(node.parent_id)
 
-    def _first_child(self, parent_id: str) -> NavNode | None:
+    def _first_child(self, parent: NavNode) -> NavNode | None:
         for node in self.rows():
-            if node.parent_id == parent_id and not node.is_line:
+            if parent.is_split_screen:
+                if node.in_split:
+                    return node
+            elif node.parent_id == parent.id and not node.is_line:
                 return node
         return None
 
@@ -329,7 +336,7 @@ class NavigatorControls:
 
     def _visible_ids(self) -> tuple[str, ...]:
         """Ids the selection may rest on: the rows, and the pages compact
-        sections leave off an open layer."""
+        sections leave off an open layer or a folded split screen hides."""
         return tuple(
             node.id
             for node in build_navigator(
@@ -349,15 +356,23 @@ class NavigatorControls:
             hidden=hidden_by_split(
                 self._controls.session, self._controls.playhead_sec()
             ),
+            split_open=self._controls.shell_focus.is_open(SPLIT_SCREEN_ID),
         )
 
     def lit_row_id(self, rows: Sequence[NavNode] | None = None) -> str | None:
         """The row that stands for the open page: its own, or its layer's
-        while compact sections leave the page out. None when it has no row."""
+        while compact sections leave the page out, or the split screen's while that
+        is folded over it. None when it has no row."""
         ids = {node.id for node in (self.rows() if rows is None else rows)}
         node_id: str | None = self._controls.shell_focus.selected_id
+        in_group: Collection[str] = ()
+        if SPLIT_SCREEN_ID in ids:
+            group = self._controls.session.split_group or ()
+            in_group = [layer_node_id(slot) for slot in group]
         while node_id is not None and node_id not in ids:
-            node_id = parent_id_of(node_id)
+            in_split = node_id in in_group
+            node_id = SPLIT_SCREEN_ID if in_split else parent_id_of(node_id)
+            in_group = ()
         return node_id
 
     def _node(self, node_id: str) -> NavNode | None:

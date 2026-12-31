@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
@@ -968,6 +968,8 @@ class TuningViewState:
     mixer_locked: bool = DEFAULT_MIXER_LOCKED
     # The Mixer cards show their audio line (gain and mix blend).
     mixer_audio_line: bool = DEFAULT_MIXER_AUDIO_LINE
+    # The lists where the split screen is folded (``ShellFocusState.folded_split``).
+    folded_split: frozenset[str] = frozenset()
     fps: float | None = None
 
     def layer_in_split(self, slot: str) -> bool:
@@ -1207,6 +1209,7 @@ class TuningViewStateBuilder:
         layers_by_slot: dict[str, StemLayer] | None = None,
         get_screening_settings: Callable[[], ScreeningSettings] | None = None,
         get_frame_timer: Callable[[], bool] = lambda: False,
+        get_folded_split: Callable[[], Collection[str]] = frozenset,
     ) -> None:
         self.session = session
         self.playback = playback
@@ -1221,6 +1224,7 @@ class TuningViewStateBuilder:
         self._layers_by_slot = layers_by_slot
         self._get_screening_settings = get_screening_settings
         self._get_frame_timer = get_frame_timer
+        self._get_folded_split = get_folded_split
         self._auto_display_cache: dict[Path, PresetPlaylist] = {}
         self._preset_list_label_cache: dict[
             tuple[PresetListEntry, ...], list[str]
@@ -1613,5 +1617,6 @@ class TuningViewStateBuilder:
             help_visible=self.session.help_visible,
             mixer_audio_line=session.mixer_audio_line,
             mixer_locked=session.mixer_locked,
+            folded_split=frozenset(self._get_folded_split()),
             fps=fps,
         )

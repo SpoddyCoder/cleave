@@ -9,11 +9,11 @@ from dataclasses import replace
 import pygame
 import pytest
 
-from cleave.layer_order import POST_FX_LINE, text_layer_key
+from cleave.layer_order import POST_FX_LINE, SPLIT_SCREEN, text_layer_key
 from cleave.viz import imgui_theme
 from cleave.viz.commands import command_context
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
-from cleave.viz.drag_reorder import DRAG_LAYER_LIST
+from cleave.viz.drag_reorder import DRAG_LAYER_LIST, DRAG_MIXER
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.inspector_controls import run_inspector_command
 from cleave.viz.navigator import row_node_id
@@ -334,3 +334,53 @@ def test_pages_draw_while_every_visualizer_is_in_the_split_screen(
     controls.navigator.select(page)
     with _shell(controls, monkeypatch) as (_host_, frame):
         frame()
+
+
+def test_the_mixer_drags_the_split_screen_and_folds_it(
+    controls, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session = controls.session
+    session.layers["layer_1"].in_split = False
+    session.layout.mode = "split"
+    controls.navigator.select("mixer")
+    split = RowDescriptor(RowKind.MIXER_SPLIT)
+    card = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
+    member = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_2")
+    handles: dict[str, tuple[float, float]] = {}
+    with _shell(controls, monkeypatch) as (host, frame):
+        row_drag = host.inspector._row_drag
+        real = row_drag.draw_layer_handle
+
+        def record(kind, key, x, band, **kwargs):
+            if kind == DRAG_MIXER:
+                handles[key] = (x + 4.0, 0.5 * (band[0] + band[1]))
+            return real(kind, key, x, band, **kwargs)
+
+        row_drag.draw_layer_handle = record
+        frame()
+
+        def drag(key: str, onto: RowDescriptor, past: float) -> None:
+            start = handles[key]
+            _x, y, _w, h = host.inspector.row_rects[onto][0]
+            end = (start[0], round(y + h * past))
+            _send(host, frame, _motion(start), _button(pygame.MOUSEBUTTONDOWN, start))
+            _send(host, frame, _motion(end), _motion(end))
+            _send(host, frame, _button(pygame.MOUSEBUTTONUP, end))
+            frame()
+
+        drag(SPLIT_SCREEN, card, 0.2)
+        assert session.layer_order == [A, LINE, "layer_2", "layer_1"]
+        x, y, _w, h = host.inspector.row_rects[split][0]
+        at = (x + 9, y + h // 2)
+        _send(host, frame, _motion(at), _button(pygame.MOUSEBUTTONDOWN, at))
+        _send(host, frame, _button(pygame.MOUSEBUTTONUP, at))
+        frame()
+        assert member not in host.inspector.row_rects
+        # Folded, a card passes it whole and cannot go in.
+        drag("layer_1", split, 0.2)
+        assert session.layer_order == [A, LINE, "layer_1", "layer_2"]
+        assert session.split_group == ("layer_2",)
+        controls.shell_focus.toggle_split_fold("mixer")
+        frame()
+        drag("layer_1", member, 0.3)
+        assert session.split_group == ("layer_1", "layer_2")

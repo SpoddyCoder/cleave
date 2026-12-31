@@ -11,11 +11,13 @@ from __future__ import annotations
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from enum import Enum, auto
+from typing import Literal
 
 from cleave.viz.navigator import (
     DEFAULT_EXPANDED_IDS,
     DEFAULT_SELECTED_ID,
     LAYER_ID_PREFIX,
+    SPLIT_SCREEN_ID,
     layer_node_id,
     layer_page_of,
     layer_slot_of,
@@ -46,6 +48,10 @@ class CycleStop(Enum):
     TIMELINE = auto()
 
 
+# Each list of layers that can fold the split screen to its own row.
+SplitList = Literal["navigator", "layers", "mixer"]
+
+
 @dataclass
 class ShellFocusState:
     """Mutable focus owned by ``TuningControls``.
@@ -60,11 +66,33 @@ class ShellFocusState:
     inspector_cursor: RowDescriptor | None = None
     inspector_command_id: str | None = None
     nav_expanded: set[str] = field(default_factory=lambda: set(DEFAULT_EXPANDED_IDS))
+    # The lists where the split screen is folded to its own row. It stays as the
+    # user left it, so it is not in ``nav_expanded``, which follows the selection.
+    folded_split: set[SplitList] = field(default_factory=set)
 
     @property
     def page_id(self) -> str:
         """The page the inspector shows for ``selected_id``."""
         return shown_page_id(self.selected_id)
+
+    def is_open(self, node_id: str) -> bool:
+        """Whether the navigator row *node_id* shows the rows under it."""
+        if node_id == SPLIT_SCREEN_ID:
+            return "navigator" not in self.folded_split
+        return node_id in self.nav_expanded
+
+    def set_open(self, node_id: str, opened: bool) -> None:
+        if node_id == SPLIT_SCREEN_ID:
+            if opened == ("navigator" in self.folded_split):
+                self.toggle_split_fold("navigator")
+        elif opened:
+            self.nav_expanded.add(node_id)
+        else:
+            self.nav_expanded.discard(node_id)
+
+    def toggle_split_fold(self, where: SplitList) -> None:
+        """Fold the split screen to its own row in one list, or open it again."""
+        self.folded_split ^= {where}
 
 
 def cycle_stops(*, strip_open: bool) -> tuple[CycleStop, ...]:

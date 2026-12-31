@@ -107,6 +107,7 @@ def _node_entries(
     if node.is_split_screen:
         return join_groups(
             [
+                _tree_items(controls, node, toggle_expanded),
                 (split_screen_item(controls, "navigator.split_screen"),),
                 # The first item is its on/off.
                 _owner_switch_items(controls, node, nodes, leave_out=TOGGLE_ENABLED),
@@ -289,7 +290,7 @@ def _tree_items(
 ) -> tuple[ContextMenuEntry, ...]:
     items: list[ContextMenuEntry] = []
     if node.expandable and toggle_expanded is not None:
-        expanded = node.id in controls.shell_focus.nav_expanded
+        expanded = controls.shell_focus.is_open(node.id)
         items.append(
             ContextMenuItem(
                 id="navigator.expand",

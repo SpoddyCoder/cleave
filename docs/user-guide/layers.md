@@ -65,16 +65,19 @@ With [split screen](mixer-and-split-screen.md#split-screen) on, the whole split 
 
 ## The split screen in the list
 
-While [split screen](mixer-and-split-screen.md#split-screen) is on, the Layers list has a **Split screen** row, in the navigator and on the Layers page, with the visualizers in it indented underneath. They share the frame in regions. Every other layer is an ordinary one, in front of the split screen or behind it, so the list shows what is drawn. A full-frame visualizer in front of it, such as sparkles over the regions, keeps its own blend mode, opacity, and clip fades, and still gets Post-FX.
+While [split screen](mixer-and-split-screen.md#split-screen) is on, the Layers list has a **Split screen** row, in the navigator and on the Layers page, with the visualizers in it indented underneath. They share the frame in regions. Every other layer is an ordinary one: above the row it is in front of the split screen, and below the indented visualizers it is behind, so the list shows what is drawn. The [Mixer](mixer-and-split-screen.md#the-mixer-with-split-screen-on) lists it the same way. A full-frame visualizer in front of it, such as sparkles over the regions, keeps its own blend mode, opacity, and clip fades, and still gets Post-FX.
 
-The split screen starts solid, so its regions hide every layer behind it. Those layers have a crossed-out eye icon in the navigator, are grey on the timeline strip, and say **hidden by the split screen** when you ask [why they are not on screen](#is-a-layer-on-screen). They come into view while none of the visualizers in it is on screen. To let them show through the regions, change the split screen's [blend mode or opacity](mixer-and-split-screen.md#blending-the-split-screen) on the Mixer.
+The split screen starts solid, so its regions hide every layer behind it. Those layers have a crossed-out eye icon in the navigator and on the Mixer, are grey on the timeline strip, and say **hidden by the split screen** when you ask [why they are not on screen](#is-a-layer-on-screen). They come into view while none of the visualizers in it is on screen. To let them show through the regions, change the split screen's [blend mode or opacity](mixer-and-split-screen.md#blending-the-split-screen) on the Mixer.
 
 | To | Do this |
 | --- | --- |
 | Put a visualizer in the split screen | Drag it under the **Split screen** row; it indents as it goes in. Or right-click it and choose **Move into split screen**, or turn on **in split screen** on its page. |
-| Take one out | Drag it out from under the row, right-click it and choose **Move out of split screen**, or turn **in split screen** off. It goes just in front unless you drag it elsewhere. |
+| Take one out | Drag it above the **Split screen** row, or below the last indented visualizer until it stops being indented. Or right-click it and choose **Move out of split screen**, or turn **in split screen** off. It goes just in front unless you drag it elsewhere. |
 | Move the whole split screen | Drag the **Split screen** row, or select it and press M, then Up/Down. |
+| Fold the split screen to one row, or open it again | Click the arrow at the left of the **Split screen** row. In the navigator, Left and Right do the same, and on the Layers page and the Mixer, F does. |
 | Change the regions | Click the **Split screen** row, which opens [Split Screen](mixer-and-split-screen.md#regions). |
+
+Folded, the row says how many visualizers it holds, and you move it past other layers like any one of them. Nothing can be dragged into it while it is folded, so a layer dragged over it goes in front or behind. Each list folds by itself, so you can fold the navigator to arrange layers and keep the Mixer open to balance them. In the navigator, a folded row also shows a solo or a problem on a visualizer inside.
 
 **Move up**, **Move down**, and M take a visualizer into or out of the split screen as they pass its edge. Text and [placed visualizers](#placement) cannot be in it, so they pass it as one place. If a visualizer goes in or out while the song plays, the regions wipe to make room or close up.
 

@@ -52,7 +52,6 @@ With split screen off there is no group, and the list looks as it does today.
 - More than one split, or a group inside a group. Each would need its own regions, wipes, and settings.
 - Text or placed visualizers inside a region.
 - Moving a visualizer in or out of the split, or fading the whole split, from the timeline.
-- Collapsing the group in the list.
 
 ---
 
@@ -107,10 +106,10 @@ With split screen off there is no group, and the list looks as it does today.
 
 ### Showing the group
 
-- **Navigator and Layers page:** a **Split screen** row with the group's visualizers indented under it. Selecting the row opens **Split Screen**.
+- **Navigator, Layers page, and Mixer:** a **Split screen** row with the group's visualizers indented under it. The group folds to its row in each list separately, and nothing can be dragged into it while it is folded. Selecting the row opens **Split Screen**, but on the Mixer, where the row is the card with the blend mode and opacity.
 - **Timeline strip:** no extra row, to save height. A bar down the row headers joins the group. Dragging there follows the same rules.
 - **Visualizer page:** an **in split screen** row, dimmed with the reason while the visualizer is placed or above the line.
-- **Mixer:** already leaves blend mode and opacity off cards in the split, and follows the new rule by itself.
+- **Mixer cards:** already leave blend mode and opacity off in the split, and follow the new rule by themselves.
 - **Visualizer Cuts:** fades matter once any visualizer is outside the split. While every visualizer is in the split, the page holds only a notice that says so.
 
 ### Washout Guards

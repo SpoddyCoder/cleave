@@ -83,7 +83,7 @@ def test_only_a_name_the_user_typed_stays_when_the_stem_changes(controls) -> Non
 
 def test_a_name_moves_with_its_visualizer_and_the_number_does_not(controls) -> None:
     controls.layer_lifecycle.rename(ONE, "Kick")
-    controls.layer_rows.move_among_visualizers(ONE, 1)
+    controls.layer_rows.step(ONE, 1)
     assert row_name(controls.session, ONE) == "VIZ 2: Kick"
 
 

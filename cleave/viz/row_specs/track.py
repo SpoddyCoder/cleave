@@ -173,6 +173,8 @@ def _apply_mixer_note_action(controls: TuningControls, desc: RowDescriptor) -> N
     controls.navigator.activate()
     focus = controls.shell_focus
     if focus.selected_id == "mixer":
+        if desc.slot in (controls.session.split_group or ()):
+            focus.folded_split.discard("mixer")
         focus.inspector_cursor = RowDescriptor(RowKind.MIXER_CHANNEL, slot=desc.slot)
         focus.inspector_command_id = None
 

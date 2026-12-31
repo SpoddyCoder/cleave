@@ -1156,7 +1156,10 @@ class InspectorPanel:
                 two_line=row_is_two_line(desc.kind)
                 or (
                     spec.present_style is RowPresentStyle.MIXER_CHANNEL
-                    and desc.kind is not RowKind.MIXER_SPLIT
+                    and (
+                        desc.kind is not RowKind.MIXER_SPLIT
+                        or "mixer" in state.folded_split
+                    )
                 ),
                 three_line=mixer_card_three_line(state, desc),
                 stepped=inspector_row_stepped(state, desc),

@@ -18,7 +18,6 @@ from cleave.layer_order import (
     arrangement,
     dragged_to,
     move_to_place,
-    moved_among,
     moves,
     text_layer_id_of,
 )
@@ -183,20 +182,12 @@ class LayerRowControls:
         if 0 <= target < len(now.order):
             self._move(key, move_to_place(self._options(key), now, key, target))
 
-    def move_among_visualizers(self, slot: str, target: int) -> None:
-        """Move the visualizer to *target* among the visualizers. It lands next
-        to the one it passed, on the far side, so other layers keep their
-        places."""
-        order, among = self.session.layer_order, self.session.layer_z_order
-        if slot in among and 0 <= target < len(among):
-            self.move_to(slot, moved_among(order, among, slot, target).index(slot))
-
     def drag_to(
         self, key: str, spans: Mapping[str, tuple[float, float]], y: float
     ) -> None:
         """Move what is being dragged to under the pointer at *y*. *spans* are the
-        top and bottom of the list's rows, by key: the layers, the Post-FX line,
-        and the split screen's own row where the list has one."""
+        top and bottom of the rows the list shows, by key: the layers, the Post-FX
+        line, and the split screen's own row where the list has one."""
         if self._moving != key:
             return
         now = arrangement_of(self.session)

@@ -426,6 +426,40 @@ def test_the_header_drags_the_group_a_row_at_a_time() -> None:
     assert top.order == (V2, V3, A, LINE, V1, B)
 
 
+@pytest.mark.parametrize("key", [A, V1, B, SPLIT_SCREEN])
+def test_a_folded_group_is_one_row_that_nothing_can_join(key) -> None:
+    def spans(now: Arrangement) -> dict[str, tuple[float, float]]:
+        rows = [row for row in now.listed() if row not in (V2, V3)]
+        return {row: (10.0 * i, 10.0 * i + 10.0) for i, row in enumerate(rows)}
+
+    seen, now = set(), GROUPED
+    for y in [*range(-15, 75), *range(75, -15, -1)]:
+        for _frame in range(3):
+            now = dragged_to(
+                GROUPED, now, key, spans(now), float(y), can_join=key == V1
+            )
+        assert now.group == (V2, V3)
+        assert is_gathered(now.order, now.group)
+        seen.add([row for row in now.listed() if row not in (V2, V3)].index(key))
+    assert seen == {0, 1, 2, 3, 4}
+
+
+def test_a_list_without_text_drags_the_group_past_its_cards_only() -> None:
+    start = Arrangement((V1, A, LINE, V2, V3, B), (V2, V3))
+    shown = (V1, SPLIT_SCREEN, V2, V3)
+
+    def drag(now: Arrangement, y: float) -> Arrangement:
+        rows = [row for row in now.listed() if row in shown]
+        spans = {row: (10.0 * i, 10.0 * i + 10.0) for i, row in enumerate(rows)}
+        return dragged_to(start, now, SPLIT_SCREEN, spans, y, can_join=False)
+
+    for y in (6.0, 15.0, 39.0, 90.0):
+        assert drag(start, y) == start
+    up = drag(start, 1.0)
+    assert up.order == (V2, V3, V1, A, LINE, B)
+    assert drag(up, 30.0) == start
+
+
 def test_an_empty_group_takes_a_visualizer_past_its_row() -> None:
     empty = Arrangement((A, LINE, V1, V2), ())
     assert _drag(empty, V1, [46.0], header=True).group == (V1,)

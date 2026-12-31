@@ -33,6 +33,13 @@ LayerType = Literal["visualizer", "text"]
 # After the split screen's row in a list while no visualizer is in it.
 EMPTY_SPLIT_HINT = "drag a visualizer in"
 
+
+def split_count(count: int) -> str:
+    """After the split screen's row while it is folded: what it holds."""
+    return "1 visualizer" if count == 1 else f"{count} visualizers"
+
+
+
 # Why the Washout Guards are off limits while TuningSession.guards_act is false.
 GUARDS_IDLE_REASON = (
     "Not needed: split screen regions sit side by side, so bright visualizers "

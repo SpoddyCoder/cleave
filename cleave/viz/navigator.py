@@ -31,6 +31,7 @@ from cleave.viz.layer_problems import (
 from cleave.viz.row_kinds import RowDescriptor
 from cleave.viz.strip_rows import (
     EMPTY_SPLIT_HINT,
+    split_count,
     GUARDS_IDLE_REASON,
     LayerRow,
     is_text_key,
@@ -258,6 +259,8 @@ class NavNode:
     # The split screen among the layers, over its visualizers. Its row shows
     # Split Screen, and has no page of its own (``shown_page_id``).
     is_split_screen: bool = False
+    # A row under the split screen's: a visualizer in it, or a page of one.
+    in_split: bool = False
     # Drawn faint: the line while no Post-FX effect is on, and a page with
     # nothing to act on (``NavPage.idle``).
     dimmed: bool = False
@@ -268,8 +271,8 @@ class NavNode:
     # Hover text for the row, for a label that does not say enough. Empty for none.
     tooltip: str = ""
     toggles: tuple[NavToggle, ...] = ()
-    # What the layers under a closed Layers row would show: a problem or notice
-    # and a solo. Not ``toggles``: they act on a layer, not on this page.
+    # What the layers under a closed Layers row, or a folded split screen, would
+    # show: a problem or notice and a solo. Not ``toggles``: they act on a layer, not on this page.
     closed_marks: tuple[NavToggle, ...] = ()
     # Leading drag handle that reorders the row; blocked draws it inert.
     draggable: bool = False
@@ -527,8 +530,11 @@ def build_navigator(
     *,
     layer_pages: bool = True,
     hidden: Collection[str] = (),
+    split_open: bool = True,
 ) -> tuple[NavNode, ...]:
     """Visible navigator rows for *session*.
+
+    Without *split_open* the split screen's row stands for its visualizers.
 
     *hidden* are the layers to mark as hidden by the split screen
     (``layer_visibility.hidden_by_split``).
@@ -551,7 +557,9 @@ def build_navigator(
             continue
         nodes.append(root)
         if page.id == "layers":
-            nodes.extend(_layer_children(session, expanded, layer_pages, hidden))
+            nodes.extend(
+                _layer_children(session, expanded, layer_pages, hidden, split_open)
+            )
         else:
             nodes.extend(_root_children(session, page))
     return tuple(nodes)
@@ -562,7 +570,7 @@ def _closed_root(session: TuningSession, node: NavNode) -> NavNode:
     if node.id == "layers":
         if is_preset_curation_mode(session.settings.editor_mode):
             return node
-        return replace(node, closed_marks=_closed_layer_marks(session))
+        return replace(node, closed_marks=_closed_layer_marks(session, session.layer_z_order))
     if node.id == MIXER_ID:
         if not session.guards_act or session.layout.washout_guards:
             return node
@@ -577,10 +585,13 @@ def _closed_root(session: TuningSession, node: NavNode) -> NavNode:
     return node
 
 
-def _closed_layer_marks(session: TuningSession) -> tuple[NavToggle, ...]:
-    """The worst problem or notice among the layers, then the soloed layer."""
+def _closed_layer_marks(
+    session: TuningSession, slots: Sequence[str]
+) -> tuple[NavToggle, ...]:
+    """The worst problem or notice among the visualizers *slots*, then the soloed
+    one."""
     marks: list[NavToggle] = []
-    issues = {slot: layer_issues(session, slot) for slot in session.layer_z_order}
+    issues = {slot: layer_issues(session, slot) for slot in slots}
     problems = [slot for slot, found in issues.items() if found.problems]
     affected = problems or [slot for slot, found in issues.items() if found.count]
     if affected:
@@ -937,6 +948,7 @@ def _layer_children(
     expanded: Collection[str],
     layer_pages: bool,
     hidden: Collection[str],
+    split_open: bool,
 ) -> tuple[NavNode, ...]:
     """A row for each layer, front to back, with the pages of each open one, and
     the Post-FX line and the split screen where they are among them. The
@@ -953,13 +965,16 @@ def _layer_children(
         if key == POST_FX_LINE:
             nodes.append(_line_node(session))
         elif key == SPLIT_SCREEN:
-            nodes.append(_split_screen_node(session))
-        elif key in rows:
+            nodes.append(_split_screen_node(session, split_open))
+        elif key in rows and (split_open or key not in group):
             layer = _open_layer_nodes(session, rows[key], expanded, layer_pages)
             if key in hidden:
                 layer = (_marked_hidden(layer[0]), *layer[1:])
             if key in group:
-                layer = tuple(replace(node, depth=node.depth + 1) for node in layer)
+                layer = tuple(
+                    replace(node, depth=node.depth + 1, in_split=True)
+                    for node in layer
+                )
             nodes.extend(layer)
     return tuple(nodes)
 
@@ -984,16 +999,24 @@ def _open_layer_nodes(
     return (replace(node, label_value=_effects_on_text(session, row.key)),)
 
 
-def _split_screen_node(session: TuningSession) -> NavNode:
+def _split_screen_node(session: TuningSession, split_open: bool) -> NavNode:
+    """The split screen's row. Folded, it has what the rows it hides would show."""
+    group = session.split_group or ()
+    if not group:
+        value = EMPTY_SPLIT_HINT
+    else:
+        value = "" if split_open else split_count(len(group))
     return NavNode(
         id=SPLIT_SCREEN_ID,
         label=SPLIT_SCREEN_LABEL,
-        label_value="" if session.split_group else EMPTY_SPLIT_HINT,
+        label_value=value,
+        expandable=bool(group),
+        closed_marks=() if split_open else _closed_layer_marks(session, group),
         depth=1,
         parent_id="layers",
         is_split_screen=True,
         tooltip=split_screen_tooltip(session),
-        draggable=bool(session.split_group),
+        draggable=bool(group),
         drag_blocked=session.layout.locked,
     )
 

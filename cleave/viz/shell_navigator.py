@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 import time
-from collections.abc import Collection, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from imgui_bundle import imgui
@@ -45,6 +45,7 @@ from cleave.viz.navigator import (
     NavToggle,
     timeline_row_slot_of,
     SPECIAL_TOGGLES,
+    SPLIT_SCREEN_ID,
     TOGGLE_ADD,
     TOGGLE_ENABLED,
     TOGGLE_HOLD,
@@ -87,11 +88,11 @@ _CURATION_TITLE = "Preset curation"
 _BACK_TO_EDITOR = "view.back_to_editor"
 
 
-def navigator_twisty(node: NavNode, expanded: Collection[str]) -> str | None:
+def navigator_twisty(node: NavNode, is_open: Callable[[str], bool]) -> str | None:
     """Disclosure glyph for an expandable navigator node."""
     if not node.expandable:
         return None
-    return TWISTY_EXPANDED if node.id in expanded else TWISTY_COLLAPSED
+    return TWISTY_EXPANDED if is_open(node.id) else TWISTY_COLLAPSED
 
 
 def navigator_toggle_glyph(toggle: NavToggle) -> str:
@@ -665,11 +666,12 @@ class NavigatorPanel:
                 if focused
                 else RowState.SELECTED if selected else None
             )
-            twisty = navigator_twisty(node, focus.nav_expanded)
+            twisty = navigator_twisty(node, focus.is_open)
             row_x = imgui.get_cursor_screen_pos().x
-            if twisty is not None:
+            if twisty is not None or node.is_split_screen:
                 # The label starts right after the twisty's column, with no
                 # item gap. The twisty draws over that column once the row is done.
+                # An empty split screen has none, and keeps its label in line.
                 imgui.set_cursor_pos_x(imgui.get_cursor_pos_x() + _nav_indent())
             with row_band(band_state) as mark_band:
                 moving = node.draggable and self._is_moving(node)
@@ -708,14 +710,15 @@ class NavigatorPanel:
                     row_right_x = imgui.get_item_rect_max().x
                     self._record_row_rect(node.id, left_x)
                     if node.label_value:
-                        xs = _nav_toggle_xs(node.toggles, row_right_x)
+                        icons = node.toggles or node.closed_marks
+                        xs = _nav_toggle_xs(icons, row_right_x)
                         _draw_nav_label_value(
                             text_pos,
                             f"{lead}{label}",
                             node.value_mark,
                             node.label_value,
                             min(
-                                (xs[toggle.id] for toggle in node.toggles),
+                                (xs[toggle.id] for toggle in icons),
                                 default=row_right_x,
                             )
                             - icon_gap(),
@@ -763,7 +766,7 @@ class NavigatorPanel:
             self._ctx.controls.cfg.editor.navigator_expand_click,
             node.id,
             expandable=node.expandable,
-            expanded=node.id in self._ctx.controls.shell_focus.nav_expanded,
+            expanded=self._ctx.controls.shell_focus.is_open(node.id),
             clicked=clicked,
             double_pressed=double_pressed,
             opened_by_click=self._opened_by_click,
@@ -845,8 +848,8 @@ class NavigatorPanel:
     def _draw_closed_marks(
         self, node: NavNode, row_right_x: float, band: tuple[float, float]
     ) -> None:
-        """Icons for the layers a closed Layers row hides. A press acts on the
-        layer. Add has the solo column, so solo sits in the on/off one."""
+        """Icons for the layers a closed Layers row, or a folded split screen,
+        hides. A press acts on the layer. On the Layers row, add has the solo column, so solo sits in the on/off one."""
         xs = _nav_toggle_xs(node.closed_marks, row_right_x)
         xs[TOGGLE_SOLO] = xs[TOGGLE_ENABLED]
         for mark in node.closed_marks:
@@ -868,14 +871,16 @@ class NavigatorPanel:
 
     def toggle_expanded(self, node_id: str) -> None:
         focus = self._ctx.controls.shell_focus
-        if node_id not in focus.nav_expanded:
-            focus.nav_expanded.add(node_id)
+        if not focus.is_open(node_id):
+            focus.set_open(node_id, True)
             return
-        focus.nav_expanded.discard(node_id)
+        focus.set_open(node_id, False)
         visible = tuple(
             node.id
             for node in build_navigator(
-                self._ctx.controls.session, focus.nav_expanded
+                self._ctx.controls.session,
+                focus.nav_expanded,
+                split_open=focus.is_open(SPLIT_SCREEN_ID),
             )
             if not node.is_line
         )

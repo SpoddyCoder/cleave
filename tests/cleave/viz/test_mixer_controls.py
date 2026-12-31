@@ -169,10 +169,11 @@ def test_regions_tooltip_lists_every_layer_holding_part_of_the_frame() -> None:
 def test_card_drag_moves_the_layer_through_layer_move_mode() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     drag = RowDrag(SimpleNamespace(controls=controls))
-    drag.begin(DRAG_MIXER, "layer_1", 0)
+    drag.begin(DRAG_MIXER, "layer_1")
     rows = controls.layer_rows
     assert rows.moving == "layer_1"
-    rows.move_among_visualizers("layer_1", 1)
+    spans = {"layer_1": (0.0, 40.0), "layer_2": (50.0, 90.0)}
+    rows.drag_to("layer_1", spans, 80.0)
     assert list(controls.session.layer_z_order) == ["layer_2", "layer_1"]
     rows.cancel_move_mode()
     assert list(controls.session.layer_z_order) == ["layer_1", "layer_2"]

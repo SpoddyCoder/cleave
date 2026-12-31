@@ -15,7 +15,7 @@ The **Mixer** page shows every visualizer on one card, in the same order as the 
 
 **S** (solo) shows only this visualizer; press it again to bring the others back. **M** (mute) turns the visualizer off, and lights yellow while it is off. It is the same switch as the visualizer's power icon in the navigator and on the timeline strip, so a muted visualizer stays out even when its stem plays or it has a clip at the playhead. **FX** opens the visualizer's Effects page, where its Cleave Effects are.
 
-To change the visualizer order, drag the handle in front of a card's number (or the number itself) up or down, the same as a visualizer row in the navigator. The card lands next to the one it passed, and text layers stay where they are. When there are visualizers on both sides of [the Post-FX line](layers.md#the-post-fx-line), it shows between their cards. Press Esc while dragging to put the visualizer back. A locked visualizer's handle cannot be dragged.
+To change the visualizer order, drag the handle in front of a card's number (or the number itself) up or down, the same as a visualizer row in the navigator. With split screen on you can also drag it [into the split screen or out of it](#the-mixer-with-split-screen-on). The card lands next to the one it passed, and text layers stay where they are. When there are visualizers on both sides of [the Post-FX line](layers.md#the-post-fx-line), it shows between their cards. Press Esc while dragging to put the visualizer back. A locked visualizer's handle cannot be dragged.
 
 Keys on a selected card:
 
@@ -71,13 +71,19 @@ Click the **audio** button at the right end of the headings row, or press A on a
 
 ### The Mixer with split screen on
 
+The cards of the visualizers in the split screen are indented under a **Split screen** card, which has [a blend mode and opacity for all of them](#blending-the-split-screen). A card above it is in front of the split screen, and one below the indented cards is behind. While the split screen hides a card's visualizer, the card has a crossed-out eye after its name.
+
+- Drag a card in among the indented ones, or out from them, to change who is in the split screen.
+- Drag the **Split screen** card by its handle to move the whole split screen past the other cards. The lock on **Split Screen** in the navigator holds it.
+- Click the arrow at the left of the **Split screen** card, or press F on it, to fold the split screen down to that card. Nothing can be dragged into it while it is folded.
+
 While split screen is on, each visualizer in it fills its own region at full strength, so its card leaves out the blend mode and opacity (your settings are kept for when you turn it off). A visualizer outside the split screen keeps both, and **Set all to** changes only those. The audio and light meters move up to the first line in their place. Solo, mute, FX, and the meters still work. The light meter shows how bright the visualizer's own picture is, at full strength, however small its region, so a visualizer with a quarter of the frame can still read full. It measures the whole picture, not only the part its region shows, and reads empty while the visualizer has no region. The Output card's regions bar shows how much of the frame each visualizer holds.
 
 The cards of visualizers in the split screen stay two lines with the audio controls showing: the gain and mix faders sit on the second line, under the meters.
 
 ### Blending the split screen
 
-In front of the cards of the visualizers in it, the split screen has a card of its own, **Split screen**, with a **blend mode** and an **opacity**. They treat the regions as one layer and decide how it goes over the layers behind it, such as text or a full-frame visualizer. It starts on solid at 100%, which hides whatever is behind.
+Above its visualizers' cards, the split screen has a card of its own, **Split screen**, with a **blend mode** and an **opacity**. They treat the regions as one layer and decide how it goes over the layers behind it, such as text or a full-frame visualizer. It starts on solid at 100%, which hides whatever is behind.
 
 | To | Set |
 | --- | --- |
@@ -87,7 +93,7 @@ In front of the cards of the visualizers in it, the split screen has a card of i
 
 All of the [blend modes](#blend-modes) work here. How much shows depends on the presets: ones that leave much of the frame black leave room for it, and ones that fill the frame hide nearly all of it with cover. A bright visualizer behind can take over the regions, so lower its own opacity if it does. Any part of the frame that no visualizer holds shows what is behind, whatever the setting.
 
-Select the card and press Left/Right or PgUp/PgDn for the opacity, and B or Shift+B for the blend mode. The Mixer's lock holds the card. With nothing behind the split screen, leave it on solid at 100%.
+Select the card and press Left/Right or PgUp/PgDn for the opacity, and B or Shift+B for the blend mode. The Mixer's lock holds both. With nothing behind the split screen, leave it on solid at 100%.
 
 ### Output
 

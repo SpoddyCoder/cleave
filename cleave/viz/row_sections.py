@@ -491,7 +491,11 @@ def _append_layer_rows(
     state: TuningViewState,
     _slot: str | None,
 ) -> None:
+    group = state.split_group or ()
+    folded = "layers" in state.folded_split
     for key in arrangement(state.layer_order, state.split_group).listed():
+        if folded and key in group:
+            continue
         if key == POST_FX_LINE:
             row_list.append(RowDescriptor(RowKind.LAYERS_POST_FX_LINE))
         elif key == SPLIT_SCREEN:
@@ -1175,14 +1179,16 @@ def _append_mixer_channel_rows(
     for slot in state.layer_z_order:
         if slot in group[:1]:
             row_list.append(RowDescriptor(RowKind.MIXER_SPLIT))
-        row_list.append(RowDescriptor(RowKind.MIXER_CHANNEL, slot=slot))
+        if slot not in group or "mixer" not in state.folded_split:
+            row_list.append(RowDescriptor(RowKind.MIXER_CHANNEL, slot=slot))
     row_list.append(RowDescriptor(RowKind.MIXER_OUTPUT))
 
 
 # The Mixer page, with split screen on or off: one card per layer, in the order the
 # navigator lists them, with its blend mode, opacity (both switched off in the
 # split screen), solo, and mute, then the Output card's meters. The split screen
-# has a card in front of its visualizers', with its own blend mode and opacity.
+# has a card in front of its visualizers', with its own blend mode and opacity, and
+# folded it stands for them.
 MIXER_SECTION = SectionDef(
     header_kind=RowKind.MIXER_HEADER,
     context="global",

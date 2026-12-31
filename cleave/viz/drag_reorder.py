@@ -45,8 +45,8 @@ class RowDragGesture:
     *kind* is ``DRAG_PRESET`` (a row in *slot*'s preset list), or one that moves
     what the row key *slot* names: ``DRAG_LAYER`` (a layer's row in the
     navigator, the Post-FX line, or the split screen), ``DRAG_LAYER_LIST`` (the
-    same on the Layers page, which has row spans of its own), or ``DRAG_MIXER``
-    (a Mixer card). *index* is where the dragged preset or card is now
+    same on the Layers page), or ``DRAG_MIXER`` (the Mixer's cards). Each list
+    has row spans of its own. *index* is where the dragged preset is now
     in its list. The rows of the lists of layers go by key instead, in
     ``spans_by_key``, since the split screen's row has no place in the order.
 

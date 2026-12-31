@@ -51,20 +51,6 @@ def complete_layer_order(order: Iterable[str], text_ids: Iterable[str]) -> list[
     return full
 
 
-def moved_among(order: Sequence[str], like: Sequence[str], key: str, target: int) -> list[str]:
-    """*order* with *key* at *target* among *like*, the part of the order that
-    counts as places: all of it, or the visualizers alone. It lands next to the
-    entry now there, on the far side, and every other one keeps its place."""
-    index = like.index(key)
-    if target == index:
-        return list(order)
-    passed = like[target]
-    moved = [other for other in order if other != key]
-    at = moved.index(passed)
-    moved.insert(at + 1 if target > index else at, key)
-    return moved
-
-
 # --- The split screen group -------------------------------------------------
 #
 # While split screen is on, the visualizers in it are next to each other in the
@@ -219,9 +205,16 @@ def dragged_to(
     still while the pointer stays on the dragged row. Beside the group, where one
     place is both in it and out of it, the dragged row changes sides as the
     pointer leaves it: into the group's half, or the half of the row past it.
+
+    A group that is folded has only its own row in *spans*. Nothing can join it
+    there, so a drag passes it as one place. A list that leaves out some layers,
+    as the Mixer does text, has no spans for them, and a drag passes one only on
+    the way to a row the list shows.
     """
     if key not in spans:
         return now
+    if _is_folded(now, key, spans):
+        can_join = False
     options = moves(start, key, can_join=can_join)
     alone = start.group is not None and not set(start.group) - {key}
     header = spans.get(SPLIT_SCREEN)
@@ -234,6 +227,7 @@ def dragged_to(
             for option in options
             if (key in (option.group or ())) == (was_in and option.order == start.order)
         ]
+    options = _seen_apart(options, start, now, key, spans)
     if not options:
         return now
     units = _drag_units(now, key, spans, alone=alone, joins=can_join)
@@ -255,6 +249,38 @@ def dragged_to(
     if y < top:
         return beside[0]
     return beside[-1] if y > bottom else now
+
+
+def _is_folded(
+    now: Arrangement, key: str, spans: Mapping[str, tuple[float, float]]
+) -> bool:
+    """Whether the list shows the group's own row and none of its visualizers."""
+    others = set(now.group or ()) - {key}
+    return bool(others) and SPLIT_SCREEN in spans and others.isdisjoint(spans)
+
+
+def _seen_apart(
+    options: Sequence[Arrangement],
+    start: Arrangement,
+    now: Arrangement,
+    key: str,
+    spans: Mapping[str, tuple[float, float]],
+) -> list[Arrangement]:
+    """*options* with one for each place a list of the rows in *spans* can show.
+    Of those that look the same there, it is the one *key* is at now, or began at,
+    or else the nearest."""
+    alike: dict[tuple[tuple[str, ...], bool], list[Arrangement]] = {}
+    for option in options:
+        shown = tuple(row for row in option.listed() if row in spans)
+        alike.setdefault((shown, key in (option.group or ())), []).append(option)
+    at = options.index(now) if now in options else 0
+    found: list[Arrangement] = []
+    for same in alike.values():
+        kept = next((option for option in (now, start) if option in same), None)
+        if kept is None:
+            kept = same[0] if options.index(same[0]) > at else same[-1]
+        found.append(kept)
+    return found
 
 
 def _drag_units(
@@ -287,15 +313,16 @@ def _drag_units(
             for other, (top, bottom) in units.items()
             if other not in group
         }
-    if alone or not shown:
-        return units
     header = spans.get(SPLIT_SCREEN)
+    if alone or (not shown and header is None):
+        return units
     if joins:
         if header is not None:
             units[SPLIT_SCREEN] = header
         return units
     first_row = header if header is not None else spans[shown[0]]
-    units[SPLIT_SCREEN] = (first_row[0], spans[shown[-1]][1])
+    last_row = spans[shown[-1]] if shown else first_row
+    units[SPLIT_SCREEN] = (first_row[0], last_row[1])
     return units
 
 

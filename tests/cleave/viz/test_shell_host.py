@@ -311,12 +311,12 @@ def test_only_expandable_nodes_show_a_twisty() -> None:
     nodes = build_navigator(_session(), {"layers"})
     layers = next(node for node in nodes if node.id == "layers")
 
-    assert navigator_twisty(layers, {"layers"}) == TWISTY_EXPANDED
-    assert navigator_twisty(layers, set()) == TWISTY_COLLAPSED
+    assert navigator_twisty(layers, {"layers"}.__contains__) == TWISTY_EXPANDED
+    assert navigator_twisty(layers, set().__contains__) == TWISTY_COLLAPSED
     for node in nodes:
         if node.expandable:
             continue
-        assert navigator_twisty(node, {"layers", node.id}) is None
+        assert navigator_twisty(node, {"layers", node.id}.__contains__) is None
 
 
 def test_tree_lines_for_a_root_are_empty() -> None:

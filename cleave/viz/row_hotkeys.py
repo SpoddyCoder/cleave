@@ -240,6 +240,16 @@ def _hotkey_for_descriptor(
         header = node_header_descriptor(row_node_id(key))
         return header is not None and _hotkey_for_descriptor(controls, header, event)
 
+    if (
+        event.key == pygame.K_f
+        and not mod_ctrl(event.mod)
+        and kind in (RowKind.LAYERS_SPLIT_SCREEN, RowKind.MIXER_SPLIT)
+    ):
+        if controls.session.split_group:
+            in_mixer = kind is RowKind.MIXER_SPLIT
+            controls.shell_focus.toggle_split_fold("mixer" if in_mixer else "layers")
+        return True
+
     if kind is RowKind.LAYERS_SPLIT_SCREEN:
         header = RowDescriptor(RowKind.SPLIT_SCREEN_HEADER)
         return _hotkey_for_descriptor(controls, header, event)

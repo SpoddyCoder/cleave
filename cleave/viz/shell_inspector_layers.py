@@ -13,6 +13,7 @@ from imgui_bundle import imgui
 
 from cleave.layer_order import POST_FX_LINE, SPLIT_SCREEN
 from cleave.viz.drag_reorder import DRAG_LAYER_LIST
+from cleave.viz.imgui_theme import row_band_side
 from cleave.viz.inspector import InspectorRow
 from cleave.viz.navigator import (
     POST_FX_LINE_LABEL,
@@ -26,6 +27,7 @@ from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_widgets import (
     drag_glyph_lead,
     draw_line_row,
+    draw_split_twisty,
     ImguiTextSizer,
     packed_color,
     RowDrag,
@@ -41,8 +43,6 @@ _DOT_RADIUS = 0.22
 _DOT_COLUMN = 0.9
 # Most of a row the names may take, so what the layers show keeps some room.
 _NAMES_MAX_FRACTION = 0.5
-# How far a visualizer in the split screen is indented, in characters.
-_MEMBER_INDENT = 2
 
 
 class LayerList:
@@ -71,10 +71,11 @@ class LayerList:
         return self._names_w
 
     def _indent(self, state: TuningViewState, key: str) -> float:
-        """How far in the row starts: a step, under the split screen's row."""
+        """How far in the row starts: under the split screen's row, past the arrow
+        that folds it, so its handles line up."""
         if key not in (state.split_group or ()):
             return 0.0
-        return imgui.calc_text_size(" " * _MEMBER_INDENT).x
+        return row_band_side()
 
     def draw(
         self,
@@ -148,8 +149,8 @@ class LayerList:
         *,
         selected: bool,
     ) -> None:
-        """The split screen's row: its handle, its name, and the pattern of its
-        regions. Empty, it cannot move, but a visualizer can be dropped in it."""
+        """The split screen's row: the arrow that folds it, its handle, its name,
+        and the pattern of its regions. Empty, it has no arrow and cannot move, but a visualizer can be dropped in it."""
         controls = self._ctx.controls
         filled = bool(state.split_group)
         pal = palette()
@@ -158,7 +159,8 @@ class LayerList:
         else:
             colour = pal.value if filled or selected else pal.disabled
         rect_min, rect_max = imgui.get_item_rect_min(), imgui.get_item_rect_max()
-        x, y = selectable_label_origin()
+        left, y = selectable_label_origin()
+        x = left + row_band_side()
         right = rect_max.x - imgui.get_style().frame_padding.x
         space = imgui.calc_text_size(" ").x
         draw = imgui.get_window_draw_list()
@@ -177,6 +179,8 @@ class LayerList:
             ),
         )
         band = (rect_min.y, rect_max.y)
+        if filled and draw_split_twisty(self._ctx, "layers", left, band).pressed:
+            controls.inspector.focus_row(row)
         if not filled:
             self._row_drag.note_layer_row(DRAG_LAYER_LIST, SPLIT_SCREEN, band)
         elif self._row_drag.draw_layer_handle(

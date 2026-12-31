@@ -10,17 +10,23 @@ from imgui_bundle import imgui
 
 from cleave.viz.button_paint import ButtonState, ButtonTone, button_text_role, paint_button
 from cleave.viz.drag_reorder import (
-    DRAG_LAYER,
-    DRAG_LAYER_LIST,
     DRAG_PRESET,
     RowDragGesture,
 )
 from cleave.viz.icon_button import icon_gap, text_box
-from cleave.viz.imgui_icon_button import box_button, paint_box, paint_hover
+from cleave.viz.imgui_icon_button import (
+    IconButtonState,
+    box_button,
+    icon_button,
+    paint_box,
+    paint_hover,
+)
 from cleave.viz.imgui_theme import rgba, row_band_side
 from cleave.viz.material_icons import DRAG_INDICATOR_GLYPH
+from cleave.viz.navigator import TWISTY_COLLAPSED, TWISTY_EXPANDED
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.shell_context import ShellContext
+from cleave.viz.shell_focus import SplitList
 from cleave.viz.text_edit import TextPointer
 from cleave.viz.text_fit import fit_text_to_width
 from cleave.viz.theme import palette
@@ -231,6 +237,27 @@ def stroke_h_gradient_rule(
 
 # Height of an inspector divider, as a fraction of the text line.
 _DIVIDER_LINES = 0.5
+
+
+def draw_split_twisty(
+    context: ShellContext, where: SplitList, x: float, band: tuple[float, float]
+) -> IconButtonState:
+    """The arrow that folds the split screen in an inspector list, on *band* with
+    its left edge at *x*, over the row just drawn."""
+    focus = context.controls.shell_focus
+    folded = where in focus.folded_split
+    state = icon_button(
+        f"##split-fold-{where}",
+        TWISTY_COLLAPSED if folded else TWISTY_EXPANDED,
+        x,
+        band,
+        color=palette().value,
+        enabled=not context.input_blocked(),
+        tooltip="Unfold the split screen" if folded else "Fold the split screen",
+    )
+    if state.pressed:
+        focus.toggle_split_fold(where)
+    return state
 
 
 def divider_height() -> float:
@@ -572,9 +599,11 @@ class RowDrag:
         blocked: bool,
         text: str = "",
         text_color: tuple[int, int, int] | None = None,
+        span: tuple[float, float] | None = None,
     ) -> bool:
         """The handle of the layer *key* names, the Post-FX line, or the split
-        screen, in the list *kind* is for. A press starts the drag, and is True."""
+        screen, in the list *kind* is for. A press starts the drag, and is True.
+        *span* is the row's top and bottom, where that is more than *band*."""
         controls = self._ctx.controls
         pressed = self.draw_handle(
             f"##drag-{kind}-{key}",
@@ -588,7 +617,7 @@ class RowDrag:
         )
         if pressed:
             self.begin(kind, key)
-        self.note_layer_row(kind, key, band)
+        self.note_layer_row(kind, key, band if span is None else span)
         return pressed
 
     def note_layer_row(self, kind: str, key: str, band: tuple[float, float]) -> None:
@@ -633,7 +662,7 @@ class RowDrag:
             self.gesture = None
             return
         y = imgui.get_mouse_pos().y
-        if kind in (DRAG_LAYER, DRAG_LAYER_LIST):
+        if kind != DRAG_PRESET:
             spans = drag.spans_by_key()
             drag.clear_spans()
             if spans is not None:
@@ -643,10 +672,6 @@ class RowDrag:
         drag.clear_spans()
         if target is None or target == drag.index:
             return
-        if kind == DRAG_PRESET:
-            controls.preset_list.move_item_to(target)
-            moved = controls.preset_list.move_mode_preset
-            drag.index = drag.index if moved is None else moved[1]
-        else:
-            controls.layer_rows.move_among_visualizers(drag.slot, target)
-            drag.index = controls.session.layer_z_order.index(drag.slot)
+        controls.preset_list.move_item_to(target)
+        moved = controls.preset_list.move_mode_preset
+        drag.index = drag.index if moved is None else moved[1]

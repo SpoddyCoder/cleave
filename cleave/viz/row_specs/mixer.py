@@ -223,9 +223,11 @@ SPECS: dict[RowKind, RowSpec] = {
             ("PgUp/PgDn", "opacity +/- 10%"),
             ("B / Shift+B", "next / previous blend mode"),
             ("A", "show / hide audio controls"),
+            ("F", "fold / unfold"),
         ),
         help_description=(
-            "How the whole split screen goes over the layers behind it, as if its regions were one layer. The visualizers in it are the cards below.",
+            "How the whole split screen goes over the layers behind it, as if its regions were one layer. The visualizers in it are the cards indented under this one. A card above this one is in front of the split screen, and one below the indented cards is behind it.",
+            "Drag its handle to move the split screen past the other cards. Its arrow, or F, folds the split screen down to this card. Drag a card in among the indented ones, or out, to change who is in the split screen.",
             "On solid at 100% the regions hide everything behind them. With cover or screen, text or a visualizer behind shows through the dark parts of the presets.",
             "With nothing behind the split screen, solid at 100% is the one to use: cover and screen look the same as solid there, and take a little more work to draw.",
         ),

@@ -356,6 +356,10 @@ def _append_dynamic_rows(
         if index and section.divide_dynamic_children:
             if row_spec(desc.kind).double_divider_before:
                 rows.append(DOUBLE_DIVIDER_ROW)
+            elif dynamic[index - 1].kind is RowKind.MIXER_SPLIT and (
+                desc.slot in (state.split_group or ())
+            ):
+                pass  # It heads the cards under it.
             elif above[index - 1] and not above[index]:
                 rows.append(POST_FX_LINE_ROW)
             else:

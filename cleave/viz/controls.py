@@ -460,6 +460,7 @@ class TuningControls:
             layers_by_slot=layers_by_slot,
             get_screening_settings=self.screening_settings,
             get_frame_timer=lambda: self.settings.frame_timer,
+            get_folded_split=lambda: self.shell_focus.folded_split,
         )
         self.text_layers = TextLayersControls(
             session,

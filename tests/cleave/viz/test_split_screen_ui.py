@@ -10,6 +10,7 @@ from imgui_bundle import imgui
 
 from cleave.layer_order import POST_FX_LINE, SPLIT_SCREEN, text_layer_key
 from cleave.viz.context_menu import ContextMenuItem
+from cleave.viz.drag_reorder import DRAG_MIXER
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.layer_visibility import build_timeline_view_state
 from cleave.viz.navigator import (
@@ -317,6 +318,9 @@ def test_the_split_card_draws_and_its_fader_drags(controls) -> None:
     shell = SimpleNamespace(
         controls=SimpleNamespace(
             layout=controls.layout,
+            session=controls.session,
+            shell_focus=controls.shell_focus,
+            layer_rows=controls.layer_rows,
             inspector=SimpleNamespace(focus_row=lambda _row: None),
         ),
         input_blocked=lambda: False,
@@ -326,7 +330,13 @@ def test_the_split_card_draws_and_its_fader_drags(controls) -> None:
         press_swallowed=False,
         draw_choice_value=lambda _s, _r, _d, _o, shown, **_k: combos.append(shown),
     )
-    cards = MixerCards(shell, values, None)
+    handles: list[tuple[str, str]] = []
+
+    def handle(kind, key, _x, _band, **_kwargs) -> bool:
+        handles.append((kind, key))
+        return False
+
+    cards = MixerCards(shell, values, SimpleNamespace(draw_layer_handle=handle))
     state = _view(controls)
     row = InspectorRow(SPLIT_CARD, is_heading=False, depth=1, navigable=True)
     context = imgui.create_context()
@@ -358,6 +368,7 @@ def test_the_split_card_draws_and_its_fader_drags(controls) -> None:
 
         frame()
         assert combos == ["solid"]
+        assert handles == [(DRAG_MIXER, SPLIT_SCREEN)]
         assert [label for _x, label, _c in _headings(cards, state)] == [
             "blend mode", "opacity", "audio",
         ]  # fmt: skip
@@ -377,3 +388,72 @@ def _headings(cards, state):
         return cards.column_headings(state)
     finally:
         imgui.end_frame()
+
+
+# --- Folding the split screen --------------------------------------------------
+
+
+def test_the_navigator_folds_the_split_with_the_keys(controls) -> None:
+    def keys() -> list[str]:
+        return [node.drag_key for node in _nodes(controls) if node.drag_key]
+
+    navigator, focus = controls.navigator, controls.shell_focus
+    navigator.select(layer_node_id(V3))
+    navigator.handle_keydown(keydown(pygame.K_LEFT))
+    assert focus.selected_id == SPLIT_SCREEN_ID
+    navigator.handle_keydown(keydown(pygame.K_LEFT))
+    assert keys() == [A, POST_FX_LINE, V1, SPLIT_SCREEN, B]
+    row = next(node for node in _nodes(controls) if node.is_split_screen)
+    assert row.label_value == "2 visualizers"
+    # It moves as one row, and opening a visualizer in it lights it.
+    controls.layer_rows.step(SPLIT_SCREEN, 1)
+    assert controls.session.layer_order == [A, POST_FX_LINE, V1, B, V2, V3]
+    navigator.select(layer_node_id(V2))
+    assert focus.selected_id == layer_node_id(V2)
+    assert navigator.lit_row_id() == SPLIT_SCREEN_ID
+    assert keys() == [A, POST_FX_LINE, V1, B, SPLIT_SCREEN]
+    navigator.select(layer_node_id(V1))
+    assert navigator.lit_row_id() == layer_node_id(V1)
+    navigator.select(SPLIT_SCREEN_ID)
+    for selected in (SPLIT_SCREEN_ID, layer_node_id(V2)):
+        navigator.handle_keydown(keydown(pygame.K_RIGHT))
+        assert focus.selected_id == selected
+    assert keys() == [A, POST_FX_LINE, V1, B, SPLIT_SCREEN, V2, V3]
+
+
+def test_a_folded_split_shows_the_solo_and_no_arrow_while_empty(controls) -> None:
+    controls.shell_focus.toggle_split_fold("navigator")
+    controls.session.solo_slot = V1
+
+    def row():
+        return next(node for node in _nodes(controls) if node.is_split_screen)
+
+    assert row().closed_marks == ()
+    controls.session.solo_slot = V2
+    assert [mark.slot for mark in row().closed_marks] == [V2]
+    controls.session.solo_slot = None
+    for slot in (V2, V3):
+        controls.session.layers[slot].in_split = False
+    assert not row().expandable
+    assert row().label_value == "drag a visualizer in"
+
+
+def test_each_list_folds_the_split_by_itself(controls) -> None:
+    def layers() -> list[str]:
+        rows = build_inspector_rows(_view(controls), "layers")
+        return [row.descriptor.slot for row in rows if row.descriptor and row.descriptor.slot]
+
+    controls.shell_focus.selected_id = "mixer"
+    press_layer_row(controls, SPLIT_CARD, keydown(pygame.K_f))
+    assert _mixer_page(controls) == [V1, "MIXER_SPLIT", "MIXER_OUTPUT"]
+    assert layers() == [V1, V2, V3]
+    desc = RowDescriptor(RowKind.LAYERS_SPLIT_SCREEN)
+    controls.shell_focus.selected_id = "layers"
+    press_layer_row(controls, desc, keydown(pygame.K_f))
+    assert layers() == [V1]
+    assert format_row_value(_view(controls), desc) == "2 visualizers"
+    # A visualizer's mixer row unfolds the split screen its card is in.
+    note = RowDescriptor(RowKind.TRACK_MIXER_NOTE, slot=V2)
+    row_spec(note.kind).apply_action(controls, note)
+    assert V2 in _mixer_page(controls)
+    assert controls.shell_focus.inspector_cursor.slot == V2

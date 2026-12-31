@@ -46,6 +46,7 @@ These act on the highlighted row, or on the part of the show whose page is open.
 | M | Pick up a layer of any type, the split screen, or a preset list entry; Up/Down moves it, and M puts it down. On a [Mixer](mixer-and-split-screen.md#mixer) card, M mutes instead. |
 | P | Add the preset you are looking at to the visualizer's preset list, while preset switching is on. |
 | F / B / T | Favourite, blacklist, or tag the highlighted preset. |
+| F | On the **Split screen** row of the Layers page or the Mixer, [fold it or open it](layers.md#the-split-screen-in-the-list). |
 | I | Open the intensity list of a song marker. |
 | Delete | Delete the layer, preset list entry, or song marker, once you confirm. |
 

@@ -19,7 +19,10 @@ Each meter starts with its icon at the column's left edge (a speaker, a light
 bulb), so it reads at a glance; the bar fills the rest of the column.
 A visualizer in the split screen has no blend mode or fader on its card, and
 the meters move up to line 1 in their place. The split screen's own card, a
-single line in front of theirs, has both.
+single line in front of theirs, has both, and a handle that moves the split
+screen. Their cards are under it, indented past the arrow that folds them away.
+Folded, the card has a second line that says how many it holds. A
+card behind the split screen has a crossed-out eye while that hides it.
 
 The Output card closes the page on the same grid, metering only: the
 limiter's gain reduction (a figure, then a bar filling from the right) under
@@ -49,6 +52,7 @@ from imgui_bundle import imgui
 
 from cleave.blend_modes import BLEND_MODES
 from cleave.config_schema.editor import AUDIO_GAIN_MAX, AUDIO_GAIN_MIN, MIX_BLEND_MAX_PCT
+from cleave.layer_order import SPLIT_SCREEN
 from cleave.layer_names import visualizer_label, visualizer_tag
 from cleave.viz.button_paint import ButtonState, ButtonTone, colour_look, paint_button, paint_look
 from cleave.viz.choice_layout import choice_width
@@ -68,6 +72,7 @@ from cleave.viz.material_icons import (
     AUDIO_METER_GLYPH,
     DRIVE_METER_GLYPH,
     GAIN_FADER_GLYPH,
+    HIDDEN_LAYER_GLYPH,
     LIGHT_METER_GLYPH,
     LIMITER_METER_GLYPH,
     MIX_FADER_GLYPH,
@@ -79,6 +84,7 @@ from cleave.viz.material_icons import (
 from cleave.viz.mixer_context_menu import MixerColumn
 from cleave.viz.mixer_meters import OutputReading
 from cleave.viz.navigator import (
+    BEHIND_SPLIT_TOOLTIP,
     LAYER_PAGE_EFFECTS,
     LAYER_PAGE_PLACEMENT,
     layer_page_node_id,
@@ -86,6 +92,7 @@ from cleave.viz.navigator import (
     WASHOUT_GUARDS_ID,
     placed_mark_tooltip,
 )
+from cleave.viz.on_screen import BEHIND_SPLIT
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import section_lock_blocks_mutation
@@ -95,11 +102,12 @@ from cleave.viz.shell_widgets import (
     ImguiTextSizer,
     RowDrag,
     drag_glyph_lead,
+    draw_split_twisty,
     row_text_y,
     selectable_label_origin,
     space_lead,
 )
-from cleave.viz.strip_rows import GUARDS_IDLE_REASON
+from cleave.viz.strip_rows import GUARDS_IDLE_REASON, split_count
 from cleave.viz.theme import palette, ui_px
 from cleave.viz.tooltips import show_tooltip
 
@@ -334,6 +342,12 @@ def mixer_card_three_line(state: TuningViewState, desc: RowDescriptor) -> bool:
     )
 
 
+def _inset(state: TuningViewState, slot: str) -> float:
+    """How far in a card starts: one in the split screen is past the arrow that
+    folds it, so its handles line up."""
+    return row_band_side() if state.layer_in_split(slot) else 0.0
+
+
 def layer_colour(state: TuningViewState, slot: str) -> tuple[int, int, int]:
     """The layer's strip row colour, so a card matches its timeline row."""
     colours = palette().timeline_track_colors
@@ -366,19 +380,27 @@ class MixerCards:
         # The placed icon takes one of the two spaces that end the column, to
         # leave a narrow panel's faders their room.
         placed_w = row_band_side() - imgui.calc_text_size(" ").x
+        # Room for the hidden icon even while a layer shows, so the columns stay
+        # put as the song plays.
+        group = state.split_group or ()
+        order = state.layer_z_order
+        behind = order[order.index(group[-1]) + 1 :] if group else ()
         names = max(
             (
                 lead
+                + _inset(state, slot)
                 + imgui.calc_text_size(mixer_layer_label(state, slot)).x
                 + (placed_w if state.tracks[slot].runtime.placed else 0.0)
+                + (placed_w if slot in behind else 0.0)
                 for slot in state.layer_z_order
             ),
             default=0.0,
         )
-        if state.split_group:
-            label_w = imgui.calc_text_size(SPLIT_SCREEN_LABEL).x
-            names = max(names, lead + label_w)
         buttons = _LINE2_BUTTONS * row_band_side() + (_LINE2_BUTTONS - 1) * icon_gap()
+        if group:
+            label_w = imgui.calc_text_size(SPLIT_SCREEN_LABEL).x
+            names = max(names, row_band_side() + lead + label_w)
+            buttons += row_band_side()
         return max(names, buttons) + imgui.calc_text_size("  ").x
 
     def _columns(
@@ -442,6 +464,7 @@ class MixerCards:
         line2_y = row_text_y(imgui.get_item_rect_min().y + second_line_drop())
         space = imgui.calc_text_size(" ").x
         blend_x, blend_w, fader_x = self._columns(state, origin_x)
+        origin_x += _inset(state, slot)
         right = rect_max.x - imgui.get_style().frame_padding.x
         dimmed = not block.on_screen.showing
         draw = imgui.get_window_draw_list()
@@ -495,10 +518,14 @@ class MixerCards:
         # The handle goes after the combo, which places itself from the
         # selectable's rect.
         self._draw_drag_handle(row, slot, origin_x, card_span, tag, name_colour)
+        mark_x = name_x + imgui.calc_text_size(name).x
+        if block.on_screen.reason == BEHIND_SPLIT:
+            self._draw_hidden_mark(slot, mark_x, first_line_band(card_span[0]))
+            mark_x += row_band_side()
         if block.runtime.placed:
             self._draw_placed_mark(
                 slot,
-                name_x + imgui.calc_text_size(name).x,
+                mark_x,
                 first_line_band(card_span[0]),
                 split=state.layout.split,
                 dimmed=dimmed,
@@ -589,21 +616,37 @@ class MixerCards:
         stepped: bool,
         tone: ChoiceTone,
     ) -> None:
-        """The split screen's card: its blend mode and opacity over what is behind
-        it, on the first line of the layer cards' grid."""
+        """The split screen's card: the arrow that folds it, its handle, then its
+        blend mode and opacity over what is behind it, on the first line of the
+        layer cards' grid. Folded, a second line says how many it holds."""
         pal = palette()
         rect_max = imgui.get_item_rect_max()
+        card_span = (imgui.get_item_rect_min().y, rect_max.y)
         origin_x, text_y = selectable_label_origin()
         blend_x, _blend_w, fader_x = self._columns(state, origin_x)
         layout = state.layout
         dimmed = not any(
             state.tracks[slot].on_screen.showing for slot in state.split_group or ()
         )
-        imgui.get_window_draw_list().add_text(
-            imgui.ImVec2(origin_x + imgui.calc_text_size(drag_glyph_lead()).x, text_y),
-            imgui.get_color_u32(rgba(pal.disabled if dimmed else pal.value)),
+        group = state.split_group or ()
+        handle_x = origin_x + row_band_side()
+        name_x = handle_x + imgui.calc_text_size(drag_glyph_lead()).x
+        if self._ctx.controls.layer_rows.moving == SPLIT_SCREEN:
+            name_colour = pal.move_mode
+        else:
+            name_colour = pal.disabled if dimmed else pal.value
+        draw = imgui.get_window_draw_list()
+        draw.add_text(
+            imgui.ImVec2(name_x, text_y),
+            imgui.get_color_u32(rgba(name_colour)),
             SPLIT_SCREEN_LABEL,
         )
+        if "mixer" in state.folded_split:
+            draw.add_text(
+                imgui.ImVec2(name_x, row_text_y(card_span[0] + second_line_drop())),
+                imgui.get_color_u32(rgba(pal.label)),
+                split_count(len(group)),
+            )
         # The combo places itself from the card's selectable, so it goes first.
         self._values.draw_choice_value(
             state,
@@ -617,6 +660,15 @@ class MixerCards:
             second=True,
             left_x=blend_x,
         )
+        fold = draw_split_twisty(
+            self._ctx, "mixer", origin_x, first_line_band(card_span[0])
+        )
+        if fold.hovered:
+            self._values.control_hovered = True
+        if fold.pressed:
+            self._ctx.controls.inspector.focus_row(row)
+            self._values.press_swallowed = True
+        self._draw_drag_handle(row, SPLIT_SCREEN, handle_x, card_span, "", name_colour)
         fader_left = self._draw_meter_icon(
             fader_x, text_y, OPACITY_FADER_GLYPH,
             pal.label if stepped else pal.disabled, _METER_LINES,
@@ -900,36 +952,35 @@ class MixerCards:
     def _draw_drag_handle(
         self,
         row: InspectorRow,
-        slot: str,
+        key: str,
         x: float,
         card_span: tuple[float, float],
         tag: str,
         colour: tuple[int, int, int],
     ) -> None:
         """The reorder handle and ``VIZ 1`` on line 1 of the card spanning
-        *card_span*; a drag moves the layer in the stack."""
-        order = self._ctx.controls.session.layer_z_order
-        if slot not in order:
+        *card_span*; a drag moves the layer, or the split screen, in the stack."""
+        session = self._ctx.controls.session
+        if key == SPLIT_SCREEN:
+            locked = session.layout.locked
+        elif key in session.layers:
+            locked = session.layers[key].locked
+        else:
             return
-        index = order.index(slot)
-        if self._row_drag.draw_handle(
-            f"##drag-mixer-{slot}",
+        if self._row_drag.draw_layer_handle(
+            DRAG_MIXER,
+            key,
             x,
             first_line_band(card_span[0]),
-            blocked=self._ctx.controls.session.layers[slot].locked,
-            lead=drag_glyph_lead(),
+            blocked=locked,
             text=tag,
             text_color=colour,
-            hint=self._ctx.controls.layer_rows.drag_refusal(slot),
+            span=card_span,
         ):
-            self._row_drag.begin(DRAG_MIXER, slot, index)
             self._ctx.controls.inspector.focus_row(row)
             self._values.press_swallowed = True
         if imgui.is_item_hovered():
             self._values.control_hovered = True
-        drag = self._row_drag.gesture
-        if drag is not None and drag.kind == DRAG_MIXER:
-            drag.record_span(index, *card_span)
 
     def _draw_meter(
         self,
@@ -1075,6 +1126,22 @@ class MixerCards:
         if press.pressed:
             self._ctx.controls.mixer.toggle_solo(slot)
             self._values.press_swallowed = True
+
+    def _draw_hidden_mark(
+        self, slot: str, x: float, band: tuple[float, float]
+    ) -> None:
+        """The icon after the name of a layer the split screen hides."""
+        if icon_button(
+            f"##mixer-hidden-{slot}",
+            HIDDEN_LAYER_GLYPH,
+            x,
+            band,
+            color=palette().label,
+            enabled=not self._ctx.input_blocked(),
+            inert=True,
+            tooltip=BEHIND_SPLIT_TOOLTIP,
+        ).hovered:
+            self._values.control_hovered = True
 
     def _draw_placed_mark(
         self,

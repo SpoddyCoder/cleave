@@ -12,7 +12,7 @@ from cleave.viz.on_screen import OnScreen
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
 from cleave.viz.row_specs.common import SPLIT_SCREEN_ROW_HELP
-from cleave.viz.strip_rows import EMPTY_SPLIT_HINT
+from cleave.viz.strip_rows import EMPTY_SPLIT_HINT, split_count
 from cleave.viz.text_items import clip_first_words, clip_words
 from cleave.viz.tuning_view_state import TuningViewState
 
@@ -66,8 +66,13 @@ def _open_layer(controls: TuningControls, desc: RowDescriptor) -> None:
 
 
 def _format_split(state: TuningViewState, _desc: RowDescriptor) -> str:
-    """The pattern of its regions, or how to fill it while it is empty."""
-    return state.layout.pattern if state.split_group else EMPTY_SPLIT_HINT
+    """The pattern of its regions, how many visualizers it is folded over, or how
+    to fill it while it is empty."""
+    if not state.split_group:
+        return EMPTY_SPLIT_HINT
+    if "layers" in state.folded_split:
+        return split_count(len(state.split_group))
+    return state.layout.pattern
 
 
 def _open_split_screen(controls: TuningControls, _desc: RowDescriptor) -> None:
@@ -116,6 +121,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Split Screen",
         help_entries=(
             ("Enter", "open Split Screen"),
+            ("F", "fold / unfold"),
             ("L", "lock / unlock Split Screen"),
             ("M", "move the split screen"),
         ),

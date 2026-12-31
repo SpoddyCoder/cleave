@@ -13,7 +13,6 @@ from cleave.layer_order import (
     POST_FX_LINE,
     SPLIT_SCREEN,
     complete_layer_order,
-    moved_among,
     visualizer_slots,
 )
 from cleave.viz.session import (
@@ -49,21 +48,6 @@ def _visualizer(slot: str) -> dict:
 )
 def test_what_an_order_leaves_out_goes_where_it_always_was(order, texts, full) -> None:
     assert complete_layer_order(order, texts) == full
-
-
-@pytest.mark.parametrize(
-    ("key", "target", "after"),
-    [
-        ("1", 1, [A, POST_FX_LINE, "2", "1", B, "3"]),
-        ("1", 2, [A, POST_FX_LINE, "2", B, "3", "1"]),
-        ("3", 0, [A, "3", "1", POST_FX_LINE, "2", B]),
-        ("2", 1, [A, "1", POST_FX_LINE, "2", B, "3"]),
-    ],
-)
-def test_a_move_leaves_every_other_layer_and_the_line_alone(key, target, after) -> None:
-    order = [A, "1", POST_FX_LINE, "2", B, "3"]
-    moved = moved_among(order, visualizer_slots(order), key, target)
-    assert moved == after
 
 
 def test_an_order_must_hold_every_layer_and_the_line_once() -> None:

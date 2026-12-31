@@ -178,13 +178,26 @@ def test_a_take_holds_the_visualizers_and_the_line_but_not_text(controls) -> Non
     assert session.layer_order == [B, LINE, "layer_1", "layer_2", A]
 
 
-def test_a_mixer_card_lands_beside_the_card_it_passed(controls) -> None:
+def test_a_mixer_card_passes_what_the_mixer_leaves_out_only_with_a_card(
+    controls,
+) -> None:
     session, rows = controls.session, controls.layer_rows
-    set_layer_order(session, ["layer_1", A, LINE, B, "layer_2"])
-    rows.move_among_visualizers("layer_1", 1)
-    assert session.layer_order == [A, LINE, B, "layer_2", "layer_1"]
-    rows.move_among_visualizers("layer_1", 0)
-    assert session.layer_order == [A, LINE, B, "layer_1", "layer_2"]
+    before = ["layer_1", A, LINE, B, "layer_2"]
+    set_layer_order(session, before)
+    rows.enter_move_mode("layer_1")
+    first, second = (0.0, 40.0), (50.0, 90.0)
+    for y in (-20.0, 20.0, 45.0, 60.0):
+        rows.drag_to("layer_1", {"layer_1": first, "layer_2": second}, y)
+        assert session.layer_order == before
+    rows.drag_to("layer_1", {"layer_1": first, "layer_2": second}, 80.0)
+    after = [A, LINE, B, "layer_2", "layer_1"]
+    assert session.layer_order == after
+    for y in (80.0, 120.0):
+        rows.drag_to("layer_1", {"layer_2": first, "layer_1": second}, y)
+        assert session.layer_order == after
+    # Back over the card it passed, it is where it began.
+    rows.drag_to("layer_1", {"layer_2": first, "layer_1": second}, 10.0)
+    assert session.layer_order == before
 
 
 def test_the_mixer_draws_the_line_between_cards_on_different_sides(controls) -> None:
