@@ -8,7 +8,7 @@ Contents:
 - **Editor and UI:** Windows display scaling (high DPI), Theme follow-ups, Drop a file onto the window, Edit: Undo and Copy / Paste
 - **Timeline:** Timeline follow-ups, Timeline richer cue types, Reprise and auto form
 - **Presets:** Preset screening follow-ups, Preset traits follow-ups, Preset rotation history, Named hardcut profiles
-- **Rendering, compositing, and Post-FX:** Preview and render size, HDR output, Post-FX effects, Ducking where layers overlap, Geometric transition wipes, Placement follow-ups, Split layout follow-ups
+- **Rendering, compositing, and Post-FX:** Preview and render size, HDR output, Post-FX effects, Ducking where layers overlap, Geometric transition wipes, Image layers, Text look follow-ups, Placement follow-ups, Split layout follow-ups
 - **Audio and stems:** Deeper stem separation with Demucs, projectM audio gain, MIDI out
 - **Platforms and distribution:** Windows code signing, Linux AppImage, macOS app, Nuitka freeze, Web / browser port
 - **AI:** AI-assisted visual authoring
@@ -215,6 +215,20 @@ Ducking needs every layer at the same pixel, so it belongs in a one-pass shader 
 ### Geometric transition wipes
 
 Layer-local wipe shaders (plasma, checkerboard, curtain, and similar) when a layer changes preset, beyond projectM's soft crossfade. Implement in the OpenGL compositor during A-to-B preset changes. Reuse the split-mask shader library ([cleave/gl_masked_compositor.py](../../cleave/gl_masked_compositor.py), [cleave/split_mask.py](../../cleave/split_mask.py)); same generators, different trigger (preset change on one layer vs territory layout across the stack). See [plans-completed/pattern-mask.md](plans-completed/pattern-mask.md).
+
+### Image layers
+
+A third type of layer, for a logo or a background photo. It goes in the same list as visualizers and text, and needs no rules of its own for order, the Post-FX line, the split, or undo. From [plans-completed/free-layer-order.md](plans-completed/free-layer-order.md#image-layers-later). To settle in its plan:
+
+- A large pale image below the line counts as washout, so the visual limiter would dim the visualizers for it. It probably has to be left out of the reading.
+- Upload an image to the graphics card once, not on every frame.
+
+### Text look follow-ups
+
+From [plans-completed/text-clip-looks.md](plans-completed/text-clip-looks.md#later-if-wanted).
+
+- **Match to this clip:** give every selected clip the whole look of the one selected last, to tidy clips that have drifted apart.
+- Saved looks to use across layers and projects.
 
 ### Placement follow-ups
 
