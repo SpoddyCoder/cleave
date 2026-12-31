@@ -1,4 +1,4 @@
-"""Layout > Mixer meters: each layer's stem audio level and the light it adds,
+"""Mixer meters: each layer's stem audio level and the light it adds,
 and the Output card's readings of the finished frame.
 
 All are measured only while the Mixer page is showing. The audio meter is

@@ -232,7 +232,7 @@ def test_mixer_page_lists_one_card_per_layer_in_order_then_output() -> None:
         layer_z_order=("layer_2", "layer_1"),
         tracks={"layer_1": _track_block(), "layer_2": _track_block()},
     )
-    rows = build_inspector_rows(state, "layout.mixer")
+    rows = build_inspector_rows(state, "mixer")
     assert [row.descriptor for row in rows if row.descriptor is not None] == [
         RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_2"),
         RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1"),
@@ -245,7 +245,7 @@ def test_mixer_page_divides_the_cards() -> None:
         layer_z_order=("layer_2", "layer_1", "layer_3"),
         tracks={slot: _track_block() for slot in ("layer_1", "layer_2", "layer_3")},
     )
-    rows = build_inspector_rows(state, "layout.mixer")
+    rows = build_inspector_rows(state, "mixer")
     cards = [index for index, row in enumerate(rows) if row.descriptor is not None]
     # Three layer cards, then Output.
     assert len(cards) == 4
@@ -260,7 +260,7 @@ def test_mixer_page_sets_the_output_card_off_with_a_double_rule() -> None:
         layer_z_order=("layer_2", "layer_1"),
         tracks={slot: _track_block() for slot in ("layer_1", "layer_2")},
     )
-    rows = build_inspector_rows(state, "layout.mixer")
+    rows = build_inspector_rows(state, "mixer")
     output = next(
         index
         for index, row in enumerate(rows)

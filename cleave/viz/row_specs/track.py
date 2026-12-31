@@ -168,11 +168,11 @@ def _format_track_mixer_note(state: TuningViewState, desc: RowDescriptor) -> str
 
 
 def _apply_mixer_note_action(controls: TuningControls, desc: RowDescriptor) -> None:
-    """Open Layout > Mixer on this layer's card."""
-    controls.navigator.select("layout.mixer")
+    """Open the Mixer on this layer's card."""
+    controls.navigator.select("mixer")
     controls.navigator.activate()
     focus = controls.shell_focus
-    if focus.selected_id == "layout.mixer":
+    if focus.selected_id == "mixer":
         focus.inspector_cursor = RowDescriptor(RowKind.MIXER_CHANNEL, slot=desc.slot)
         focus.inspector_command_id = None
 
@@ -1396,9 +1396,9 @@ SPECS: dict[RowKind, RowSpec] = {
         apply_action=_apply_mixer_note_action,
         activate_on_double_click=True,
         help_title="Mixer",
-        help_entries=(("Enter", "open Layout > Mixer"),),
+        help_entries=(("Enter", "open the Mixer"),),
         help_description=(
-            "The visualizer's blend mode and opacity, set on Layout > Mixer with every other visualizer's. A visualizer in the split screen fills its own region at full strength, so they do not apply to it.",
+            "The visualizer's blend mode and opacity, set on the Mixer with every other visualizer's. A visualizer in the split screen fills its own region at full strength, so they do not apply to it.",
         ),
         parent_group="track",
     ),
@@ -1440,7 +1440,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Effects",
         help_description=(
-            "The Cleave Effects: audio-reactive effects Cleave adds on top of the preset, each driven by this layer's stem. The layer's blend mode and opacity are on Layout > Mixer.",
+            "The Cleave Effects: audio-reactive effects Cleave adds on top of the preset, each driven by this layer's stem. The layer's blend mode and opacity are on the Mixer.",
         ),
         parent_group="track",
     ),
@@ -1558,7 +1558,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Placed Visualizer",
         help_description=(
             "On makes this a placed visualizer, drawn inside its own box; off fills the frame. The box is kept while this is off, so it is there when you switch it back on.",
-            "With split screen off a placed visualizer keeps its position in the Layers list, so visualizers above it still draw over it. Set its blend mode to solid on Layout > Mixer to stop the visualizers below showing through.",
+            "With split screen off a placed visualizer keeps its position in the Layers list, so visualizers above it still draw over it. Set its blend mode to solid on the Mixer to stop the visualizers below showing through.",
             "With split screen on, turning this on takes the visualizer out of the split screen, to just in front of it, with its own blend mode and opacity. Turning it off puts the visualizer back. Generate timeline leaves placed visualizers and their clips alone.",
         ),
         repeatable=True,

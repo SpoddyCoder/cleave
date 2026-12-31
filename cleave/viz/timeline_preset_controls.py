@@ -195,10 +195,10 @@ _MODE_OPTION_HELP = {
     ),
 }
 _MASK_PATTERN_HELP = (
-    "The Regions page's pattern, which shapes the regions and how they wipe.",
+    "The Split Screen page's pattern, which shapes the regions and how they wipe.",
 )
 _MASK_PATTERN_OPTION_HELP = {
-    "keep": "the pattern the Regions page has now.",
+    "keep": "the pattern the Split Screen page has now.",
     "strips": "vertical strips that slide to make room.",
     "bars": "horizontal bars that slide to make room.",
     "radial": "equal slices around the centre that turn to make room.",
@@ -206,7 +206,7 @@ _MASK_PATTERN_OPTION_HELP = {
     "plasma": "flowing blobs that dissolve from one layout to the next.",
 }
 _MASK_CHANGES_HELP = (
-    "How often visualizers come and go between song markers. The section's intensity sets the pace, calm sections slower and intense ones faster; this sets how long the frame holds still between wipes. Markers always change, and so do the music's big moments, such as a stem coming in. Each change waits for the last wipe to finish, so a long Layout transition spaces them out.",
+    "How often visualizers come and go between song markers. The section's intensity sets the pace, calm sections slower and intense ones faster; this sets how long the frame holds still between wipes. Markers always change, and so do the music's big moments, such as a stem coming in. Each change waits for the last wipe to finish, so a long Split Screen transition spaces them out.",
 )
 _MASK_CHANGES_OPTION_HELP = {
     "fewer": "long holds, so each wipe stands out: eight bars or more when very calm, a bar or two when very intense.",
@@ -214,7 +214,7 @@ _MASK_CHANGES_OPTION_HELP = {
     "more": "short holds: a bar or two when very calm, and almost none when intense.",
 }
 _OPACITY_HELP = (
-    "The visualizer's opacity on Layout > Mixer, which multiplies the opacity of its clips.",
+    "The visualizer's opacity on the Mixer, which multiplies the opacity of its clips.",
 )
 _OPACITY_OPTION_HELP = {
     True: "the brightness Generate plans shows as planned.",

@@ -151,14 +151,14 @@ def test_a_switch_that_renumbers_waits_for_a_take(controls) -> None:
     assert session.layout.split
 
 
-def test_undoing_a_switch_waits_for_the_layout_lock_alone(controls) -> None:
+def test_undoing_a_switch_waits_for_the_split_screen_lock_alone(controls) -> None:
     session = controls.session
     session.layers[V1].locked = True
     controls.layout.set_mode("split")
     session.layout.locked = True
     controls.undo()
     assert session.layout.split
-    assert _said(controls) == "Unlock Layout to undo this step"
+    assert _said(controls) == "Unlock Split Screen to undo this step"
     session.layout.locked = False
     controls.undo()
     assert not session.layout.split
@@ -293,7 +293,7 @@ def test_the_locks_that_hold_a_move(split) -> None:
     order = list(session.layer_order)
     rows.step(SPLIT_SCREEN, 1)
     assert session.layer_order == order
-    assert _said(split) == "Unlock Layout to move the split screen"
+    assert _said(split) == "Unlock Split Screen to move the split screen"
 
 
 def test_one_brought_below_the_line_stays_out(split) -> None:

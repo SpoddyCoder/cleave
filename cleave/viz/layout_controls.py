@@ -1,4 +1,4 @@
-"""Render layout row mutations: the Layout page, the Regions page, and the Washout Guards page."""
+"""Render layout row mutations: the Split Screen page, the Washout Guards page, and the Mixer's Split screen card."""
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def per_layer_chroma_live(session: TuningSession) -> bool:
 
 
 class LayoutControls:
-    """Mutations for the Layout page, its Regions page, and its Washout Guards page."""
+    """Mutations for the Split Screen page, its card on the Mixer, and the Washout Guards."""
 
     def __init__(
         self,
@@ -196,13 +196,13 @@ class LayoutControls:
     def step_split_blend(self, *, delta: int) -> None:
         """How the split screen, as one layer, goes over what is behind it."""
         layout = self.session.layout
-        if not layout.locked:
+        if not self.session.mixer_locked:
             layout.split_blend_mode = step_choice(
                 BLEND_MODES, layout.split_blend_mode, delta
             )
 
     def set_split_opacity_pct(self, opacity_pct: int) -> None:
-        if not self.session.layout.locked:
+        if not self.session.mixer_locked:
             self.session.layout.split_opacity_pct = clamp_split_opacity_pct(opacity_pct)
 
     def set_seed(self, seed: int) -> None:

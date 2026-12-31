@@ -1,4 +1,4 @@
-"""Layout > Mixer: mute, solo, opacity, blend, locks, reorder, and the playhead readout."""
+"""The Mixer: mute, solo, opacity, blend, locks, reorder, and the playhead readout."""
 
 from __future__ import annotations
 
@@ -69,16 +69,16 @@ def test_solo_enters_and_exits() -> None:
     assert controls.session.solo_slot is None
 
 
-def test_layout_lock_and_layer_lock_both_hold_the_card() -> None:
+def test_mixer_lock_and_layer_lock_both_hold_the_card() -> None:
     controls = make_controls(("layer_1",))
     layer = controls.session.layers["layer_1"]
     layer.opacity_pct = 50
-    controls.session.layout.locked = True
+    controls.session.mixer_locked = True
     controls.mixer.step_opacity("layer_1", 5)
     controls.mixer.step_blend("layer_1", 1)
     controls.mixer.toggle_mute("layer_1")
     assert layer.opacity_pct == 50 and layer.enabled
-    controls.session.layout.locked = False
+    controls.session.mixer_locked = False
     layer.locked = True
     before = layer.blend_mode
     controls.mixer.step_opacity("layer_1", 5)
@@ -232,12 +232,12 @@ def test_output_row_opens_washout_guards_in_stack_only() -> None:
     action = row_spec(RowKind.MIXER_OUTPUT).apply_action
     assert action is not None
     controls.session.layout.mode = "split"
-    controls.navigator.select("layout.mixer")
+    controls.navigator.select("mixer")
     action(controls, RowDescriptor(RowKind.MIXER_OUTPUT))
-    assert controls.shell_focus.selected_id == "layout.mixer"
+    assert controls.shell_focus.selected_id == "mixer"
     controls.session.layout.mode = "stack"
     action(controls, RowDescriptor(RowKind.MIXER_OUTPUT))
-    assert controls.shell_focus.selected_id == "layout.washout_guards"
+    assert controls.shell_focus.selected_id == "mixer.washout_guards"
 
 
 def test_limiter_figures_read_as_the_opacity_taken_off() -> None:
@@ -268,10 +268,10 @@ def test_audio_gain_holds_under_locks_but_not_under_split() -> None:
     controls.session.layout.mode = "split"
     controls.mixer.set_audio_gain("layer_1", 2.25)
     assert layer.audio_gain == 2.25
-    controls.session.layout.locked = True
+    controls.session.mixer_locked = True
     controls.mixer.set_audio_gain("layer_1", 3.0)
     assert layer.audio_gain == 2.25
-    controls.session.layout.locked = False
+    controls.session.mixer_locked = False
     layer.locked = True
     controls.mixer.set_audio_gain("layer_1", 3.0)
     assert layer.audio_gain == 2.25
@@ -288,10 +288,10 @@ def test_mix_blend_clamps_and_holds_under_locks_but_not_under_split() -> None:
     assert layer.mix_blend_pct == 100
     controls.mixer.set_mix_blend("layer_1", -5)
     assert layer.mix_blend_pct == 0
-    controls.session.layout.locked = True
+    controls.session.mixer_locked = True
     controls.mixer.set_mix_blend("layer_1", 40)
     assert layer.mix_blend_pct == 0
-    controls.session.layout.locked = False
+    controls.session.mixer_locked = False
     layer.locked = True
     controls.mixer.set_mix_blend("layer_1", 40)
     assert layer.mix_blend_pct == 0

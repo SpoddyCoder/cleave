@@ -322,7 +322,7 @@ def layer_page_id_for_row(slot: str, kind: RowKind) -> str:
     if kind in _EFFECTS_PAGE_KINDS:
         return layer_page_node_id(slot, LAYER_PAGE_EFFECTS)
     if kind is RowKind.MIXER_CHANNEL:
-        return "layout.mixer"
+        return "mixer"
     return layer_node_id(slot)
 
 

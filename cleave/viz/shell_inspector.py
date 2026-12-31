@@ -41,7 +41,7 @@ from cleave.viz.imgui_theme import (
     two_line_row_height,
 )
 from cleave.viz.inspector import build_inspector_rows, InspectorRow, page_section
-from cleave.viz.row_sections import LAYOUT_MIXER_SECTION, SONG_MARKERS_SECTION
+from cleave.viz.row_sections import MIXER_SECTION, SONG_MARKERS_SECTION
 from cleave.viz.row_specs.timeline import selected_clip_span
 from cleave.viz.inspector_controls import (
     inspector_command_enabled,
@@ -918,7 +918,7 @@ class InspectorPanel:
         imgui.set_cursor_screen_pos(
             imgui.ImVec2(cursor.x, cursor.y + ui_chrome_px(_TITLE_RULE_GAP_PX))
         )
-        if page_section(state, focus.page_id) is LAYOUT_MIXER_SECTION:
+        if page_section(state, focus.page_id) is MIXER_SECTION:
             self.heading_hits, pressed_heading = _draw_column_headings(
                 self._mixer.column_headings(state),
                 title_rule_y,

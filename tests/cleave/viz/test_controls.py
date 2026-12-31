@@ -4167,10 +4167,14 @@ def test_e_toggles_each_enable_header() -> None:
     _press_focused(controls, keydown(pygame.K_e))
     assert controls.session.post_fx.fade.enabled is False
 
-    # Layout has no on/off: E on its header leaves the mode alone.
-    controls.focus_descriptor = RowDescriptor(RowKind.LAYOUT_HEADER)
+    # The Mixer has no on/off: E on its header leaves the guards alone.
+    controls.focus_descriptor = RowDescriptor(RowKind.MIXER_HEADER)
     _press_focused(controls, keydown(pygame.K_e))
-    assert controls.session.layout.mode == "stack"
+    assert controls.session.layout.washout_guards is True
+
+    controls.focus_descriptor = RowDescriptor(RowKind.SPLIT_SCREEN_PAGE_HEADER)
+    _press_focused(controls, keydown(pygame.K_e))
+    assert controls.session.layout.mode == "split"
 
     controls.focus_descriptor = RowDescriptor(RowKind.TIMELINE_HEADER)
     _press_focused(controls, keydown(pygame.K_e))
@@ -4338,7 +4342,7 @@ def test_mixer_note_opens_the_mixer_on_its_card() -> None:
     controls = make_controls(("layer_1",))
     note = RowDescriptor(RowKind.TRACK_MIXER_NOTE, slot="layer_1")
     row_spec(RowKind.TRACK_MIXER_NOTE).apply_action(controls, note)
-    assert controls.shell_focus.selected_id == "layout.mixer"
+    assert controls.shell_focus.selected_id == "mixer"
     assert controls.shell_focus.inspector_cursor == RowDescriptor(
         RowKind.MIXER_CHANNEL, slot="layer_1"
     )
@@ -4349,7 +4353,7 @@ def test_split_note_opens_the_layers_mixer_card() -> None:
     controls.session.layout.mode = "split"
     note = RowDescriptor(RowKind.TRACK_MIXER_NOTE, slot="layer_1")
     row_spec(RowKind.TRACK_MIXER_NOTE).apply_action(controls, note)
-    assert controls.shell_focus.selected_id == "layout.mixer"
+    assert controls.shell_focus.selected_id == "mixer"
     assert controls.shell_focus.inspector_cursor == RowDescriptor(
         RowKind.MIXER_CHANNEL, slot="layer_1"
     )

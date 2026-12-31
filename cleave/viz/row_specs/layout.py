@@ -1,4 +1,4 @@
-"""Layout row specs: the Layout page (mode) and the Regions page for split (shape, transition)."""
+"""Split Screen row specs: its switch and lock, then its regions (shape, transition)."""
 
 from __future__ import annotations
 
@@ -150,19 +150,19 @@ def _apply_layout_seed(
 ) -> None:
     controls.layout.respin_seed()
 
-def _format_layout_mode(
+def _format_split_screen_enabled(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return on_off_text(state.layout.split)
 
 
-def _format_layout_locked(
+def _format_split_screen_locked(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return lock_text(state.layout.locked)
 
 
-def _apply_layout_mode(
+def _apply_split_screen_enabled(
     controls: TuningControls,
     _desc: RowDescriptor,
     forward: bool,
@@ -171,14 +171,20 @@ def _apply_layout_mode(
     controls.layout.step_mode(delta=1 if forward else -1)
 
 
-def _apply_layout_locked(
+def _toggle_split_screen(controls: TuningControls, _desc: RowDescriptor) -> None:
+    layout = controls.session.layout
+    if not layout.locked:
+        controls.layout.set_mode("stack" if layout.split else "split")
+
+
+def _apply_split_screen_locked(
     controls: TuningControls,
     _desc: RowDescriptor,
     forward: bool,
     _large: bool,
 ) -> None:
     if controls.session.layout.locked != forward:
-        controls.toggle_layout_locked()
+        controls.toggle_split_screen_locked()
 
 
 def _jump_layout_pattern(
@@ -228,26 +234,19 @@ SPECS: dict[RowKind, RowSpec] = {
             "The switches and settings that apply to the whole page.",
         ),
     ),
-    RowKind.LAYOUT_HEADER: RowSpec(
+    RowKind.SPLIT_SCREEN_PAGE_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Layout",
+        panel_label="split screen",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Layout",
+        help_title="Split Screen",
+        help_entries=(("E", "enable/disable"),),
+        toggle_enabled=_toggle_split_screen,
         help_description=(
-            "How the visualizers share the frame. They lie on top of one another, each with its own blend mode and opacity, or with split screen on the ones in the split screen sit side by side, each visible one in its own region of the frame. The Split screen card on Layout > Mixer sets how they go over the layers behind. Choose which those are under Split screen in the Layers list.",
+            "How the visualizers share the frame. With split screen off they lie on top of one another, each with its own blend mode and opacity. With it on, the ones in the split screen sit side by side, each visible one in its own region.",
+            "The settings here are for the regions: their pattern, how often it repeats, how soft their edges are, and how quickly they reshape when a visualizer comes or goes. They show while split screen is on.",
+            "Choose which visualizers are in it under Split screen in the Layers list. Its card on the Mixer sets how it goes over the layers behind.",
         ),
-    ),
-    RowKind.LAYOUT_REGIONS_HEADER: RowSpec(
-        affordance=RowAffordance.HEADING,
-        panel_label="regions",
-        present_style=RowPresentStyle.HEADING,
-        fit_strategy=FitStrategy.NONE,
-        help_title="Regions",
-        help_description=(
-            "The regions that split screen divides the frame into: their pattern, how often it repeats, how soft their edges are, and how quickly they reshape when a visualizer comes or goes.",
-        ),
-        parent_group="layout",
     ),
     RowKind.SPLIT_SCREEN_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -256,12 +255,13 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Split Screen",
         help_entries=(
-            ("Enter", "open Layout > Regions"),
-            ("L", "lock / unlock Layout"),
+            ("E", "enable/disable"),
+            ("L", "lock / unlock Split Screen"),
             ("M", "move the split screen"),
         ),
+        toggle_enabled=_toggle_split_screen,
         help_description=SPLIT_SCREEN_ROW_HELP,
-        parent_group="layout",
+        parent_group="split_screen",
     ),
     RowKind.LAYOUT_SHAPE_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -272,7 +272,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "The shape of the regions, which visualizer gets which, and how soft their edges are.",
         ),
-        parent_group="layout",
+        parent_group="split_screen",
     ),
     RowKind.LAYOUT_TRANSITION_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -283,36 +283,36 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "How long the regions take to wipe when a visualizer comes in or goes out.",
         ),
-        parent_group="layout",
+        parent_group="split_screen",
     ),
-    RowKind.LAYOUT_MODE: RowSpec(
+    RowKind.SPLIT_SCREEN_ENABLED: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="split screen",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_layout_mode,
-        apply_horizontal=_apply_layout_mode,
+        format_value=_format_split_screen_enabled,
+        apply_horizontal=_apply_split_screen_enabled,
         choice=bool_choice(lambda s, _d: s.layout.split),
         help_title="Split Screen",
         help_entries=(("Left/Right", "off / on"),),
         help_mode_entries=(
             ("off", "visualizers lie on top of one another, each with its own blend mode and opacity."),
-            ("on", "each visible visualizer fills its own region of the frame, set on the Regions page."),
+            ("on", "each visible visualizer fills its own region of the frame."),
         ),
         help_description=(
             "How the visualizers share the frame.",
         ),
         blocked_by_section_lock=True,
     ),
-    RowKind.LAYOUT_LOCKED: RowSpec(
+    RowKind.SPLIT_SCREEN_LOCKED: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="lock",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_layout_locked,
-        apply_horizontal=_apply_layout_locked,
+        format_value=_format_split_screen_locked,
+        apply_horizontal=_apply_split_screen_locked,
         choice=bool_choice(lambda s, _d: s.layout.locked, lock_text),
-        help_title="Layout Lock",
+        help_title="Split Screen Lock",
         help_description=(
-            "Protects the Layout settings from accidental edits.",
+            "Protects these settings, and the split screen's place in the Layers list, from accidental edits. Its card on the Mixer goes by the Mixer's lock.",
         ),
         blocked_by_section_lock=False,
     ),
@@ -329,7 +329,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "The shape of the regions.",
         ),
         repeatable=True,
-        parent_group="layout",
+        parent_group="split_screen",
     ),
     RowKind.LAYOUT_DENSITY: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -343,7 +343,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "How many times the pattern repeats across the frame. At 1.0x each visualizer gets a single region. Plasma starts at 5.0x; a density you have set stays when the pattern changes.",
         ),
         repeatable=True,
-        parent_group="layout",
+        parent_group="split_screen",
     ),
     RowKind.LAYOUT_FEATHER: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -361,7 +361,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Softness of the edges between regions, from hard lines at 0% to maximum overlap at 100%.",
         ),
         repeatable=True,
-        parent_group="layout",
+        parent_group="split_screen",
     ),
     RowKind.LAYOUT_INVERT: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -376,7 +376,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Reverses the order in which visualizers are assigned to regions.",
         ),
         repeatable=True,
-        parent_group="layout",
+        parent_group="split_screen",
     ),
     RowKind.LAYOUT_TRANSITION_UNIT: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -396,7 +396,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "What the transition is counted in. beats and bars follow the song's tempo, so a wipe keeps time with the music; time sets it in seconds. Switching keeps the length as close as it can.",
         ),
         repeatable=True,
-        parent_group="layout",
+        parent_group="split_screen",
     ),
     RowKind.LAYOUT_TRANSITION: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -415,7 +415,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Visualizers outside the split screen use the fades on Timeline > Visualizer Cuts instead.",
         ),
         repeatable=True,
-        parent_group="layout",
+        parent_group="split_screen",
     ),
     RowKind.LAYOUT_SEED: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -430,6 +430,6 @@ SPECS: dict[RowKind, RowSpec] = {
             "Random seed for the plasma patterns. Change it for a different plasma shape.",
         ),
         repeatable=True,
-        parent_group="layout",
+        parent_group="split_screen",
     ),
 }

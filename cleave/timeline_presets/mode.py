@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-# Matches the Layout mode Generate sets: "stack" with split screen off, "split"
+# Matches the layout mode Generate sets: "stack" with split screen off, "split"
 # with it on.
 TimelinePresetMode = Literal["stack", "split"]
 

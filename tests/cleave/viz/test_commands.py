@@ -1121,14 +1121,14 @@ def test_page_back_and_forward_follow_the_history() -> None:
     forward = command_by_id("view.page_forward", menus)
     assert back.enabled(command_context(controls)) is False
     history = controls.page_history
-    for page_id in ("layout", "post_fx"):
+    for page_id in ("mixer", "post_fx"):
         controls.shell_focus.selected_id = page_id
         history.observe(page_id, 0.0)
         history.observe(page_id, 5.0)
     assert back.enabled(command_context(controls)) is True
     assert forward.enabled(command_context(controls)) is False
     back.run(controls)
-    assert controls.shell_focus.selected_id == "layout"
+    assert controls.shell_focus.selected_id == "mixer"
     assert forward.enabled(command_context(controls)) is True
     forward.run(controls)
     assert controls.shell_focus.selected_id == "post_fx"

@@ -74,7 +74,7 @@ def _cards(
     from tests.cleave.viz.test_shell_mouse import _host
 
     controls = strip.controls
-    controls.navigator.select("layout.mixer")
+    controls.navigator.select("mixer")
     drawn: dict[str, tuple[bool, str]] = {}
     names: list[str] = []
     real_mute = MixerCards._draw_mute

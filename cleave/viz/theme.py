@@ -83,8 +83,7 @@ vertical gradient, border, and (primary and danger) an outer glow:
     control icon that is not lit;
     off_control_text is an off glyph on it, disabled the add icon's at the layer limit
   nav_add_bg - the add layer icon, a brighter green than nav_on_bg
-  nav_stack_bg, nav_split_bg - the Layout switch, a colour for each mode: vivid
-    blue in stack, magenta in split
+  nav_split_bg - the bar beside the split screen's rows on the timeline strip
   problem_icon, notice_icon, held_icon - the navigator's information icons, drawn
     on the panel with no box: a layer's problem, its notices, and held switching
   notice_bg - the amber notice sign on a menu row (a problem's is on
@@ -427,7 +426,6 @@ class Palette:
     nav_off_bg: RGB
     nav_off_edge: RGB
     nav_add_bg: RGB
-    nav_stack_bg: RGB
     nav_split_bg: RGB
     nav_lock_bg: RGB
     nav_lock_glyph: RGB
@@ -526,10 +524,10 @@ class Palette:
     # read as a layer row's level bar.
     timeline_scroll_rail: RGB
     timeline_scroll_thumb: RGB
-    # Layout > Mixer opacity fader: the empty rail under the layer's colour,
+    # Mixer opacity fader: the empty rail under the layer's colour,
     # also the empty part of the card's meters.
     fader_track: RGB
-    # Layout > Mixer meters: the stem's audio level and the light the layer adds.
+    # Mixer meters: the stem's audio level and the light the layer adds.
     meter_audio: RGB
     meter_light: RGB
     # The Output card's limiter bars (gain reduction and drive), and its hot
@@ -601,8 +599,7 @@ def _ultraviolet() -> Palette:
         nav_off_bg=(62, 68, 84),
         nav_off_edge=(100, 110, 132),
         nav_add_bg=(0, 160, 80),
-        nav_stack_bg=(0, 140, 235),
-        nav_split_bg=(184, 56, 148),
+            nav_split_bg=(184, 56, 148),
         nav_lock_bg=(225, 140, 40),
         nav_lock_glyph=(0, 0, 0),
         notice_bg=(245, 170, 20),
@@ -755,8 +752,7 @@ def _chocolate() -> Palette:
         nav_off_bg=(82, 61, 46),
         nav_off_edge=(124, 96, 78),
         nav_add_bg=(0, 160, 80),
-        nav_stack_bg=(0, 140, 235),
-        nav_split_bg=(184, 56, 148),
+            nav_split_bg=(184, 56, 148),
         nav_lock_bg=(226, 134, 42),
         nav_lock_glyph=(0, 0, 0),
         notice_bg=(240, 168, 30),
@@ -911,8 +907,7 @@ def _mint() -> Palette:
         nav_off_bg=(44, 72, 64),
         nav_off_edge=(80, 118, 106),
         nav_add_bg=(0, 160, 80),
-        nav_stack_bg=(0, 140, 235),
-        nav_split_bg=(184, 56, 148),
+            nav_split_bg=(184, 56, 148),
         nav_lock_bg=(225, 140, 40),
         nav_lock_glyph=(0, 0, 0),
         notice_bg=(245, 170, 20),
@@ -1076,8 +1071,7 @@ def _daylight() -> Palette:
         nav_off_bg=(182, 188, 204),
         nav_off_edge=(142, 150, 172),
         nav_add_bg=(0, 160, 80),
-        nav_stack_bg=(0, 140, 235),
-        nav_split_bg=(184, 56, 148),
+            nav_split_bg=(184, 56, 148),
         nav_lock_bg=(225, 140, 40),
         nav_lock_glyph=(0, 0, 0),
         notice_bg=(220, 150, 0),

@@ -49,16 +49,17 @@ def test_controls_run_on_off_then_special_then_lock(mode: str) -> None:
 
 @pytest.mark.parametrize(("root", "page"), _CHILDREN, ids=lambda page: page.id)
 def test_the_lock_is_on_the_root_only(root: NavPage, page: NavPage) -> None:
-    assert page.block is None
-    assert root.block is not None
+    assert page.lock is None
+    assert root.lock is not None
 
 
 @pytest.mark.parametrize(
-    "root", [root for root in NAV_ROOTS if root.block is not None], ids=lambda r: r.id
+    "root", [root for root in NAV_ROOTS if root.lock is not None], ids=lambda r: r.id
 )
 def test_a_locked_root_refuses_its_own_and_its_childrens_switches(root: NavPage) -> None:
     session = _session()
-    getattr(session, root.block).locked = True
+    owner, _, name = root.lock.rpartition(".")
+    setattr(attrgetter(owner)(session) if owner else session, name, True)
     for node in build_navigator(session, {root.id}):
         if root.id in (node.id, node.parent_id):
             assert all(t.blocked for t in node.toggles if t.id == TOGGLE_ENABLED)

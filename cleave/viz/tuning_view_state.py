@@ -17,7 +17,7 @@ from cleave.viz.clip_presets import (
     is_each_clip,
     row_switching_clips,
 )
-from cleave.config_schema.mixer import DEFAULT_MIXER_AUDIO_LINE
+from cleave.config_schema.mixer import DEFAULT_MIXER_AUDIO_LINE, DEFAULT_MIXER_LOCKED
 from cleave.config_schema.editor import (
     DEFAULT_FULL_MIX_AUDIO_GAIN,
     DEFAULT_STEM_AUDIO_GAIN,
@@ -289,7 +289,7 @@ class TrackBlock:
     on_screen: OnScreen = ON_SCREEN
     # The layer's own switch is off.
     switched_off: bool = False
-    # Layout > Mixer, while the clips set the layer's level at the playhead:
+    # Mixer, while the clips set the layer's level at the playhead:
     # opacity times the clip level, and the clip's blend mode (None: the
     # layer's own). Both None while they do not.
     mixer_level_pct: int | None = None
@@ -965,7 +965,8 @@ class TuningViewState:
     preset_library: LibraryOverview = field(default_factory=LibraryOverview)
     timeline_recording: bool = False
     help_visible: bool = False
-    # Layout > Mixer cards show their audio line (gain and mix blend).
+    mixer_locked: bool = DEFAULT_MIXER_LOCKED
+    # The Mixer cards show their audio line (gain and mix blend).
     mixer_audio_line: bool = DEFAULT_MIXER_AUDIO_LINE
     fps: float | None = None
 
@@ -1609,5 +1610,6 @@ class TuningViewStateBuilder:
             timeline_recording=tl.recording,
             help_visible=self.session.help_visible,
             mixer_audio_line=session.mixer_audio_line,
+            mixer_locked=session.mixer_locked,
             fps=fps,
         )

@@ -20,8 +20,9 @@ from cleave.viz.inline_edit import ColourTarget
 from cleave.viz.numeric_entry import NumericEntry
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_sections import (
-    LAYOUT_SECTION_KINDS,
+    MIXER_SECTION_KINDS,
     POST_FX_SECTION_KINDS,
+    SPLIT_SCREEN_KINDS,
     TEXT_CLIP_EDIT_KINDS,
     TEXT_LAYER_SECTION_KINDS,
     TIMELINE_SECTION_KINDS,
@@ -45,7 +46,7 @@ class RowPresentStyle(Enum):
     # A list entry: label, then the choice right after it, then the nav
     # buttons at the row's right edge.
     LIST_ITEM = auto()
-    # A Layout > Mixer card: two lines, its own controls (shell_inspector_mixer).
+    # A Mixer card: two lines, its own controls (shell_inspector_mixer).
     MIXER_CHANNEL = auto()
     # A layer, or the Post-FX line, in the Layers page's list (shell_inspector_layers).
     LAYER_ITEM = auto()
@@ -115,7 +116,7 @@ class RowNavButton:
 
 @dataclass(frozen=True)
 class SplitHelp:
-    """A row's help while the Layout is split, for a row whose stack-only
+    """A row's help with split screen on, for a row whose stack-only
     controls (blend mode, opacity, the limiter) leave it then.
 
     Each field replaces its ``help_*`` namesake on the ``RowSpec``; None and
@@ -132,7 +133,7 @@ class SplitHelp:
 
 
 def layout_help_spec(spec: RowSpec, *, split: bool) -> RowSpec:
-    """*spec* with its help for the current Layout mode."""
+    """*spec* with its help for split screen on or off."""
     variant = spec.split_help
     if not split or variant is None:
         return spec
@@ -201,7 +202,7 @@ class RowSpec:
     help_topics: tuple[tuple[str, tuple[str, ...]], ...] = ()
     # A sub-heading over help_mode_entries; none draws them straight under the prose.
     help_mode_title: str | None = None
-    # The row's help while the Layout is split, in place of the help above.
+    # The row's help with split screen on, in place of the help above.
     split_help: SplitHelp | None = None
     navigable: bool = True
     is_header: bool = False
@@ -330,7 +331,8 @@ def _in_lockable_group(parent_group: str | None) -> bool:
         parent_group == "track"
         or parent_group.startswith("text_layer")
         or parent_group.startswith("post_fx")
-        or parent_group.startswith("layout")
+        or parent_group.startswith("mixer")
+        or parent_group == "split_screen"
     )
 
 
@@ -382,18 +384,16 @@ def _state_text_layer_locked(state: object, key: str) -> bool:
 
 
 def row_lock_section(kind: RowKind) -> str | None:
-    if kind == RowKind.MIXER_CHANNEL:
+    if kind in (RowKind.MIXER_CHANNEL, RowKind.MIXER_SPLIT) or kind in MIXER_SECTION_KINDS:
         return "mixer"
-    if kind == RowKind.MIXER_SPLIT:
-        return "layout"
     if kind in TRACK_LOCK_KINDS:
         return "track"
     if kind in TEXT_LAYER_SECTION_KINDS:
         return "text_layer"
     if kind in POST_FX_SECTION_KINDS:
         return "post_fx"
-    if kind in LAYOUT_SECTION_KINDS:
-        return "layout"
+    if kind in SPLIT_SCREEN_KINDS:
+        return "split_screen"
     if kind in TIMELINE_SECTION_KINDS:
         return "timeline"
     return None
@@ -421,8 +421,8 @@ def section_locked(state: object, desc: RowDescriptor) -> bool:
             return False
         return _state_track_locked(state, slot)
     if section == "mixer":
-        # A mixer card edits its layer from the Layout page: either lock holds it.
-        if bool(state.layout.locked):
+        # A visualizer's card edits its layer from the Mixer: either lock holds it.
+        if bool(state.mixer_locked):
             return True
         return desc.slot is not None and _state_track_locked(state, desc.slot)
     if section == "text_layer":
@@ -433,7 +433,7 @@ def section_locked(state: object, desc: RowDescriptor) -> bool:
         return _state_text_layer_locked(state, desc.text_layer)
     if section == "post_fx":
         return bool(state.post_fx.locked)
-    if section == "layout":
+    if section == "split_screen":
         return bool(state.layout.locked)
     if section == "timeline":
         # The clip rows edit one layer's clips: either lock holds them.

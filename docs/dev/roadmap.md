@@ -254,7 +254,7 @@ The layer's placement stays as the default, and a clip can carry its own. An equ
 
 ### Split layout follow-ups
 
-Core v1 is shipped: shader composite, five patterns (strips, bars, radial, checker, plasma), feather, seed, Generate's `split` mode, and slot-set transition wipes. The Layout picks stack or split, and every split setting sits on its Regions page. See [plans-completed/pattern-mask.md](plans-completed/pattern-mask.md).
+Core v1 is shipped: shader composite, five patterns (strips, bars, radial, checker, plasma), feather, seed, Generate's `split` mode, and slot-set transition wipes. Split screen is on or off, and every setting of its regions sits on the Split Screen page. See [plans-completed/pattern-mask.md](plans-completed/pattern-mask.md).
 
 #### Dynamic masks
 

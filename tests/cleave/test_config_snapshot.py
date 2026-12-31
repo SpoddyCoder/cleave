@@ -603,6 +603,7 @@ def test_write_session_snapshot_sparse_audio_gain() -> None:
                 for slot in DEFAULT_LAYER_SLOTS
             },
             mixer_audio_line=True,
+            mixer_locked=True,
         )
 
         out_path = root / "snapshot.yaml"
@@ -614,7 +615,7 @@ def test_write_session_snapshot_sparse_audio_gain() -> None:
         assert saved_layer(data, "layer_2")["audio_gain"] == 1.75
         assert "mix_blend" not in saved_layer(data, "layer_1")
         assert saved_layer(data, "layer_2")["mix_blend"] == 20
-        assert data["mixer"] == {"audio_line": True}
+        assert data["mixer"] == {"audio_line": True, "locked": True}
 
 
 def test_write_session_snapshot_omits_all_zero_effects() -> None:

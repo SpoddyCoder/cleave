@@ -129,7 +129,7 @@ Cleave downloads the pack on first start. [Importing Cleave's favourites](#impor
 
 ### Adding a border
 
-To put a moving border around the whole picture, whatever the [Layout](layout-and-mixer.md):
+To put a moving border around the whole picture, with [split screen](mixer-and-split-screen.md#split-screen) on or off:
 
 1. Give a visualizer a preset from the **Borders** folder, and set [preset switching](presets.md#preset-switching) to **never**.
 2. On the visualizer's **Placement** page, turn **placed visualizer** on. Click the grid button and choose **Full frame**.

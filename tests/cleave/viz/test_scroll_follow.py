@@ -192,7 +192,7 @@ def test_navigator_scrolls_to_keep_the_selected_row_in_view() -> None:
 def test_navigator_opens_at_the_top_when_the_selected_row_is_in_view() -> None:
     controls = make_controls(_SLOTS)
     controls.shell_focus.nav_expanded |= set(TOP_LEVEL_IDS)
-    controls.navigator.select("layout.mixer")
+    controls.navigator.select("mixer")
     with _shell(controls) as host:
         scroll = _window_scroll(host, "navigator")
         _focused_rows(host, frames=3)

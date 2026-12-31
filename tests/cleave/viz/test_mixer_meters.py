@@ -1,4 +1,4 @@
-"""Layout > Mixer meters: audio level, light level, and their fall."""
+"""Mixer meters: audio level, light level, and their fall."""
 
 from __future__ import annotations
 

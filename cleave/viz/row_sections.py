@@ -96,7 +96,7 @@ class SectionDef:
     context: Literal["global", "per_slot"]
     children: tuple[SectionNode, ...] = ()
     append_dynamic_children: AppendDynamicChildrenFn | None = None
-    # True: a divider between each pair of dynamic rows (Layout > Mixer cards).
+    # True: a divider between each pair of dynamic rows (the Mixer's cards).
     divide_dynamic_children: bool = False
     # True: the dynamic rows go above ``children`` instead of below them.
     dynamic_children_first: bool = False
@@ -1113,13 +1113,25 @@ LAYOUT_TRANSITION_SECTION = SectionDef(
     ),
 )
 
-# The Regions page, listed in the navigator only while the layout is split.
-LAYOUT_REGIONS_SECTION = SectionDef(
-    header_kind=RowKind.LAYOUT_REGIONS_HEADER,
-    context="global",
+SPLIT_SCREEN_REGIONS = ConditionalRowsDef(
+    name="split_screen_regions",
+    predicate=lambda state, _desc: state.layout.split,
     children=(
         SectionNode(subsection=LAYOUT_SHAPE_SECTION),
         SectionNode(subsection=LAYOUT_TRANSITION_SECTION),
+    ),
+)
+
+# The Split Screen page: its switch and lock, then its regions while it is on.
+SPLIT_SCREEN_SECTION = SectionDef(
+    header_kind=RowKind.SPLIT_SCREEN_PAGE_HEADER,
+    context="global",
+    children=(
+        _general_section(
+            RowKind.SPLIT_SCREEN_ENABLED,
+            RowKind.SPLIT_SCREEN_LOCKED,
+        ),
+        SectionNode(conditional=SPLIT_SCREEN_REGIONS),
     ),
 )
 
@@ -1128,7 +1140,7 @@ LAYOUT_REGIONS_SECTION = SectionDef(
 # chroma boost that wins back the colour those guards take. Enabled heads the
 # page; the visual limiter comes first after it, since the Mixer's Output card
 # meters it.
-LAYOUT_WASHOUT_GUARDS_SECTION = SectionDef(
+WASHOUT_GUARDS_SECTION = SectionDef(
     header_kind=RowKind.WASHOUT_GUARDS_HEADER,
     context="global",
     children=(
@@ -1152,38 +1164,16 @@ def _append_mixer_channel_rows(
     row_list.append(RowDescriptor(RowKind.MIXER_OUTPUT))
 
 
-# The Mixer page, in both layouts: one card per layer, in the order the
+# The Mixer page, with split screen on or off: one card per layer, in the order the
 # navigator lists them, with its blend mode, opacity (both switched off in the
 # split screen), solo, and mute, then the Output card's meters. The split screen
 # has a card in front of its visualizers', with its own blend mode and opacity.
-LAYOUT_MIXER_SECTION = SectionDef(
+MIXER_SECTION = SectionDef(
     header_kind=RowKind.MIXER_HEADER,
     context="global",
     children=(),
     append_dynamic_children=_append_mixer_channel_rows,
     divide_dynamic_children=True,
-)
-
-# The Layout page: the mode and the lock.
-LAYOUT_PAGE_SECTION = SectionDef(
-    header_kind=None,
-    context="global",
-    children=(
-        _general_section(
-            RowKind.LAYOUT_MODE,
-            RowKind.LAYOUT_LOCKED,
-        ),
-    ),
-)
-
-LAYOUT_SECTION = SectionDef(
-    header_kind=RowKind.LAYOUT_HEADER,
-    context="global",
-    children=(
-        SectionNode(subsection=LAYOUT_MIXER_SECTION),
-        SectionNode(subsection=LAYOUT_WASHOUT_GUARDS_SECTION),
-        SectionNode(subsection=LAYOUT_REGIONS_SECTION),
-    ),
 )
 
 def _preset_switching_paused(
@@ -1374,7 +1364,7 @@ TRACK_CLEAVE_EFFECTS_SECTION = SectionDef(
     append_dynamic_children=_append_track_effect_rows,
 )
 
-# Blend mode and opacity live on Layout > Mixer; the note row says what they
+# Blend mode and opacity live on the Mixer; the note row says what they
 # are for this layer and opens that page.
 TRACK_EFFECTS_SECTION = SectionDef(
     header_kind=RowKind.TRACK_EFFECTS_HEADER,
@@ -1852,10 +1842,10 @@ POST_FX_FADE_KINDS = kinds_in_section(POST_FX_FADE_SECTION)
 POST_FX_BLOOM_KINDS = kinds_in_section(POST_FX_BLOOM_SECTION)
 POST_FX_MIRROR_KINDS = kinds_in_section(POST_FX_MIRROR_SECTION)
 POST_FX_COLOUR_KINDS = kinds_in_section(POST_FX_COLOUR_SECTION)
-WASHOUT_GUARDS_KINDS = kinds_in_section(LAYOUT_WASHOUT_GUARDS_SECTION)
-LAYOUT_SECTION_KINDS = kinds_in_section(
-    LAYOUT_SECTION
-) | kinds_in_section(LAYOUT_PAGE_SECTION)
+WASHOUT_GUARDS_KINDS = kinds_in_section(WASHOUT_GUARDS_SECTION)
+# What the Mixer's lock covers, with its cards (``row_spec.row_lock_section``).
+MIXER_SECTION_KINDS = kinds_in_section(MIXER_SECTION) | WASHOUT_GUARDS_KINDS
+SPLIT_SCREEN_KINDS = kinds_in_section(SPLIT_SCREEN_SECTION)
 TIMELINE_SECTION_KINDS = frozenset(
     {
         RowKind.TIMELINE_HEADER,
@@ -1929,8 +1919,8 @@ SECTION_SWITCH_KINDS = frozenset(
         RowKind.TEXT_LAYER_LOCKED,
         RowKind.TEXT_LAYER_HOLD,
         RowKind.POST_FX_LOCKED,
-        RowKind.LAYOUT_MODE,
-        RowKind.LAYOUT_LOCKED,
+        RowKind.SPLIT_SCREEN_ENABLED,
+        RowKind.SPLIT_SCREEN_LOCKED,
         RowKind.TIMELINE_LOCKED,
     }
 )

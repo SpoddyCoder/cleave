@@ -88,11 +88,11 @@ The dialog groups its settings under five headings: [Arrangement](#arrangement),
 - **layered** brings whole visualizers in and out on top of one another.
 - **split screen** wipes them in and out of their own regions of the frame, and adds two more settings, **pattern** and **visualizer changes** (see [Split screen timelines](#split-screen-timelines)).
 
-It starts on what the project's [Layout](layout-and-mixer.md) uses now, and Generate turns split screen on or off to match your choice. **split screen** arranges only the visualizers in [the split screen](layers.md#the-split-screen-in-the-list), and **layered** the ones outside it too.
+It starts on what the project uses now, and Generate turns [split screen](mixer-and-split-screen.md#split-screen) on or off to match your choice. **split screen** arranges only the visualizers in [the split screen](layers.md#the-split-screen-in-the-list), and **layered** the ones outside it too.
 
 The arrangement follows the song, using its audio analysis. A visualizer comes in on the bar its stem does and leaves when the stem drops out, so a vocal visualizer waits for the vocals. A visualizer whose stem is silent stays off, even if the section asks for more visualizers than are playing. Busier stems come in first and quieter ones go out first. If the song has no audio analysis, visualizers take turns instead, and the message after Generate says so.
 
-Generated clips leave **blend** alone, so each visualizer keeps the blend mode it has on Layout > [Mixer](layout-and-mixer.md#mixer).
+Generated clips leave **blend** alone, so each visualizer keeps the blend mode it has on the [Mixer](mixer-and-split-screen.md#mixer).
 
 ### Switching and cuts
 
@@ -119,7 +119,7 @@ Opacity, preset switching, preset folder, and preset list change that setting on
 | **preset switching** | Milkdrop Preset > preset switching | **timeline clip** plans a new preset at song markers and every few bars. **projectM** lets projectM switch on its own, so no preset changes are planned. **timer** gives each visualizer its own timer, a whole number of bars long and picked at random so the visualizers seldom switch on the same bar (denser timelines get shorter timers); no preset changes are planned. **keep current** leaves each visualizer's switching and timer as they are, and plans preset changes only on visualizers already set to timeline clip. |
 | **preset list** | Preset List | The first choices build a new list: shuffled from the folder (the default) or in order from the folder. **use current list** deals the visualizer's own presets onto the clips in order, starting again from the top when there are more clips than presets. **use current list, top up from folder** keeps those presets and gives each clip left over a new one from the folder instead. Both come last, are offered only when a visualizer has presets in its list, and give an empty list a new shuffled one. On a visualizer set to timer or projectM, use current list keeps the list as it is, top up adds as many presets as the song still needs, and the new lists hold as many presets as the song needs. Shown only when some visualizer switches presets. |
 | **preset folder** | Milkdrop Preset > preset directory | Where each visualizer's new presets come from: a new list, a top up, or an empty list. **anywhere in the library** picks any folder that holds presets, however deep in a pack. **my favourites** picks All favourites, or one of your tags that holds at least 30 presets Generate can use (offered once you have a favourite it can use). It is the default once you have 30 favourites in your presets folder that are not blacklisted or tagged `utility`; until then the default is anywhere in the library, and the line under the settings points to [Cleave's favourites](preset-library.md#importing-cleaves-favourites) if you have not imported them. Your own choice is kept until you close Cleave. **current directory** picks each visualizer's folder or any folder below it that holds presets, so a visualizer pointed at a pack whose presets sit in subfolders still gets presets; a visualizer browsing your favourites keeps them. Presets tagged `utility` are left out of all three, except that under current directory a visualizer whose folder or tag holds nothing else still gets them. Each visualizer gets its own folder, picked at random, and keeps it afterwards. A small folder is as likely as a big one, so a visualizer may repeat a few presets. A visualizer that keeps its list as it is keeps its folder too, and the line under the settings says when no visualizer takes new presets. Shown only when some visualizer switches presets. |
-| **opacity** | Layout > Mixer > opacity | set to 100%, or keep current. A visualizer's opacity multiplies its clips', so the planned brightness shows only at 100%. |
+| **opacity** | Mixer > opacity | set to 100%, or keep current. A visualizer's opacity multiplies its clips', so the planned brightness shows only at 100%. |
 
 ### Visualizer density
 
@@ -165,7 +165,7 @@ With split screen on each visualizer gets its own region of the frame, and every
 - Every song marker changes the visualizers, and the wipe starts on the marker. Where only one stem is playing, the visualizers that stay on get a new preset instead, or a quiet visualizer wipes in if their presets do not change on each clip. A drop is the exception: its wipe finishes on the marker, so the new picture lands with the drop. With a transition of more than two bars, or too little room before the drop, it starts on the marker like the others.
 - The big moments between markers get a wipe too: a stem coming in wipes its visualizer in, a stem dropping out wipes its visualizer out, and a jump in the whole song adds or removes a visualizer. The frame holds still for a bar or more before the biggest ones.
 - Between those, visualizers come and go as often as the section's intensity asks. With visualizer changes at normal, the frame holds still after each wipe for two or three bars when very calm, about a bar when normal, and a beat or two when intense or very intense. Holds are longer where the song is quiet and shorter where it is full. Only an intense or very intense section shows every visualizer at once; otherwise one is kept out for the next wipe to bring in.
-- Each change waits until the last wipe has finished, so a longer transition on the [Regions](layout-and-mixer.md#regions) page means fewer changes. A transition of one bar always starts on a downbeat. Generate uses the transition the Regions page has; set it there before you generate.
+- Each change waits until the last wipe has finished, so a longer transition on the [Split Screen](mixer-and-split-screen.md#regions) page means fewer changes. A transition of one bar always starts on a downbeat. Generate uses the transition the Split Screen page has; set it there before you generate.
 
 The marker type sets how the visualizers move:
 
@@ -184,11 +184,11 @@ A plain marker follows the music's loudness. Visualizers that stay on through a 
 
 Two more settings show under **Arrangement** in this mode:
 
-- **pattern:** keep the Regions page's pattern, or choose strips, bars, radial, checker, or plasma.
+- **pattern:** keep the Split Screen page's pattern, or choose strips, bars, radial, checker, or plasma.
 - **visualizer changes:** how often visualizers come and go between markers. It sets how long the frame holds still between wipes. With a one-bar transition, fewer changes about every three to six bars in most sections, normal about every two, and more about every one or two. Markers, and the song's big moments, always change if the last wipe has finished.
 
 **density** moves the number of visualizers up or down by about one, as in a layered timeline.
 
 ---
 
-Previous: [Editing clips](clips.md) | Next: [Layout and Mixer](layout-and-mixer.md)
+Previous: [Editing clips](clips.md) | Next: [Mixer and split screen](mixer-and-split-screen.md)

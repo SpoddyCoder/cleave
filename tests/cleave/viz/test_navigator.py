@@ -15,7 +15,6 @@ from cleave.viz.navigator import (
     POST_FX_LINE_ID,
     TOGGLE_ADD,
     TOGGLE_ENABLED,
-    TOGGLE_LAYOUT_MODE,
     TOGGLE_LOCK,
     TOGGLE_SOLO,
     NavToggle,
@@ -195,7 +194,8 @@ def test_top_level_order_and_labels() -> None:
     )
 
     assert TOP_LEVEL_IDS == (
-        "layout",
+        "mixer",
+        "split_screen",
         "layers",
         "timeline",
         "post_fx",
@@ -203,20 +203,30 @@ def test_top_level_order_and_labels() -> None:
     assert visible_top_level_ids(session) == TOP_LEVEL_IDS
     assert tuple(node.id for node in top) == TOP_LEVEL_IDS
     assert tuple(node.label for node in top) == (
-        "Layout",
+        "Mixer",
+        "Split Screen",
         "Layers",
         "Timeline",
         "Post-FX",
     )
-    # Split screen follows the label while it is on; the label stays the name.
-    assert top[0].label_value == ""
-    # Closed, Layers and Timeline add nothing; Post-FX may count
-    # its switches (test_navigator_follow).
-    assert all(node.label_value == "" for node in top[1:3])
-    assert all(node.expandable for node in top)
+    # Closed, only Post-FX may count its switches (test_navigator_follow).
+    assert all(node.label_value == "" for node in top[:4])
+
+
+def test_a_root_with_nothing_under_it_has_no_twisty() -> None:
+    session = _two_layers()
+
+    def expandable() -> set[str]:
+        return {node.id for node in build_navigator(session, frozenset()) if node.expandable}
+
+    session.layout.mode = "stack"
+    assert expandable() == {"mixer", "layers", "timeline", "post_fx"}
+    # Every visualizer in the split screen leaves the Washout Guards nothing to do.
     session.layout.mode = "split"
-    layout = next(node for node in build_navigator(session, frozenset()) if node.id == "layout")
-    assert layout.label_value == "SPLIT SCREEN"
+    assert not session.guards_act
+    assert expandable() == {"layers", "timeline", "post_fx"}
+    assert page_tabs(session, "mixer") == ()
+    assert page_tabs(session, "split_screen") == ()
 
 
 def test_full_tree_order_and_labels() -> None:
@@ -226,9 +236,8 @@ def test_full_tree_order_and_labels() -> None:
     nodes = build_navigator(session, _all_open(session) | {layer_node_id("layer_2")})
 
     assert tuple(node.label for node in nodes) == (
-        "Layout",
         "Mixer",
-        "Regions",
+        "Split Screen",
         "Layers",
         "TXT 1",
         "TXT 2",
@@ -256,18 +265,17 @@ def test_full_tree_order_and_labels() -> None:
     assert "render" not in {node.id for node in nodes}
 
 
-def test_layout_lists_the_page_for_its_mode() -> None:
+def test_the_mixer_lists_the_guards_while_they_act() -> None:
     session = _two_layers()
     session.layout.mode = "stack"
     nodes = build_navigator(session, _all_open(session))
     ids = [node.id for node in nodes]
-    assert ids.index("layout.mixer") < ids.index("layout.washout_guards")
-    assert "layout.regions" not in ids
+    assert ids.index("mixer") < ids.index("mixer.washout_guards")
+    assert "split_screen" in ids
     session.layout.mode = "split"
     ids = [node.id for node in build_navigator(session, _all_open(session))]
-    assert "layout.regions" in ids
-    assert ids.index("layout.mixer") < ids.index("layout.regions")
-    assert "layout.washout_guards" not in ids
+    assert ids.index("mixer") < ids.index("split_screen")
+    assert "mixer.washout_guards" not in ids
     labels = [node.label for node in build_navigator(session, _all_open(session))]
     assert "Effects" in labels
 
@@ -275,7 +283,8 @@ def test_layout_lists_the_page_for_its_mode() -> None:
 def test_default_tree_opens_only_layers() -> None:
     nodes = build_navigator(_two_layers())
     assert tuple(node.id for node in nodes) == (
-        "layout",
+        "mixer",
+        "split_screen",
         "layers",
         f"layers.{CARD_1}",
         f"layers.{CARD_2}",
@@ -298,13 +307,13 @@ def _all_switches_off(session: TuningSession) -> TuningSession:
 
 def test_initial_tree_opens_only_layers_when_everything_is_off() -> None:
     session = _all_switches_off(_two_layers())
-    assert initial_expanded_ids(session) == {"layers", "layout"}
+    assert initial_expanded_ids(session) == {"layers", "mixer"}
 
 
 def test_initial_tree_opens_roots_with_a_child_that_is_on() -> None:
     session = _all_switches_off(_two_layers())
     session.post_fx.fade.enabled = True
-    assert initial_expanded_ids(session) == {"layers", "layout", "post_fx"}
+    assert initial_expanded_ids(session) == {"layers", "mixer", "post_fx"}
 
 
 def test_controls_start_with_the_initial_tree() -> None:
@@ -317,9 +326,9 @@ def test_controls_start_with_the_initial_tree() -> None:
 def test_a_project_opens_on_the_mixer_in_either_layout() -> None:
     session = _two_layers()
     session.layout.mode = "stack"
-    assert initial_selected_id(session) == "layout.mixer"
+    assert initial_selected_id(session) == "mixer"
     session.layout.mode = "split"
-    assert initial_selected_id(session) == "layout.mixer"
+    assert initial_selected_id(session) == "mixer"
 
 
 def test_controls_start_on_the_initial_page() -> None:
@@ -341,7 +350,7 @@ def test_node_id_helpers() -> None:
     assert parent_id_of("post_fx") is None
     assert root_id(page) == "layers"
     assert root_id("timeline.grid") == "timeline"
-    assert root_id("layout") == "layout"
+    assert root_id("mixer.washout_guards") == "mixer"
     assert ancestor_ids(page) == {layer_node_id("layer_1"), "layers"}
     assert ancestor_ids("settings") == set()
 
@@ -488,20 +497,26 @@ def test_root_toggles_follow_session_and_replace_marks() -> None:
     session.layout.mode = "stack"
     session.hold_text = True
     session.post_fx.locked = True
-    session.layout.locked = True
+    session.mixer_locked = True
     session.timeline.locked = True
     nodes = {node.id: node for node in build_navigator(session)}
 
     # Holding text on screen is no layer's switch.
     assert tuple(_toggles(nodes["layers"])) == (TOGGLE_ADD,)
     assert _toggles(nodes["post_fx"]) == {TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, True)}
-    # Layout is never off: a split screen switch left of its lock, with the
-    # mode after its name.
-    assert _toggles(nodes["layout"]) == {
-        TOGGLE_LAYOUT_MODE: NavToggle(TOGGLE_LAYOUT_MODE, False, True),
+    # The Mixer is never off. Its lock and the split screen's are apart.
+    assert _toggles(nodes["mixer"]) == {TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, True)}
+    assert _toggles(nodes["split_screen"]) == {
+        TOGGLE_ENABLED: NavToggle(TOGGLE_ENABLED, False, False),
+        TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, False),
+    }
+    session.layout.mode, session.layout.locked, session.mixer_locked = "split", True, False
+    nodes = {node.id: node for node in build_navigator(session)}
+    assert not _toggles(nodes["mixer"])[TOGGLE_LOCK].active
+    assert _toggles(nodes["split_screen"]) == {
+        TOGGLE_ENABLED: NavToggle(TOGGLE_ENABLED, True, True),
         TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, True),
     }
-    assert nodes["layout"].label_value == ""
     assert _toggles(nodes["timeline"]) == {TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, True)}
 
 
@@ -531,7 +546,8 @@ def test_other_pages_have_no_toggles() -> None:
         f"layers.{CARD_1}",
         f"layers.{CARD_2}",
         "post_fx",
-        "layout",
+        "mixer",
+        "split_screen",
         "timeline",
         "post_fx.fade",
         "post_fx.bloom",
@@ -609,7 +625,7 @@ def test_tree_up_down_does_not_wrap() -> None:
 
     for _ in range(60):
         nav.handle_keydown(keydown(pygame.K_UP))
-    assert focus.selected_id == "layout"
+    assert focus.selected_id == "mixer"
 
     seen = [focus.selected_id]
     for _ in range(60):
@@ -759,18 +775,16 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
     lock = page_toggles(session, effects)[2]
     assert lock.toggle.active and lock.owner_label.startswith("VIZ 1: ")
     assert owners(timeline_row_node_id("layer_1")) == [(TOGGLE_LOCK, "timeline")]
-    # Layout's child pages each belong to one mode, so they take Layout's
-    # lock but not its split screen switch, except the Mixer, listed in
-    # both; Washout Guards adds its own.
-    assert owners("layout") == [(TOGGLE_LAYOUT_MODE, "layout"), (TOGGLE_LOCK, "layout")]
-    assert owners("layout.washout_guards") == [
-        (TOGGLE_ENABLED, "layout.washout_guards"),
-        (TOGGLE_LOCK, "layout"),
+    # Washout Guards has its own switch and the Mixer's lock.
+    assert owners("mixer.washout_guards") == [
+        (TOGGLE_ENABLED, "mixer.washout_guards"),
+        (TOGGLE_LOCK, "mixer"),
     ]
-    assert owners("layout.mixer") == [(TOGGLE_LAYOUT_MODE, "layout"), (TOGGLE_LOCK, "layout")]
-    session.layout.mode = "split"
-    assert owners("layout.regions") == [(TOGGLE_LOCK, "layout")]
-    session.layout.mode = "stack"
+    assert owners("mixer") == [(TOGGLE_LOCK, "mixer")]
+    assert owners("split_screen") == [
+        (TOGGLE_ENABLED, "split_screen"),
+        (TOGGLE_LOCK, "split_screen"),
+    ]
     assert owners("layers") == []
     assert owners("settings.ui") == []
 
@@ -798,21 +812,21 @@ def test_post_fx_child_toggles_follow_their_switches() -> None:
 def test_initial_tree_opens_post_fx_when_bloom_is_on() -> None:
     session = _all_switches_off(_two_layers())
     session.post_fx.bloom.enabled = True
-    assert initial_expanded_ids(session) == {"layers", "layout", "post_fx"}
+    assert initial_expanded_ids(session) == {"layers", "mixer", "post_fx"}
 
 
 def test_initial_tree_opens_post_fx_when_mirror_is_on() -> None:
     session = _all_switches_off(_two_layers())
     session.post_fx.mirror.enabled = True
-    assert initial_expanded_ids(session) == {"layers", "layout", "post_fx"}
+    assert initial_expanded_ids(session) == {"layers", "mixer", "post_fx"}
 
 
 def test_washout_guards_toggle_follows_its_switch() -> None:
     session = _session()
     session.layout.washout_guards = False
-    session.layout.locked = True
-    nodes = {node.id: node for node in build_navigator(session, {"layout"})}
-    assert nodes["layout.washout_guards"].toggles == (
+    session.mixer_locked = True
+    nodes = {node.id: node for node in build_navigator(session, {"mixer"})}
+    assert nodes["mixer.washout_guards"].toggles == (
         NavToggle(TOGGLE_ENABLED, False, True),
     )
 
@@ -861,10 +875,9 @@ def _tabs(session: TuningSession, node_id: str) -> list[tuple[str, str, bool]]:
 def test_page_tabs_name_each_roots_pages() -> None:
     session = _session()
 
-    assert _tabs(session, "layout") == [
-        ("layout", "Main", True),
-        ("layout.mixer", "Mixer", False),
-        ("layout.washout_guards", "Guards", False),
+    assert _tabs(session, "mixer") == [
+        ("mixer", "Main", True),
+        ("mixer.washout_guards", "Guards", False),
     ]
     assert _tabs(session, "timeline") == [
         ("timeline", "Main", True),
@@ -901,27 +914,15 @@ def test_the_layers_page_has_no_tabs_and_a_text_layer_has_its_pages() -> None:
 def test_page_tabs_stay_on_child_pages_with_the_open_one_active() -> None:
     session = _session()
 
-    assert _tabs(session, "layout.mixer") == [
-        ("layout", "Main", False),
-        ("layout.mixer", "Mixer", True),
-        ("layout.washout_guards", "Guards", False),
+    assert _tabs(session, "mixer.washout_guards") == [
+        ("mixer", "Main", False),
+        ("mixer.washout_guards", "Guards", True),
     ]
     assert [tab.active for tab in page_tabs(session, "timeline.song_markers")] == [
         False,
         False,
         False,
         True,
-    ]
-
-
-def test_page_tabs_follow_the_layout_mode() -> None:
-    session = _two_layers()
-    session.layout.mode = "split"
-
-    assert _tabs(session, "layout.regions") == [
-        ("layout", "Main", False),
-        ("layout.mixer", "Mixer", False),
-        ("layout.regions", "Regions", True),
     ]
 
 

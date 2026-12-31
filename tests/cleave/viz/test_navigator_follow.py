@@ -9,6 +9,7 @@ import pytest
 
 from cleave.viz.navigator import (
     POST_FX_LINE_ID,
+    SPLIT_SCREEN_ID,
     TOGGLE_SOLO,
     build_navigator,
     initial_expanded_ids,
@@ -24,7 +25,7 @@ from tests.support.text_cards import CARD_1, CARD_2, add_cards
 from tests.support.viz import keydown, make_controls
 
 _LAYERS = ("layer_1", "layer_2")
-_ROOTS = ["layout", "layers", "timeline", "post_fx"]
+_ROOTS = ["mixer", "split_screen", "layers", "timeline", "post_fx"]
 
 
 def _controls(mode: str):
@@ -54,7 +55,7 @@ def test_keep_open_leaves_other_sections_alone() -> None:
 @pytest.mark.parametrize("mode", ["one-at-a-time", "compact"])
 def test_only_the_selected_section_is_open(mode: str) -> None:
     controls = _controls(mode)
-    assert _rows(controls) == ["layout", "layout.mixer", "layout.washout_guards", *_ROOTS[1:]]
+    assert _rows(controls) == ["mixer", "mixer.washout_guards", *_ROOTS[1:]]
     _go(controls, "post_fx.bloom")
     assert [node.id for node in controls.navigator.rows() if node.depth == 1] == [
         "post_fx.mirror",
@@ -90,14 +91,15 @@ def test_compact_lights_the_layer_for_a_page_it_does_not_list() -> None:
     focus = controls.shell_focus
     assert focus.selected_id == page
     assert _rows(controls) == [
-        "layout",
+        "mixer",
+        "split_screen",
         "layers",
         f"layers.{CARD_1}",
         f"layers.{CARD_2}",
         POST_FX_LINE_ID,
         layer_node_id("layer_1"),
         layer_node_id("layer_2"),
-        *_ROOTS[2:],
+        *_ROOTS[3:],
     ]
     assert controls.navigator.lit_row_id() == layer_node_id("layer_1")
 
@@ -139,7 +141,7 @@ def test_text_rows_open_close_and_light_as_visualizers_do(mode: str) -> None:
 def test_arrow_keys_wait_for_a_pause_before_the_tree_moves() -> None:
     controls = _controls("one-at-a-time")
     focus = controls.shell_focus
-    _go(controls, "layout")
+    _go(controls, "mixer")
     before = _rows(controls)
     for _ in range(4):
         controls.navigator.handle_keydown(keydown(pygame.K_DOWN))
@@ -148,7 +150,7 @@ def test_arrow_keys_wait_for_a_pause_before_the_tree_moves() -> None:
     assert focus.selected_id == "timeline"
     controls.navigator_follow.tick(FOLLOW_KEY_PAUSE_SEC)
     assert "timeline.grid" in _rows(controls)
-    assert "layout.mixer" not in _rows(controls)
+    assert "mixer.washout_guards" not in _rows(controls)
 
 
 def test_a_section_opened_by_hand_stays_until_another_page_is_selected() -> None:
@@ -216,7 +218,7 @@ def test_closed_sections_show_what_they_hide() -> None:
     assert opened["layers"].closed_marks == ()
 
 
-def test_closed_layout_says_when_the_guards_are_off() -> None:
+def test_the_closed_mixer_says_when_the_guards_are_off() -> None:
     session = make_controls(_LAYERS).session
 
     def value(expanded=()) -> str:
@@ -227,10 +229,10 @@ def test_closed_layout_says_when_the_guards_are_off() -> None:
     assert value() == ""
     session.layout.washout_guards = False
     assert value() == "guards off"
-    assert value({"layout"}) == ""
+    assert value({"mixer"}) == ""
     # Split screen lists no Washout Guards, so nothing is hidden.
     session.layout.mode = "split"
-    assert value() == "SPLIT SCREEN"
+    assert value() == ""
 
 
 def test_closed_layer_counts_its_effects() -> None:
@@ -368,7 +370,9 @@ def test_every_page_has_the_same_title_in_every_mode(split: bool) -> None:
         # A page id in place of its name. A layer's label has a colon and a space.
         named = title.replace(": ", " ")
         assert ":" not in named and "_" not in named, page_id
-        assert title.count(" > ") >= page_id.startswith(("layer:", "layers."))
+        # The split screen's row among the layers shows a page of its own root.
+        if page_id != SPLIT_SCREEN_ID:
+            assert title.count(" > ") >= page_id.startswith(("layer:", "layers."))
 
 
 @pytest.mark.parametrize("mode", ["keep-open", "one-at-a-time", "compact"])

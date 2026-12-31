@@ -59,9 +59,8 @@ def test_node_header_descriptor_maps_render_and_layer_ids() -> None:
     assert header("post_fx") == RowDescriptor(
         RowKind.POST_FX_HEADER
     )
-    assert header("layout") == RowDescriptor(
-        RowKind.LAYOUT_HEADER
-    )
+    assert header("mixer") == RowDescriptor(RowKind.MIXER_HEADER)
+    assert header("split_screen") == RowDescriptor(RowKind.SPLIT_SCREEN_PAGE_HEADER)
     assert header("timeline") == RowDescriptor(RowKind.TIMELINE_HEADER)
     assert header(f"layers.{CARD_1}") == (
         RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=CARD_1)
@@ -378,8 +377,8 @@ def test_curation_shell_allowlist() -> None:
 def test_section_switch_rows_step_their_flags_and_respect_the_lock() -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
-    enabled = RowDescriptor(RowKind.LAYOUT_MODE)
-    locked = RowDescriptor(RowKind.LAYOUT_LOCKED)
+    enabled = RowDescriptor(RowKind.SPLIT_SCREEN_ENABLED)
+    locked = RowDescriptor(RowKind.SPLIT_SCREEN_LOCKED)
     session.layout.mode = "split"
 
     assert apply_field_horizontal(controls, enabled, False, False) is True

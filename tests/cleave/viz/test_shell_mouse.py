@@ -181,11 +181,13 @@ def test_off_value_keeps_side_arrows_and_stepped_ignores_the_text() -> None:
     assert row_spec(display.kind).apply_horizontal is None
     assert inspector_row_stepped(unlocked.session, display) is False
 
-    # The limiter sits under Layout's lock, not Post-FX's.
+    # The limiter sits under the Mixer's lock, not Post-FX's.
     limiter = RowDescriptor(RowKind.STACK_LIMITER_ENABLED)
     unlocked.session.post_fx.locked = True
     assert inspector_row_stepped(unlocked.session, limiter) is True
     unlocked.session.layout.locked = True
+    assert inspector_row_stepped(unlocked.session, limiter) is True
+    unlocked.session.mixer_locked = True
     assert inspector_row_stepped(unlocked.session, limiter) is False
 
 
@@ -1639,7 +1641,7 @@ def test_mixer_page_draws_its_cards_and_output_in_either_layout(monkeypatch, mod
 
     controls = make_controls(("layer_1", "layer_2"))
     controls.session.layout.mode = mode
-    controls.navigator.select("layout.mixer")
+    controls.navigator.select("mixer")
     output = OutputReading(
         light=0.6,
         light_peak=0.8,
@@ -1660,4 +1662,4 @@ def test_mixer_page_draws_its_cards_and_output_in_either_layout(monkeypatch, mod
         ctx = command_context(controls)
         draw_shell_frame(host, MenuBarState(), ctx, 1 / 60)
         draw_shell_frame(host, MenuBarState(), ctx, 1 / 60)
-    assert controls.shell_focus.selected_id == "layout.mixer"
+    assert controls.shell_focus.selected_id == "mixer"

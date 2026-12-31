@@ -263,7 +263,7 @@ def test_header_toggle_changes_the_header_flag() -> None:
     assert controls.session.layout.washout_guards is True
     activate_header_toggle(controls, "enabled", guards)
     assert controls.session.layout.washout_guards is False
-    controls.session.layout.locked = True
+    controls.session.mixer_locked = True
     activate_header_toggle(controls, "enabled", guards)
     assert controls.session.layout.washout_guards is False
 
@@ -675,44 +675,22 @@ def test_page_title_names_a_page_under_a_closed_parent() -> None:
     )
 
 
-def test_layout_mode_switch_shows_the_mode_and_flips_it() -> None:
-    from cleave.viz.material_icons import LAYERS_GLYPH, SPLIT_STRIPS_GLYPH
-    from cleave.viz.navigator import TOGGLE_LAYOUT_MODE, TOGGLE_LOCK, TOGGLE_SOLO
-    from cleave.viz.shell_navigator import (
-        navigator_toggle_fill,
-        navigator_toggle_glyph,
-    )
-
-    stack = NavToggle(TOGGLE_LAYOUT_MODE, False)
-    split = NavToggle(TOGGLE_LAYOUT_MODE, True)
-    assert navigator_toggle_glyph(stack) == LAYERS_GLYPH
-    assert navigator_toggle_glyph(split) == SPLIT_STRIPS_GLYPH
-    assert navigator_toggle_tooltip(stack) == "Turn split screen on"
-    assert navigator_toggle_tooltip(split) == "Turn split screen off"
-    # The page title's copy of the icon says the same, not that it is locked.
-    for toggle, text in ((stack, "Turn split screen on"), (split, "Turn split screen off")):
-        (button,) = page_toggle_buttons(
-            (PageToggle(toggle, "layout", "Layout"),), PageStatus()
-        )
-        assert button.tooltip() == text
-    # Each mode has its own colour, in the column left of the lock.
-    assert navigator_toggle_fill(stack) == palette().nav_stack_bg
-    assert navigator_toggle_fill(split) == palette().nav_split_bg
-    for toggle in (stack, split):
-        assert navigator_toggle_edge(toggle) is None
-        assert navigator_toggle_color(toggle) == palette().on_lit_icon
-    xs = navigator_toggle_xs(200.0, 10.0, 2.0)
-    assert xs[TOGGLE_LAYOUT_MODE] == xs[TOGGLE_SOLO] < xs[TOGGLE_LOCK]
-
+def test_split_screen_switch_is_an_on_off_that_its_lock_holds() -> None:
     controls = make_controls(("layer_1",))
-    desc = RowDescriptor(RowKind.LAYOUT_HEADER)
-    activate_header_toggle(controls, TOGGLE_LAYOUT_MODE, desc)
-    assert controls.session.layout.mode == "split"
-    activate_header_toggle(controls, TOGGLE_LAYOUT_MODE, desc)
-    assert controls.session.layout.mode == "stack"
-    controls.session.layout.locked = True
-    activate_header_toggle(controls, TOGGLE_LAYOUT_MODE, desc)
-    assert controls.session.layout.mode == "stack"
+    layout = controls.session.layout
+    desc = RowDescriptor(RowKind.SPLIT_SCREEN_PAGE_HEADER)
+    activate_header_toggle(controls, "enabled", desc)
+    assert layout.mode == "split"
+    activate_header_toggle(controls, "enabled", desc)
+    assert layout.mode == "stack"
+    # The Mixer's lock is another one.
+    controls.session.mixer_locked = True
+    activate_header_toggle(controls, "enabled", desc)
+    assert layout.mode == "split"
+    activate_header_toggle(controls, "lock", desc)
+    assert layout.locked
+    activate_header_toggle(controls, "enabled", desc)
+    assert layout.mode == "split"
 
 
 def test_inspector_title_bar_swipes_in_and_stays() -> None:
@@ -727,8 +705,8 @@ def test_inspector_title_bar_is_in_at_once_with_highlight_off() -> None:
 @pytest.mark.parametrize(
     ("page_id", "title", "targets"),
     [
-        ("layout", "Layout", ("layout",)),
-        ("layout.mixer", "Layout > Mixer", ("layout", "layout.mixer")),
+        ("mixer", "Mixer", ("mixer",)),
+        ("mixer.washout_guards", "Mixer > Washout Guards", ("mixer", "mixer.washout_guards")),
         ("layer:layer_1", "Layers > VIZ 1: Drums", ("layers", "layer:layer_1")),
         (
             "layer:layer_1:preset_list",

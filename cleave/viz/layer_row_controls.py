@@ -130,7 +130,7 @@ class LayerRowControls:
             reason = "Unlock Post-FX to move the line" if locked else None
         elif key == SPLIT_SCREEN:
             locked = self.session.layout.locked
-            reason = "Unlock Layout to move the split screen" if locked else None
+            reason = "Unlock Split Screen to move the split screen" if locked else None
         else:
             reason = row_lock_reason(self.session, key, "move it")
         return reason or self._held_by_take(key)
@@ -141,7 +141,7 @@ class LayerRowControls:
         if key == POST_FX_LINE and self.session.post_fx.locked:
             return "Locked: unlock Post-FX to move"
         if key == SPLIT_SCREEN and self.session.layout.locked:
-            return "Locked: unlock Layout to move"
+            return "Locked: unlock Split Screen to move"
         if row_locked(self.session, key):
             return "Locked: unlock to reorder"
         return self._held_by_take(key)

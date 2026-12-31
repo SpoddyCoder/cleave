@@ -62,7 +62,7 @@ def test_tab_cycle_with_strip_closed_skips_timeline() -> None:
 
 def test_quick_nav_walks_top_level_ids_and_wraps() -> None:
     ids = TOP_LEVEL_IDS
-    assert len(ids) == 4
+    assert len(ids) == 5
     selected = ids[0]
     for expected in ids[1:]:
         selected = quick_nav_id(ids, selected, 1)

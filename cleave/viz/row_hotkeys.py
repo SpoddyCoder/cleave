@@ -18,14 +18,15 @@ from cleave.viz.navigator import (
     LAYER_PAGE_MILKDROP_PRESET,
     LAYER_PAGE_PLACEMENT,
     LAYER_PAGE_PRESET_LIST,
+    MIXER_ID,
     SPLIT_SCREEN_ID,
+    SPLIT_SCREEN_PAGE_ID,
     SWITCHED_CHILD_IDS,
     TEXT_PAGE_ANIMATION,
     TEXT_PAGE_PLACEMENT,
     TEXT_PAGE_STYLE,
     TOGGLE_ENABLED,
     TOGGLE_HOLD,
-    TOGGLE_LAYOUT_MODE,
     TOGGLE_LOCK,
     TOGGLE_NOTICE,
     TOGGLE_PLACED,
@@ -39,6 +40,7 @@ from cleave.viz.navigator import (
     is_text_clip_page,
     text_key_of,
     text_page_of,
+    WASHOUT_GUARDS_ID,
 )
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.shell_focus import ShellRegion
@@ -69,11 +71,10 @@ _NODE_HEADER_KINDS: dict[str, RowKind] = {
     "post_fx.bloom": RowKind.POST_FX_BLOOM_HEADER,
     "post_fx.mirror": RowKind.POST_FX_MIRROR_HEADER,
     "post_fx.colour": RowKind.POST_FX_COLOUR_HEADER,
-    "layout": RowKind.LAYOUT_HEADER,
-    "layout.regions": RowKind.LAYOUT_REGIONS_HEADER,
+    MIXER_ID: RowKind.MIXER_HEADER,
+    WASHOUT_GUARDS_ID: RowKind.WASHOUT_GUARDS_HEADER,
+    SPLIT_SCREEN_PAGE_ID: RowKind.SPLIT_SCREEN_PAGE_HEADER,
     SPLIT_SCREEN_ID: RowKind.SPLIT_SCREEN_HEADER,
-    "layout.mixer": RowKind.MIXER_HEADER,
-    "layout.washout_guards": RowKind.WASHOUT_GUARDS_HEADER,
     "timeline": RowKind.TIMELINE_HEADER,
     "timeline.grid": RowKind.TIMELINE_BEAT_BAR_GRID_HEADER,
     "timeline.visualizer_cuts": RowKind.TIMELINE_CUTS_HEADER,
@@ -89,10 +90,8 @@ _POST_FX_CHILD_HEADER_KINDS = frozenset(
     }
 )
 
-_LAYOUT_CHILD_HEADER_KINDS = frozenset(
+_MIXER_HEADER_KINDS = frozenset(
     {
-        RowKind.LAYOUT_REGIONS_HEADER,
-        RowKind.SPLIT_SCREEN_HEADER,
         RowKind.MIXER_HEADER,
         RowKind.WASHOUT_GUARDS_HEADER,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_HEADER,
@@ -141,7 +140,7 @@ def node_control_descriptor(node_id: str) -> RowDescriptor | None:
 
     A layer of any type owns the controls of every page under it. A root and
     a child page with its own switch (a Post-FX effect) own theirs, and so does
-    the split screen's row, whose lock is Layout's. Any other
+    the split screen's row, which has the Split Screen page's. Any other
     page uses the controls of its root.
     """
     slot = layer_slot_of(node_id)
@@ -169,8 +168,11 @@ def toggle_header_locked(controls: TuningControls, desc: RowDescriptor) -> bool:
     if kind == RowKind.POST_FX_HEADER or kind in _POST_FX_CHILD_HEADER_KINDS:
         controls.toggle_post_fx_locked()
         return True
-    if kind == RowKind.LAYOUT_HEADER or kind in _LAYOUT_CHILD_HEADER_KINDS:
-        controls.toggle_layout_locked()
+    if kind in _MIXER_HEADER_KINDS:
+        controls.toggle_mixer_locked()
+        return True
+    if kind in (RowKind.SPLIT_SCREEN_PAGE_HEADER, RowKind.SPLIT_SCREEN_HEADER):
+        controls.toggle_split_screen_locked()
         return True
     if kind == RowKind.TIMELINE_HEADER:
         controls.toggle_timeline_locked()
@@ -201,11 +203,6 @@ def activate_header_toggle(
         return
     if toggle_id == TOGGLE_SOLO:
         apply_field_toggle_solo(controls, desc)
-        return
-    if toggle_id == TOGGLE_LAYOUT_MODE:
-        layout = controls.session.layout
-        if not layout.locked:
-            controls.layout.set_mode("stack" if layout.split else "split")
         return
     if toggle_id == TOGGLE_LOCK:
         toggle_header_locked(controls, desc)

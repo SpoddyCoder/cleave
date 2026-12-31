@@ -578,11 +578,11 @@ def test_stem_row_help() -> None:
 def test_effects_header_and_mixer_help() -> None:
     header = _description_section(sections_for(RowKind.TRACK_EFFECTS_HEADER))
     opacity = _description_section(sections_for(RowKind.MIXER_CHANNEL))
-    layout = _description_section(sections_for(RowKind.LAYOUT_HEADER))
+    layout = _description_section(sections_for(RowKind.SPLIT_SCREEN_PAGE_HEADER))
     note = _description_section(sections_for(RowKind.TRACK_MIXER_NOTE))
     assert header is not None
     assert header.title == "Effects"
-    assert _says(header.lines, "layout > mixer")
+    assert _says(header.lines, "on the mixer")
     assert opacity is not None
     assert _says(dict(opacity.topics)["Opacity"], "how strongly the visualizer shows")
     assert layout is not None

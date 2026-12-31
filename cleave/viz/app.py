@@ -87,6 +87,7 @@ from cleave.viz.menu_bar import MenuBarState
 from cleave.milk_textures import project_texture_search_paths
 from cleave.viz.user_presets import cleanup_unreferenced_user_presets
 from cleave.viz.mixer_meters import LimiterReading
+from cleave.viz.navigator import MIXER_ID
 from cleave.viz.visual_limiter import (
     LimiterFrameState,
     VisualLimiterState,
@@ -564,7 +565,7 @@ def _update_mixer_meters(
     showing = (
         not blank_visualizers
         and not controls.window.play_fullscreen
-        and controls.shell_focus.selected_id == "layout.mixer"
+        and controls.shell_focus.selected_id == MIXER_ID
     )
     if not showing:
         meters.stop(runtime.post_process)

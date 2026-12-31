@@ -91,7 +91,7 @@ To keep the data folder somewhere else, such as a bigger drive, set the `CLEAVE_
 | The audio file | The song you opened. |
 | `stems` | The separated stems. |
 | `project.yaml` | The song's details, song markers, and render settings. |
-| `cleave-viz.yaml` | Your layers, timeline, Layout, and Post-FX, as last saved. |
+| `cleave-viz.yaml` | Your layers, Mixer, split screen, timeline, and Post-FX, as last saved. |
 | `signals.json` | The beats, bars, and other song analysis that drive effects and the timeline. |
 | `renders` | Your finished videos. |
 | `captures` | Stills saved with Grab still. |

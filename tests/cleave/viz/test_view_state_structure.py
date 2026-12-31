@@ -284,7 +284,7 @@ def test_builder_rebuilds_layout_when_highlight_rolloff_enabled_changes() -> Non
     builder = controls._view_state
 
     view_on = builder.build(paused=False)
-    on_page = _inspector_kinds(view_on, "layout.washout_guards")
+    on_page = _inspector_kinds(view_on, "mixer.washout_guards")
     assert RowKind.STACK_HIGHLIGHT_ROLLOFF_THRESHOLD in on_page
     on_structure = builder._structure
 
@@ -292,7 +292,7 @@ def test_builder_rebuilds_layout_when_highlight_rolloff_enabled_changes() -> Non
     view_off = builder.build(paused=False)
     assert builder._structure is not on_structure
     assert RowKind.STACK_HIGHLIGHT_ROLLOFF_THRESHOLD not in _inspector_kinds(
-        view_off, "layout.washout_guards"
+        view_off, "mixer.washout_guards"
     )
 
 
@@ -518,17 +518,21 @@ def test_layout_seed_row_only_for_plasma() -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
     builder = controls._view_state
+    assert RowKind.LAYOUT_DENSITY not in _inspector_kinds(
+        builder.build(paused=False), "split_screen"
+    )
+    session.layout.mode = "split"
 
     for mask_type in ("strips", "bars", "radial", "checker"):
         session.layout.pattern = mask_type
         view = builder.build(paused=False)
-        page = _inspector_kinds(view, "layout.regions")
+        page = _inspector_kinds(view, "split_screen")
         assert RowKind.LAYOUT_DENSITY in page
         assert RowKind.LAYOUT_SEED not in page
 
     session.layout.pattern = "plasma"
     view_plasma = builder.build(paused=False)
-    plasma = _inspector_kinds(view_plasma, "layout.regions")
+    plasma = _inspector_kinds(view_plasma, "split_screen")
     assert RowKind.LAYOUT_SEED in plasma
     assert RowKind.LAYOUT_DENSITY in plasma
 

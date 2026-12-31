@@ -6,7 +6,7 @@ LIST_LAYER = "layer_1"   # a layer with preset switching on, so it has a Preset 
 VOCALS = "layer_3"
 STEPS = setup(60.0) + best_of("pages", seek, (45.0, 60.0, 90.0, 125.0, 160.0, 200.0)) + [
     # The project remembers whether the Mixer's audio line shows; check the shot.
-    *opened("layout.mixer"), ("key", "a"), ("move", 1050, 574), ("wait", 20), ("shot", "mixer"),
+    *opened("mixer"), ("key", "a"), ("move", 1050, 574), ("wait", 20), ("shot", "mixer"),
     *opened(f"layer:{LIST_LAYER}:preset_list"), ("wait", 20),
     ("click", 800, 830, 3), ("wait", 12), ("shot", "preset_list_menu"), *ESC,
     # Raise pulse and grit a little so the Effects page shows values.

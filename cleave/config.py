@@ -180,7 +180,12 @@ from cleave.config_schema.render import (
     parse_render_section,
 )
 from cleave.text_layers import TextClips
-from cleave.config_schema.mixer import DEFAULT_MIXER_AUDIO_LINE, parse_mixer_audio_line
+from cleave.config_schema.mixer import (
+    DEFAULT_MIXER_AUDIO_LINE,
+    DEFAULT_MIXER_LOCKED,
+    parse_mixer_audio_line,
+    parse_mixer_locked,
+)
 from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_HARD_CROSSFADE,
     DEFAULT_TIMELINE_SOFT_CROSSFADE,
@@ -586,6 +591,7 @@ class CleaveConfig:
     render: RenderConfig | None = None
     timeline: TimelineConfig | None = None
     mixer_audio_line: bool = DEFAULT_MIXER_AUDIO_LINE
+    mixer_locked: bool = DEFAULT_MIXER_LOCKED
     full_mix_audio_gain: float = DEFAULT_FULL_MIX_AUDIO_GAIN
     stem_audio_gain: float = DEFAULT_STEM_AUDIO_GAIN
     resolution_width: int = DEFAULT_RESOLUTION_WIDTH
@@ -852,6 +858,7 @@ def load_config(
     layers, text_layers, layer_order = _parse_layers(data, paths.preset_root, path.parent)
     timeline = parse_timeline_section(data)
     mixer_audio_line = parse_mixer_audio_line(data)
+    mixer_locked = parse_mixer_locked(data)
     _validate_presets(layers)
 
     manifest = _manifest_for_config(path, project_root)
@@ -891,6 +898,7 @@ def load_config(
         render=render,
         timeline=timeline,
         mixer_audio_line=mixer_audio_line,
+        mixer_locked=mixer_locked,
         full_mix_audio_gain=full_mix_audio_gain,
         stem_audio_gain=stem_audio_gain,
         resolution_width=resolution_width,

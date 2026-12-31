@@ -1,4 +1,4 @@
-"""Layout > Mixer: each layer's blend mode, opacity, solo, and mute in one place."""
+"""The Mixer: each layer's blend mode, opacity, solo, and mute in one place."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def mixer_channel_state(
 
 
 class MixerControls:
-    """Edits from the mixer cards, refused while the Layout or the layer is locked.
+    """Edits from the mixer cards, refused while the Mixer or the layer is locked.
 
     Blend mode and opacity are refused for a layer in the split too, which uses
     it at full opacity with screen blend; audio gain is not. A placed layer
@@ -102,7 +102,7 @@ class MixerControls:
         if not stacked:
             return "Every visualizer is in the split screen, which shows each at full strength"
         if all(self._locked(slot) for slot in stacked):
-            return "Locked: unlock Layout and the visualizers to change"
+            return "Locked: unlock the Mixer and the visualizers to change"
         return None
 
     def set_blend_all(self, mode: BlendMode) -> None:

@@ -1,4 +1,4 @@
-"""Layout > Mixer cards in the inspector.
+"""Mixer cards in the inspector.
 
 A short headings row under the page title labels the columns over every
 card; a click on a heading opens its Set all to menu (``mixer_context_menu``). Each card is
@@ -82,6 +82,7 @@ from cleave.viz.navigator import (
     LAYER_PAGE_PLACEMENT,
     layer_page_node_id,
     SPLIT_SCREEN_LABEL,
+    WASHOUT_GUARDS_ID,
     placed_mark_tooltip,
 )
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
@@ -136,7 +137,7 @@ POST_FX_TOOLTIP = "Post-FX: open the effects on the finished frame (Mirror, Bloo
 POST_FX_FIRST_PAGE = "post_fx.mirror"
 MUTE_GUARDS_TOOLTIP = "Mute: switch the Washout Guards off to see the visualizers stacked raw"
 UNMUTE_GUARDS_TOOLTIP = "Unmute: switch the Washout Guards back on"
-GUARDS_LOCKED_TOOLTIP = "Locked: unlock Layout to change"
+GUARDS_LOCKED_TOOLTIP = "Locked: unlock the Mixer to change"
 LIMITER_OFF = "limiter off"
 # Solo, mute, and FX sit side by side at the start of a card's second line.
 _LINE2_BUTTONS = 3
@@ -338,7 +339,7 @@ def layer_colour(state: TuningViewState, slot: str) -> tuple[int, int, int]:
 
 
 class MixerCards:
-    """Draws Layout > Mixer cards and takes their presses."""
+    """Draws the Mixer cards and takes their presses."""
 
     def __init__(
         self, context: ShellContext, values: ValueControls, row_drag: RowDrag
@@ -782,7 +783,7 @@ class MixerCards:
             self._values.control_hovered = True
         if press.pressed:
             navigator = self._ctx.controls.navigator
-            navigator.select("layout.washout_guards")
+            navigator.select(WASHOUT_GUARDS_ID)
             navigator.activate()
             self._values.press_swallowed = True
 
@@ -793,7 +794,7 @@ class MixerCards:
         pal = palette()
         layout = state.layout
         lit = not layout.washout_guards
-        if layout.locked:
+        if state.mixer_locked:
             tooltip = GUARDS_LOCKED_TOOLTIP
         else:
             tooltip = UNMUTE_GUARDS_TOOLTIP if lit else MUTE_GUARDS_TOOLTIP
@@ -807,13 +808,13 @@ class MixerCards:
             color=color,
             fill=fill,
             # A locked mute keeps its state readable at half strength.
-            fill_alpha=0.5 if layout.locked else 1.0,
-            enabled=not layout.locked and not self._ctx.input_blocked(),
+            fill_alpha=0.5 if state.mixer_locked else 1.0,
+            enabled=not state.mixer_locked and not self._ctx.input_blocked(),
             tooltip=tooltip,
         )
         if press.hovered:
             self._values.control_hovered = True
-        if press.pressed and not layout.locked:
+        if press.pressed and not state.mixer_locked:
             self._ctx.controls.layout.set_washout_guards(lit)
             self._values.press_swallowed = True
 

@@ -1,4 +1,4 @@
-"""The clip fades and glide under the current Layout, in seconds of this song."""
+"""The clip fades and glide with split screen on or off, in seconds of this song."""
 
 from __future__ import annotations
 

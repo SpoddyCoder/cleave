@@ -24,7 +24,7 @@ from cleave.viz.title_bar import (
     title_block_height,
 )
 
-_TABS = (PageTab("layout", "Main", True),)
+_TABS = (PageTab("mixer", "Main", True),)
 _BACK = TitleButton("back", "<", True, lambda: "")
 
 

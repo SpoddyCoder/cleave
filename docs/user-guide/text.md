@@ -171,9 +171,9 @@ Text covers the same share of the frame in the preview and at any render size. I
 Text above [the Post-FX line](layers.md#the-post-fx-line), where new text goes, is drawn over the finished picture. It keeps its exact colours, and shows even while the picture is faded to black. Text below the line is part of the picture:
 
 - [Mirror](post-fx.md#mirror) reflects it, [Bloom](post-fx.md#bloom) makes it glow, [Colour](post-fx.md#colour) grades it, and [Fade](post-fx.md#fade) takes it to black. The preview shows the real picture, so while Fade covers it you cannot see the text you are editing: move the playhead, or turn Fade off while you work.
-- White comes out slightly dimmed, at about 85% with the [Washout Guards](layout-and-mixer.md#washout-guards) of a new project and 94% with them off, because it is fitted to the screen along with the rest of the picture. Keep text above the line if it has to be pure white.
+- White comes out slightly dimmed, at about 85% with the [Washout Guards](mixer-and-split-screen.md#washout-guards) of a new project and 94% with them off, because it is fitted to the screen along with the rest of the picture. Keep text above the line if it has to be pure white.
 
-You can also put text between two visualizers, so the one in front moves over the words. Most blend modes only add light, so white text still shows through; set that visualizer to **cover** on the [Mixer](layout-and-mixer.md#blend-modes) so its bright parts hide the words and its black lets them show, or to **solid** to hide them completely. With split screen on, text goes in front of [the split screen](layers.md#the-split-screen-in-the-list) or behind it, but not between its visualizers. Behind it, the text is hidden until you [blend the split screen](layout-and-mixer.md#blending-the-split-screen).
+You can also put text between two visualizers, so the one in front moves over the words. Most blend modes only add light, so white text still shows through; set that visualizer to **cover** on the [Mixer](mixer-and-split-screen.md#blend-modes) so its bright parts hide the words and its black lets them show, or to **solid** to hide them completely. With split screen on, text goes in front of [the split screen](layers.md#the-split-screen-in-the-list) or behind it, but not between its visualizers. Behind it, the text is hidden until you [blend the split screen](mixer-and-split-screen.md#blending-the-split-screen).
 
 ## Text on the strip
 
@@ -207,4 +207,4 @@ The bundled font covers Latin, Greek, Cyrillic, and Arabic letters and music not
 
 ---
 
-Previous: [Layout and Mixer](layout-and-mixer.md) | Next: [Finishing touches (Post-FX)](post-fx.md)
+Previous: [Mixer and split screen](mixer-and-split-screen.md) | Next: [Finishing touches (Post-FX)](post-fx.md)

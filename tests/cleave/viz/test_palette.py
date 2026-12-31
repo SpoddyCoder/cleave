@@ -216,7 +216,6 @@ def _text_pairs(p: Palette) -> list[tuple[str, str, float]]:
         ("on_lit_icon", "solo_bg", fill),
         ("on_lit_icon", "follow_bg", fill),
         ("on_lit_icon", "nav_add_bg", fill),
-        ("on_lit_icon", "nav_stack_bg", fill),
         ("on_lit_icon", "nav_split_bg", fill),
         ("on_lit_icon", "rec_bg", fill),
         ("nav_lock_glyph", "nav_lock_bg", fill),

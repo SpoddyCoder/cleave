@@ -40,27 +40,25 @@ def test_root_row_offers_expand_and_its_icons() -> None:
     ]
 
 
-def test_layout_row_switches_split_screen() -> None:
+def test_split_screen_row_switches_it() -> None:
     controls = make_controls(("layer_1",))
-    items = _entries(controls, "layout")
-    # Layout has no on/off: its lock, then split screen.
-    assert list(items) == [
-        "navigator.expand",
-        "navigator.toggle.lock",
-        "navigator.split_screen",
-    ]
-    assert items["navigator.split_screen"].checked is False
-    items["navigator.split_screen"].run()
+    items = _entries(controls, "split_screen")
+    assert list(items) == ["navigator.toggle.enabled", "navigator.toggle.lock"]
+    assert items["navigator.toggle.enabled"].checked is False
+    items["navigator.toggle.enabled"].run()
     assert controls.session.layout.mode == "split"
-    items = _entries(controls, "layout")
-    assert items["navigator.split_screen"].checked is True
-    assert "navigator.expand" in items
+    items = _entries(controls, "split_screen")
+    assert items["navigator.toggle.enabled"].checked is True
+    # The row among the layers has the one switch too, not two.
+    items = _entries(controls, "layers.split_screen")
+    assert "navigator.split_screen" in items
+    assert "navigator.toggle.enabled" not in items
 
 
 def test_lock_greys_out_split_screen() -> None:
     controls = make_controls(("layer_1",))
-    _entries(controls, "layout")["navigator.toggle.lock"].run()
-    split = _entries(controls, "layout")["navigator.split_screen"]
+    _entries(controls, "split_screen")["navigator.toggle.lock"].run()
+    split = _entries(controls, "split_screen")["navigator.toggle.enabled"]
     assert split.enabled is False
     assert split.hint == "Locked: unlock to change"
 

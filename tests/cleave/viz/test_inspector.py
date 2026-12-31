@@ -179,10 +179,10 @@ def test_card_pages_open_with_their_own_switch_and_lock(card: str) -> None:
     assert switches == list(rows[1:4])
 
 
-def test_layout_page_is_its_mode_and_lock() -> None:
-    assert _kinds(build_inspector_rows(_view_state(), "layout")) == [
-        RowKind.LAYOUT_MODE,
-        RowKind.LAYOUT_LOCKED,
+def test_split_screen_page_off_is_its_switch_and_lock() -> None:
+    assert _kinds(build_inspector_rows(_view_state(), "split_screen")) == [
+        RowKind.SPLIT_SCREEN_ENABLED,
+        RowKind.SPLIT_SCREEN_LOCKED,
     ]
 
 
@@ -236,10 +236,13 @@ def test_change_on_picks_the_hold_row(
         assert kinds.index(hold) == kinds.index(RowKind.TIMELINE_STEM_SNAP) + 1
 
 
-def test_layout_regions_page_holds_every_split_setting() -> None:
+def test_split_screen_page_holds_every_split_setting_while_on() -> None:
     state = _view_state()
+    state.layout.mode = "split"
     state.layout.pattern = "plasma"
-    assert _kinds(build_inspector_rows(state, "layout.regions")) == [
+    assert _kinds(build_inspector_rows(state, "split_screen")) == [
+        RowKind.SPLIT_SCREEN_ENABLED,
+        RowKind.SPLIT_SCREEN_LOCKED,
         RowKind.LAYOUT_PATTERN,
         RowKind.LAYOUT_DENSITY,
         RowKind.LAYOUT_INVERT,
@@ -501,7 +504,7 @@ def test_project_pages() -> None:
 
 def test_layout_stack_page_holds_the_stack_guards() -> None:
     state = _view_state()
-    assert _kinds(build_inspector_rows(state, "layout.washout_guards")) == [
+    assert _kinds(build_inspector_rows(state, "mixer.washout_guards")) == [
         RowKind.WASHOUT_GUARDS_ENABLED,
         RowKind.STACK_LIMITER_ENABLED,
         RowKind.STACK_LIMITER_THRESHOLD,
@@ -524,7 +527,7 @@ def test_page_header_is_never_a_row() -> None:
         ("settings.general", RowKind.SETTINGS_GENERAL_HEADER),
         ("settings.ui", RowKind.SETTINGS_UI_HEADER),
         ("post_fx.fade", RowKind.POST_FX_FADE_HEADER),
-        ("layout", RowKind.LAYOUT_HEADER),
+        ("split_screen", RowKind.SPLIT_SCREEN_PAGE_HEADER),
         (f"layers.{CARD_1}", RowKind.TEXT_LAYER_HEADER),
         (f"layers.{CARD_1}:style", RowKind.TEXT_LAYER_STYLE_HEADER),
         (f"layers.{CARD_1}:placement", RowKind.TEXT_LAYER_PLACEMENT_HEADER),
@@ -600,13 +603,14 @@ def test_text_pages_have_headings_and_text_identity() -> None:
 
 def test_conditional_rows_follow_predicates() -> None:
     state = _view_state()
+    state.layout.mode = "split"
     assert state.layout.pattern != "plasma"
     assert RowKind.LAYOUT_SEED not in _kinds(
-        build_inspector_rows(state, "layout.regions")
+        build_inspector_rows(state, "split_screen")
     )
     state.layout.pattern = "plasma"
     assert RowKind.LAYOUT_SEED in _kinds(
-        build_inspector_rows(state, "layout.regions")
+        build_inspector_rows(state, "split_screen")
     )
 
     card = _kinds(
@@ -625,7 +629,7 @@ def test_conditional_rows_follow_predicates() -> None:
     def chroma_rows() -> list[RowKind]:
         return [
             kind
-            for kind in _kinds(build_inspector_rows(state, "layout.washout_guards"))
+            for kind in _kinds(build_inspector_rows(state, "mixer.washout_guards"))
             if kind.name.startswith("STACK_CHROMA_BOOST_")
         ]
 
@@ -722,6 +726,7 @@ def test_locked_blocks_still_build() -> None:
     block = state.text.text_layers[CARD_1]
     block.layer = replace(block.layer, locked=True)
     state.post_fx.locked = True
+    state.layout.mode = "split"
     state.layout.locked = True
 
     anchor = next(
@@ -743,7 +748,7 @@ def test_locked_blocks_still_build() -> None:
 
     density = next(
         row.descriptor
-        for row in build_inspector_rows(state, "layout.regions")
+        for row in build_inspector_rows(state, "split_screen")
         if not row.divider and row.descriptor.kind is RowKind.LAYOUT_DENSITY
     )
     assert inspector_field_colors(state, density) == (palette().locked, palette().locked)
@@ -1114,19 +1119,12 @@ def test_timeline_clip_at_clip_start_sits_under_the_preset() -> None:
     assert format_row_value(state, starts) == "keep preset"
 
 
-def test_layout_page_headings() -> None:
-    rows = build_inspector_rows(_view_state(), "layout")
-    headings = [row for row in rows if row.is_heading]
-    assert [row.descriptor.kind for row in headings] == [
-        RowKind.PAGE_GENERAL_HEADER,
-    ]
-
-
-def test_regions_page_ends_with_the_transition() -> None:
+def test_split_screen_page_ends_with_the_transition() -> None:
     state = _view_state()
     state.layout.mode = "split"
-    rows = build_inspector_rows(state, "layout.regions")
+    rows = build_inspector_rows(state, "split_screen")
     assert _headings(rows) == [
+        RowKind.PAGE_GENERAL_HEADER,
         RowKind.LAYOUT_SHAPE_HEADER,
         RowKind.LAYOUT_TRANSITION_HEADER,
     ]

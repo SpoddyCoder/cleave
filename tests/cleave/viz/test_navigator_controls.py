@@ -37,7 +37,7 @@ def test_open_page_survives_reconcile_and_quick_step_leaves_it() -> None:
     assert focus.region is ShellRegion.INSPECTOR
 
     controls.navigator.quick_step(1)
-    assert focus.selected_id == "layout"
+    assert focus.selected_id == "mixer"
     controls.navigator.open_page("settings.ui")
     controls.navigator.quick_step(-1)
     assert focus.selected_id == "post_fx"
@@ -48,7 +48,7 @@ def test_enter_on_root_page_focuses_its_first_row() -> None:
     focus = controls.shell_focus
     for node_id, kind in (
         ("post_fx", RowKind.POST_FX_LOCKED),
-        ("layout", RowKind.LAYOUT_MODE),
+        ("split_screen", RowKind.SPLIT_SCREEN_ENABLED),
         ("timeline", RowKind.TIMELINE_LOCKED),
     ):
         controls.navigator.select(node_id)
@@ -66,7 +66,7 @@ def test_enter_on_pages_focuses_first_navigable_row() -> None:
     for node_id in (
         f"layers.{CARD_1}",
         "post_fx.fade",
-        "layout",
+        "split_screen",
         "timeline.grid",
         layer_page_node_id("layer_1", "effects"),
     ):
@@ -137,11 +137,11 @@ def test_quick_step_stays_on_top_level_ids() -> None:
     focus = controls.shell_focus
     controls.navigator.select("post_fx")
     controls.navigator.quick_step(1)
-    assert focus.selected_id == "layout"
+    assert focus.selected_id == "mixer"
     controls.navigator.quick_step(1)
-    assert focus.selected_id == "layers"
+    assert focus.selected_id == "split_screen"
     controls.navigator.quick_step(-1)
-    assert focus.selected_id == "layout"
+    assert focus.selected_id == "mixer"
 
 
 def test_quick_step_from_a_child_moves_from_its_root() -> None:
@@ -149,11 +149,11 @@ def test_quick_step_from_a_child_moves_from_its_root() -> None:
     focus = controls.shell_focus
     controls.navigator.select("post_fx.fade")
     controls.navigator.quick_step(1)
-    assert focus.selected_id == "layout"
+    assert focus.selected_id == "mixer"
 
     controls.navigator.select(layer_page_node_id("layer_2", "effects"))
     controls.navigator.quick_step(-1)
-    assert focus.selected_id == "layout"
+    assert focus.selected_id == "split_screen"
 
 
 def test_delete_reconciles_to_nearest_layer_sibling() -> None:
@@ -238,37 +238,37 @@ def test_back_selects_the_previous_page_and_opens_its_ancestors() -> None:
 def test_back_in_the_inspector_keeps_focus_and_moves_the_cursor() -> None:
     controls = make_controls(("layer_1",))
     focus = controls.shell_focus
-    _visit(controls, "layout")
+    _visit(controls, "split_screen")
     controls.navigator.open_page("project.settings")
     _visit(controls, "project.settings")
     assert focus.region is ShellRegion.INSPECTOR
     controls.navigator.go_back()
-    assert focus.selected_id == "layout"
+    assert focus.selected_id == "split_screen"
     assert focus.region is ShellRegion.INSPECTOR
-    assert focus.inspector_cursor == RowDescriptor(RowKind.LAYOUT_MODE)
+    assert focus.inspector_cursor == RowDescriptor(RowKind.SPLIT_SCREEN_ENABLED)
 
 
 def test_back_skips_a_page_whose_layer_was_removed() -> None:
     controls = make_controls(("layer_1", "layer_2"))
-    _visit(controls, "layout")
+    _visit(controls, "split_screen")
     _visit(controls, layer_node_id("layer_2"))
     _visit(controls, "post_fx")
     controls.session.layer_order.remove("layer_2")
     del controls.session.layers["layer_2"]
     controls.navigator.go_back()
-    assert controls.shell_focus.selected_id == "layout"
+    assert controls.shell_focus.selected_id == "split_screen"
 
 
 def test_back_from_the_strip_to_a_navigator_page_leaves_the_strip() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     controls.session.timeline.panel_open = True
-    _visit(controls, "layout")
+    _visit(controls, "split_screen")
     controls.set_shell_region(ShellRegion.TIMELINE)
     controls.set_timeline_focus_row(1)
     _visit(controls, "timeline.row:layer_2")
     assert controls.shell_focus.selected_id == "timeline.row:layer_2"
     controls.navigator.go_back()
-    assert controls.shell_focus.selected_id == "layout"
+    assert controls.shell_focus.selected_id == "split_screen"
     assert controls.shell_focus.region is ShellRegion.NAVIGATOR
     controls.navigator.go_forward()
     assert controls.shell_focus.selected_id == "timeline.row:layer_2"

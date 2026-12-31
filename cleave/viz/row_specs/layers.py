@@ -70,12 +70,12 @@ def _format_split(state: TuningViewState, _desc: RowDescriptor) -> str:
     return state.layout.pattern if state.split_group else EMPTY_SPLIT_HINT
 
 
-def _open_regions(controls: TuningControls, _desc: RowDescriptor) -> None:
-    controls.navigator.follow_link("layout.regions")
+def _open_split_screen(controls: TuningControls, _desc: RowDescriptor) -> None:
+    controls.navigator.follow_link("split_screen")
 
 
 def _open_mixer(controls: TuningControls, _desc: RowDescriptor) -> None:
-    controls.navigator.follow_link("layout.mixer")
+    controls.navigator.follow_link("mixer")
 
 
 SPECS: dict[RowKind, RowSpec] = {
@@ -112,11 +112,11 @@ SPECS: dict[RowKind, RowSpec] = {
         panel_label="",
         present_style=RowPresentStyle.LAYER_ITEM,
         format_value=_format_split,
-        apply_action=_open_regions,
+        apply_action=_open_split_screen,
         help_title="Split Screen",
         help_entries=(
-            ("Enter", "open Layout > Regions"),
-            ("L", "lock / unlock Layout"),
+            ("Enter", "open Split Screen"),
+            ("L", "lock / unlock Split Screen"),
             ("M", "move the split screen"),
         ),
         help_description=SPLIT_SCREEN_ROW_HELP,
@@ -140,7 +140,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Mixer",
         help_entries=(("Enter", "open the Mixer"),),
         help_description=(
-            "Opens Layout > Mixer, which has every visualizer's blend mode, opacity, and audio on one page.",
+            "Opens the Mixer, which has every visualizer's blend mode, opacity, and audio on one page.",
         ),
     ),
 }

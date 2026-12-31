@@ -396,10 +396,10 @@ def test_power_on_a_text_row_follows_the_same_rule(strip: ComposedStrip) -> None
 
 
 def test_a_press_that_picks_no_row_keeps_the_page(strip: ComposedStrip) -> None:
-    strip.controls.navigator.select("layout")
+    strip.controls.navigator.select("mixer")
     strip.controls.press_strip()
     assert strip.controls.shell_focus.region is ShellRegion.TIMELINE
-    assert strip.controls.shell_focus.selected_id == "layout"
+    assert strip.controls.shell_focus.selected_id == "mixer"
 
 
 def test_arrows_open_the_clip_they_step_to(strip: ComposedStrip) -> None:

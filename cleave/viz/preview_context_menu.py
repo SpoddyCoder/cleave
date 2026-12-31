@@ -1,8 +1,8 @@
 """Right-click menu for the preview (the visualiser rect).
 
-Play or pause, solo a layer, pick stack or split for the Layout, pick the
+Play or pause, solo a layer, turn split screen on or off, pick the
 preview quality, grab a still, Play full screen, and Full screen editor. The
-solo items read the navigator's own icons and the Layout items its menu, so
+solo items read the navigator's own icons and the split screen item its menu, so
 their checks, locks, and hints match it; each item calls the same path as its
 icon or key.
 """
@@ -26,6 +26,7 @@ from cleave.viz.context_menu import (
     join_groups,
 )
 from cleave.viz.navigator import (
+    SPLIT_SCREEN_PAGE_ID,
     TOGGLE_SOLO,
     NavNode,
     NavToggle,
@@ -109,7 +110,7 @@ def _view_items(
     solo = _solo_submenu(controls, nodes)
     if solo is not None:
         items.append(solo)
-    if any(node.id == "layout" for node in nodes):
+    if any(node.id == SPLIT_SCREEN_PAGE_ID for node in nodes):
         items.append(split_screen_item(controls, "preview.split_screen"))
     return tuple(items)
 

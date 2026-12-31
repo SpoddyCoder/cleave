@@ -1,8 +1,8 @@
 """Right-click menu for a navigator row.
 
 A root or layer row: expand or collapse it, and flip its on/off, solo, and
-lock icons; the Layout row also turns split screen on and off, as does the split
-screen's own row, which can also move. The Layers row and every
+lock icons. The split screen's own row among the layers turns it on and off, and
+can also move. The Layers row and every
 layer have Add layer, with a submenu of the types. What else a layer has goes
 by its type. A visualizer with more than one problem or notice leads with View all problems, then adds a page jump,
 move up and down, and delete layer. A text layer adds Hold text on
@@ -108,7 +108,8 @@ def _node_entries(
         return join_groups(
             [
                 (split_screen_item(controls, "navigator.split_screen"),),
-                _owner_switch_items(controls, node, nodes),
+                # The first item is its on/off.
+                _owner_switch_items(controls, node, nodes, leave_out=TOGGLE_ENABLED),
                 move_items(controls.layer_rows, SPLIT_SCREEN, "navigator.split_screen"),
             ]
         )
@@ -141,8 +142,6 @@ def _node_entries(
         _tree_items(controls, node, toggle_expanded),
         _toggle_items(controls, node),
     ]
-    if node.id == "layout":
-        groups.append((split_screen_item(controls, "navigator.split_screen"),))
     if layer_row:
         groups.append(_layer_items(controls, node))
     return join_groups(groups)
@@ -167,7 +166,11 @@ def _is_sub_row(node: NavNode) -> bool:
 
 
 def _owner_switch_items(
-    controls: TuningControls, node: NavNode, nodes: tuple[NavNode, ...]
+    controls: TuningControls,
+    node: NavNode,
+    nodes: tuple[NavNode, ...],
+    *,
+    leave_out: str | None = None,
 ) -> tuple[ContextMenuEntry, ...]:
     """On/off, solo, and lock for the page, as its title line shows them.
 
@@ -179,7 +182,7 @@ def _owner_switch_items(
         toggle = owned.toggle
         label_key = _TOGGLE_ITEMS.get(toggle.id)
         descriptor = node_control_descriptor(owned.owner_id)
-        if label_key is None or descriptor is None:
+        if label_key is None or descriptor is None or toggle.id == leave_out:
             continue
         label, key = label_key
         if owned.owner_id != node.id:
@@ -350,7 +353,7 @@ def _toggle_items(
 
 
 def split_screen_item(controls: TuningControls, item_id: str) -> ContextMenuItem:
-    """Split screen, ticked while it is on, as the Layout page's row."""
+    """Split screen, ticked while it is on, as the Split Screen page's switch."""
     layout = controls.session.layout
     hint = _LOCKED_HINT if layout.locked else None
     return ContextMenuItem(

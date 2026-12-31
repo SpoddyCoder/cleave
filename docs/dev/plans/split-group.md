@@ -24,12 +24,12 @@ The Layout's two modes, stack and split, are now one setting, **split screen**, 
 | Before | Now |
 | --- | --- |
 | Layout **mode**: stack / split | **split screen**: on / off |
-| **Layout: SPLIT** / **Layout: STACK** in the navigator | **Layout: SPLIT SCREEN** / **Layout** |
+| **Layout: SPLIT** / **Layout: STACK** in the navigator | **Split Screen**, a row of its own with an on/off icon |
 | **Switch to split** / **Switch to stack** | **Turn split screen on** / **Turn split screen off** |
 | Generate timeline **mode**: stack / split | **arrange as**: layered / split screen |
 | "in stack", "in split" in help, messages, and the guide | "with split screen off", "in the split screen" |
 
-**Regions** keeps its name, as the page for how the split screen divides the frame. Project files still save `mode: stack` or `mode: split`, custom themes keep `nav_stack_bg` and `nav_split_bg`, and the code keeps `LayoutMode` and `layout.split`, so nothing needs migrating. In the rest of this plan, "the split" is short for the split screen group.
+The **Split Screen** page holds how it divides the frame, under its switch. The Mixer is a row of its own, over the Washout Guards. Project files still save `mode: stack` or `mode: split`, custom themes keep `nav_split_bg`, and the code keeps `LayoutMode` and `layout.split`, so nothing needs migrating. In the rest of this plan, "the split" is short for the split screen group.
 
 ## What it looks like
 
@@ -101,13 +101,13 @@ With split screen off there is no group, and the list looks as it does today.
 
 - The gap after the last visualizer in the group is ambiguous. The lower half of that row means in the group, and the upper half of the next row means behind it. The dragged row is indented while it is in the group.
 - Text and placed visualizers cannot join. They pass the group as one place.
-- The visualizer's lock holds it in or out. The Layout lock holds the **Split screen** row. A locked visualizer still moves with the whole group, as others can move past it today.
+- The visualizer's lock holds it in or out. The Split Screen lock holds the **Split screen** row. A locked visualizer still moves with the whole group, as others can move past it today.
 - Order and `in_split` change together, so they share one undo step. Extend `layer_order_scope` to cover both.
 - A take refuses all of these except moving text.
 
 ### Showing the group
 
-- **Navigator and Layers page:** a **Split screen** row with the group's visualizers indented under it. Selecting the row opens **Layout > Regions**.
+- **Navigator and Layers page:** a **Split screen** row with the group's visualizers indented under it. Selecting the row opens **Split Screen**.
 - **Timeline strip:** no extra row, to save height. A bar down the row headers joins the group. Dragging there follows the same rules.
 - **Visualizer page:** an **in split screen** row, dimmed with the reason while the visualizer is placed or above the line.
 - **Mixer:** already leaves blend mode and opacity off cards in the split, and follows the new rule by itself.
@@ -120,7 +120,7 @@ All the guards are off with split screen on today, since regions never add up to
 - The guards can act with split screen on once a visualizer is outside the group, in front of it, not placed, and below the Post-FX line. This depends on the setup and not on the playhead, so the look does not jump as clips come and go.
 - **Limiter:** reads the whole frame, as now, but dims only those visualizers. Dimming a region would leave a dark patch.
 - **Highlight rolloff and chroma boost:** in per-layer mode, only those visualizers. In composite mode, the whole picture.
-- The **Washout Guards** page appears beside **Regions** when the guards can act.
+- The **Washout Guards** page appears under the Mixer when the guards can act.
 - Check by eye: a bright split must not hold a quiet visualizer over it down, and composite mode must not dull the regions. If either looks wrong, limit the guards to per-layer mode while split screen is on.
 
 ### Generate timeline
@@ -141,7 +141,7 @@ Every visualizer starts in the split, so a released project looks the same. Free
 3. Moves, menu items, locks, takes, and undo in [cleave/viz/layer_row_controls.py](../../../cleave/viz/layer_row_controls.py) and [layer_row_menu.py](../../../cleave/viz/layer_row_menu.py).
 4. The navigator, Layers page, strip, and visualizer page.
 5. Washout Guards, then Generate timeline.
-6. Changelog, README, user guide ([layers](../../user-guide/layers.md), [layout and mixer](../../user-guide/layout-and-mixer.md), [timeline](../../user-guide/timeline.md)), and help column.
+6. Changelog, README, user guide ([layers](../../user-guide/layers.md), [mixer and split screen](../../user-guide/mixer-and-split-screen.md), [timeline](../../user-guide/timeline.md)), and help column.
 
 Parts 2 to 5 ship together. Drawing without the moves, or either without the guards, is worse than today.
 

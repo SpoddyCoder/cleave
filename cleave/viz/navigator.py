@@ -78,12 +78,9 @@ TOGGLE_HIDDEN = "hidden"
 INFO_TOGGLES = frozenset(
     {TOGGLE_WARN, TOGGLE_NOTICE, TOGGLE_HOLD, TOGGLE_PLACED, TOGGLE_HIDDEN}
 )
-# Layout's split screen switch: active while it is on, so the icon shows which.
-TOGGLE_LAYOUT_MODE = "layout_mode"
-
 # Controls that share the column between on/off and lock: the one control
 # special to a row, so a row has at most one of them.
-SPECIAL_TOGGLES = (TOGGLE_SOLO, TOGGLE_LAYOUT_MODE, TOGGLE_ADD)
+SPECIAL_TOGGLES = (TOGGLE_SOLO, TOGGLE_ADD)
 
 LAYER_PAGE_MILKDROP_PRESET = "milkdrop_preset"
 LAYER_PAGE_PRESET_LIST = "preset_list"
@@ -103,8 +100,8 @@ class NavPage:
     ``tab`` is the page's name on the inspector's tabs where the label is too
     long. ``switch`` is the session path of the on/off value for a page that
     can be bypassed. ``special`` is the control in the middle column.
-    ``block``, on a root, is the session attribute whose ``locked`` covers the
-    root and its children; only the root's row carries the lock. ``shown``
+    ``lock``, on a root, is the session path of the lock that covers the root
+    and its children; only the root's row carries it. ``shown``
     says when the page is listed, if not always. ``parent`` is the layer page a
     layer page sits under, or None for the layer itself.
     """
@@ -114,7 +111,7 @@ class NavPage:
     tab: str = ""
     switch: str | None = None
     special: str | None = None
-    block: str | None = None
+    lock: str | None = None
     shown: Callable[[TuningSession], bool] | None = None
     parent: str | None = None
     children: tuple[NavPage, ...] = ()
@@ -124,31 +121,39 @@ class NavPage:
         return self.tab or self.label
 
 
-# In the order the frame is built. Post-FX children are in the order the
-# passes run (``frame_finish.finish_content_frame``).
+MIXER_ID = "mixer"
+WASHOUT_GUARDS_ID = "mixer.washout_guards"
+SPLIT_SCREEN_PAGE_ID = "split_screen"
+
+# The Mixer, the page you reach for most, then the rest in the order the frame
+# is built. Post-FX children are in the order the passes run
+# (``frame_finish.finish_content_frame``).
 NAV_ROOTS: tuple[NavPage, ...] = (
     NavPage(
-        "layout",
-        "Layout",
-        special=TOGGLE_LAYOUT_MODE,
-        block="layout",
+        MIXER_ID,
+        "Mixer",
+        lock="mixer_locked",
         children=(
-            NavPage("layout.mixer", "Mixer"),
             NavPage(
-                "layout.washout_guards",
+                WASHOUT_GUARDS_ID,
                 "Washout Guards",
                 tab="Guards",
                 switch="layout.washout_guards",
                 shown=lambda session: session.guards_act,
             ),
-            NavPage("layout.regions", "Regions", shown=lambda session: session.layout.split),
         ),
+    ),
+    NavPage(
+        SPLIT_SCREEN_PAGE_ID,
+        "Split Screen",
+        switch="layout.split",
+        lock="layout.locked",
     ),
     NavPage("layers", "Layers", special=TOGGLE_ADD),
     NavPage(
         "timeline",
         "Timeline",
-        block="timeline",
+        lock="timeline.locked",
         children=(
             NavPage("timeline.grid", "Beat / Bar Grid", tab="Grid"),
             NavPage("timeline.visualizer_cuts", "Visualizer Cuts", tab="Cuts"),
@@ -158,7 +163,7 @@ NAV_ROOTS: tuple[NavPage, ...] = (
     NavPage(
         "post_fx",
         "Post-FX",
-        block="post_fx",
+        lock="post_fx.locked",
         children=(
             NavPage("post_fx.mirror", "Mirror", switch="post_fx.mirror.enabled"),
             NavPage("post_fx.bloom", "Bloom", switch="post_fx.bloom.enabled"),
@@ -240,12 +245,12 @@ class NavNode:
     # The Post-FX line among the layers: not a page, and no stop for the keys.
     is_line: bool = False
     # The split screen among the layers, over its visualizers. Its row shows
-    # Layout > Regions, and has no page of its own (``shown_page_id``).
+    # Split Screen, and has no page of its own (``shown_page_id``).
     is_split_screen: bool = False
     # Drawn faint: the line while no Post-FX effect is on.
     dimmed: bool = False
-    # Drawn after the label in the value colour: Layout's split screen, as in
-    # "Layout: SPLIT SCREEN", a text layer's name, and what a closed row hides, as in
+    # Drawn after the label in the value colour: a text layer's name, and what a
+    # closed row hides, as in
     # "Post-FX: 2 on". The label itself stays the page's name.
     label_value: str = ""
     # Hover text for the row, for a label that does not say enough. Empty for none.
@@ -299,20 +304,21 @@ POST_FX_LINE_LABEL = "Post-FX applies below"
 # The split screen's row, over the visualizers in it.
 SPLIT_SCREEN_ID = "layers.split_screen"
 SPLIT_SCREEN_LABEL = "Split screen"
-_REGIONS_ID = "layout.regions"
 
 # The first page tab: the root or layer page the other tabs sit under.
 _MAIN_TAB_LABEL = "Main"
 
 TOP_LEVEL_IDS: tuple[str, ...] = tuple(root.id for root in NAV_ROOTS)
 
-_HIDDEN_IN_CURATION = frozenset({"post_fx", "layout", "timeline"})
+_HIDDEN_IN_CURATION = frozenset(
+    {MIXER_ID, SPLIT_SCREEN_PAGE_ID, "post_fx", "timeline"}
+)
 
 
 def shown_page_id(node_id: str) -> str:
     """The inspector page that shows while *node_id* is selected: its own, but for
-    the split screen's row among the layers, which shows Layout > Regions."""
-    return _REGIONS_ID if node_id == SPLIT_SCREEN_ID else node_id
+    the split screen's row among the layers, which shows Split Screen."""
+    return SPLIT_SCREEN_PAGE_ID if node_id == SPLIT_SCREEN_ID else node_id
 
 
 def layer_node_id(slot: str) -> str:
@@ -545,11 +551,10 @@ def _closed_root(session: TuningSession, node: NavNode) -> NavNode:
         if is_preset_curation_mode(session.settings.editor_mode):
             return node
         return replace(node, closed_marks=_closed_layer_marks(session))
-    if node.id == "layout":
+    if node.id == MIXER_ID:
         if not session.guards_act or session.layout.washout_guards:
             return node
-        marks = [mark for mark in (node.label_value, "guards off") if mark]
-        return replace(node, label_value=", ".join(marks))
+        return replace(node, label_value="guards off")
     if node.id == "post_fx":
         on = sum(
             toggle.id == TOGGLE_ENABLED and toggle.active
@@ -618,23 +623,23 @@ def open_ids_for(page_id: str) -> frozenset[str]:
 def initial_selected_id(session: TuningSession) -> str:
     """The navigator row selected when a project opens.
 
-    Layout > Mixer, so the layers' balance and the output are the first
+    The Mixer, so the layers' balance and the output are the first
     page. Preset curation keeps Layers, its only root.
     """
     if is_preset_curation_mode(session.settings.editor_mode):
         return DEFAULT_SELECTED_ID
-    return "layout.mixer"
+    return MIXER_ID
 
 
 def initial_expanded_ids(session: TuningSession) -> frozenset[str]:
     """Navigator ids open when a project opens.
 
-    Layers and Layout are always open. Another root starts open when its own
+    Layers and the Mixer are always open. Another root starts open when its own
     on/off switch is on or any of its child rows' switches is on. Layer rows
     start closed.
     """
     expanded = set(DEFAULT_EXPANDED_IDS)
-    expanded.add("layout")
+    expanded.add(MIXER_ID)
     for node in build_navigator(session, TOP_LEVEL_IDS):
         if root_id(node.id) == "layers":
             continue
@@ -769,9 +774,6 @@ class PageToggle:
     owner_label: str
 
 
-_LAYOUT_MODE_PAGES = frozenset({"layout", "layout.mixer"})
-
-
 def page_toggles(
     session: TuningSession,
     node_id: str,
@@ -789,11 +791,6 @@ def page_toggles(
     found: dict[str, PageToggle] = {}
     for node in _page_chain(session, node_id, nodes):
         for toggle in node.toggles:
-            # Layout's child pages each belong to one mode, so only Layout's
-            # own page and the Mixer, listed in both, carry the split screen
-            # switch.
-            if toggle.id == TOGGLE_LAYOUT_MODE and node_id not in _LAYOUT_MODE_PAGES:
-                continue
             if toggle.id in _PAGE_TOGGLE_ORDER and toggle.id not in found:
                 found[toggle.id] = PageToggle(
                     toggle, node.id, " ".join(node.name.split())
@@ -843,8 +840,9 @@ def _root_node(session: TuningSession, page: NavPage) -> NavNode:
         id=page.id,
         label=page.label,
         depth=0,
-        expandable=True,
-        label_value="SPLIT SCREEN" if page.id == "layout" and session.layout.split else "",
+        # Layers opens on its layers. Another root with nothing listed under it
+        # has no twisty.
+        expandable=page.id == "layers" or bool(_visible_children(session, page)),
         toggles=_page_row_toggles(session, page, page),
     )
 
@@ -856,7 +854,7 @@ def _page_row_toggles(
 
     *root*'s lock refuses its children's switches too.
     """
-    locked = root.block is not None and getattr(session, root.block).locked
+    locked = root.lock is not None and attrgetter(root.lock)(session)
     toggles: list[NavToggle] = []
     if page.switch is not None:
         toggles.append(
@@ -865,9 +863,7 @@ def _page_row_toggles(
     if page.special == TOGGLE_ADD:
         if not is_preset_curation_mode(session.settings.editor_mode):
             toggles.append(NavToggle(TOGGLE_ADD, True))
-    elif page.special == TOGGLE_LAYOUT_MODE:
-        toggles.append(NavToggle(TOGGLE_LAYOUT_MODE, session.layout.split, locked))
-    if page.block is not None:
+    if page.lock is not None:
         toggles.append(NavToggle(TOGGLE_LOCK, locked))
     return tuple(toggles)
 
@@ -1094,7 +1090,7 @@ def _curation_toggles(session: TuningSession, slot: str) -> tuple[NavToggle, ...
 
 
 def placed_mark_tooltip(*, split: bool) -> str:
-    """Hover text for the icon that marks a placed layer, under a *split* Layout or a stack."""
+    """Hover text for the icon that marks a placed layer, with split screen on (*split*) or off."""
     if split:
         where = "sits in its own box, not part of the split screen"
     else:
@@ -1105,7 +1101,7 @@ def placed_mark_tooltip(*, split: bool) -> str:
 BEHIND_SPLIT_TOOLTIP = (
     "Hidden by the split screen, which is in front of it.\n"
     "To show it, move it in front of the split screen, or give the split screen\n"
-    "another blend mode or a lower opacity on Layout > Mixer"
+    "another blend mode or a lower opacity on the Mixer"
 )
 
 
@@ -1260,8 +1256,7 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     """Tabs for *node_id*'s root or layer and the pages under it, shown on
     that root or layer page and on every page under it.
 
-    The first tab, Main, is the root or layer page itself. A root then lists its child pages the navigator shows (Layout's Mixer, then
-    Guards in stack or Regions in split). A visualizer lists its Milkdrop Preset
+    The first tab, Main, is the root or layer page itself. A root then lists its child pages the navigator shows. A visualizer lists its Milkdrop Preset
     page, its Preset List while preset switching is on, then its Effects and
     Placement pages. A text layer lists its Style, Placement, and Animation
     pages, and so does its clip page, whose Main is the clip. The open page's

@@ -11,9 +11,9 @@ Everything on the picture is a **layer**. There are two types:
 
 A layer of any type shows when it is turned on and the playhead is on one of its clips on [the timeline](timeline.md). Each has its own on/off switch and lock.
 
-The **Layers** list in the navigator holds them all, from the front of the picture to the back, in any order you like. Text starts in front of the visualizers. While [split screen](layout-and-mixer.md) is on, the visualizers in it are together under [a row of their own](#the-split-screen-in-the-list). A line, **Post-FX applies below**, sits among them and decides [which layers Post-FX changes](#the-post-fx-line). You can have as many text layers as you like. Most of this page is about visualizers; for the rest, see [Text](text.md).
+The **Layers** list in the navigator holds them all, from the front of the picture to the back, in any order you like. Text starts in front of the visualizers. While [split screen](mixer-and-split-screen.md#split-screen) is on, the visualizers in it are together under [a row of their own](#the-split-screen-in-the-list). A line, **Post-FX applies below**, sits among them and decides [which layers Post-FX changes](#the-post-fx-line). You can have as many text layers as you like. Most of this page is about visualizers; for the rest, see [Text](text.md).
 
-Visualizers stack from the top of their list down, so the first one sits in front of the others. Milkdrop renders on black, and the default blend mode, colour, lets the bright parts of each visualizer show through over the ones below while keeping their colours vivid where they overlap. Every visualizer's blend mode and opacity are set together on Layout > [Mixer](layout-and-mixer.md#mixer). To place visualizers side by side instead, turn on [split screen](layout-and-mixer.md), or to put one in a box anywhere on the frame, make it a [placed visualizer](#placement).
+Visualizers stack from the top of their list down, so the first one sits in front of the others. Milkdrop renders on black, and the default blend mode, colour, lets the bright parts of each visualizer show through over the ones below while keeping their colours vivid where they overlap. Every visualizer's blend mode and opacity are set together on the [Mixer](mixer-and-split-screen.md#mixer). To place visualizers side by side instead, turn on [split screen](mixer-and-split-screen.md#split-screen), or to put one in a box anywhere on the frame, make it a [placed visualizer](#placement).
 
 Each visualizer has these pages in the navigator:
 
@@ -43,13 +43,13 @@ Click **Layers** in the navigator to see the whole project at a glance. The page
 
 Click a layer, or press Enter on it, to open its page. Right-click it for the menu its navigator row has, and drag its handle to move it. The [keys for a layer's row](keyboard-shortcuts.md#keys-on-a-row) work here too. On/off, solo, and lock icons are in the navigator just above.
 
-**Add layer** is at the top. Under **Visualizers**, **Randomize presets** [picks new presets](presets.md#randomizing-presets) and **Mixer** opens the [Mixer](layout-and-mixer.md#mixer); neither changes text.
+**Add layer** is at the top. Under **Visualizers**, **Randomize presets** [picks new presets](presets.md#randomizing-presets) and **Mixer** opens the [Mixer](mixer-and-split-screen.md#mixer); neither changes text.
 
 ## The Post-FX line
 
 The line in the Layers list that reads **Post-FX applies below** parts the layers that are the picture from those drawn over it:
 
-- **Below the line**, a layer is part of the picture. [Post-FX](post-fx.md) (mirror, bloom, colour, and fade) and the [Washout Guards](layout-and-mixer.md#washout-guards) change it.
+- **Below the line**, a layer is part of the picture. [Post-FX](post-fx.md) (mirror, bloom, colour, and fade) and the [Washout Guards](mixer-and-split-screen.md#washout-guards) change it.
 - **Above the line**, a layer is drawn afterwards, as it is, so none of them touch it.
 
 In a new project text is above the line and the visualizers are below it. Two reasons to change that:
@@ -61,24 +61,24 @@ To move a layer to the other side, drag it across the line, or right-click it an
 
 Double-click the line to open the Post-FX page. The line is dimmed while every Post-FX effect is off, and still decides what the Washout Guards cover. The **post-fx** row on a layer's own page says which side the layer is on: **applies**, or **skipped (above the line)**.
 
-With [split screen](layout-and-mixer.md) on, the whole split screen is on one side of the line. Move it across by dragging its row, or with **Move above Post-FX** or **Move below Post-FX** in its right-click menu. Moving one of its visualizers across alone takes that one out.
+With [split screen](mixer-and-split-screen.md#split-screen) on, the whole split screen is on one side of the line. Move it across by dragging its row, or with **Move above Post-FX** or **Move below Post-FX** in its right-click menu. Moving one of its visualizers across alone takes that one out.
 
 ## The split screen in the list
 
-While [split screen](layout-and-mixer.md) is on, the Layers list has a **Split screen** row, in the navigator and on the Layers page, with the visualizers in it indented underneath. They share the frame in regions. Every other layer is an ordinary one, in front of the split screen or behind it, so the list shows what is drawn. A full-frame visualizer in front of it, such as sparkles over the regions, keeps its own blend mode, opacity, and clip fades, and still gets Post-FX.
+While [split screen](mixer-and-split-screen.md#split-screen) is on, the Layers list has a **Split screen** row, in the navigator and on the Layers page, with the visualizers in it indented underneath. They share the frame in regions. Every other layer is an ordinary one, in front of the split screen or behind it, so the list shows what is drawn. A full-frame visualizer in front of it, such as sparkles over the regions, keeps its own blend mode, opacity, and clip fades, and still gets Post-FX.
 
-The split screen starts solid, so its regions hide every layer behind it. Those layers have a crossed-out eye icon in the navigator, are grey on the timeline strip, and say **hidden by the split screen** when you ask [why they are not on screen](#is-a-layer-on-screen). They come into view while none of the visualizers in it is on screen. To let them show through the regions, change the split screen's [blend mode or opacity](layout-and-mixer.md#blending-the-split-screen) on the Mixer.
+The split screen starts solid, so its regions hide every layer behind it. Those layers have a crossed-out eye icon in the navigator, are grey on the timeline strip, and say **hidden by the split screen** when you ask [why they are not on screen](#is-a-layer-on-screen). They come into view while none of the visualizers in it is on screen. To let them show through the regions, change the split screen's [blend mode or opacity](mixer-and-split-screen.md#blending-the-split-screen) on the Mixer.
 
 | To | Do this |
 | --- | --- |
 | Put a visualizer in the split screen | Drag it under the **Split screen** row; it indents as it goes in. Or right-click it and choose **Move into split screen**, or turn on **in split screen** on its page. |
 | Take one out | Drag it out from under the row, right-click it and choose **Move out of split screen**, or turn **in split screen** off. It goes just in front unless you drag it elsewhere. |
 | Move the whole split screen | Drag the **Split screen** row, or select it and press M, then Up/Down. |
-| Change the regions | Click the **Split screen** row, which opens Layout > [Regions](layout-and-mixer.md#regions). |
+| Change the regions | Click the **Split screen** row, which opens [Split Screen](mixer-and-split-screen.md#regions). |
 
 **Move up**, **Move down**, and M take a visualizer into or out of the split screen as they pass its edge. Text and [placed visualizers](#placement) cannot be in it, so they pass it as one place. If a visualizer goes in or out while the song plays, the regions wipe to make room or close up.
 
-A locked visualizer cannot be moved in or out, but it moves with the whole split screen. Layout's lock holds the **Split screen** row. While you [record a take](timeline.md#recording-a-take), only text can move.
+A locked visualizer cannot be moved in or out, but it moves with the whole split screen. The lock on **Split Screen** holds the **Split screen** row. While you [record a take](timeline.md#recording-a-take), only text can move.
 
 Turning split screen on brings its visualizers together where the rearmost one is, which can change their numbers. If they are on both sides of the Post-FX line, those above it are left out of the split screen. Turning it off puts the layers back in their old order, if you have not moved, added, or deleted any since. Ctrl+Z undoes either. With no visualizer in the split screen the row is empty, at the end of the list, and everything draws as it does with split screen off.
 
@@ -110,11 +110,11 @@ Pushing gain above 1.0 can help improve preset reactivity for some audio and pre
 
 Presets are written for a whole song, so a stem on its own can leave them short: a vocal stem has almost no bass, and when a stem drops out the preset idles. **mix blend** feeds the preset a share of the full mix on top of the stem, from 0% (the stem alone, the default) to 100% (the stem plus the whole mix). A little, 10 to 30%, fills those gaps while the stem still leads. A visualizer that follows the full mix has nothing to blend.
 
-The Mixer's [audio controls](layout-and-mixer.md#audio-controls) set gain and mix blend too, while you watch.
+The Mixer's [audio controls](mixer-and-split-screen.md#audio-controls) set gain and mix blend too, while you watch.
 
 ## Effects
 
-The page opens with a **mixer** row, under **General**, that shows the visualizer's blend mode and opacity, such as `add, 60%`. Press Enter or double-click it to open Layout > [Mixer](layout-and-mixer.md#mixer) on this visualizer. For a visualizer in the [split screen](layout-and-mixer.md), the row reads `full strength (split screen)` instead. Under **Colour** are the visualizer's own colour settings, and under **Cleave effects** its Cleave Effects.
+The page opens with a **mixer** row, under **General**, that shows the visualizer's blend mode and opacity, such as `add, 60%`. Press Enter or double-click it to open the [Mixer](mixer-and-split-screen.md#mixer) on this visualizer. For a visualizer in the [split screen](mixer-and-split-screen.md#split-screen), the row reads `full strength (split screen)` instead. Under **Colour** are the visualizer's own colour settings, and under **Cleave effects** its Cleave Effects.
 
 ### Visualizer colour
 
@@ -154,7 +154,7 @@ Every visualizer starts out filling the frame. A **placed visualizer** sits in a
 | width, height | How much of the frame the box covers each way, from 5% to 100%. |
 | edge softness | How far in from its edges the visualizer fades out, so it blends into what is behind it. 0% is a hard edge; 100% fades all the way from the middle. |
 
-A placed visualizer has a small picture-in-picture icon left of its on/off icon in the navigator and under the inspector title, and after its name on its [Mixer](layout-and-mixer.md#mixer) card, so you can tell it from the visualizers that fill the frame or share a split screen. Hover it to see how the visualizer is drawn, or click it to open its Placement page.
+A placed visualizer has a small picture-in-picture icon left of its on/off icon in the navigator and under the inspector title, and after its name on its [Mixer](mixer-and-split-screen.md#mixer) card, so you can tell it from the visualizers that fill the frame or share a split screen. Hover it to see how the visualizer is drawn, or click it to open its Placement page.
 
 ### Drag it on the preview
 
@@ -185,13 +185,13 @@ The grid stays open so you can try several spots: click outside it, click the bu
 
 Turning **placed visualizer** off fills the frame again and remembers the box for next time.
 
-With [split screen](layout-and-mixer.md) off, a placed visualizer keeps its position in the Layers list, so move it to the top if it should sit in front of everything. Its picture is still see-through where it is black: set its blend mode to **solid** on the [Mixer](layout-and-mixer.md#mixer) to cover what is behind it, which keeps an equalizer readable over a bright background, or to **cover** to hide only what is behind its bright parts. Its beat flash stays inside the box.
+With [split screen](mixer-and-split-screen.md#split-screen) off, a placed visualizer keeps its position in the Layers list, so move it to the top if it should sit in front of everything. Its picture is still see-through where it is black: set its blend mode to **solid** on the [Mixer](mixer-and-split-screen.md#mixer) to cover what is behind it, which keeps an equalizer readable over a bright background, or to **cover** to hide only what is behind its bright parts. Its beat flash stays inside the box.
 
 The preset renders at the size of its box, so a small visualizer costs little to draw. Many presets draw lines and dots at a fixed pixel size, though, and can look brighter and fuller in a small box than they do full frame, more so in a small preview. Set **View > Preview quality** to **Output** to see what the render will look like. A preset starts its picture again when its box changes size: while you drag, the picture stretches to fit, and it blinks briefly when you let go.
 
 With split screen on, turning **placed visualizer** on takes the visualizer out of [the split screen](#the-split-screen-in-the-list), to just in front of it, and the visualizers left there divide the whole frame between them. It keeps its own blend mode, opacity, and clip fades, as with split screen off. Turn **placed visualizer** off and it goes back to its old place in the split screen, or to the front of it if you have moved, added, or deleted a layer since. While the song plays, the regions wipe to close up or make room. If every visualizer showing is a placed visualizer, the background is black.
 
-[Generate timeline](song-markers-and-generate.md#generate-a-whole-timeline) leaves placed visualizers out, and the [visual limiter](layout-and-mixer.md#washout-guards) never dims them, so a bright background cannot fade your equalizer. Post-FX covers the whole frame, placed visualizers included, so Mirror reflects them too. The preset browser and preset curation mode always show a preset full frame.
+[Generate timeline](song-markers-and-generate.md#generate-a-whole-timeline) leaves placed visualizers out, and the [visual limiter](mixer-and-split-screen.md#washout-guards) never dims them, so a bright background cannot fade your equalizer. Post-FX covers the whole frame, placed visualizers included, so Mirror reflects them too. The preset browser and preset curation mode always show a preset full frame.
 
 ## Is a layer on screen?
 
@@ -205,7 +205,7 @@ The **on screen now** line on a layer's page answers for the playhead: **yes**, 
 | no more clips | The layer has played its last clip. |
 | row has no clips | Add clips by hand. A visualizer's row can also be [filled](timeline.md#filling-and-clearing-rows), or recorded in a take. |
 | stem has no sound | Give the visualizer another stem, or clips of its own. |
-| hidden by the split screen | The layer is behind [the split screen](#the-split-screen-in-the-list), which covers the frame. Move it in front, or [let it show through](layout-and-mixer.md#blending-the-split-screen). |
+| hidden by the split screen | The layer is behind [the split screen](#the-split-screen-in-the-list), which covers the frame. Move it in front, or [let it show through](mixer-and-split-screen.md#blending-the-split-screen). |
 | hidden in this take | You took the visualizer out in the take you are recording. Press its number to bring it back. |
 
 A layer counts as on screen while it fades in or out. It is about the song: a text layer held on the preview while you edit it can still say no, because it does not play at that moment.

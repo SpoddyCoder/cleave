@@ -60,7 +60,7 @@ def nav(node_id, enter=False):
 def opened(node_id):
     """Select a navigator node and open its page in the inspector.
 
-    Ids: layout, layout.mixer, layout.washout_guards, layers, layer:<slot>,
+    Ids: mixer, mixer.washout_guards, split_screen, layers, layer:<slot>,
     layer:<slot>:milkdrop_preset / preset_list / effects, timeline,
     timeline.grid / visualizer_cuts / song_markers, post_fx.<mirror|bloom|colour|fade>,
     layers.text_layer:<id> (text_1 is a new project's credits),

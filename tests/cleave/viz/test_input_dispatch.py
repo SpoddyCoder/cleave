@@ -722,7 +722,8 @@ def test_ctrl_up_down_cycles_visible_top_level_ids() -> None:
     controls = runtime.controls
     ids = visible_top_level_ids(controls.session)
     assert list(ids) == [
-        "layout",
+        "mixer",
+        "split_screen",
         "layers",
         "timeline",
         "post_fx",
@@ -810,7 +811,7 @@ def test_inspector_arrows_step_value_while_strip_is_open() -> None:
     session.timeline.clip_selection = ClipSelection.only("layer_1", 4.0)
     session.layers["layer_1"].opacity_pct = 50
     controls = runtime.controls
-    controls.shell_focus.selected_id = "layout.mixer"
+    controls.shell_focus.selected_id = "mixer"
     controls.inspector.focus_row(
         InspectorRow(
             descriptor=RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1"),

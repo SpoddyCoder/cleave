@@ -109,11 +109,11 @@ def test_a_layer_behind_the_split_is_marked_and_says_why(controls) -> None:
     assert marked() == []
 
 
-def test_the_splits_row_opens_regions_and_moves_with_m(controls) -> None:
+def test_the_splits_row_opens_its_page_and_moves_with_m(controls) -> None:
     controls.navigator.select(SPLIT_SCREEN_ID)
     focus = controls.shell_focus
     assert focus.selected_id == SPLIT_SCREEN_ID
-    assert focus.page_id == "layout.regions"
+    assert focus.page_id == "split_screen"
     focus.region = ShellRegion.NAVIGATOR
     controls.navigator.handle_hotkey(keydown(pygame.K_m))
     assert controls.layer_rows.moving == SPLIT_SCREEN
@@ -125,11 +125,20 @@ def test_the_splits_row_opens_regions_and_moves_with_m(controls) -> None:
     assert controls.session.layer_order == [A, POST_FX_LINE, V1, V2, V3, B]
 
 
-def test_the_splits_row_locks_layout_with_l(controls) -> None:
+def test_the_splits_row_takes_e_and_l_for_its_page(controls) -> None:
     controls.navigator.select(SPLIT_SCREEN_ID)
     controls.shell_focus.region = ShellRegion.NAVIGATOR
     controls.navigator.handle_hotkey(keydown(pygame.K_l))
     assert controls.session.layout.locked
+    assert not controls.session.mixer_locked
+    controls.navigator.handle_hotkey(keydown(pygame.K_e))
+    assert controls.session.layout.split
+    controls.session.layout.locked = False
+    controls.navigator.handle_hotkey(keydown(pygame.K_e))
+    assert not controls.session.layout.split
+    # Its row is gone, so another page takes over.
+    controls.navigator.reconcile()
+    assert controls.shell_focus.selected_id != SPLIT_SCREEN_ID
 
 
 @pytest.mark.parametrize("listed", [False, True])
@@ -159,7 +168,7 @@ def test_the_menus_move_into_and_out_of_the_split(controls, listed: bool) -> Non
     assert not any("split screen" in label for label in menu(V1) if "Move" in label)
 
 
-def test_the_layers_page_lists_the_split_and_opens_regions(controls) -> None:
+def test_the_layers_page_lists_the_split_and_opens_its_page(controls) -> None:
     desc = RowDescriptor(RowKind.LAYERS_SPLIT_SCREEN)
     rows = [row.descriptor for row in build_inspector_rows(_view(controls), "layers")]
     at = rows.index(desc)
@@ -172,7 +181,7 @@ def test_the_layers_page_lists_the_split_and_opens_regions(controls) -> None:
     # Empty, it is the last of the layers.
     assert rows[rows.index(desc) - 1].text_layer == B
     row_spec(desc.kind).apply_action(controls, desc)
-    assert controls.shell_focus.selected_id == "layout.regions"
+    assert controls.shell_focus.selected_id == "split_screen"
 
 
 def test_the_visualizers_own_row(controls) -> None:
@@ -236,7 +245,7 @@ def test_visualizer_cuts_has_only_the_notice_while_every_one_is_in_the_split(
     controls.layer_rows.set_in_split(V1, True)
     rows = page()
     assert [row.descriptor.kind for row in rows] == [RowKind.TIMELINE_CUTS_NOTICE]
-    assert "Layout > Regions" in row_spec(RowKind.TIMELINE_CUTS_NOTICE).panel_label
+    assert "on Split Screen" in row_spec(RowKind.TIMELINE_CUTS_NOTICE).panel_label
     controls.session.layers[V2].placed = True
     assert len(page()) > 1
 
@@ -248,7 +257,7 @@ SPLIT_CARD = RowDescriptor(RowKind.MIXER_SPLIT)
 
 def _mixer_page(controls) -> list[str]:
     rows = []
-    for row in build_inspector_rows(_view(controls), "layout.mixer"):
+    for row in build_inspector_rows(_view(controls), "mixer"):
         if row.post_fx_line:
             rows.append(POST_FX_LINE)
         elif row.descriptor is not None:
@@ -276,7 +285,7 @@ def test_the_split_card_takes_the_keys_of_a_layer_card(controls) -> None:
     layout = controls.session.layout
 
     def press(key: int, mod: int = 0) -> None:
-        controls.shell_focus.selected_id = "layout.mixer"
+        controls.shell_focus.selected_id = "mixer"
         press_layer_row(controls, SPLIT_CARD, keydown(key, mod=mod))
 
     press(pygame.K_LEFT)
@@ -287,7 +296,12 @@ def test_the_split_card_takes_the_keys_of_a_layer_card(controls) -> None:
     assert layout.split_blend_mode == "cover"
     press(pygame.K_b)
     assert layout.split_blend_mode == "solid"
+    # Its card goes by the Mixer's lock, not its own page's.
     layout.locked = True
+    press(pygame.K_PAGEDOWN)
+    assert layout.split_opacity_pct == 79
+    press(pygame.K_PAGEUP)
+    controls.session.mixer_locked = True
     press(pygame.K_b, pygame.KMOD_SHIFT)
     press(pygame.K_PAGEUP)
     assert (layout.split_blend_mode, layout.split_opacity_pct) == ("solid", 89)

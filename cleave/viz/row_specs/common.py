@@ -93,7 +93,7 @@ POST_FX_LINE_HELP = (
 # For the split screen's row, on the Layers page and in the navigator.
 SPLIT_SCREEN_ROW_HELP = (
     "The visualizers listed under this row are in the split screen: each fills its own region of the frame. Every other layer draws as it does without split screen, in front of the regions or behind them.",
-    "Drag this row to move the split screen, with its visualizers, past the other layers or across the Post-FX line. It hides whatever is behind it until you change its blend mode or opacity on its card on Layout > Mixer.",
+    "Drag this row to move the split screen, with its visualizers, past the other layers or across the Post-FX line. It hides whatever is behind it until you change its blend mode or opacity on its card on the Mixer.",
     "Drag a visualizer in or out, or right-click it and choose Move into split screen or Move out of split screen. Text and placed visualizers cannot be in it.",
 )
 

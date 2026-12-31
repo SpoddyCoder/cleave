@@ -32,7 +32,7 @@ The first time the editor opens a project, a **Set up audio latency** dialog off
 | Audio latency | Lines the preview up with the sound you hear, for outputs such as wireless headphones that play late. See [The visuals are out of time with the music](troubleshooting.md#the-visuals-are-out-of-time-with-the-music). |
 | Tap timing | Lines up song markers and recorded clips with the beat, allowing for how late your key presses land. See [Markers and recorded clips land late](troubleshooting.md#markers-and-recorded-clips-land-late). |
 
-Click **OK** to run the ones you left on, one after the other: **Measure audio latency** first, then **Calibrate tap timing**. **Cancel** skips both. The song stays paused until you are done, then starts playing, and the editor returns to **Layout > Mixer**. The dialog shows only once; either test is always on **Settings > Latency**.
+Click **OK** to run the ones you left on, one after the other: **Measure audio latency** first, then **Calibrate tap timing**. **Cancel** skips both. The song stays paused until you are done, then starts playing, and the editor returns to the **Mixer**. The dialog shows only once; either test is always on **Settings > Latency**.
 
 ## A good first project
 

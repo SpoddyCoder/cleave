@@ -1227,7 +1227,7 @@ _OPEN_MIXER = Command(
     label="Mixer",
     kind="jump",
     enabled=_layers_editable,
-    run=_when_enabled(_layers_editable, _run_focus_node("layout.mixer")),
+    run=_when_enabled(_layers_editable, _run_focus_node("mixer")),
 )
 _RESUME_SWITCHING = Command(
     id="layers.resume_switching",

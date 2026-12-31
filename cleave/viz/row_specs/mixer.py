@@ -1,4 +1,4 @@
-"""Layout > Mixer row specs: one card per layer with its blend mode and opacity,
+"""Mixer row specs: one card per layer with its blend mode and opacity,
 one for the split screen, then the Output card."""
 
 from __future__ import annotations
@@ -75,11 +75,11 @@ def _in_split(state: TuningViewState, desc: RowDescriptor) -> bool:
 
 
 def _open_washout_guards(controls: TuningControls, _desc: RowDescriptor) -> None:
-    """Open Layout > Washout Guards from the Output card, while it is
+    """Open Mixer > Washout Guards from the Output card, while it is
     listed."""
     if not controls.session.guards_act:
         return
-    controls.navigator.select("layout.washout_guards")
+    controls.navigator.select("mixer.washout_guards")
     controls.navigator.activate()
 
 
@@ -137,7 +137,6 @@ SPECS: dict[RowKind, RowSpec] = {
                 "Every visualizer on one page, in the order the frame is built, with its audio and light meters, then the Output card's meters. The Split screen card sets how the whole split screen goes over the layers behind it.",
             ),
         ),
-        parent_group="layout",
     ),
     RowKind.MIXER_CHANNEL: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -180,7 +179,7 @@ SPECS: dict[RowKind, RowSpec] = {
             _BUTTONS_TOPIC,
             _AUDIO_TOPIC,
             ("Light", (
-                "How much brightness the visualizer adds to the frame, with a tick for the recent peak. A red line holds the highest it has read until you right-click the meter to reset it or every light meter. Hover the card to see what the visual limiter takes off. The Output card and Layout > Washout Guards cover the rest.",
+                "How much brightness the visualizer adds to the frame, with a tick for the recent peak. A red line holds the highest it has read until you right-click the meter to reset it or every light meter. Hover the card to see what the visual limiter takes off. The Output card and Mixer > Washout Guards cover the rest.",
             )),
         ),
         help_mode_entries=BLEND_MODE_HELP_ENTRIES,
@@ -199,7 +198,7 @@ SPECS: dict[RowKind, RowSpec] = {
             numeric=False,
         ),
         repeatable=True,
-        parent_group="layout.mixer",
+        parent_group="mixer",
         blocked_by_section_lock=True,
     ),
     RowKind.MIXER_SPLIT: RowSpec(
@@ -235,7 +234,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_mode_entries=BLEND_MODE_HELP_ENTRIES,
         help_mode_title="Blend modes",
-        parent_group="layout.mixer",
+        parent_group="mixer",
         blocked_by_section_lock=True,
     ),
     RowKind.MIXER_OUTPUT: RowSpec(
@@ -249,7 +248,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Output",
         help_entries=(("Enter", "open Washout Guards"),),
         help_description=(
-            "What the finished frame looks like after the Washout Guards, before Post-FX and the layers above the Post-FX line. The guards' settings are on Layout > Washout Guards.",
+            "What the finished frame looks like after the Washout Guards, before Post-FX and the layers above the Post-FX line. The guards' settings are on Mixer > Washout Guards.",
             "Light: how bright the frame is, with a tick that holds the recent peak and a red line that holds the highest until you right-click it to reset it; hover it for the percentage. The lamp before Output lights when more of the frame than the limiter threshold is bright and colourless.",
             "Limiter: the figure and the bar under it show how far the limiter is pulling the visualizers down. Drive shows how much of the frame is washed out (bright and grey) before the limiter dims it, against the limiter threshold in yellow; when it stays over the line, lower the visualizers' opacity rather than leaning on the limiter.",
             "WG opens the Washout Guards; M mutes them all (lit while they are off), to compare the visualizers raw against guarded. FX opens Post-FX, the effects on the finished frame.",
@@ -262,6 +261,6 @@ SPECS: dict[RowKind, RowSpec] = {
                 "FX opens Post-FX, the effects on the finished frame.",
             ),
         ),
-        parent_group="layout.mixer",
+        parent_group="mixer",
     ),
 }

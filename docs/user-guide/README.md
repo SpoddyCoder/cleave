@@ -89,10 +89,10 @@ You don't need to read this guide cover to cover before starting. Open a song, p
 
 ### The picture
 
-- **[Layout and Mixer](layout-and-mixer.md)** - layering visualizers or splitting the frame, blend modes, opacity, and the Washout Guards.
-  - [Regions](layout-and-mixer.md#regions)
-  - [Mixer](layout-and-mixer.md#mixer)
-  - [Washout Guards](layout-and-mixer.md#washout-guards)
+- **[Mixer and split screen](mixer-and-split-screen.md)** - layering visualizers or splitting the frame, blend modes, opacity, and the Washout Guards.
+  - [Mixer](mixer-and-split-screen.md#mixer)
+  - [Washout Guards](mixer-and-split-screen.md#washout-guards)
+  - [Split screen](mixer-and-split-screen.md#split-screen)
 - **[Text](text.md)** - titles, credits, captions, and lyrics.
   - [Text layers](text.md#text-layers)
   - [Several clips at once](text.md#several-clips-at-once)

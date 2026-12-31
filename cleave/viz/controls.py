@@ -1696,7 +1696,10 @@ class TuningControls:
         post_fx = self.session.post_fx
         post_fx.locked = not post_fx.locked
 
-    def toggle_layout_locked(self) -> None:
+    def toggle_mixer_locked(self) -> None:
+        self.session.mixer_locked = not self.session.mixer_locked
+
+    def toggle_split_screen_locked(self) -> None:
         self.layout.toggle_locked()
 
     def toggle_timeline_locked(self) -> None:
@@ -1963,7 +1966,7 @@ class TuningControls:
         if POST_FX_LINE_SCOPE in scopes:
             names.append("Post-FX")
         if SPLIT_SCREEN_SCOPE in scopes:
-            names.append("Layout")
+            names.append("Split Screen")
         rows = {
             slot
             for scope in scopes

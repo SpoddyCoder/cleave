@@ -153,7 +153,7 @@ def test_the_keys_of_a_navigator_row_work_on_a_listed_layer(controls) -> None:
 
 def test_the_mixer_button_opens_the_mixer(controls) -> None:
     run_inspector_command(controls, "layers.mixer")
-    assert controls.shell_focus.selected_id == "layout.mixer"
+    assert controls.shell_focus.selected_id == "mixer"
 
 
 def _ids(entries) -> list[str]:

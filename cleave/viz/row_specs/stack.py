@@ -59,7 +59,7 @@ def _apply_washout_guards_enabled(
 def _toggle_washout_guards_enabled(
     controls: TuningControls, _desc: RowDescriptor
 ) -> None:
-    if controls.session.layout.locked:
+    if controls.session.mixer_locked:
         return
     controls.layout.set_washout_guards(not controls.session.layout.washout_guards)
 
@@ -252,7 +252,7 @@ def _apply_stack_highlight_rolloff_enabled(
 def _toggle_stack_highlight_rolloff_enabled(
     controls: TuningControls, _desc: RowDescriptor
 ) -> None:
-    if controls.session.layout.locked:
+    if controls.session.mixer_locked:
         return
     controls.layout.set_highlight_rolloff_enabled(
         not controls.session.layout.highlight_rolloff.enabled
@@ -274,7 +274,7 @@ def _apply_stack_chroma_boost_enabled(
 def _toggle_stack_chroma_boost_enabled(
     controls: TuningControls, _desc: RowDescriptor
 ) -> None:
-    if controls.session.layout.locked:
+    if controls.session.mixer_locked:
         return
     controls.layout.set_chroma_boost_enabled(
         not controls.session.layout.chroma_boost.enabled
@@ -323,7 +323,7 @@ def _apply_stack_chroma_boost_amount(
 def _toggle_stack_limiter_enabled(
     controls: TuningControls, _desc: RowDescriptor
 ) -> None:
-    if controls.session.layout.locked:
+    if controls.session.mixer_locked:
         return
     controls.layout.set_limiter_enabled(
         not controls.session.layout.limiter.enabled
@@ -412,7 +412,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_entries=(("E", "enable/disable"),),
         toggle_enabled=_toggle_washout_guards_enabled,
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.WASHOUT_GUARDS_ENABLED: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -426,7 +426,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Switches every guard on this page at once: highlight rolloff, chroma boost, and the visual limiter. Each keeps its own setting, so turning the guards back on restores them as they were.",
         ),
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_HIGHLIGHT_ROLLOFF_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -438,7 +438,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Brings bright highlights down so stacked visualizers do not clip to flat white.",
         ),
         toggle_enabled=_toggle_stack_highlight_rolloff_enabled,
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_HIGHLIGHT_ROLLOFF_ENABLED: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -453,7 +453,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Compresses highlights so stacked visualizers, those set to screen or add especially, do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour rather than a darker grey; it gives up colour only where the screen cannot show it. A gentle rolloff always runs on the finished picture, and these settings add to it.",
             "Switches the highlight rolloff on or off.",
         ),
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_HIGHLIGHT_ROLLOFF_MODE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -469,7 +469,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_mode_entries=HIGHLIGHT_ROLLOFF_APPLY_MODE_HELP_ENTRIES,
         repeatable=True,
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_HIGHLIGHT_ROLLOFF_CURVE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -485,7 +485,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_mode_entries=HIGHLIGHT_ROLLOFF_CURVE_HELP_ENTRIES,
         repeatable=True,
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_HIGHLIGHT_ROLLOFF_THRESHOLD: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -499,7 +499,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "The brightness where compression begins. Lower values touch more of the image; higher values affect only the hottest highlights.",
         ),
         repeatable=True,
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_HIGHLIGHT_ROLLOFF_CEILING: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -513,7 +513,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "The brightness highlights are compressed towards; at 100% strength they land exactly on it. Keep it at or below the threshold.",
         ),
         repeatable=True,
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_HIGHLIGHT_ROLLOFF_STRENGTH: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -527,7 +527,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "How far highlights are pulled towards the ceiling. 100% reaches it, values above push harder, and lower values keep more of the original brightness.",
         ),
         repeatable=True,
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_HIGHLIGHT_ROLLOFF_SOFTNESS: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -541,7 +541,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Width of the knee at the threshold. Higher values ease into compression; lower values give a hard knee.",
         ),
         repeatable=True,
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_CHROMA_BOOST_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -553,7 +553,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Wins back the colour that stacking visualizers drains out.",
         ),
         toggle_enabled=_toggle_stack_chroma_boost_enabled,
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_CHROMA_BOOST_ENABLED: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -568,7 +568,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Increases colour intensity, to win back saturation that stacking visualizers drains out.",
             "Switches the chroma boost on or off.",
         ),
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_CHROMA_BOOST_MODE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -584,7 +584,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_mode_entries=CHROMA_BOOST_APPLY_MODE_HELP_ENTRIES,
         repeatable=True,
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_CHROMA_BOOST_VARIANT: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -600,7 +600,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_mode_entries=CHROMA_BOOST_VARIANT_HELP_ENTRIES,
         repeatable=True,
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_CHROMA_BOOST_AMOUNT: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -614,7 +614,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Boost intensity. 0% bypasses it.",
         ),
         repeatable=True,
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_LIMITER_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -626,7 +626,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Pulls the visualizers down when too much of the frame turns bright and grey.",
         ),
         toggle_enabled=_toggle_stack_limiter_enabled,
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_LIMITER_ENABLED: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -641,7 +641,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Works like an audio compressor for washout: when too much of the frame turns bright and grey, as stacked visualizers drain each other's colour, it pulls the visualizers down. In a generated timeline, background visualizers give way first and the leading visualizer least.",
             "Switches the visual limiter on or off.",
         ),
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_LIMITER_THRESHOLD: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -658,7 +658,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "How much of the frame may wash out (turn bright and grey) before the limiter starts dimming visualizers. The Mixer's washout lamp lights when the frame passes it. Lower values guard harder; higher ones let more of the stack's glow through.",
         ),
         repeatable=True,
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_LIMITER_RATIO: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -675,7 +675,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "How hard the limiter dims once washout passes the threshold. Higher ratios clamp washed-out passages harder.",
         ),
         repeatable=True,
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
     RowKind.STACK_LIMITER_RELEASE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -692,6 +692,6 @@ SPECS: dict[RowKind, RowSpec] = {
             "How long, in seconds, the visualizers take to recover after the limiter lets go.",
         ),
         repeatable=True,
-        parent_group="layout",
+        parent_group="mixer.washout_guards",
     ),
 }

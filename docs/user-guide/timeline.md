@@ -20,7 +20,7 @@ The strip is short of room, so it shortens **VIZ** to **V** and **TXT** to **T**
 - **arm**, which chooses the visualizer for [recording a take](#recording-a-take); it stays lit until you click it again
 - the **waveform** (Follow stem), lit blue while the visualizer [follows its stem](#visualizers-that-follow-their-stems); click it to follow the stem, or to keep the stem's clips as your own
 - **S** (solo), to isolate the visualizer; the other visualizers' clips turn grey while it lasts
-- the **power** icon, which turns the visualizer on or off. It is the same switch as the visualizer's on/off icon in the navigator and **M** on the [Mixer](layout-and-mixer.md#mixer)
+- the **power** icon, which turns the visualizer on or off. It is the same switch as the visualizer's on/off icon in the navigator and **M** on the [Mixer](mixer-and-split-screen.md#mixer)
 
 A visualizer that is off has grey clips. A locked row's clips cannot be changed, and neither can any row's while the timeline is locked, text included. The number keys open a visualizer's page, except during a take.
 
@@ -76,7 +76,7 @@ To change what a stem does, edit its clips like any others: drag or trim one, sp
 
 To switch a visualizer yourself, click the **Follow stem** button (the waveform) on its row's header. It is lit blue while the visualizer follows its stem. Click it while lit and the visualizer keeps its clips, exactly as they are, as your own. Click it again to go back to following. If that would replace clips you have changed, Cleave asks first. Ctrl+Z undoes either.
 
-In [the split screen](layers.md#the-split-screen-in-the-list) the regions wipe to make room, over the **transition** on the [Regions](layout-and-mixer.md#regions) page, so the frame opens up as parts come in and closes down as they drop out. Outside it, or with split screen off, a visualizer fades, so the picture thins and fills with the music: it arrives fully at the change, and fades out from it. The fades are those of a hard cut, 1 beat to start with, set under **Hard cuts** on **Timeline > Visualizer Cuts** (see [Cuts and fades](clips.md#cuts-and-fades)); turn **enabled** off there and visualizers switch at once.
+In [the split screen](layers.md#the-split-screen-in-the-list) the regions wipe to make room, over the **transition** on the [Split Screen](mixer-and-split-screen.md#regions) page, so the frame opens up as parts come in and closes down as they drop out. Outside it, or with split screen off, a visualizer fades, so the picture thins and fills with the music: it arrives fully at the change, and fades out from it. The fades are those of a hard cut, 1 beat to start with, set under **Hard cuts** on **Timeline > Visualizer Cuts** (see [Cuts and fades](clips.md#cuts-and-fades)); turn **enabled** off there and visualizers switch at once.
 
 ### Tuning where the clips fall
 
@@ -86,10 +86,10 @@ These settings, under **Rows that follow their stems** on the Timeline page, tun
 - **change on:** where a visualizer may come in or go out.
   - **bar** (the default): on any bar, so changes keep time with the music.
   - **song marker:** only at your [song markers](song-markers-and-generate.md#song-markers), showing a visualizer for a whole section when its stem plays for most of it. With no markers, visualizers change on the bar.
-  - **any time:** as soon as the stem starts or stops, without waiting for a bar. Use it for music without a steady beat, or when Cleave did not find the song's bars. Pair it with a length set in time: **transition in** on the Regions page for visualizers in the split screen, or **fade lengths in** for hard cuts on Visualizer Cuts for the others.
+  - **any time:** as soon as the stem starts or stops, without waiting for a bar. Use it for music without a steady beat, or when Cleave did not find the song's bars. Pair it with a length set in time: **transition in** on the Split Screen page for visualizers in the split screen, or **fade lengths in** for hard cuts on Visualizer Cuts for the others.
 - **hold:** how long a stem must play, or stay quiet, before its visualizer changes. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines. It counts in bars (1, 2, 4, or 8) when changing on the bar, and in seconds (0.5 to 8) when changing at any time or when the song has no bars. Song markers need no hold, so the row hides.
 
-A visualizer driven by the full mix has one clip for the whole song, and a visualizer whose stem is silent in the song has none. The frame never goes fully dark: when every stem is quiet, the visualizers that were showing stay, or at the start of the song the one closest to playing. Turning a visualizer off (its on/off icon, or M on the [Mixer](layout-and-mixer.md#mixer)) still takes it out, and solo still shows only one. To see why a visualizer is out, look at its [on screen now](layers.md#is-a-layer-on-screen) line.
+A visualizer driven by the full mix has one clip for the whole song, and a visualizer whose stem is silent in the song has none. The frame never goes fully dark: when every stem is quiet, the visualizers that were showing stay, or at the start of the song the one closest to playing. Turning a visualizer off (its on/off icon, or M on the [Mixer](mixer-and-split-screen.md#mixer)) still takes it out, and solo still shows only one. To see why a visualizer is out, look at its [on screen now](layers.md#is-a-layer-on-screen) line.
 
 ## Filling and clearing rows
 

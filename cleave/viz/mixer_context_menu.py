@@ -1,4 +1,4 @@
-"""Menu for the Layout > Mixer column headings: Set all to, and the audio line.
+"""Menu for the Mixer column headings: Set all to, and the audio line.
 
 A left or right click on the blend mode or opacity heading opens it. Its one
 row, Set all to, lists every blend mode or a few opacities; a pick gives

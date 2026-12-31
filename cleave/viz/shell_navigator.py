@@ -26,7 +26,6 @@ from cleave.viz.imgui_theme import (
 )
 from cleave.viz.material_icons import (
     ADD_GLYPH,
-    LAYERS_GLYPH,
     LOCK_GLYPH,
     LOCK_OPEN_GLYPH,
     PAUSE_GLYPH,
@@ -35,7 +34,6 @@ from cleave.viz.material_icons import (
     PROBLEM_GLYPH,
     POWER_GLYPH,
     SOLO_GLYPH,
-    SPLIT_STRIPS_GLYPH,
 )
 from cleave.viz.navigator import (
     build_navigator,
@@ -50,7 +48,6 @@ from cleave.viz.navigator import (
     TOGGLE_ADD,
     TOGGLE_ENABLED,
     TOGGLE_HOLD,
-    TOGGLE_LAYOUT_MODE,
     TOGGLE_LOCK,
     TOGGLE_NOTICE,
     TOGGLE_HIDDEN,
@@ -113,16 +110,12 @@ def navigator_toggle_glyph(toggle: NavToggle) -> str:
         return LOCK_GLYPH if toggle.active else LOCK_OPEN_GLYPH
     if toggle.id == TOGGLE_SOLO:
         return SOLO_GLYPH
-    if toggle.id == TOGGLE_LAYOUT_MODE:
-        return SPLIT_STRIPS_GLYPH if toggle.active else LAYERS_GLYPH
     return POWER_GLYPH
 
 
 def navigator_toggle_boxed(toggle: NavToggle) -> bool:
-    """Whether the toggle rests in the neutral square: any that is not lit.
-    The layout switch is never off:
-    each mode has a colour."""
-    return not toggle.active and toggle.id != TOGGLE_LAYOUT_MODE
+    """Whether the toggle rests in the neutral square: any that is not lit."""
+    return not toggle.active
 
 
 def navigator_toggle_edge(toggle: NavToggle) -> tuple[int, int, int] | None:
@@ -132,7 +125,7 @@ def navigator_toggle_edge(toggle: NavToggle) -> tuple[int, int, int] | None:
 
 def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
     """Square behind a toggle: green on, red solo, amber lock,
-    blue stack or magenta split, bright green add, and neutral for the rest. An
+    bright green add, and neutral for the rest. An
     information icon has none: a box means a control."""
     if toggle.id in INFO_TOGGLES:
         return None
@@ -140,8 +133,6 @@ def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
         return palette().nav_off_bg
     if toggle.id == TOGGLE_ADD:
         return palette().nav_add_bg
-    if toggle.id == TOGGLE_LAYOUT_MODE:
-        return palette().nav_split_bg if toggle.active else palette().nav_stack_bg
     if toggle.id == TOGGLE_LOCK:
         return palette().nav_lock_bg
     if toggle.id == TOGGLE_SOLO:
@@ -154,8 +145,6 @@ def navigator_toggle_color(toggle: NavToggle) -> tuple[int, int, int]:
     neutral square. Information icons sit on the panel: red problem, amber
     notice, yellow held switching, and a placed or hidden layer's in the label
     colour."""
-    if toggle.id == TOGGLE_LAYOUT_MODE:
-        return palette().on_lit_icon
     if not toggle.active:
         return palette().locked if toggle.blocked else palette().off_control_text
     if toggle.id == TOGGLE_WARN:
@@ -179,8 +168,6 @@ def navigator_toggle_tooltip(toggle: NavToggle) -> str:
         return "Locked: unlock to change"
     if toggle.id == TOGGLE_HOLD:
         return toggle.detail
-    if toggle.id == TOGGLE_LAYOUT_MODE:
-        return "Turn split screen off" if toggle.active else "Turn split screen on"
     if toggle.id == TOGGLE_LOCK:
         return "Locked: click to unlock" if toggle.active else "Unlocked: click to lock"
     if toggle.id == TOGGLE_SOLO:

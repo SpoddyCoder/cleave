@@ -23,7 +23,7 @@ def test_first_page_commits_at_once_and_later_pages_after_the_dwell() -> None:
     history = PageHistory()
     history.observe("layers", 0.0)
     assert history.entries == ("layers",)
-    history.observe("layout", PAGE_VISIT_DWELL_SEC * 0.5)
+    history.observe("mixer", PAGE_VISIT_DWELL_SEC * 0.5)
     history.observe("post_fx", PAGE_VISIT_DWELL_SEC * 0.5)
     assert history.entries == ("layers",)
     history.observe("post_fx", PAGE_VISIT_DWELL_SEC * 0.6)

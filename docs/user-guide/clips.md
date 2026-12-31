@@ -130,7 +130,7 @@ Each clip begins and ends with a **cut**:
 
 Fade lengths for hard and soft cuts are set on **Timeline > Visualizer Cuts**, where **Hard cuts** and **Soft cuts** each have an **enabled** switch; with it off, those clips cut in and out with no fade. In a new project it is on for hard cuts and off for soft. **Generate timeline** and **Set visualizer cuts** turn on the types they give clips, and the line under each dialog's settings says when they will.
 
-These fades play on every visualizer outside [the split screen](layers.md#the-split-screen-in-the-list), and on all of them while split screen is off. A visualizer in the split screen comes in or goes out with a wipe that starts on the cut, whatever the cut type, and takes the **transition** on [Layout > Regions](layout-and-mixer.md#regions). While every visualizer is in the split screen, **Timeline > Visualizer Cuts** holds only a note that says so.
+These fades play on every visualizer outside [the split screen](layers.md#the-split-screen-in-the-list), and on all of them while split screen is off. A visualizer in the split screen comes in or goes out with a wipe that starts on the cut, whatever the cut type, and takes the **transition** on [Split Screen](mixer-and-split-screen.md#regions). While every visualizer is in the split screen, **Timeline > Visualizer Cuts** holds only a note that says so.
 
 Each type has these settings:
 

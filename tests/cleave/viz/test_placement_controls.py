@@ -37,7 +37,7 @@ def test_only_the_selected_placed_layer_has_a_box(controls: TuningControls) -> N
     assert controls.placement.target() is not None
     controls.shell_focus.selected_id = layer_node_id("layer_2")
     assert controls.placement.target() is None
-    controls.shell_focus.selected_id = "layout"
+    controls.shell_focus.selected_id = "mixer"
     assert controls.placement.target() is None
 
 
@@ -115,7 +115,7 @@ def test_a_lock_during_a_drag_ends_it(controls: TuningControls) -> None:
 def test_choosing_another_page_ends_the_drag(controls: TuningControls) -> None:
     controls.placement.begin_drag(None)
     _drag(controls, 0.1, 0.0)
-    controls.shell_focus.selected_id = "layout"
+    controls.shell_focus.selected_id = "mixer"
     _drag(controls, 0.3, 0.0)
     assert _box(controls).x == pytest.approx(0.5)
     assert controls.edit_history.undo_label == "Move visualizer"

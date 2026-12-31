@@ -1,4 +1,4 @@
-"""Layout > Mixer column headings: the Set all to menu and the audio switch."""
+"""The Mixer column headings: the Set all to menu and the audio switch."""
 
 from __future__ import annotations
 
@@ -61,10 +61,10 @@ def test_set_all_skips_locked_layers() -> None:
 
 def test_set_all_is_off_with_a_hint_when_locked_or_split() -> None:
     controls = make_controls(_SLOTS)
-    controls.session.layout.locked = True
+    controls.session.mixer_locked = True
     submenu = _submenu(controls, MixerColumn.BLEND)
     assert not submenu.enabled and submenu.hint
-    controls.session.layout.locked = False
+    controls.session.mixer_locked = False
     controls.session.layout.mode = "split"
     submenu = _submenu(controls, MixerColumn.OPACITY)
     assert not submenu.enabled and submenu.hint

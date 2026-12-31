@@ -191,7 +191,7 @@ def test_the_mixer_draws_the_line_between_cards_on_different_sides(controls) -> 
     session = controls.session
 
     def cards() -> list[str]:
-        rows = build_inspector_rows(controls.build_view_state(paused=True), "layout.mixer")
+        rows = build_inspector_rows(controls.build_view_state(paused=True), "mixer")
         return [
             "line" if row.post_fx_line else row.descriptor.slot
             for row in rows

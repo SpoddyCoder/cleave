@@ -32,9 +32,9 @@ def _acts(controls) -> bool:
     assert controls.build_view_state(paused=True).guards_act is acts
     assert session.guards_live is acts
     assert visual_limiter_active(LimiterFrameState.from_session(session)) is acts
-    ids = [node.id for node in build_navigator(session, {"layout"})]
-    assert ("layout.washout_guards" in ids) is acts
-    assert "layout.regions" in ids
+    ids = [node.id for node in build_navigator(session, {"mixer"})]
+    assert ("mixer.washout_guards" in ids) is acts
+    assert "split_screen" in ids
     return acts
 
 

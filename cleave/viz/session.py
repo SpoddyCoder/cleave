@@ -18,7 +18,7 @@ from cleave.config_schema.editor import (
     DEFAULT_MIX_BLEND_PCT,
     DEFAULT_STEM_AUDIO_GAIN,
 )
-from cleave.config_schema.mixer import DEFAULT_MIXER_AUDIO_LINE
+from cleave.config_schema.mixer import DEFAULT_MIXER_AUDIO_LINE, DEFAULT_MIXER_LOCKED
 from cleave.config_schema.project_render import (
     DEFAULT_HDR_PEAK_NITS,
     DEFAULT_PROJECT_RENDER_FORMAT,
@@ -710,7 +710,10 @@ class TuningSession:
     song_markers: SongMarkerRuntime = field(default_factory=default_song_marker_runtime)
     settings: SettingsRuntime = field(default_factory=SettingsRuntime)
     project: ProjectRuntime = field(default_factory=ProjectRuntime)
-    # Layout > Mixer shows each card's audio line (gain and mix blend).
+    # Holds the Mixer cards and the Washout Guards. The split screen has its own
+    # lock, ``layout.locked``.
+    mixer_locked: bool = DEFAULT_MIXER_LOCKED
+    # The Mixer shows each card's audio line (gain and mix blend).
     mixer_audio_line: bool = DEFAULT_MIXER_AUDIO_LINE
     help_visible: bool = False
     preset_failure_notify_tracker: PresetFailureNotifyTracker = field(
@@ -1159,6 +1162,7 @@ def session_from_cfg(
         layout=layout_runtime_from_cfg(cfg),
         timeline=timeline_runtime_from_cfg(cfg),
         mixer_audio_line=cfg.mixer_audio_line,
+        mixer_locked=cfg.mixer_locked,
         project=ProjectRuntime(
             full_mix_audio_gain=cfg.full_mix_audio_gain,
             stem_audio_gain=cfg.stem_audio_gain,

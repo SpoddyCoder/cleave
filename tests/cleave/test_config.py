@@ -359,6 +359,35 @@ def test_load_config_reads_mix_blend_and_the_mixer_audio_line(tmp_path: Path) ->
     assert cfg.mixer_audio_line is True
 
 
+@pytest.mark.parametrize(
+    ("mixer", "locked"),
+    [
+        # Saved while one lock held both the Mixer and the split screen.
+        (None, True),
+        ({"audio_line": True}, True),
+        ({"locked": False}, False),
+    ],
+)
+def test_the_mixer_takes_the_layouts_lock_until_it_has_its_own(
+    tmp_path: Path, mixer: dict | None, locked: bool
+) -> None:
+    preset_root = tmp_path / "presets"
+    project_dir = tmp_path / "project"
+    write_minimal_config(project_dir, preset_root)
+    assert load_config(project_root=project_dir).mixer_locked is False
+    cfg_path = project_dir / VIZ_CONFIG_FILENAME
+    data = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    data.setdefault("render", {}).setdefault("layout", {})["locked"] = True
+    data.pop("mixer", None)
+    if mixer is not None:
+        data["mixer"] = mixer
+    with cfg_path.open("w", encoding="utf-8") as handle:
+        dump_yaml(data, handle)
+    cfg = load_config(project_root=project_dir)
+    assert cfg.render.layout.locked is True
+    assert cfg.mixer_locked is locked
+
+
 def test_parse_layers_reads_effects() -> None:
     preset_root = Path("/tmp/presets")
     layers_raw = _minimal_layers_raw()
