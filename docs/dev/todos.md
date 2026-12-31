@@ -29,6 +29,13 @@ Outstanding bugs and issues.
   - **Presets > Screening**: says **Screen presets** is at the foot of the page; it is at the top. In `cleave/viz/row_specs/settings.py`.
   - **Import Cleave favourites**: lists the packs the favourites come from but leaves out Cleave Presets. In `cleave/viz/row_specs/settings.py` (`PRESETS_IMPORT_FAVOURITES`).
 
+## Split group
+
+Make the split one group in the Layers list, with other layers in front of it or behind it, so the list matches what is drawn. Plan: [plans/split-group.md](plans/split-group.md).
+
+- **Step 1: the group.** Choose which visualizers are in the split, move the group as one, and draw in the list's order. Includes the rules for the Washout Guards and Generate timeline.
+- **Step 2: blend mode and opacity for the split**, so layers behind it can show through. Try it on real presets first; it may not be worth building.
+
 ## Lyrics
 
 Lyrics are a text layer with one clip for each line. What is left is a quick way to get a song's words in and timed. From the [text layers plan](plans-completed/text-layers-plan.md). Ship the first two together, since pasted lyrics are little use until they are timed.
