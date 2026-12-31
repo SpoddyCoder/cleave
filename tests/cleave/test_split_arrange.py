@@ -658,7 +658,8 @@ def test_dialog_mode_starts_on_the_projects_layout(layout_mode: str) -> None:
     with patch.object(controller._modal, "prompt_form") as prompt_form:
         controller.prompt(_DUR)
     field = next(f for f in prompt_form.call_args.args[0].fields if f.id == "mode")
-    assert field.options[field.value] == layout_mode
+    shown = {"stack": "layered", "split": "split screen"}[layout_mode]
+    assert field.options[field.value] == shown
 
 
 def test_apply_split_calls_builder_and_splits_the_layout() -> None:
@@ -691,7 +692,7 @@ def test_apply_split_calls_builder_and_splits_the_layout() -> None:
     assert session.layout.pattern == "radial"
     assert session.layout.transition == 1.0
     assert session.layout.transition_unit == "beats"
-    assert message == "Generated split timeline without audio analysis"
+    assert message == "Generated split screen timeline without audio analysis"
     assert notes == []
 
 

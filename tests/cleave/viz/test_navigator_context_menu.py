@@ -40,28 +40,27 @@ def test_root_row_offers_expand_and_its_icons() -> None:
     ]
 
 
-def test_layout_row_picks_stack_or_split() -> None:
+def test_layout_row_switches_split_screen() -> None:
     controls = make_controls(("layer_1",))
     items = _entries(controls, "layout")
-    # Layout has no on/off: its lock, then the two modes.
+    # Layout has no on/off: its lock, then split screen.
     assert list(items) == [
         "navigator.expand",
         "navigator.toggle.lock",
-        "navigator.layout.stack",
-        "navigator.layout.split",
+        "navigator.split_screen",
     ]
-    assert items["navigator.layout.stack"].checked is True
-    items["navigator.layout.split"].run()
+    assert items["navigator.split_screen"].checked is False
+    items["navigator.split_screen"].run()
     assert controls.session.layout.mode == "split"
     items = _entries(controls, "layout")
-    assert items["navigator.layout.split"].checked is True
+    assert items["navigator.split_screen"].checked is True
     assert "navigator.expand" in items
 
 
-def test_lock_greys_out_the_layout_modes() -> None:
+def test_lock_greys_out_split_screen() -> None:
     controls = make_controls(("layer_1",))
     _entries(controls, "layout")["navigator.toggle.lock"].run()
-    split = _entries(controls, "layout")["navigator.layout.split"]
+    split = _entries(controls, "layout")["navigator.split_screen"]
     assert split.enabled is False
     assert split.hint == "Locked: unlock to change"
 

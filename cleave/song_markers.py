@@ -55,9 +55,9 @@ SONG_MARKER_TYPE_HELP: dict[SongMarkerType, str] = {
     "build": (
         "rises from one visualizer to the full stack, brightening as it goes. Several build markers in a row make one longer build. Follow it with a drop or a chorus."
     ),
-    "chorus": "three visualizers, with an accent on one in stack mode.",
+    "chorus": "three visualizers, with an accent on one in a layered timeline.",
     "drop": (
-        "the biggest moment: three or four visualizers, changing fast, with an accent on one in stack mode."
+        "the biggest moment: three or four visualizers, changing fast, with an accent on one in a layered timeline."
     ),
     "breakdown": "the music strips back, to one or two visualizers.",
     "bridge": "two or three visualizers, led by a different visualizer than before.",

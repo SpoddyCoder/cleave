@@ -239,7 +239,7 @@ def page_toggle_tooltip(item: PageToggle, status: PageStatus) -> str:
             return f"{name} is soloed: click to end solo"
         return f"Click to solo {name}"
     if toggle.id == TOGGLE_LAYOUT_MODE:
-        return "Switch to stack" if toggle.active else "Switch to split"
+        return "Turn split screen off" if toggle.active else "Turn split screen on"
     if toggle.active:
         return f"{name} is locked: click to unlock"
     return f"{name} is unlocked: click to lock"

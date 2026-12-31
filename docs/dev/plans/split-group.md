@@ -1,8 +1,8 @@
-# The split as a group of layers
+# Split screen as a group of layers
 
-Make the split one group in the Layers list. Visualizers in the group share the frame in regions. Every other layer is an ordinary one that goes in front of the group or behind it, and the list matches what is drawn.
+Make the split screen one group in the Layers list. Visualizers in the group share the frame in regions. Every other layer is an ordinary one that goes in front of the group or behind it, and the list matches what is drawn.
 
-Status: agreed in outline, not started. Step 1 stands on its own. Step 2 waits on a [trial with real presets](#trial-first).
+Status: the [names](#names) are changed. The rest is agreed in outline, not started. Step 1 stands on its own. Step 2 waits on a [trial with real presets](#trial-first).
 
 ---
 
@@ -13,6 +13,24 @@ Layers of any type can now go in any order, but split does not follow that order
 - **The order is ignored.** The regions are always drawn first, with everything else on top. Text listed behind a split visualizer still shows in front of it. `LayerFramePipeline.composite` in [cleave/viz/layer_pipeline.py](../../../cleave/viz/layer_pipeline.py) draws the regions, then the remaining layers over them.
 - **Who is in the split is a side effect.** A visualizer leaves it only by being placed or by being above the Post-FX line (`TuningSession.stands_apart` in [cleave/viz/session.py](../../../cleave/viz/session.py)). A full-frame visualizer over the split that still gets Post-FX is impossible.
 
+## Names
+
+The Layout's two modes, stack and split, are now one setting, **split screen**, on or off.
+
+- **Stack** goes. Every project is a stack of layers, and the group is one place in it, so a mode of that name says nothing.
+- **Split** alone also means splitting a song into stems and splitting a clip. **Split screen** is the usual film and video term, and works as the name of a row.
+- The switch stays, so the two looks can be compared without losing who is in the group.
+
+| Before | Now |
+| --- | --- |
+| Layout **mode**: stack / split | **split screen**: on / off |
+| **Layout: SPLIT** / **Layout: STACK** in the navigator | **Layout: SPLIT SCREEN** / **Layout** |
+| **Switch to split** / **Switch to stack** | **Turn split screen on** / **Turn split screen off** |
+| Generate timeline **mode**: stack / split | **arrange as**: layered / split screen |
+| "in stack", "in split" in help, messages, and the guide | "with split screen off", "in the split screen" |
+
+**Regions** keeps its name, as the page for how the split screen divides the frame. Project files still save `mode: stack` or `mode: split`, custom themes keep `nav_stack_bg` and `nav_split_bg`, and the code keeps `LayoutMode` and `layout.split`, so nothing needs migrating. In the rest of this plan, "the split" is short for the split screen group.
+
 ## What it looks like
 
 ```
@@ -20,14 +38,14 @@ TXT 1: Chorus
 VIZ 1: Logo ring
 -- Post-FX applies below --
 VIZ 2: Sparkles             full frame, over the split
-SPLIT
+SPLIT SCREEN
     VIZ 3: Drums
     VIZ 4: Bass
     VIZ 5: Vocals
 TXT 2: Backdrop words       behind the split
 ```
 
-In stack there is no group, and the list looks as it does today.
+With split screen off there is no group, and the list looks as it does today.
 
 ## Not included
 
@@ -42,21 +60,21 @@ In stack there is no group, and the list looks as it does today.
 
 ### Membership
 
-- Each visualizer has an `in_split` setting, on by default and saved with the layer. It is kept in stack, where it has no effect, so switching the Layout back and forth loses nothing.
-- A visualizer holds a region when the Layout is split, `in_split` is on, it is not placed, and it is below the Post-FX line.
+- Each visualizer has an `in_split` setting, on by default and saved with the layer. It is kept while split screen is off, where it has no effect, so switching back and forth loses nothing.
+- A visualizer holds a region when split screen is on, `in_split` is on, it is not placed, and it is below the Post-FX line.
 - Turning **placed visualizer** on takes the visualizer out of the group, to just in front of it. Turning it off puts it back if `in_split` is on. The setting itself does not change.
-- A visualizer added in split joins the front of the group.
+- A visualizer added while split screen is on joins the front of the group.
 - A visualizer that leaves or joins while the song plays wipes the regions closed or open, as placing one does now.
 
 ### Order
 
-- In split, the group's visualizers are next to each other in `session.layer_order`. That run is the group's place, so the order needs no extra entry and the project file's list keeps its shape.
+- With split screen on, the group's visualizers are next to each other in `session.layer_order`. That run is the group's place, so the order needs no extra entry and the project file's list keeps its shape.
 - `set_layer_order` stays the one writer, and refuses an order that breaks up the group. The rules for gathering, moving the group, and joining or leaving it go in [cleave/layer_order.py](../../../cleave/layer_order.py), with no viz imports.
-- Switching from stack to split gathers the group at the place of its rearmost visualizer, so text between two visualizers ends up in front and does not vanish.
-- The session remembers the stack order from before the switch. Switching back restores it if no layer has been moved, added, or deleted since. Each switch, with its change of order, is one undo step.
-- Loading a split project whose visualizers are scattered gathers them the same way.
+- Turning split screen on gathers the group at the place of its rearmost visualizer, so text between two visualizers ends up in front and does not vanish.
+- The session remembers the order from before that. Turning split screen off restores it if no layer has been moved, added, or deleted since. Each switch, with its change of order, is one undo step.
+- Loading a project with split screen on whose visualizers are scattered gathers them the same way.
 - Gathering can renumber visualizers (**VIZ 2** may become **VIZ 3**). Numbers play a take, so the switch must wait for a take to stop, as reordering does.
-- With nobody in the split, the list shows an empty **Split** row at the back, with a hint to drag a visualizer in. It draws nothing, so its place does not matter and is not saved.
+- With nobody in the split, the list shows an empty **Split screen** row at the back, with a hint to drag a visualizer in. It draws nothing, so its place does not matter and is not saved.
 
 ### The Post-FX line
 
@@ -67,50 +85,50 @@ In stack there is no group, and the list looks as it does today.
 
 - Draw the split, then the layers in front of it. Layers behind it are not drawn, because the split is opaque, including where no visualizer holds a region.
 - The list, the on screen now lines, and the timeline strip mark a layer behind the split as hidden by it. `on_screen.py` gives the reason.
-- With no visualizers in the split, the stack path draws everything.
+- With no visualizers in the split, the path used when split screen is off draws everything.
 - Preset curation and the preset browser's plain view keep ignoring the split.
 
 ### Moving things
 
 | Action | Result |
 | --- | --- |
-| Drag the **Split** row, or move it with M | The whole group moves as one |
-| Drop a visualizer between the **Split** row and the group's last visualizer | It joins, at that place |
+| Drag the **Split screen** row, or move it with M | The whole group moves as one |
+| Drop a visualizer between the **Split screen** row and the group's last visualizer | It joins, at that place |
 | Drop it anywhere else | It leaves, or stays out |
 | Move up or Move down at the group's edge | One step joins or leaves the group |
 | Move up or Move down on a text layer beside the group | It passes the whole group as one place |
-| **Move into split** / **Move out of split** in the right-click menu | Into the front of the group, or to just in front of it |
+| **Move into split screen** / **Move out of split screen** in the right-click menu | Into the front of the group, or to just in front of it |
 
 - The gap after the last visualizer in the group is ambiguous. The lower half of that row means in the group, and the upper half of the next row means behind it. The drop line is indented when the layer would join.
 - Text and placed visualizers cannot join. The drop line skips over the group.
-- The visualizer's lock holds it in or out. The Layout lock holds the **Split** row. A locked visualizer still moves with the whole group, as others can move past it today.
+- The visualizer's lock holds it in or out. The Layout lock holds the **Split screen** row. A locked visualizer still moves with the whole group, as others can move past it today.
 - Order and `in_split` change together, so they share one undo step. Extend `layer_order_scope` to cover both.
 - A take refuses all of these except moving text.
 
 ### Showing the group
 
-- **Navigator and Layers page:** a **Split** row with the group's visualizers indented under it. Selecting the row opens **Layout > Regions**.
+- **Navigator and Layers page:** a **Split screen** row with the group's visualizers indented under it. Selecting the row opens **Layout > Regions**.
 - **Timeline strip:** no extra row, to save height. A bar down the row headers joins the group. Dragging there follows the same rules.
-- **Visualizer page:** an **in split** row, dimmed with the reason while the visualizer is placed or above the line.
+- **Visualizer page:** an **in split screen** row, dimmed with the reason while the visualizer is placed or above the line.
 - **Mixer:** already leaves blend mode and opacity off cards in the split, and follows the new rule by itself.
-- **Visualizer Cuts:** fades matter once any visualizer is outside the split. Settle this along with **Visualizer Cuts misleads in split** in [todos.md](../todos.md).
+- **Visualizer Cuts:** fades matter once any visualizer is outside the split. Settle this along with **Visualizer Cuts misleads in split screen** in [todos.md](../todos.md).
 
 ### Washout Guards
 
-All the guards are off in split today, since regions never add up to more light than their brightest visualizer. A full-frame visualizer blended over the split breaks that. This is the least certain part of the step.
+All the guards are off with split screen on today, since regions never add up to more light than their brightest visualizer. A full-frame visualizer blended over the split breaks that. This is the least certain part of the step.
 
-- The guards can act in split once a visualizer is outside the group, in front of it, not placed, and below the Post-FX line. This depends on the setup and not on the playhead, so the look does not jump as clips come and go.
+- The guards can act with split screen on once a visualizer is outside the group, in front of it, not placed, and below the Post-FX line. This depends on the setup and not on the playhead, so the look does not jump as clips come and go.
 - **Limiter:** reads the whole frame, as now, but dims only those visualizers. Dimming a region would leave a dark patch.
 - **Highlight rolloff and chroma boost:** in per-layer mode, only those visualizers. In composite mode, the whole picture.
 - The **Washout Guards** page appears beside **Regions** when the guards can act.
-- Check by eye: a bright split must not hold a quiet visualizer over it down, and composite mode must not dull the regions. If either looks wrong, limit the guards to per-layer mode in split.
+- Check by eye: a bright split must not hold a quiet visualizer over it down, and composite mode must not dull the regions. If either looks wrong, limit the guards to per-layer mode while split screen is on.
 
 ### Generate timeline
 
-- With **mode** on split, Generate arranges only the group. Other visualizers keep their clips and presets, as placed ones do, and the dialog names the ones it leaves out.
-- With **mode** on stack, it arranges every visualizer that is not placed or above the line, whatever its `in_split`.
-- The rule must follow the mode chosen in the dialog, not the current Layout. `generate_slots` and `repopulate_slots` in [cleave/viz/preset_list_populate.py](../../../cleave/viz/preset_list_populate.py) read only the session today.
-- The fill budget stays off in split.
+- With **arrange as** on split screen, Generate arranges only the group. Other visualizers keep their clips and presets, as placed ones do, and the dialog names the ones it leaves out.
+- With **arrange as** on layered, it arranges every visualizer that is not placed or above the line, whatever its `in_split`.
+- The rule must follow what is chosen in the dialog, not whether split screen is on now. `generate_slots` and `repopulate_slots` in [cleave/viz/preset_list_populate.py](../../../cleave/viz/preset_list_populate.py) read only the session today.
+- The fill budget stays off for split screen.
 
 ### Existing projects
 
@@ -131,9 +149,9 @@ Parts 2 to 5 ship together. Drawing without the moves, or either without the gua
 
 - The list, the preview, and a render agree on what is in front, for text, placed, and full-frame visualizers on either side of the split.
 - A full-frame visualizer can sit over the split and still get Post-FX.
-- Switching stack to split and back with no other change gives the same order.
+- Turning split screen on and off again with no other change gives the same order.
 - One Ctrl+Z undoes any move, including one that joins or leaves the split.
-- A split project with nothing moved draws the same frames as before.
+- A split screen project with nothing moved draws the same frames as before.
 
 ---
 
@@ -147,7 +165,7 @@ Many presets fill the frame with colour, so little may show through. Before buil
 
 ### Design
 
-- Two Layout settings, **split blend** and **split opacity**, starting at solid and 100%, which looks the same as step 1. They go on a **Split** card on the Mixer, placed where the group is in the order.
+- Two Layout settings, **split screen blend** and **split screen opacity**, starting at solid and 100%, which looks the same as step 1. They go on a **Split screen** card on the Mixer, placed where the group is in the order.
 - The split draws into a buffer of its own, in the content frame's colour format, and that buffer goes onto the frame like a layer. `GlMaskedCompositor` clears and fills the content frame today, in both its hard and feathered paths.
 - The buffer's alpha records where a visualizer holds a region. Empty parts, and a wipe to or from nothing, then show what is behind, even with solid.
 - Skip the buffer when the split is solid at 100% and nothing is behind it, so an ordinary split costs no more than now.
@@ -163,7 +181,7 @@ Many presets fill the frame with colour, so little may show through. Before buil
 
 | Risk | What to do |
 | --- | --- |
-| Guards that suit a stack look wrong over a split | Build them last in step 1, check on real songs, and fall back to per-layer mode |
+| Guards that suit overlapping visualizers look wrong over a split | Build them last in step 1, check on real songs, and fall back to per-layer mode |
 | Joining or leaving the group by accident while dragging | Indented drop line, one undo step, and menu items as the exact way |
 | A layer behind the split seems to have disappeared | Hidden mark in the list and strip, with the reason |
 | `stands_apart` is used for two meanings that now differ | Check each use by hand; do not only change the function |

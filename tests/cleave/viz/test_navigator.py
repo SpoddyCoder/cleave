@@ -208,15 +208,15 @@ def test_top_level_order_and_labels() -> None:
         "Timeline",
         "Post-FX",
     )
-    # The mode follows the label, as Layout: stack; the label stays the name.
-    assert top[0].label_value == "STACK"
+    # Split screen follows the label while it is on; the label stays the name.
+    assert top[0].label_value == ""
     # Closed, Layers and Timeline add nothing; Post-FX may count
     # its switches (test_navigator_follow).
     assert all(node.label_value == "" for node in top[1:3])
     assert all(node.expandable for node in top)
     session.layout.mode = "split"
     layout = next(node for node in build_navigator(session, frozenset()) if node.id == "layout")
-    assert layout.label_value == "SPLIT"
+    assert layout.label_value == "SPLIT SCREEN"
 
 
 def test_full_tree_order_and_labels() -> None:
@@ -494,13 +494,13 @@ def test_root_toggles_follow_session_and_replace_marks() -> None:
     # Holding text on screen is no layer's switch.
     assert tuple(_toggles(nodes["layers"])) == (TOGGLE_ADD,)
     assert _toggles(nodes["post_fx"]) == {TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, True)}
-    # Layout is never off: a stack / split switch left of its lock, with the
+    # Layout is never off: a split screen switch left of its lock, with the
     # mode after its name.
     assert _toggles(nodes["layout"]) == {
         TOGGLE_LAYOUT_MODE: NavToggle(TOGGLE_LAYOUT_MODE, False, True),
         TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, True),
     }
-    assert nodes["layout"].label_value == "STACK"
+    assert nodes["layout"].label_value == ""
     assert _toggles(nodes["timeline"]) == {TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, True)}
 
 
@@ -759,7 +759,7 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
     assert lock.toggle.active and lock.owner_label.startswith("VIZ 1: ")
     assert owners(timeline_row_node_id("layer_1")) == [(TOGGLE_LOCK, "timeline")]
     # Layout's child pages each belong to one mode, so they take Layout's
-    # lock but not its stack / split switch, except the Mixer, listed in
+    # lock but not its split screen switch, except the Mixer, listed in
     # both; Washout Guards adds its own.
     assert owners("layout") == [(TOGGLE_LAYOUT_MODE, "layout"), (TOGGLE_LOCK, "layout")]
     assert owners("layout.washout_guards") == [

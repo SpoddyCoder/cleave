@@ -224,13 +224,13 @@ def test_closed_layout_says_when_the_guards_are_off() -> None:
 
     session.layout.mode = "stack"
     session.layout.washout_guards = True
-    assert value() == "STACK"
+    assert value() == ""
     session.layout.washout_guards = False
-    assert value() == "STACK, guards off"
-    assert value({"layout"}) == "STACK"
-    # Split lists no Washout Guards, so nothing is hidden.
+    assert value() == "guards off"
+    assert value({"layout"}) == ""
+    # Split screen lists no Washout Guards, so nothing is hidden.
     session.layout.mode = "split"
-    assert value() == "SPLIT"
+    assert value() == "SPLIT SCREEN"
 
 
 def test_closed_layer_counts_its_effects() -> None:

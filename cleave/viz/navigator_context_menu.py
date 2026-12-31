@@ -20,7 +20,6 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from cleave.config_schema.render import LAYOUT_MODES
 from cleave.viz.clip_presets import row_lock_reason, text_clips_lock_reason
 from cleave.viz.commands import command_by_id, command_menu_item
 from cleave.viz.context_menu import (
@@ -132,7 +131,7 @@ def _node_entries(
         _toggle_items(controls, node),
     ]
     if node.id == "layout":
-        groups.append(layout_mode_items(controls, "navigator.layout"))
+        groups.append((split_screen_item(controls, "navigator.split_screen"),))
     if layer_row:
         groups.append(_layer_items(controls, node))
     return join_groups(groups)
@@ -338,22 +337,17 @@ def _toggle_items(
     return tuple(items)
 
 
-def layout_mode_items(
-    controls: TuningControls, id_prefix: str
-) -> tuple[ContextMenuItem, ...]:
-    """stack and split, the current one checked, as the Layout page's mode row."""
+def split_screen_item(controls: TuningControls, item_id: str) -> ContextMenuItem:
+    """Split screen, ticked while it is on, as the Layout page's row."""
     layout = controls.session.layout
     hint = _LOCKED_HINT if layout.locked else None
-    return tuple(
-        ContextMenuItem(
-            id=f"{id_prefix}.{mode}",
-            label=mode,
-            run=lambda mode=mode: controls.layout.set_mode(mode),
-            enabled=hint is None,
-            checked=layout.mode == mode,
-            hint=hint,
-        )
-        for mode in LAYOUT_MODES
+    return ContextMenuItem(
+        id=item_id,
+        label="Split screen",
+        run=lambda: controls.layout.set_mode("stack" if layout.split else "split"),
+        enabled=hint is None,
+        checked=layout.split,
+        hint=hint,
     )
 
 

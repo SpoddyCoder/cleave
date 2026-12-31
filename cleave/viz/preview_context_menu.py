@@ -31,7 +31,7 @@ from cleave.viz.navigator import (
     NavToggle,
     build_navigator,
 )
-from cleave.viz.navigator_context_menu import layout_mode_items
+from cleave.viz.navigator_context_menu import split_screen_item
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
 from cleave.viz.take_waits import SOLO_LAYER, take_hint
 
@@ -110,13 +110,7 @@ def _view_items(
     if solo is not None:
         items.append(solo)
     if any(node.id == "layout" for node in nodes):
-        items.append(
-            ContextSubmenu(
-                id="preview.layout",
-                label="Layout",
-                items=layout_mode_items(controls, "preview.layout"),
-            )
-        )
+        items.append(split_screen_item(controls, "preview.split_screen"))
     return tuple(items)
 
 

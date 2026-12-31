@@ -20,18 +20,18 @@ Outstanding bugs and issues.
 
 ## Editor
 
-- **Visualizer Cuts misleads in split.** With the Layout in split and no placed visualizers, **Timeline > Visualizer Cuts** still lists **Hard cuts**, **Soft cuts**, and **Glide** with their saved values, such as **enabled: on**, but dims them and refuses every change. Only the help column says why.
-  - Show the amber notice icon (the exclamation mark visualizers use) on the page, saying that visualizers in split wipe instead of fading, and that the wipe is set on **Layout > Regions**. The notice is made for visualizers today (`TOGGLE_NOTICE` in `cleave/viz/navigator.py`), so it needs a way to show on this page.
-  - Hide the rows that do not apply, including the on/off ones. The check is `_clip_fades_available` in `cleave/viz/row_specs/timeline.py`. Keep them all when there is a placed visualizer, since those still fade in split.
-  - Decide whether **Set visualizer cuts** stays on the page: soft cuts still blend presets where two clips touch, in split too.
+- **Visualizer Cuts misleads in split screen.** With split screen on and no placed visualizers, **Timeline > Visualizer Cuts** still lists **Hard cuts**, **Soft cuts**, and **Glide** with their saved values, such as **enabled: on**, but dims them and refuses every change. Only the help column says why.
+  - Show the amber notice icon (the exclamation mark visualizers use) on the page, saying that visualizers in the split screen wipe instead of fading, and that the wipe is set on **Layout > Regions**. The notice is made for visualizers today (`TOGGLE_NOTICE` in `cleave/viz/navigator.py`), so it needs a way to show on this page.
+  - Hide the rows that do not apply, including the on/off ones. The check is `_clip_fades_available` in `cleave/viz/row_specs/timeline.py`. Keep them all when there is a placed visualizer, since those still fade.
+  - Decide whether **Set visualizer cuts** stays on the page: soft cuts still blend presets where two clips touch, with split screen on too.
 - **Three help texts are out of date.** The user guide already describes these correctly; only the help column is wrong.
   - Timeline strip: the Esc entry says "close timeline", but Esc returns focus to the navigator and leaves the strip open. In `cleave/viz/help_content.py`.
   - **Presets > Screening**: says **Screen presets** is at the foot of the page; it is at the top. In `cleave/viz/row_specs/settings.py`.
   - **Import Cleave favourites**: lists the packs the favourites come from but leaves out Cleave Presets. In `cleave/viz/row_specs/settings.py` (`PRESETS_IMPORT_FAVOURITES`).
 
-## Split group
+## Split screen group
 
-Make the split one group in the Layers list, with other layers in front of it or behind it, so the list matches what is drawn. Plan: [plans/split-group.md](plans/split-group.md).
+Make the split screen one group in the Layers list, with other layers in front of it or behind it, so the list matches what is drawn. Plan: [plans/split-group.md](plans/split-group.md).
 
 - **Step 1: the group.** Choose which visualizers are in the split, move the group as one, and draw in the list's order. Includes the rules for the Washout Guards and Generate timeline.
 - **Step 2: blend mode and opacity for the split**, so layers behind it can show through. Try it on real presets first; it may not be worth building.

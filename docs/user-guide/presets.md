@@ -48,7 +48,7 @@ Enter or a double-click on a preset keeps it too, and the visualizer then browse
 
 ### Browsing without a visualizer
 
-Opened from a count on **Presets > Library**, or from **Presets > Manage preset tags**, the browser is titled **Browse library** and belongs to no visualizer. Each preset you move to plays on its own over the full mix, at full opacity and without effects, split, or Post-FX, so you judge the preset and not your settings. Nothing in the project changes while you look, and closing the browser brings your mix back.
+Opened from a count on **Presets > Library**, or from **Presets > Manage preset tags**, the browser is titled **Browse library** and belongs to no visualizer. Each preset you move to plays on its own over the full mix, at full opacity and without effects, split screen, or Post-FX, so you judge the preset and not your settings. Nothing in the project changes while you look, and closing the browser brings your mix back.
 
 When you find one you like, click **Use on visualizer...**, press Enter, or double-click the preset, and pick a visualizer from the list, which shows the preset each visualizer has now. Locked visualizers are left out. The browser closes and the inspector opens on the visualizer's **preset** row. On a visualizer that is switching through its preset list, the preset is added to the end of the list instead, and the inspector opens on its entry there; it plays as a [preview](#previewing-presets-while-switching-is-on) until you resume switching. **Cancel** goes back to the browser.
 

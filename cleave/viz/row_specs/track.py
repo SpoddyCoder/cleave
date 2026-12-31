@@ -140,7 +140,7 @@ def _apply_preset_switching_summary_action(
 
 def _format_track_mixer_note(state: TuningViewState, desc: RowDescriptor) -> str:
     if desc.slot is not None and state.layer_in_split(desc.slot):
-        return "full strength (split)"
+        return "full strength (split screen)"
     runtime = _track_block(state, desc).runtime
     return f"{runtime.blend_mode}, {runtime.opacity_pct}%"
 
@@ -1376,7 +1376,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Mixer",
         help_entries=(("Enter", "open Layout > Mixer"),),
         help_description=(
-            "The visualizer's blend mode and opacity, set on Layout > Mixer with every other visualizer's. Under the split layout each visualizer fills its own region at full strength, so they do not apply. A placed visualizer keeps them, as it sits over the regions.",
+            "The visualizer's blend mode and opacity, set on Layout > Mixer with every other visualizer's. With split screen on each visualizer fills its own region at full strength, so they do not apply. A placed visualizer keeps them, as it sits over the regions.",
         ),
         parent_group="track",
     ),
@@ -1536,8 +1536,8 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Placed Visualizer",
         help_description=(
             "On makes this a placed visualizer, drawn inside its own box; off fills the frame. The box is kept while this is off, so it is there when you switch it back on.",
-            "In stack a placed visualizer keeps its position in the Layers list, so visualizers above it still draw over it. Set its blend mode to solid on Layout > Mixer to stop the visualizers below showing through.",
-            "Under a split Layout, a placed visualizer leaves the split: the other visualizers divide the whole frame between them, and it sits over them with its own blend mode and opacity. Generate timeline leaves placed visualizers and their clips alone.",
+            "With split screen off a placed visualizer keeps its position in the Layers list, so visualizers above it still draw over it. Set its blend mode to solid on Layout > Mixer to stop the visualizers below showing through.",
+            "With split screen on, a placed visualizer leaves the split screen: the other visualizers divide the whole frame between them, and it sits over them with its own blend mode and opacity. Generate timeline leaves placed visualizers and their clips alone.",
         ),
         repeatable=True,
         parent_group="track",

@@ -1554,7 +1554,7 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
     assert [
         (row.label, row.options[row.value]) for row in modal_view.form_rows
     ] == [
-        ("mode", "stack"),
+        ("arrange as", "layered"),
         ("preset switching", "timeline clip"),
         ("cut type", "all soft"),
         ("preset list", "new, shuffled from folder"),
@@ -2045,7 +2045,7 @@ def test_generate_hides_character_in_split_mode() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     _focus_timeline_presets(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
-    _set_form_field(controls, "mode", "split")
+    _set_form_field(controls, "arrange as", "split screen")
     modal_view = controls.modal_host.view_state()
     assert modal_view is not None
     labels = [row.label for row in modal_view.form_rows]
@@ -2066,7 +2066,7 @@ def test_generate_shows_split_options_only_in_split_mode() -> None:
     mask_fields = {"pattern", "visualizer changes"}
     assert not mask_fields & set(labels())
     assert "opacity" in labels()
-    _set_form_field(controls, "mode", "split")
+    _set_form_field(controls, "arrange as", "split screen")
     assert mask_fields <= set(labels())
     # Opacity and frame fill apply only to stacked layers.
     assert not {"opacity", "frame fill"} & set(labels())
@@ -4328,7 +4328,7 @@ def test_effects_page_links_to_the_mixer() -> None:
     controls.session.layout.mode = "split"
     view = controls.build_view_state(paused=False)
     assert RowKind.TRACK_MIXER_NOTE in kinds()
-    assert format_row_value(view, note) == "full strength (split)"
+    assert format_row_value(view, note) == "full strength (split screen)"
 
 
 def test_mixer_note_opens_the_mixer_on_its_card() -> None:

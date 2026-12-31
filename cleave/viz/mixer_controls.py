@@ -100,7 +100,7 @@ class MixerControls:
         """Why Set all to cannot change any layer, or None when it can."""
         stacked = self._stacked_slots()
         if not stacked:
-            return "Split uses every visualizer at full opacity with screen blend"
+            return "Split screen shows every visualizer at full opacity with screen blend"
         if all(self._locked(slot) for slot in stacked):
             return "Locked: unlock Layout and the visualizers to change"
         return None

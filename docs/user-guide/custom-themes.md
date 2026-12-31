@@ -41,7 +41,7 @@ Most text is drawn directly on the panel, so `value`, `label`, `muted`, and the 
 | `on_primary` | The chosen option of a row of options, and a dialog's confirm button |
 | `on_danger` | The confirm button of a dialog that deletes or replaces something |
 | `on_accent` | Headings on the blue-to-violet title bar |
-| `on_lit_icon` | Navigator and timeline icons that are switched on (on, solo, record), the add layer button, and the stack / split switch |
+| `on_lit_icon` | Navigator and timeline icons that are switched on (on, solo, record), the add layer button, and the split screen switch |
 
 `modal_scrim` and `modal_scrim_alpha` set the colour and opacity of the overlay that dims the window behind a dialog. Light themes usually look best with a dark scrim at lower opacity than Ultraviolet's.
 

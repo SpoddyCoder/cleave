@@ -70,7 +70,7 @@ TOGGLE_PLACED = "placed"
 # Icons that tell you something about a layer, left of its controls and drawn
 # with no box. A press opens or ends what they report.
 INFO_TOGGLES = frozenset({TOGGLE_WARN, TOGGLE_NOTICE, TOGGLE_HOLD, TOGGLE_PLACED})
-# Layout's stack / split switch: active while split, so the icon shows the mode.
+# Layout's split screen switch: active while it is on, so the icon shows which.
 TOGGLE_LAYOUT_MODE = "layout_mode"
 
 # Controls that share the column between on/off and lock: the one control
@@ -232,8 +232,8 @@ class NavNode:
     is_line: bool = False
     # Drawn faint: the line while no Post-FX effect is on.
     dimmed: bool = False
-    # Drawn after the label in the value colour: Layout's mode, as in "Layout:
-    # STACK", a text layer's name, and what a closed row hides, as in
+    # Drawn after the label in the value colour: Layout's split screen, as in
+    # "Layout: SPLIT SCREEN", a text layer's name, and what a closed row hides, as in
     # "Post-FX: 2 on". The label itself stays the page's name.
     label_value: str = ""
     # Hover text for the row, for a label that does not say enough. Empty for none.
@@ -518,7 +518,7 @@ def _closed_root(session: TuningSession, node: NavNode) -> NavNode:
     if node.id == "layout":
         if session.layout.split or session.layout.washout_guards:
             return node
-        return replace(node, label_value=f"{node.label_value}, guards off")
+        return replace(node, label_value="guards off")
     if node.id == "post_fx":
         on = sum(
             toggle.id == TOGGLE_ENABLED and toggle.active
@@ -759,7 +759,7 @@ def page_toggles(
     for node in _page_chain(session, node_id, nodes):
         for toggle in node.toggles:
             # Layout's child pages each belong to one mode, so only Layout's
-            # own page and the Mixer, listed in both, carry the stack / split
+            # own page and the Mixer, listed in both, carry the split screen
             # switch.
             if toggle.id == TOGGLE_LAYOUT_MODE and node_id not in _LAYOUT_MODE_PAGES:
                 continue
@@ -812,7 +812,7 @@ def _root_node(session: TuningSession, page: NavPage) -> NavNode:
         label=page.label,
         depth=0,
         expandable=True,
-        label_value=session.layout.mode.upper() if page.id == "layout" else "",
+        label_value="SPLIT SCREEN" if page.id == "layout" and session.layout.split else "",
         toggles=_page_row_toggles(session, page, page),
     )
 
@@ -940,7 +940,7 @@ def post_fx_line_tooltip(session: TuningSession) -> str:
     ]
     if session.layout.split:
         lines.append(
-            "Visualizers above it leave the split, and text below it shows over the split"
+            "Visualizers above it leave the split screen, and text below it shows over the split screen"
         )
     if not session.post_fx.any_on:
         lines.append("No Post-FX effect is on")
@@ -1019,7 +1019,7 @@ def _curation_toggles(session: TuningSession, slot: str) -> tuple[NavToggle, ...
 def placed_mark_tooltip(*, split: bool) -> str:
     """Hover text for the icon that marks a placed layer, under a *split* Layout or a stack."""
     if split:
-        where = "sits in its own box over the split, not part of it"
+        where = "sits in its own box over the split screen, not part of it"
     else:
         where = "sits in its own box on the frame"
     return f"Placed visualizer: {where}. Click to open Placement"

@@ -78,7 +78,7 @@ def post_fx_side_row_spec(*, parent_group: str) -> RowSpec:
         help_entries=(("Enter", "open Post-FX"),),
         help_description=(
             "Whether Post-FX and the Washout Guards change this layer. They apply to the layers below the Post-FX line in the navigator, and skip the ones above it. Drag the layer across the line, or right-click it, to change sides.",
-            "Under the split layout, a visualizer above the line leaves the split and is drawn over the regions. Text below the line shows in front of the split visualizers, wherever it is among them.",
+            "With split screen on, a visualizer above the line leaves the split screen and is drawn over the regions. Text below the line shows in front of the visualizers in the split screen, wherever it is among them.",
         ),
         parent_group=parent_group,
     )

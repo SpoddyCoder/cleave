@@ -10,7 +10,7 @@ The preview shows the live output at your video's aspect ratio. Right-click it f
 
 - **Play** or pause.
 - **Solo visualizer** to see one on its own.
-- **Layout** to switch between stack and split.
+- **Split screen** to turn [split screen](layout-and-mixer.md) on or off.
 - **Preview quality** (see below).
 - **Grab still** saves the current frame as an image in the project's `captures` folder.
 - **Play full screen** and **Full screen editor**.

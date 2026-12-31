@@ -174,7 +174,7 @@ def navigator_toggle_tooltip(toggle: NavToggle) -> str:
     if toggle.id == TOGGLE_HOLD:
         return toggle.detail
     if toggle.id == TOGGLE_LAYOUT_MODE:
-        return "Switch to stack" if toggle.active else "Switch to split"
+        return "Turn split screen off" if toggle.active else "Turn split screen on"
     if toggle.id == TOGGLE_LOCK:
         return "Locked: click to unlock" if toggle.active else "Unlocked: click to lock"
     if toggle.id == TOGGLE_SOLO:

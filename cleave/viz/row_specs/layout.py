@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from cleave.config_schema.render import (
-    LAYOUT_MODES,
     SPLIT_DENSITY_STEP,
     SPLIT_DENSITY_STEP_LARGE,
     SPLIT_FEATHER_PCT_STEP,
@@ -34,6 +33,7 @@ from cleave.viz.tuning_view_state import TuningViewState
 from cleave.config_schema.render import SPLIT_PATTERNS
 from cleave.viz.row_specs.common import (
     bool_choice,
+    on_off_text,
     options_choice,
     song_length_entry,
 )
@@ -153,7 +153,7 @@ def _apply_layout_seed(
 def _format_layout_mode(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
-    return state.layout.mode
+    return on_off_text(state.layout.split)
 
 
 def _format_layout_locked(
@@ -169,12 +169,6 @@ def _apply_layout_mode(
     _large: bool,
 ) -> None:
     controls.layout.step_mode(delta=1 if forward else -1)
-
-
-def _jump_layout_mode(
-    controls: TuningControls, _desc: RowDescriptor, delta: int
-) -> None:
-    controls.layout.step_mode(delta=delta)
 
 
 def _apply_layout_locked(
@@ -241,7 +235,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Layout",
         help_description=(
-            "How the visualizers share the frame. stack lays them on top of one another, each with its own blend mode and opacity. split divides the frame into regions, one per visible visualizer, so they sit side by side.",
+            "How the visualizers share the frame. They lie on top of one another, each with its own blend mode and opacity, or with split screen on they sit side by side, each visible one in its own region of the frame.",
         ),
     ),
     RowKind.LAYOUT_REGIONS_HEADER: RowSpec(
@@ -251,7 +245,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Regions",
         help_description=(
-            "The regions split divides the frame into: their pattern, how often it repeats, how soft their edges are, and how quickly they reshape when a visualizer comes or goes.",
+            "The regions that split screen divides the frame into: their pattern, how often it repeats, how soft their edges are, and how quickly they reshape when a visualizer comes or goes.",
         ),
         parent_group="layout",
     ),
@@ -279,16 +273,16 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.LAYOUT_MODE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="mode",
+        panel_label="split screen",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_layout_mode,
         apply_horizontal=_apply_layout_mode,
-        choice=options_choice(LAYOUT_MODES, lambda s, _d: s.layout.mode, jump=_jump_layout_mode),
-        help_title="Layout Mode",
-        help_entries=(("Left/Right", "stack / split"),),
+        choice=bool_choice(lambda s, _d: s.layout.split),
+        help_title="Split Screen",
+        help_entries=(("Left/Right", "off / on"),),
         help_mode_entries=(
-            ("stack", "visualizers lie on top of one another, each with its own blend mode and opacity."),
-            ("split", "each visible visualizer fills its own region of the frame, set on the Regions page."),
+            ("off", "visualizers lie on top of one another, each with its own blend mode and opacity."),
+            ("on", "each visible visualizer fills its own region of the frame, set on the Regions page."),
         ),
         help_description=(
             "How the visualizers share the frame.",
@@ -404,7 +398,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_description=(
             "How long the regions take to wipe when a visualizer comes in or goes out: 1/4, 1/2, 1, 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or up to 5.0s in time. 0 is instant.",
-            "Placed visualizers, and every visualizer in stack, use the fades on Timeline > Visualizer Cuts instead.",
+            "Placed visualizers, and every visualizer while split screen is off, use the fades on Timeline > Visualizer Cuts instead.",
         ),
         repeatable=True,
         parent_group="layout",

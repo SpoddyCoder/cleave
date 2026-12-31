@@ -586,7 +586,7 @@ def test_effects_header_and_mixer_help() -> None:
     assert opacity is not None
     assert _says(dict(opacity.topics)["Opacity"], "how strongly the visualizer shows")
     assert layout is not None
-    assert _says(layout.lines, "stack", "split")
+    assert _says(layout.lines, "on top of one another", "split screen")
     assert note is not None
     assert _says(note.lines, "so they do not apply")
 

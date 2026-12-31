@@ -118,7 +118,7 @@ _CLIP_TIMING_SECTION = "Clip timing"
 _GENERATE_HELP = (
     "Builds a new timeline from these settings, replacing the current clips. Each visualizer it arranges then has its own clips, so it no longer follows its stem. Arrangement decides which visualizers play when, Visualizer density how many play, how much of the frame they cover, and how bright, Presets which presets the visualizers play, Switching what happens at each clip edge, and Timing lines the clip edges up with the grid and song markers. Each visualizer whose presets change on each clip gets a preset for every new clip, dealt from its preset list.",
     "Each section is arranged to suit its song marker's type and intensity: how many visualizers play, which one leads, how bright each is, and how often presets change. Back-to-back markers of one type make one longer section, such as a build that rises across all of them. Settings are kept for the rest of the session.",
-    "In split mode every change of visualizers is a wipe. Two or more visualizers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
+    "In a split screen timeline every change of visualizers is a wipe. Two or more visualizers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
     "opacity, preset switching, preset folder, and preset list change the same settings on each visualizer's own pages, so the plan shows as planned. keep current leaves them as they are. Ctrl+Z undoes the changes with the rest of Generate. A locked visualizer keeps its clips, so unlock every visualizer it arranges first.",
     "Placed visualizers, and those above the Post-FX line, are left out: the arrangement treats every visualizer as a full picture. One left out keeps its clips, presets, and settings, and goes on following its stem if it does now.",
 )
@@ -130,7 +130,7 @@ _DENSITY_HELP = (
 )
 _FRAME_FILL_HELP = (
     "How much of the frame the visualizers' new presets cover together. Several presets that each fill the frame wash out when they stack, so Generate picks a fuller one for the visualizer that leads and mostly black ones for the visualizers around it.",
-    "It chooses among the presets in each visualizer's folder, so a folder where every preset fills the frame still gives full ones. Presets Cleave did not come with count as medium. Shown only in stack mode, when some visualizer takes shuffled presets from a folder.",
+    "It chooses among the presets in each visualizer's folder, so a folder where every preset fills the frame still gives full ones. Presets Cleave did not come with count as medium. Shown only when arranging as layered and some visualizer takes shuffled presets from a folder.",
 )
 _FRAME_FILL_OPTION_HELP = {
     "airy": "the most black. The leading visualizer fills part of the frame at most, even in a chorus or drop.",
@@ -145,7 +145,7 @@ _CUE_SNAP_OPTION_HELP = {
     "bars": "move each clip edge to the nearest bar.",
 }
 _TIMELINE_CUTS_HELP = (
-    "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Visualizer Cuts, and Generate turns on the types it uses there. For soft cuts it also turns on shift for crossfade, so a visualizer is half in as its stem comes in. The fades play in stack only: in split the regions wipe on the cut instead.",
+    "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Visualizer Cuts, and Generate turns on the types it uses there. For soft cuts it also turns on shift for crossfade, so a visualizer is half in as its stem comes in. The fades play only with split screen off: with it on the regions wipe on the cut instead.",
     "Every cut type but none also sets how visualizers change preset by themselves. all soft and by song marker turn projectM's hard cuts off on visualizers set to projectM, and gives a soft cut length of 0s the Visualizer Cuts soft fade in, so projectM and timer switches and touching clips blend. mostly soft does the same, but turns projectM's hard cuts on, so projectM still cuts hard on strong beats. all hard turns projectM's hard cuts on and sets soft cut length to 0s on projectM and timer visualizers.",
 )
 _TIMELINE_CUTS_OPTION_HELP = {
@@ -180,16 +180,16 @@ _DIRECTORY_OPTION_HELP = {
     "current": "the folder each visualizer uses now, or any folder below it that holds presets, each as likely as the others. A visualizer whose folder holds only subfolders always gets one of them. A visualizer browsing a favourites collection keeps it.",
 }
 _MODE_HELP = (
-    "How the arrangement brings visualizers in and out. In both modes it follows the song: a visualizer comes in as its stem does and stays off while the stem is silent, overlaps build where the song is fullest, and the busiest visualizer leads. That needs the song's audio analysis; without it, visualizers take turns.",
+    "How the arrangement brings visualizers in and out. Either way it follows the song: a visualizer comes in as its stem does and stays off while the stem is silent, overlaps build where the song is fullest, and the busiest visualizer leads. That needs the song's audio analysis; without it, visualizers take turns.",
 )
 _MODE_OPTION_HELP = {
     "stack": (
         "clips bring whole visualizers in and out, at the opacity each section calls "
-        "for; sets the Layout to stack."
+        "for; turns split screen off."
     ),
     "split": (
         "visualizers wipe in and out of their regions, at every song marker and as "
-        "often as each section's intensity asks; sets the Layout to split."
+        "often as each section's intensity asks; turns split screen on."
     ),
 }
 _MASK_PATTERN_HELP = (
@@ -260,7 +260,7 @@ def _choice_field(
 
 
 def _split_mode(values: FormValues) -> bool:
-    """Whether the draft dialog is set to split mode."""
+    """Whether the draft dialog arranges as split screen."""
     return TIMELINE_PRESET_MODE_OPTIONS[values["mode"]] == "split"
 
 
@@ -354,7 +354,7 @@ class TimelinePresetController:
                 fields=(
                     _choice_field(
                         "mode",
-                        "mode",
+                        "arrange as",
                         TIMELINE_PRESET_MODE_OPTIONS,
                         self.session.layout.mode,
                         timeline_preset_mode_display,
@@ -618,7 +618,7 @@ class TimelinePresetController:
         tl = session.timeline
         slots = generate_slots(session)
         for slot in slots:
-            # Opacity applies only to stacked layers, so only stack mode sets it.
+            # Opacity applies only to stacked layers, so only a layered timeline sets it.
             if tl.timeline_preset_full_opacity and tl.timeline_preset_mode == "stack":
                 session.layers[slot].opacity_pct = FULL_OPACITY_PCT
         choice = tl.timeline_preset_switching
@@ -825,7 +825,7 @@ class TimelinePresetController:
                 whole_bars=tl.timeline_preset_cue_snap == "bars",
                 **builder_kwargs,
             )
-            message = "Generated split timeline"
+            message = "Generated split screen timeline"
         else:
             self.session.layout.mode = "stack"
             built = compose_stack_timeline(
@@ -864,7 +864,7 @@ class TimelinePresetController:
         return message
 
     def _use_split_layout(self) -> None:
-        """Split the Layout, with the dialog's pattern."""
+        """Turn split screen on, with the dialog's pattern."""
         tl = self.session.timeline
         layout = self.session.layout
         layout.mode = "split"

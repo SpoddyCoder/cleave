@@ -8,7 +8,7 @@ Mark where the sections of the song start, and Cleave can arrange the whole time
 
 **Song markers** map the structure of the song: the drop, the chorus, the breakdown. Press **Ctrl+Enter** to drop one at the playhead, or right-click the time ruler or anywhere on a timeline row, clip or gap, and choose **Drop song marker > At playhead** or **Drop song marker > Here** (where you right-clicked). Markers dropped while the song plays allow for your tap latency (see [Markers and recorded clips land late](troubleshooting.md#markers-and-recorded-clips-land-late)). Click a marker, on the time ruler or in a gap on a row, to select it and move the playhead to it. Over a clip, a click selects the clip instead. Its right-click menu also has **Play from marker**.
 
-Markers pay off in three ways: clips snap to them, you can jump between them, and Generate timeline builds its arrangement around them. Every marker inside the song gets a visible change, whatever its type: usually visualizers coming in or out, and where only one visualizer can play, a new preset or, in stack mode, a step in opacity. The one exception is a split project with a single visualizer whose presets do not change on each clip, which has nothing to change.
+Markers pay off in three ways: clips snap to them, you can jump between them, and Generate timeline builds its arrangement around them. Every marker inside the song gets a visible change, whatever its type: usually visualizers coming in or out, and where only one visualizer can play, a new preset or, in a layered timeline, a step in opacity. The one exception is a split screen project with a single visualizer whose presets do not change on each clip, which has nothing to change.
 
 On the timeline strip, each section with a type shows its name on the time ruler when there is room, and a tint on its rows that is fainter the calmer it is and stronger the more intense.
 
@@ -26,8 +26,8 @@ Each marker starts a section that runs to the next marker, or to the end of the 
 | intro | One visualizer, joined by a second as it goes. |
 | verse | Two or three visualizers, changing slowly. |
 | build | Rises from one visualizer to the full stack, brightening as it goes. |
-| chorus | Three visualizers, with an accent on one in stack mode. |
-| drop | Three or four visualizers, changing fast, with an accent on one in stack mode. |
+| chorus | Three visualizers, with an accent on one in a layered timeline. |
+| drop | Three or four visualizers, changing fast, with an accent on one in a layered timeline. |
 | breakdown | One or two visualizers. |
 | bridge | Two or three visualizers, led by a different visualizer than before. |
 | outro | Winds down from two visualizers to one. |
@@ -53,7 +53,7 @@ A marker also has an **intensity**, so a small first chorus and a huge last one 
 | intense | 2 to 4 | Two visualizers at full, the rest close behind. |
 | very intense | 3 or 4 | Three visualizers at full. The only time most of the stack is. |
 
-These are for four visualizers; with six or more, very intense can use five. In a build, a calm marker lowers the rise for its stretch and the next marker carries on from where the build has got to. Under the split layout every visualizer shows at full opacity, so there intensity sets how many visualizers play and how often they change; see [Split mode](#split-mode).
+These are for four visualizers; with six or more, very intense can use five. In a build, a calm marker lowers the rise for its stretch and the next marker carries on from where the build has got to. With split screen on every visualizer shows at full opacity, so there intensity sets how many visualizers play and how often they change; see [Split screen timelines](#split-screen-timelines).
 
 Set it with the **intensity** dropdown on a marker's row on **Timeline > Song Markers**, by pressing **I** on the row, or from **Intensity** in the marker's right-click menu. It takes effect the next time you generate.
 
@@ -83,12 +83,12 @@ The dialog groups its settings under five headings: [Arrangement](#arrangement),
 
 ### Arrangement
 
-**Arrangement** decides which visualizers play when, starting with **mode**:
+**Arrangement** decides which visualizers play when, starting with **arrange as**:
 
-- **stack** brings whole visualizers in and out on top of one another.
-- **split** wipes them in and out of their own regions of the frame, and adds two more settings, **pattern** and **visualizer changes** (see [Split mode](#split-mode)).
+- **layered** brings whole visualizers in and out on top of one another.
+- **split screen** wipes them in and out of their own regions of the frame, and adds two more settings, **pattern** and **visualizer changes** (see [Split screen timelines](#split-screen-timelines)).
 
-It starts on the project's current [Layout](layout-and-mixer.md), and Generate sets the layout to match your choice.
+It starts on what the project's [Layout](layout-and-mixer.md) uses now, and Generate turns split screen on or off to match your choice.
 
 The arrangement follows the song, using its audio analysis. A visualizer comes in on the bar its stem does and leaves when the stem drops out, so a vocal visualizer waits for the vocals. A visualizer whose stem is silent stays off, even if the section asks for more visualizers than are playing. Busier stems come in first and quieter ones go out first. If the song has no audio analysis, visualizers take turns instead, and the message after Generate says so.
 
@@ -104,7 +104,7 @@ Generated clips leave **blend** alone, so each visualizer keeps the blend mode i
 - **mostly soft** puts hard cuts where the music moves on to a new phrase and soft cuts everywhere else. A phrase is 4 bars in a build or a drop and 8 bars in any other section, counted from each song marker, so song markers get hard cuts too. It works with or without song markers.
 - **all hard** makes every clip edge a hard cut.
 
-On a visualizer that changes preset on each clip, a soft cut between touching clips blends one preset into the next, while a hard cut switches at once. Generate turns on the matching cuts on **Timeline > Visualizer Cuts**, so the fades play in stack (in split the regions wipe instead). When it gives clips soft cuts it also turns on their **shift for crossfade**, so a visualizer is half in as its stem comes in; turn it off afterwards if you want visualizers fully in by then.
+On a visualizer that changes preset on each clip, a soft cut between touching clips blends one preset into the next, while a hard cut switches at once. Generate turns on the matching cuts on **Timeline > Visualizer Cuts**, so the fades play with split screen off (with it on the regions wipe instead). When it gives clips soft cuts it also turns on their **shift for crossfade**, so a visualizer is half in as its stem comes in; turn it off afterwards if you want visualizers fully in by then.
 
 Every cut type but **none** also sets how visualizers change preset by themselves, on their Milkdrop Preset page. With **all soft** or **by song marker**, visualizers set to projectM get hard cuts off, and any visualizer that switches presets whose **soft cut length** is 0s gets the Visualizer Cuts soft fade in, so projectM and timer switches and presets on touching clips blend (a soft cut length you have set is kept). **mostly soft** does the same, except that visualizers set to projectM get hard cuts on, so projectM still cuts hard on strong beats. With **all hard**, visualizers set to projectM get hard cuts on, and visualizers set to projectM or timer get a soft cut length of 0s, so every switch is instant.
 
@@ -112,7 +112,7 @@ Every cut type but **none** also sets how visualizers change preset by themselve
 
 **Presets** sets which presets the visualizers play (**preset list**) and where new ones come from (**preset folder**).
 
-Opacity, preset switching, preset folder, and preset list change that setting on every unlocked visualizer, so the plan shows as planned. In split mode opacity is not offered, because a split visualizer always shows at full opacity. Opacity starts on set to 100% and preset switching on timeline clip, so a first Generate shows its plan in full; choose keep current to leave the visualizer's own setting in place. Preset folder starts on my favourites once you have 30 favourites Generate can use, and on anywhere in the library until then; preset list starts on new, shuffled from folder:
+Opacity, preset switching, preset folder, and preset list change that setting on every unlocked visualizer, so the plan shows as planned. Opacity is not offered for split screen, where a visualizer always shows at full opacity. Opacity starts on set to 100% and preset switching on timeline clip, so a first Generate shows its plan in full; choose keep current to leave the visualizer's own setting in place. Preset folder starts on my favourites once you have 30 favourites Generate can use, and on anywhere in the library until then; preset list starts on new, shuffled from folder:
 
 | Setting | Changes the visualizer's | Choices |
 |---|---|---|
@@ -123,7 +123,7 @@ Opacity, preset switching, preset folder, and preset list change that setting on
 
 ### Visualizer density
 
-**Visualizer density** sets how many visualizers play at once (**density**) and, in stack mode, how much of the frame they cover (**frame fill**) and whether they show at full **opacity**.
+**Visualizer density** sets how many visualizers play at once (**density**) and, for a layered timeline, how much of the frame they cover (**frame fill**) and whether they show at full **opacity**.
 
 Some presets light up the whole frame and others leave most of it black. Stack two or three full ones and the picture washes out, so Generate picks a fuller preset for the visualizer that leads and mostly black ones for the visualizers around it. **frame fill** sets how far it goes:
 
@@ -150,15 +150,15 @@ Generate replaces the current timeline and, on visualizers whose presets change 
 
 If one of those visualizers is locked, unlock it first; the same goes for Fill all rows. If Generate fails, a message says why and the timeline stays as it was.
 
-### Stack mode
+### Layered timelines
 
-In stack mode one visualizer leads at full opacity and the others sit back, so the picture stays clear rather than washing out. Visualizers come in, leave, brighten, and dim one at a time, a bar or two apart, except at song markers, where several may change together. With preset switching on timeline clip, visualizers that stay on change preset at markers and every few bars, each on its own beat. The section [types](#marker-types) and [intensities](#intensity) set how many visualizers play and how bright they are.
+In a layered timeline one visualizer leads at full opacity and the others sit back, so the picture stays clear rather than washing out. Visualizers come in, leave, brighten, and dim one at a time, a bar or two apart, except at song markers, where several may change together. With preset switching on timeline clip, visualizers that stay on change preset at markers and every few bars, each on its own beat. The section [types](#marker-types) and [intensities](#intensity) set how many visualizers play and how bright they are.
 
 The music moves that number too. Away from typed sections, one or two visualizers usually play, and three or four overlap only where the song is fuller than usual. After about 12 bars of three or more, the visualizers thin out again. A song that stays much the same all the way through stays at about two. Choruses, drops, and builds keep their visualizers stacked.
 
-### Split mode
+### Split screen timelines
 
-Under the split layout each visualizer gets its own region of the frame, and every time a visualizer comes in or goes out the regions wipe to make room. Split mode is built around those wipes:
+With split screen on each visualizer gets its own region of the frame, and every time a visualizer comes in or goes out the regions wipe to make room. A split screen timeline is built around those wipes:
 
 - Two or more visualizers are on, so the frame is split. A calm or very calm section can drop to a single visualizer filling the frame, most often in a breakdown, at the start of an intro, or as an outro ends (and with only two visualizers, one is on at a time).
 - With four visualizers, a very calm section shows one or two, calm one to three, normal two or three, and intense or very intense three or four. With six or more, the busier intensities show one or two more.
@@ -169,7 +169,7 @@ Under the split layout each visualizer gets its own region of the frame, and eve
 
 The marker type sets how the visualizers move:
 
-| Type | In split mode |
+| Type | In a split screen timeline |
 | --- | --- |
 | intro | Opens out, adding visualizers as it goes. |
 | verse | Steady, mostly trading one visualizer for another. |
@@ -187,7 +187,7 @@ Two more settings show under **Arrangement** in this mode:
 - **pattern:** keep the Regions page's pattern, or choose strips, bars, radial, checker, or plasma.
 - **visualizer changes:** how often visualizers come and go between markers. It sets how long the frame holds still between wipes. With a one-bar transition, fewer changes about every three to six bars in most sections, normal about every two, and more about every one or two. Markers, and the song's big moments, always change if the last wipe has finished.
 
-**density** moves the number of visualizers up or down by about one, as in stack mode.
+**density** moves the number of visualizers up or down by about one, as in a layered timeline.
 
 ---
 
