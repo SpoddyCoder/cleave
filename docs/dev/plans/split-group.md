@@ -2,7 +2,7 @@
 
 Make the split screen one group in the Layers list. Visualizers in the group share the frame in regions. Every other layer is an ordinary one that goes in front of the group or behind it, and the list matches what is drawn.
 
-Status: the [names](#names) are changed and step 1 is built. Its [Washout Guards](#washout-guards) still need checking by eye on real songs. Step 1 stands on its own. Step 2 waits on a [trial with real presets](#trial-first).
+Status: the [names](#names) are changed and step 1 is built. Its [Washout Guards](#washout-guards) still need checking by eye on real songs. The [trial](#trial) for step 2 is done and step 2 is worth building. It is next, and not started.
 
 ---
 
@@ -159,9 +159,21 @@ Parts 2 to 5 ship together. Drawing without the moves, or either without the gua
 
 Gives layers behind the split a use: with **cover** or **screen**, the dark parts of the presets let them show through.
 
-### Trial first
+### Trial
 
-Many presets fill the frame with colour, so little may show through. Before building the interface, hard-code the blend and look at text, and a slow full-frame visualizer, behind splits of several real presets. Try cover, screen, and solid at 70%. If the results are rarely worth using, stop here and keep step 1.
+Done, and worth building. The blend was hard-coded and tried on splits of favourites picked at random: four that leave most of the frame black, four that fill about half of it, and four that fill nearly all. Behind each were large words, then a slow full-frame visualizer. From one frame of each:
+
+| Look | Words behind | Slow visualizer behind |
+| --- | --- | --- |
+| Cover | Look behind the split; readable in parts, mostly lost behind presets that fill the frame | Good behind presets that fill half; barely visible behind full ones; a bright one takes over a dark split |
+| Screen | Readable except over white, but look in front | Strong, and washes out if it is bright |
+| Solid at 70% | Faint but even | Muted, and the whole split is dimmer |
+
+- Half the favourites fill less than 55% of the frame, so there is often room for something to show through.
+- Drawing the split into a buffer and putting that on the frame as a layer works, with hard and feathered regions. With nothing behind, cover and screen gave the same frames as step 1.
+- Not tried: frame rate, HDR, and wipes to or from an empty split.
+
+The trial code is still in, and must not be released. F4 changes the look, and `CLEAVE_SPLIT_TRIAL` sets it for a render. It is [cleave/viz/split_trial.py](../../../cleave/viz/split_trial.py) and the lines marked `TRIAL` in `input_dispatch.py`, `layer_pipeline.py`, and `session.py`. It leaves two gaps that the design below closes: with solid, parts of the frame no visualizer holds darken what is behind, and the guards take no account of a visualizer behind the split.
 
 ### Design
 
@@ -173,7 +185,16 @@ Many presets fill the frame with colour, so little may show through. Before buil
 - The group can now cross the Post-FX line, since drawing it no longer clears the frame. Above the line it is drawn in `finish_content_frame`, after the display transform.
 - The guards can also act when the split itself is blended over a visualizer behind it. The limiter still never dims a single region.
 
-**Done when** each blend mode works on the split in the preview, a render, and an HDR render, with hard and feathered regions, and an ordinary split runs at the same frame rate as before.
+### Build order
+
+1. The two settings, saved with the Layout, in place of the trial's looks. Remove `split_trial.py`, F4, `CLEAVE_SPLIT_TRIAL`, and every line marked `TRIAL`.
+2. The buffer and its alpha, for hard and feathered regions and for wipes, and when to skip it. Then what is marked hidden.
+3. Crossing the Post-FX line: the order rules and refusals from step 1, and drawing above the line.
+4. Washout Guards with a visualizer behind the split.
+5. The **Split screen** card on the Mixer.
+6. Measure 4K preview and render. Then changelog, README, user guide, and help column.
+
+**Done when** each blend mode works on the split in the preview, a render, and an HDR render, with hard and feathered regions, and an ordinary split runs at the same frame rate as before. No trial code is left.
 
 ---
 
