@@ -2,7 +2,7 @@
 
 Make the split screen one group in the Layers list. Visualizers in the group share the frame in regions. Every other layer is an ordinary one that goes in front of the group or behind it, and the list matches what is drawn.
 
-Status: the [names](#names) are changed. The rest is agreed in outline, not started. Step 1 stands on its own. Step 2 waits on a [trial with real presets](#trial-first).
+Status: the [names](#names) are changed and step 1 is built. Its [Washout Guards](#washout-guards) still need checking by eye on real songs. Step 1 stands on its own. Step 2 waits on a [trial with real presets](#trial-first).
 
 ---
 
@@ -99,8 +99,8 @@ With split screen off there is no group, and the list looks as it does today.
 | Move up or Move down on a text layer beside the group | It passes the whole group as one place |
 | **Move into split screen** / **Move out of split screen** in the right-click menu | Into the front of the group, or to just in front of it |
 
-- The gap after the last visualizer in the group is ambiguous. The lower half of that row means in the group, and the upper half of the next row means behind it. The drop line is indented when the layer would join.
-- Text and placed visualizers cannot join. The drop line skips over the group.
+- The gap after the last visualizer in the group is ambiguous. The lower half of that row means in the group, and the upper half of the next row means behind it. The dragged row is indented while it is in the group.
+- Text and placed visualizers cannot join. They pass the group as one place.
 - The visualizer's lock holds it in or out. The Layout lock holds the **Split screen** row. A locked visualizer still moves with the whole group, as others can move past it today.
 - Order and `in_split` change together, so they share one undo step. Extend `layer_order_scope` to cover both.
 - A take refuses all of these except moving text.
@@ -111,7 +111,7 @@ With split screen off there is no group, and the list looks as it does today.
 - **Timeline strip:** no extra row, to save height. A bar down the row headers joins the group. Dragging there follows the same rules.
 - **Visualizer page:** an **in split screen** row, dimmed with the reason while the visualizer is placed or above the line.
 - **Mixer:** already leaves blend mode and opacity off cards in the split, and follows the new rule by itself.
-- **Visualizer Cuts:** fades matter once any visualizer is outside the split. Settle this along with **Visualizer Cuts misleads in split screen** in [todos.md](../todos.md).
+- **Visualizer Cuts:** fades matter once any visualizer is outside the split. While every visualizer is in the split, the page holds only a notice that says so.
 
 ### Washout Guards
 

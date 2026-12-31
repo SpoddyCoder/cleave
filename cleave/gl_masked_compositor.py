@@ -26,7 +26,7 @@ base opacity as 100% before effect pulse, timeline level, and limiter gain.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import moderngl
 import numpy as np
@@ -562,6 +562,26 @@ void main() {
 """
 
 
+# Copies weights into another numbering of the layers; -1 is a layer with none.
+_WEIGHT_RENUMBER_FRAG = f"""
+#version 330
+uniform sampler2DArray source_array;
+uniform int places[{MAX_LAYER_COUNT}];
+uniform int output_layer;
+in vec2 uv;
+out vec4 fragColor;
+
+void main() {{
+    int place = places[output_layer];
+    float weight = 0.0;
+    if (place >= 0) {{
+        weight = texture(source_array, vec3(uv, float(place))).r;
+    }}
+    fragColor = vec4(weight, 0.0, 0.0, 1.0);
+}}
+"""
+
+
 def _ensure_moderngl_draw_state() -> None:
     """Leave fixed-function GL state compatible with moderngl fullscreen draws."""
     glColorMask(True, True, True, True)
@@ -640,6 +660,15 @@ def _active_channels(
         for index, flag in enumerate(active_slots)
         if flag
     ]
+
+
+def _renumbered(fields: np.ndarray, places: tuple[int, ...]) -> np.ndarray:
+    """*fields* with layer i's from place ``places[i]``, and none for -1."""
+    out = np.zeros((len(places), *fields.shape[1:]), dtype=fields.dtype)
+    for index, place in enumerate(places):
+        if place >= 0:
+            out[index] = fields[place]
+    return out
 
 
 def normalised_shares(weights: np.ndarray) -> tuple[float, ...]:
@@ -724,6 +753,8 @@ class GlMaskedCompositor:
         self._layout_mask_vao: moderngl.VertexArray | None = None
         self._checker_weight_prog: moderngl.Program | None = None
         self._checker_weight_vao: moderngl.VertexArray | None = None
+        self._weight_renumber_prog: moderngl.Program | None = None
+        self._weight_renumber_vao: moderngl.VertexArray | None = None
         self._weight_blend_prog: moderngl.Program | None = None
         self._weight_blend_vao: moderngl.VertexArray | None = None
         self._weight_slice_fbo_id: int = 0
@@ -792,6 +823,10 @@ class GlMaskedCompositor:
             self._transition_old_weights is not None
             and self._transition_target_weights is not None
         )
+
+    def wiping(self, song_time_sec: float) -> bool:
+        """Whether a wipe already begun is still closing or opening regions."""
+        return self._transition_in_progress(song_time_sec)
 
     def _transition_in_progress(self, song_time_sec: float) -> bool:
         if not self._has_hard_layout_transition() and not self._has_weight_field_transition():
@@ -923,6 +958,14 @@ class GlMaskedCompositor:
         )
         self._weight_blend_vao = self._ctx.vertex_array(
             self._weight_blend_prog,
+            [(self._quad_buffer, _QUAD_UV_VAO, "in_vert", "in_uv")],
+        )
+        self._weight_renumber_prog = self._ctx.program(
+            vertex_shader=_QUAD_VERT,
+            fragment_shader=_WEIGHT_RENUMBER_FRAG,
+        )
+        self._weight_renumber_vao = self._ctx.vertex_array(
+            self._weight_renumber_prog,
             [(self._quad_buffer, _QUAD_UV_VAO, "in_vert", "in_uv")],
         )
         self._ensure_layer_array()
@@ -1406,6 +1449,7 @@ class GlMaskedCompositor:
         *,
         active_slots: tuple[bool, ...],
         from_slots: tuple[bool, ...],
+        channels: tuple[int, ...] | None = None,
         song_time_sec: float,
         duration: float,
     ) -> None:
@@ -1422,6 +1466,11 @@ class GlMaskedCompositor:
         else:
             old = hard_layout_1d(
                 params.mask_type, from_slots, params.density, params.invert
+            )
+        if channels is not None:
+            now = {old_place: index for index, old_place in enumerate(channels)}
+            old = replace(
+                old, layers=tuple(now.get(layer, EMPTY_LAYER) for layer in old.layers)
             )
         target = hard_layout_1d(
             params.mask_type, active_slots, params.density, params.invert
@@ -1444,57 +1493,80 @@ class GlMaskedCompositor:
         *,
         active_slots: tuple[bool, ...],
         from_slots: tuple[bool, ...],
+        channels: tuple[int, ...] | None,
         song_time_sec: float,
         duration: float,
     ) -> None:
-        # A layer added or removed on this frame changes the slot count.
-        from_slots = (from_slots + (False,) * layer_count)[:layer_count]
+        """Wipe from the weights of *from_slots* to those of *active_slots*, over
+        *layer_count* layers. Any past *active_slots* only wipe out."""
+        new_count = len(active_slots)
+        if channels is None:
+            channels = tuple(range(layer_count))
+        old_count = len(from_slots)
         width = max(1, self.content_width // _TRANSITION_GEN_DIVISOR)
         height = max(1, self.content_height // _TRANSITION_GEN_DIVISOR)
-        channels = {
-            *_active_channels(from_slots, layer_count, params.invert),
-            *_active_channels(active_slots, layer_count, params.invert),
-        }
-        old_tex = self._new_weight_array(width, height, layer_count)
+        old_live = frozenset(_active_channels(from_slots, old_count, params.invert))
         if self._has_weight_field_transition() and self._transition_in_progress(
             song_time_sec
         ):
-            blended = self._blended_transition_weights(song_time_sec)
-            old_fields = np.zeros((layer_count, *blended.shape[1:]))
-            kept = min(layer_count, blended.shape[0])
-            old_fields[:kept] = blended[:kept]
-            channels |= self._transition_channels
+            old_fields = self._blended_transition_weights(song_time_sec)
+            old_live = self._transition_channels
+            assert self._transition_old_tex is not None
+            old_count = self._transition_old_tex.layers
+            old_tex = self._new_weight_array(width, height, old_count)
             self._blend_transition_textures(old_tex, song_time_sec)
         else:
             settled = self._mask_cache_key == _mask_cache_key(
                 params,
                 gen_width=self.content_width,
                 gen_height=self.content_height,
-                layer_count=layer_count,
+                layer_count=old_count,
                 active_slots=from_slots,
             )
             if settled and self._current_weight_fields is not None:
                 old_fields = self._current_weight_fields
             else:
-                old_fields = self._share_fields(layer_count, params, from_slots)
+                old_fields = self._share_fields(old_count, params, from_slots)
+            old_tex = self._new_weight_array(width, height, old_count)
             self._generate_field_weights_gpu(old_tex, params, from_slots)
-        target_tex = self._new_weight_array(width, height, layer_count)
+        places = tuple(place if place < old_count else -1 for place in channels)
+        new_places = tuple(i if i < new_count else -1 for i in range(layer_count))
+        target_tex = self._new_weight_array(width, height, new_count)
         self._generate_field_weights_gpu(target_tex, params, active_slots)
+        target_fields = self._share_fields(new_count, params, active_slots)
         self._release_transition_textures()
-        self._transition_old_tex = old_tex
-        self._transition_target_tex = target_tex
+        self._transition_old_tex = self._renumbered_texture(old_tex, places)
+        self._transition_target_tex = self._renumbered_texture(target_tex, new_places)
         self._transition_old_layout = None
         self._transition_target_layout = None
-        self._transition_old_weights = old_fields
-        self._transition_target_weights = self._share_fields(
-            layer_count, params, active_slots
-        )
-        self._transition_channels = frozenset(channels)
+        self._transition_old_weights = _renumbered(old_fields, places)
+        self._transition_target_weights = _renumbered(target_fields, new_places)
+        self._transition_channels = frozenset(
+            index for index, place in enumerate(places) if place in old_live
+        ) | frozenset(_active_channels(active_slots, new_count, params.invert))
         self._transition_params = params
         self._transition_start = float(song_time_sec)
         self._transition_duration = duration
         self._transition_active_slots = active_slots
         self._mask_cache_key = None
+
+    def _renumbered_texture(
+        self, source: moderngl.TextureArray, places: tuple[int, ...]
+    ) -> moderngl.TextureArray:
+        """*source*, or in its place one with layer i's weights from its
+        ``places[i]``, and none for -1."""
+        if places == tuple(range(source.layers)):
+            return source
+        prog = self._weight_renumber_prog
+        assert prog is not None
+        assert self._weight_renumber_vao is not None
+        target = self._new_weight_array(*source.size[:2], len(places))
+        source.use(1)
+        prog["source_array"].value = 1
+        prog["places"].value = places + (-1,) * (MAX_LAYER_COUNT - len(places))
+        self._render_weight_slices(target, prog, self._weight_renumber_vao)
+        source.release()
+        return target
 
     def _blend_transition_textures(
         self, target: moderngl.TextureArray, song_time_sec: float
@@ -1530,6 +1602,7 @@ class GlMaskedCompositor:
         params: SplitMaskParams,
         *,
         active_slots: tuple[bool, ...],
+        held: int,
         song_time_sec: float,
         transition: MaskTransition | None,
     ) -> None:
@@ -1541,6 +1614,8 @@ class GlMaskedCompositor:
             raise ValueError(
                 f"active_slots length {len(active_slots)} != layer_count {layer_count}"
             )
+        # Layers that only wipe out have no place in the layout it settles on.
+        active_slots = active_slots[: layer_count - held]
 
         if self._transition_in_progress(song_time_sec) and not self._transition_matches_params(
             params
@@ -1555,6 +1630,7 @@ class GlMaskedCompositor:
                     params,
                     active_slots=active_slots,
                     from_slots=transition.from_slots,
+                    channels=transition.channels,
                     song_time_sec=transition.start_sec,
                     duration=transition.duration,
                 )
@@ -1564,6 +1640,7 @@ class GlMaskedCompositor:
                     params,
                     active_slots=active_slots,
                     from_slots=transition.from_slots,
+                    channels=transition.channels,
                     song_time_sec=transition.start_sec,
                     duration=transition.duration,
                 )
@@ -1574,6 +1651,7 @@ class GlMaskedCompositor:
             self._mask_cache_key = None
             return
 
+        layer_count -= held
         fields: np.ndarray | None = None
         if self._has_weight_field_transition() or self._has_hard_layout_transition():
             if (
@@ -1672,7 +1750,8 @@ class GlMaskedCompositor:
         return opacities
 
     def region_shares(self, song_time_sec: float) -> tuple[float, ...] | None:
-        """Each layer's share of the frame, in layer order, summing to 1.
+        """Each layer's share of the frame, in the order they were composited,
+        summing to 1.
 
         Read from the weight fields the last composite used, or from the
         morph in progress. None before the first split composite.
@@ -1727,28 +1806,29 @@ class GlMaskedCompositor:
         live = [bool(flag) for flag in flags]
         n = len(live)
         if transition is not None and transition.duration > 0.0:
-            for index, flag in enumerate(transition.from_slots):
-                if index < n and flag:
-                    live[index] = True
+            for index in range(n):
+                place = transition.place_before(index)
+                if 0 <= place < len(transition.from_slots):
+                    live[index] = live[index] or bool(transition.from_slots[place])
         # A clear (a seek, or a cut) drops the wipe this frame's composite
         # would otherwise still draw, so its departing slots are not live.
         clearing = transition is not None and transition.kind == "clear"
         if not clearing and self._transition_in_progress(song_time_sec):
+            holding: frozenset[int] = frozenset()
             if self._has_hard_layout_transition():
                 assert self._transition_old_layout is not None
                 assert self._transition_target_layout is not None
-                layout = lerp_hard_layout_1d(
+                holding = lerp_hard_layout_1d(
                     self._transition_old_layout,
                     self._transition_target_layout,
                     self._transition_amount(song_time_sec),
-                )
-                for slot in layout.occupied_slots():
-                    if 0 <= slot < n:
-                        live[slot] = True
+                ).occupied_slots()
             elif self._has_weight_field_transition():
-                for index in self._transition_channels:
-                    if index < n:
-                        live[index] = True
+                holding = self._transition_channels
+            for index in range(n):
+                # A wipe about to start replaces this one, which has the old numbering.
+                place = index if transition is None else transition.place_before(index)
+                live[index] = live[index] or place in holding
         return tuple(live)
 
     def composite(self, request: LayerCompositeRequest) -> None:
@@ -1776,6 +1856,7 @@ class GlMaskedCompositor:
                 layers,
                 params,
                 active_slots=resolved_active,
+                held=request.held,
                 song_time_sec=request.song_time_sec,
                 transition=request.transition,
             )
@@ -1785,6 +1866,7 @@ class GlMaskedCompositor:
                 layers,
                 params,
                 active_slots=resolved_active,
+                held=request.held,
                 song_time_sec=request.song_time_sec,
                 transition=request.transition,
             )
@@ -1796,6 +1878,7 @@ class GlMaskedCompositor:
         params: SplitMaskParams,
         *,
         active_slots: tuple[bool, ...],
+        held: int,
         song_time_sec: float,
         transition: MaskTransition | None,
     ) -> None:
@@ -1825,6 +1908,7 @@ class GlMaskedCompositor:
                 layer_count,
                 params,
                 active_slots=active_slots,
+                held=held,
                 song_time_sec=song_time_sec,
                 transition=transition,
             )
@@ -1877,6 +1961,7 @@ class GlMaskedCompositor:
         params: SplitMaskParams,
         *,
         active_slots: tuple[bool, ...],
+        held: int,
         song_time_sec: float,
         transition: MaskTransition | None,
     ) -> None:
@@ -1906,6 +1991,7 @@ class GlMaskedCompositor:
                 layer_count,
                 params,
                 active_slots=active_slots,
+                held=held,
                 song_time_sec=song_time_sec,
                 transition=transition,
             )
@@ -2050,6 +2136,7 @@ class GlMaskedCompositor:
         self._release_layer_tex_cache()
         self._release_layer_array()
         for attr in (
+            "_weight_renumber_vao",
             "_weight_blend_vao",
             "_checker_weight_vao",
             "_layout_mask_vao",
@@ -2068,6 +2155,7 @@ class GlMaskedCompositor:
             self._quad_buffer.release()
             self._quad_buffer = None
         for attr in (
+            "_weight_renumber_prog",
             "_weight_blend_prog",
             "_checker_weight_prog",
             "_layout_mask_prog",

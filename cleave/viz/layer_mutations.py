@@ -55,7 +55,14 @@ from cleave.viz.session import (
     TuningSession,
     set_layer_stem,
 )
-from cleave.viz.take_waits import CHANGE_PRESETS, SOLO_LAYER, wait_text, waits_for_take
+from cleave.viz.split_group import placing_renumbers, set_placed
+from cleave.viz.take_waits import (
+    CHANGE_PRESETS,
+    PLACE_VISUALIZER,
+    SOLO_LAYER,
+    wait_text,
+    waits_for_take,
+)
 
 
 def move_layer_browse(
@@ -465,11 +472,16 @@ class LayerMutations:
         )
 
     def set_placed(self, slot: str, placed: bool) -> None:
-        """Draw *slot* in its box, or over the full frame. The box is kept."""
+        """Draw *slot* in its box, or over the full frame. The box is kept. With
+        split screen on this takes it out of the group, or puts it back."""
+        if placing_renumbers(self.session, slot, placed) and waits_for_take(
+            self.session, PLACE_VISUALIZER, self._notify
+        ):
+            return
         with self._recording_placement(
             slot, "Place visualizer" if placed else "Unplace visualizer"
         ):
-            self.session.layers[slot].placed = placed
+            set_placed(self.session, slot, placed)
 
     def _set_box(self, slot: str, label: str, part: str, **changes: float) -> None:
         layer = self.session.layers[slot]

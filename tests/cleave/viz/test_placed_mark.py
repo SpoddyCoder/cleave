@@ -91,7 +91,7 @@ def test_the_title_drops_the_placed_icon_when_it_would_run_into_the_tabs() -> No
 
 
 def test_tooltip_says_a_placed_layer_is_not_in_the_split() -> None:
-    assert "not part of it" in placed_mark_tooltip(split=True)
+    assert "not part of the split screen" in placed_mark_tooltip(split=True)
     assert "split" not in placed_mark_tooltip(split=False)
 
 

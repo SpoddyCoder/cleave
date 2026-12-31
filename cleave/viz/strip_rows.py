@@ -22,6 +22,7 @@ from typing import Literal
 from cleave.layer_names import visualizer_label
 from cleave.layer_order import (
     POST_FX_LINE,
+    arrangement,
     text_layer_id_of,
     text_layer_key,
 )
@@ -29,6 +30,8 @@ from cleave.viz.session import TuningSession, is_preset_curation_mode
 from cleave.viz.text_items import find_text_layer, text_layer_label
 
 LayerType = Literal["visualizer", "text"]
+# After the split screen's row in a list while no visualizer is in it.
+EMPTY_SPLIT_HINT = "drag a visualizer in"
 
 
 @dataclass(frozen=True)
@@ -113,11 +116,13 @@ def rows_like(session: TuningSession, key: str) -> tuple[str, ...]:
     return text_row_keys(session) if is_text_key(key) else session.layer_z_order
 
 
-def row_place(session: TuningSession, key: str) -> int | None:
-    """Where the layer *key* names, or the Post-FX line, is in the whole order,
-    from the front, or None when it is gone. The line has a place of its own."""
-    order = session.layer_order
-    return order.index(key) if key in order else None
+def listed_keys(session: TuningSession) -> tuple[str, ...]:
+    """Every row of a list of the layers, front to back: the layers, the Post-FX
+    line, and while split screen is on ``SPLIT_SCREEN``, just in front of the
+    visualizers in it."""
+    if is_preset_curation_mode(session.settings.editor_mode):
+        return session.layer_z_order
+    return arrangement(session.layer_order, session.split_group).listed()
 
 
 def strip_line_row(session: TuningSession) -> int | None:

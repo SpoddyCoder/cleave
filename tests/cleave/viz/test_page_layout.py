@@ -105,8 +105,12 @@ _EACH_GROUP = pytest.mark.parametrize(("page", "group"), _all_groups(), ids=_gro
 
 @pytest.mark.parametrize("page", sorted(_PAGES.keys() - _LIST_PAGES))
 def test_every_setting_sits_under_a_heading(page: str) -> None:
-    # A clip's page says why it has no settings while several are selected.
-    assert set(_leaves(_PAGES[page])) <= {RowKind.TEXT_CLIP_SEVERAL_NOTE}
+    # A clip's page says why it has no settings while several are selected, and
+    # Visualizer Cuts while every visualizer is in the split screen.
+    assert set(_leaves(_PAGES[page])) <= {
+        RowKind.TEXT_CLIP_SEVERAL_NOTE,
+        RowKind.TIMELINE_CUTS_NOTICE,
+    }
     assert _PAGES[page].append_dynamic_children is None
 
 

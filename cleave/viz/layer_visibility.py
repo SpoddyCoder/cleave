@@ -381,6 +381,16 @@ def _empty_row_texts(
     return texts
 
 
+def _split_rows(session: TuningSession) -> tuple[int, int] | None:
+    group = session.split_group
+    keys = strip_row_keys(session)
+    if not group or group[0] not in keys or is_preset_curation_mode(
+        session.settings.editor_mode
+    ):
+        return None
+    return keys.index(group[0]), keys.index(group[-1])
+
+
 def build_timeline_view_state(
     session: TuningSession,
     position_sec: float,
@@ -442,6 +452,8 @@ def build_timeline_view_state(
         empty_rows=_empty_row_texts(session, rows, text_rows, duration_sec),
         locked_rows=frozenset(layer.key for layer in layers if layer.locked),
         dimmed_slots=_strip_dimmed_slots(session),
+        hidden_rows=frozenset(session.behind_split),
+        split_rows=_split_rows(session),
         position_sec=position_sec,
         duration_sec=duration_sec,
         focus_row=focus_row,

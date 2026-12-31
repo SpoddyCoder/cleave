@@ -277,3 +277,55 @@ def test_a_handle_drags_a_layer_and_the_line(
         assert session.layer_order == [A, "layer_1", LINE, "layer_2"]
         # The page stays open through all of it.
         assert controls.shell_focus.selected_id == "layers"
+
+
+@pytest.mark.parametrize("empty", [False, True])
+def test_a_drag_goes_into_the_split_screen_and_out(
+    controls, monkeypatch: pytest.MonkeyPatch, empty: bool
+) -> None:
+    session = controls.session
+    session.layers["layer_1"].in_split = False
+    session.layers["layer_2"].in_split = not empty
+    session.layout.mode = "split"
+    split_row = RowDescriptor(RowKind.LAYERS_SPLIT_SCREEN)
+    handles: dict[str, tuple[float, float]] = {}
+    with _shell(controls, monkeypatch) as (host, frame):
+        row_drag = host.inspector._row_drag
+        real = row_drag.draw_layer_handle
+
+        def record(kind, key, x, band, **kwargs):
+            if kind == DRAG_LAYER_LIST:
+                handles[key] = (x + 4.0, 0.5 * (band[0] + band[1]))
+            return real(kind, key, x, band, **kwargs)
+
+        row_drag.draw_layer_handle = record
+        frame()
+
+        def drag(desc: RowDescriptor, onto: RowDescriptor, past: float) -> None:
+            start = handles[desc.slot]
+            _x, onto_y, _w, onto_h = host.inspector.row_rects[onto][0]
+            end = (start[0], round(onto_y + onto_h * past))
+            _send(
+                host, frame, _motion(start), _button(pygame.MOUSEBUTTONDOWN, start)
+            )
+            _send(host, frame, _motion(end), _motion(end))
+            _send(host, frame, _button(pygame.MOUSEBUTTONUP, end))
+            frame()
+
+        if empty:
+            drag(VIZ_1, split_row, 0.9)
+            assert session.split_group == ("layer_1",)
+        else:
+            drag(VIZ_1, VIZ_2, 0.3)
+            assert session.split_group == ("layer_1", "layer_2")
+            drag(VIZ_1, TEXT, 0.9)
+            assert session.split_group == ("layer_2",)
+
+
+def test_the_visualizer_cuts_notice_draws(
+    controls, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    controls.session.layout.mode = "split"
+    controls.navigator.select("timeline.visualizer_cuts")
+    with _shell(controls, monkeypatch) as (_host_, frame):
+        frame()

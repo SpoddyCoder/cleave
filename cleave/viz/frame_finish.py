@@ -105,7 +105,7 @@ def finish_content_frame(
         hr = session.layout.highlight_rolloff
         if (
             sections_on
-            and highlight_rolloff_active(session.layout)
+            and highlight_rolloff_active(session)
             and hr.mode == "composite"
         ):
             core.post_process.apply_highlight_rolloff(
@@ -121,7 +121,7 @@ def finish_content_frame(
         cb = session.layout.chroma_boost
         if (
             sections_on
-            and chroma_boost_active(session.layout)
+            and chroma_boost_active(session)
             and cb.mode == "composite"
         ):
             core.post_process.apply_chroma_boost(

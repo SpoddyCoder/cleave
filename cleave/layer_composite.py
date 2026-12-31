@@ -32,7 +32,8 @@ if TYPE_CHECKING:
 class LayerCompositeRequest:
     """One stack composite into a content FBO.
 
-    ``layers`` are in z-order (first = topmost, matching ``session.layer_z_order``).
+    ``layers`` are in z-order (first = topmost). With a ``mask`` they are the split
+    screen's, front to back, then ``held`` more that have left it and only wipe out.
     ``mask`` is ``None`` for the unmasked path. ``transition`` is set only when
     the active slot set changed; an in-flight wipe continues from stored state
     and ``song_time_sec``.
@@ -43,6 +44,7 @@ class LayerCompositeRequest:
     color_format: GlColorFormat
     mask: SplitMaskParams | None = None
     active_slots: tuple[bool, ...] | None = None
+    held: int = 0
     song_time_sec: float = 0.0
     transition: MaskTransition | None = None
     shader_blend: LayerShaderBlend | None = None

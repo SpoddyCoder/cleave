@@ -413,8 +413,7 @@ class MixerMeters:
             return
         output.shares = tuple(
             (slot, shares[index] if index < len(shares) else 0.0)
-            for index, slot in enumerate(session.layer_z_order)
-            if session.layer_in_split(slot)
+            for index, slot in enumerate(session.split_group or ())
         )
 
     def update(
@@ -433,8 +432,8 @@ class MixerMeters:
 
         *now* is a wall clock in seconds.
 
-        *limiter* is the limiter's state while it is live, and *shares* each
-        layer's share of the frame (layer order) under split.
+        *limiter* is the limiter's state while it is live, and *shares* the share
+        of the frame of each visualizer in the split screen, front to back.
         """
         dt = 0.0 if self._last_now is None else now - self._last_now
         self._last_now = now

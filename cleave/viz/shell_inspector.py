@@ -757,6 +757,21 @@ def _heading_right_x() -> float:
     )
 
 
+def _draw_notice(text: str) -> None:
+    """*text* after the amber notice icon, wrapped in the panel's width."""
+    pal = palette()
+    line_h = imgui.get_text_line_height()
+    top = imgui.get_cursor_screen_pos()
+    band = (top.y, top.y + line_h)
+    box = icon_box(top.x, band)
+    paint_box(box, PROBLEM_GLYPH, color=pal.on_notice, fill=pal.notice_bg)
+    lead = box[2] + icon_gap()
+    imgui.set_cursor_screen_pos(imgui.ImVec2(top.x + lead, top.y))
+    imgui.push_text_wrap_pos(0.0)
+    imgui.text_colored(rgba(pal.value), text)
+    imgui.pop_text_wrap_pos()
+
+
 def _draw_heading_with_value(label: str, value: str) -> None:
     """A subheading, then its value in the same colour where a row's value sits."""
     right = _heading_right_x()
@@ -807,26 +822,26 @@ class InspectorPanel:
         focus = self._ctx.controls.shell_focus
         state = frame.view_state
         session = self._ctx.controls.session
-        row_slot = timeline_row_slot_of(focus.selected_id)
+        row_slot = timeline_row_slot_of(focus.page_id)
         nodes = (
-            page_nodes(session, focus.selected_id, frame.nav_nodes)
-            if row_slot is None and not is_config_page(focus.selected_id)
+            page_nodes(session, focus.page_id, frame.nav_nodes)
+            if row_slot is None and not is_config_page(focus.page_id)
             else frame.nav_nodes
         )
         if row_slot is not None:
             title = timeline_row_title(session, row_slot)
-        elif is_text_clip_page(focus.selected_id):
+        elif is_text_clip_page(focus.page_id):
             title = text_clip_page_title(
-                session, focus.selected_id, state.position_sec
+                session, focus.page_id, state.position_sec
             )
         else:
-            title = inspector_title(nodes, focus.selected_id)
-        self._page_status = page_status(session, focus.selected_id, nodes)
-        toggles = page_toggles(session, focus.selected_id, nodes)
+            title = inspector_title(nodes, focus.page_id)
+        self._page_status = page_status(session, focus.page_id, nodes)
+        toggles = page_toggles(session, focus.page_id, nodes)
         # A new clip on the same strip row is new content, so it swipes too.
         clip_serial = session.timeline.selected_clip_serial
         attention_key = (
-            focus.selected_id if row_slot is None else (focus.selected_id, clip_serial)
+            focus.page_id if row_slot is None else (focus.page_id, clip_serial)
         )
         # With the highlight off, the title draws with its bar already in, unmoving.
         elapsed = (
@@ -843,13 +858,13 @@ class InspectorPanel:
         # page with no icon line pulls it up by that line instead.
         line_gap = title_bar_gap()
         button_rects: dict[str, tuple[float, float, float, float]] = {}
-        tabs = page_tabs(session, focus.selected_id)
-        crumb_targets = title_crumb_targets(focus.selected_id, title)
+        tabs = page_tabs(session, focus.page_id)
+        crumb_targets = title_crumb_targets(focus.page_id, title)
         buttons = page_toggle_buttons(toggles, self._page_status)
         subtitle = None if row_slot is None else selected_clip_span(state, row_slot)
         icon_line = has_icon_line(buttons, tabs, subtitle)
         clip_row = next(
-            (row for row in build_inspector_rows(state, focus.selected_id) if row.buttons),
+            (row for row in build_inspector_rows(state, focus.page_id) if row.buttons),
             None,
         )
         clip_buttons = (
@@ -903,7 +918,7 @@ class InspectorPanel:
         imgui.set_cursor_screen_pos(
             imgui.ImVec2(cursor.x, cursor.y + ui_chrome_px(_TITLE_RULE_GAP_PX))
         )
-        if page_section(state, focus.selected_id) is LAYOUT_MIXER_SECTION:
+        if page_section(state, focus.page_id) is LAYOUT_MIXER_SECTION:
             self.heading_hits, pressed_heading = _draw_column_headings(
                 self._mixer.column_headings(state),
                 title_rule_y,
@@ -920,7 +935,7 @@ class InspectorPanel:
                 )
         else:
             self.heading_hits = ()
-            if page_section(state, focus.selected_id) is SONG_MARKERS_SECTION:
+            if page_section(state, focus.page_id) is SONG_MARKERS_SECTION:
                 _draw_column_headings(song_marker_headings(state), title_rule_y)
         self.values.choice_rects = {}
         self.row_rects = {}
@@ -933,7 +948,7 @@ class InspectorPanel:
         _begin_inspector_rows()
         try:
             with padded_rows():
-                rows = build_inspector_rows(state, focus.selected_id)
+                rows = build_inspector_rows(state, focus.page_id)
                 # The clip buttons are in the title.
                 self._draw_rows(state, [row for row in rows if not row.buttons])
             self._row_drag.finish(DRAG_PRESET)
@@ -1108,6 +1123,9 @@ class InspectorPanel:
                 return
             spec = row_spec(desc.kind)
             label = row_label(state, desc)
+            if spec.present_style is RowPresentStyle.NOTICE:
+                _draw_notice(label)
+                return
             if desc.kind is RowKind.PRESETS_LIBRARY_TAG:
                 label = _fit_tag_label(label, format_row_value(state, desc))
             if row.is_heading:
@@ -1204,7 +1222,7 @@ class InspectorPanel:
                     hovered=imgui.is_item_hovered(),
                 )
                 if look.selected:
-                    selected_id = self._ctx.controls.shell_focus.selected_id
+                    selected_id = self._ctx.controls.shell_focus.page_id
                     self._follow.follow((selected_id, desc))
         finally:
             imgui.pop_style_color()
@@ -1575,7 +1593,7 @@ class InspectorPanel:
         if tooltip is not None and imgui.is_item_hovered():
             show_tooltip(tooltip(state, desc))
         if selected:
-            self._follow.follow((focus.selected_id, desc))
+            self._follow.follow((focus.page_id, desc))
         if part is not None:
             focused = replace(row, descriptor=desc)
             self._clicked_clip = desc
@@ -1633,7 +1651,7 @@ class InspectorPanel:
                     int(high.y - low.y),
                 )
             if selected:
-                self._follow.follow((focus.selected_id, command_id))
+                self._follow.follow((focus.page_id, command_id))
             if clicked:
                 self._ctx.controls.inspector.focus_command(row, command_id)
                 if enabled or inspector_command_says_why(ctx, command_id):

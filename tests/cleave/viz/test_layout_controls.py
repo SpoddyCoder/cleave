@@ -9,6 +9,7 @@ from cleave.signals import Signals
 from cleave.song_tempo import SongTempo, song_tempo_from_signals
 from cleave.viz.layout_controls import LayoutControls
 from cleave.viz.session import TuningSession
+from tests.support.viz import make_controls
 
 _TEMPO = SongTempo(beat_sec=0.5, bar_sec=2.0)
 
@@ -94,7 +95,7 @@ def test_per_layer_rolloff_follows_the_mode_while_paused() -> None:
 
     from cleave.viz.stack_bindings import StackBindings
 
-    session = TuningSession(layer_order=[])
+    session = make_controls(("layer_1",)).session
     session.layout.highlight_rolloff.mode = "per_layer"
     changes = MagicMock()
     controls = LayoutControls(
@@ -119,7 +120,7 @@ def test_per_layer_chroma_boost_follows_the_mode_while_paused() -> None:
 
     from cleave.viz.stack_bindings import StackBindings
 
-    session = TuningSession(layer_order=[])
+    session = make_controls(("layer_1",)).session
     session.layout.chroma_boost.mode = "per_layer"
     rolloff = MagicMock()
     chroma = MagicMock()

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
@@ -59,6 +60,8 @@ class PersistCtx:
     cfg_dir: Path | None = None
     # Off leaves the clips of the text layers out.
     text_clips: bool = True
+    # Per visualizer, whether it is in the split screen, in place of the session's.
+    in_split: Mapping[str, bool] = field(default_factory=dict)
 
 
 def as_mapping(data: Any, label: str) -> dict[str, Any]:

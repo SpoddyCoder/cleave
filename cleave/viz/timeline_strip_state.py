@@ -94,6 +94,11 @@ class TimelineViewState:
     # Rows, of layers and text, whose own lock holds their clips. ``locked`` is
     # the timeline's, which holds every row's.
     locked_rows: frozenset[str] = frozenset()
+    # Rows, of layers and text, that the split screen hides, drawn grey.
+    hidden_rows: frozenset[str] = frozenset()
+    # The first and last rows of the visualizers in the split screen, which a bar
+    # beside them joins. None while it is off or has none.
+    split_rows: tuple[int, int] | None = None
     # Layer rows drawn grey: off, or hidden by another layer's solo.
     dimmed_slots: frozenset[str] = frozenset()
     clip_selection: ClipSelection = EMPTY_SELECTION

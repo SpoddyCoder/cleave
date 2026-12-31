@@ -1,15 +1,18 @@
 """Context menu items for every type of layer: what Add layer offers, Rename,
-Move up and Move down, and the move across the Post-FX line."""
+Move up and Move down, the move across the Post-FX line, and into or out of the
+split screen. The split screen's own row has the first two."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
+from cleave.layer_order import SPLIT_SCREEN
+
 from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
 from cleave.viz.layer_row_controls import LayerRowControls
 from cleave.viz.session import TuningSession
-from cleave.viz.strip_rows import LayerType, row_place
+from cleave.viz.strip_rows import LayerType, is_text_key
 
 # Each opens a dialog first, so they end in an ellipsis.
 _ADD_LABELS: tuple[tuple[LayerType, str], ...] = (
@@ -61,20 +64,22 @@ def rename_item(
 def move_items(
     layers: LayerRowControls, key: str, id_prefix: str
 ) -> tuple[ContextMenuItem, ...]:
-    """Move the layer *key* names one place, or to the other side of the Post-FX
-    line. Empty for a layer that is gone. A take holds the visualizers' order,
-    since their numbers play it."""
+    """Move the layer *key* names, or the split screen, one place. A layer can
+    also go to the other side of the Post-FX line, and a visualizer into or out
+    of the split screen while it is on. Empty for a layer that is gone, and for
+    an empty split screen. A take holds the visualizers' order, since their
+    numbers play it."""
     session = layers.session
-    place = row_place(session, key)
-    if place is None:
+    if key != SPLIT_SCREEN and key not in session.layer_order:
+        return ()
+    if key == SPLIT_SCREEN and not session.split_group:
         return ()
     held = layers.move_refusal(key)
-    last = place == len(session.layer_order) - 1
 
     def item(
-        label: str, run: Callable[[], None], at_end: str | None = None
+        label: str, run: Callable[[], None], refused: str | None = None
     ) -> ContextMenuItem:
-        hint = held or at_end
+        hint = held or refused
         return ContextMenuItem(
             id=f"{id_prefix}.{label.lower().replace(' ', '_').replace('-', '_')}",
             label=label,
@@ -83,17 +88,21 @@ def move_items(
             hint=hint,
         )
 
+    items = [
+        item("Move up", lambda: layers.step(key, -1), layers.step_refusal(key, -1)),
+        item("Move down", lambda: layers.step(key, 1), layers.step_refusal(key, 1)),
+    ]
+    if key == SPLIT_SCREEN:
+        return tuple(items)
     other_side = "below" if session.above_post_fx(key) else "above"
-    return (
-        item(
-            "Move up",
-            lambda: layers.step(key, -1),
-            None if place else "Already at the front",
-        ),
-        item(
-            "Move down",
-            lambda: layers.step(key, 1),
-            "Already at the back" if last else None,
-        ),
-        item(f"Move {other_side} Post-FX", lambda: layers.cross_line(key)),
-    )
+    items.append(item(f"Move {other_side} Post-FX", lambda: layers.cross_line(key)))
+    if session.layout.split and not is_text_key(key):
+        inside = session.layer_in_split(key)
+        items.append(
+            item(
+                f"Move {'out of' if inside else 'into'} split screen",
+                lambda: layers.set_in_split(key, not inside),
+                layers.in_split_refusal(key),
+            )
+        )
+    return tuple(items)

@@ -439,6 +439,13 @@ class StripLayout:
             self.padding, row_y, self.rows_right - self.padding, self.row_h
         )
 
+    def split_bar_rect(self, first: int, last: int) -> pygame.Rect:
+        """The bar beside rows *first* to *last*, in the room left of the rows."""
+        width = max(2, self.padding // 4)
+        top = self.row_y(first)
+        bottom = self.row_y(last) + self.row_h
+        return pygame.Rect((self.padding - width) // 2, top, width, bottom - top)
+
     def bar_rect(self, row_y: int) -> pygame.Rect:
         """The level bar of the row at *row_y*, inset from the row's top and bottom."""
         inset = timeline_ui_metrics().bar_vertical_inset

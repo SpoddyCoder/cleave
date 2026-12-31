@@ -43,7 +43,7 @@ These act on the highlighted row, or on the part of the show whose page is open.
 | S | Solo a visualizer. |
 | L | Lock or unlock a layer of any type, or all of Layout, Timeline, or Post-FX. |
 | V | On text, [hold all text on screen](text.md#text-layers), or let it go. |
-| M | Pick up a layer of any type, or a preset list entry; Up/Down moves it, and M puts it down. On a [Mixer](layout-and-mixer.md#mixer) card, M mutes instead. |
+| M | Pick up a layer of any type, the split screen, or a preset list entry; Up/Down moves it, and M puts it down. On a [Mixer](layout-and-mixer.md#mixer) card, M mutes instead. |
 | P | Add the preset you are looking at to the visualizer's preset list, while preset switching is on. |
 | F / B / T | Favourite, blacklist, or tag the highlighted preset. |
 | I | Open the intensity list of a song marker. |

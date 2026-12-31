@@ -78,7 +78,7 @@ def post_fx_side_row_spec(*, parent_group: str) -> RowSpec:
         help_entries=(("Enter", "open Post-FX"),),
         help_description=(
             "Whether Post-FX and the Washout Guards change this layer. They apply to the layers below the Post-FX line in the navigator, and skip the ones above it. Drag the layer across the line, or right-click it, to change sides.",
-            "With split screen on, a visualizer above the line leaves the split screen and is drawn over the regions. Text below the line shows in front of the visualizers in the split screen, wherever it is among them.",
+            "With split screen on, a visualizer above the line is never in the split screen: it is drawn over the regions.",
         ),
         parent_group=parent_group,
     )
@@ -87,6 +87,14 @@ def post_fx_side_row_spec(*, parent_group: str) -> RowSpec:
 # For the help of each Post-FX page.
 POST_FX_LINE_HELP = (
     "It changes only the layers below the Post-FX line in the navigator. Drag the line, or a layer across it, to choose which."
+)
+
+
+# For the split screen's row, on the Layers page and in the navigator.
+SPLIT_SCREEN_ROW_HELP = (
+    "The visualizers listed under this row are in the split screen: each fills its own region of the frame. Every other layer draws as it does without split screen, in front of the regions or behind them.",
+    "The split screen hides whatever is behind it. Drag this row to move it, with its visualizers, past the other layers. It stays below the Post-FX line.",
+    "Drag a visualizer in or out, or right-click it and choose Move into split screen or Move out of split screen. Text and placed visualizers cannot be in it.",
 )
 
 

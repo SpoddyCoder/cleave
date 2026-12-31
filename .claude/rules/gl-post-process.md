@@ -35,7 +35,7 @@ Shader passes in `cleave/gl_post_process.py` share the pygame GL context with th
 
 ## Runtime gating
 
-`*_active()` helpers in `post_fx.py` must check the effect's own `enabled`, its strength, and `post_fx_solo`. Panel dimming is not enough. Test `enabled=False` on the frame path. The Stack passes (highlight rolloff, chroma boost, and the visual limiter) are not Post-FX: they live on `session.layout`, ignore `post_fx_solo`, and run only while `layout.guards_live` holds (`stack` with the Washout Guards switch on; `highlight_rolloff_active`, `chroma_boost_active`, `visual_limiter_active`). Test split on the frame path too.
+`*_active()` helpers in `post_fx.py` must check the effect's own `enabled`, its strength, and `post_fx_solo`. Panel dimming is not enough. Test `enabled=False` on the frame path. The Stack passes (highlight rolloff, chroma boost, and the visual limiter) are not Post-FX: they live on `session.layout`, ignore `post_fx_solo`, and run only while `session.guards_live` holds (the Washout Guards switch on, and split screen off or a visualizer over the split: `guards_act`. Then the limiter dims only those that `stacks`, and per layer passes run only on those `guarded`; `highlight_rolloff_active`, `chroma_boost_active`, `visual_limiter_active`). Test split on the frame path too.
 
 ## Precision (`gl_color_format.render_color_format`)
 

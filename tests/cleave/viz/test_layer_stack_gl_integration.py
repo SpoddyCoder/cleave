@@ -379,16 +379,27 @@ def _split(frames) -> None:
     layout.transition_unit, layout.transition = "seconds", 1.0
 
 
-def test_everything_below_the_line_and_outside_the_split_draws_over_it(frames) -> None:
+def test_the_split_hides_what_is_behind_it_and_nothing_in_front(frames) -> None:
     _split(frames)
-    # Last in the list, but the regions fill the frame, so it shows in front.
     frames.order(POST_FX_LINE, "layer_1", "layer_2", TEXT)
-    frame = frames.draw()
-    assert _is(_text(frame), FITTED_WHITE)
-    assert {int(colour.argmax()) for colour in frame[5]} == {0, 1}
+    hidden = frames.draw()
+    assert not _is(_text(hidden), FITTED_WHITE)
+    assert {int(colour.argmax()) for colour in hidden[5]} == {0, 1}
+    frames.order(POST_FX_LINE, TEXT, "layer_1", "layer_2")
+    assert _is(_text(frames.draw()), FITTED_WHITE)
+    # With nobody in the split, everything draws.
+    frames.order(POST_FX_LINE, "layer_1", "layer_2", TEXT)
+    for slot in ("layer_1", "layer_2"):
+        frames.session.layers[slot].in_split = False
+        frames.session.layers[slot].blend_mode = "screen"
+    assert _text(frames.draw(10.0)).min() > 0.5
+    for slot in ("layer_1", "layer_2"):
+        frames.session.layers[slot].in_split = True
+        frames.session.layers[slot].blend_mode = "solid"
     # A placed visualizer keeps its place against the text.
     placed = frames.session.layers["layer_1"]
     placed.placed, placed.placement = True, Placement(0.5, 0.75, 0.2, 0.5)
+    frames.order(POST_FX_LINE, "layer_1", TEXT, "layer_2")
     assert _text(frames.draw(20.0)).argmax() == 0
     assert _text(frames.draw(20.0))[1] < STEP
     frames.order(POST_FX_LINE, TEXT, "layer_1", "layer_2")

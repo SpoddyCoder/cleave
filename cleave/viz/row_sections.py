@@ -9,7 +9,12 @@ from typing import TYPE_CHECKING, Literal
 
 from cleave.config_schema.project_render import render_format_is_hdr
 from cleave.effects.registry import effect_roster
-from cleave.layer_order import POST_FX_LINE, text_layer_id_of
+from cleave.layer_order import (
+    POST_FX_LINE,
+    SPLIT_SCREEN,
+    arrangement,
+    text_layer_id_of,
+)
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 
@@ -486,9 +491,11 @@ def _append_layer_rows(
     state: TuningViewState,
     _slot: str | None,
 ) -> None:
-    for key in state.layer_order:
+    for key in arrangement(state.layer_order, state.split_group).listed():
         if key == POST_FX_LINE:
             row_list.append(RowDescriptor(RowKind.LAYERS_POST_FX_LINE))
+        elif key == SPLIT_SCREEN:
+            row_list.append(RowDescriptor(RowKind.LAYERS_SPLIT_SCREEN))
         elif text_layer_id_of(key) is not None:
             row_list.append(RowDescriptor(RowKind.LAYERS_ITEM, text_layer=key))
         else:
@@ -514,7 +521,8 @@ LAYERS_IN_EDITOR = ConditionalRowsDef(
     ),
 )
 
-# The Layers page: every layer, front to back, with the Post-FX line among them.
+# The Layers page: every layer, front to back, with the Post-FX line and the
+# split screen among them.
 LAYERS_SECTION = SectionDef(
     header_kind=None,
     context="global",
@@ -1415,6 +1423,12 @@ TRACK_PLACEMENT_SECTION = SectionDef(
     ),
 )
 
+TRACK_SPLIT_ROWS = ConditionalRowsDef(
+    name="track_in_split",
+    predicate=lambda state, _desc: state.layout.split,
+    children=(SectionNode(leaf_kind=RowKind.TRACK_IN_SPLIT),),
+)
+
 TRACK_SECTION = SectionDef(
     header_kind=RowKind.TRACK_HEADER,
     context="per_slot",
@@ -1425,6 +1439,7 @@ TRACK_SECTION = SectionDef(
             RowKind.TRACK_LOCKED,
             RowKind.TRACK_NAME,
             RowKind.TRACK_ON_SCREEN,
+            TRACK_SPLIT_ROWS,
             RowKind.TRACK_POST_FX,
             context="per_slot",
         ),
@@ -1675,14 +1690,30 @@ TIMELINE_GLIDE_SECTION = SectionDef(
     ),
 )
 
-TIMELINE_CUTS_SECTION = SectionDef(
-    header_kind=RowKind.TIMELINE_CUTS_HEADER,
-    context="global",
+# Regions wipe, so with every visualizer in the split screen nothing here applies.
+TIMELINE_CUTS_NOTICE_ROWS = ConditionalRowsDef(
+    name="timeline_cuts_notice",
+    predicate=lambda state, _desc: state.every_layer_in_split,
+    children=(SectionNode(leaf_kind=RowKind.TIMELINE_CUTS_NOTICE),),
+)
+
+TIMELINE_CUTS_ROWS = ConditionalRowsDef(
+    name="timeline_cuts",
+    predicate=lambda state, _desc: not state.every_layer_in_split,
     children=(
         SectionNode(subsection=TIMELINE_HARD_CUTS_SECTION),
         SectionNode(subsection=TIMELINE_SOFT_CUTS_SECTION),
         SectionNode(subsection=TIMELINE_GLIDE_SECTION),
         SectionNode(commands=("timeline.set_visualizer_cuts",)),
+    ),
+)
+
+TIMELINE_CUTS_SECTION = SectionDef(
+    header_kind=RowKind.TIMELINE_CUTS_HEADER,
+    context="global",
+    children=(
+        SectionNode(conditional=TIMELINE_CUTS_NOTICE_ROWS),
+        SectionNode(conditional=TIMELINE_CUTS_ROWS),
     ),
 )
 

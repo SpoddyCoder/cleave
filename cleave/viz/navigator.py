@@ -5,14 +5,19 @@ Nodes are data only. This module does not draw or read keyboard state.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterator, Sequence
+from collections.abc import Callable, Collection, Iterator, Sequence
 from dataclasses import dataclass, replace
 from operator import attrgetter
 from typing import TYPE_CHECKING
 
 from cleave.effects.registry import effect_roster
 from cleave.layer_names import text_tag, visualizer_tag
-from cleave.layer_order import POST_FX_LINE, text_layer_id_of, text_layer_key
+from cleave.layer_order import (
+    POST_FX_LINE,
+    SPLIT_SCREEN,
+    text_layer_id_of,
+    text_layer_key,
+)
 from cleave.stems import stem_phrase
 from cleave.viz.config_pages import is_config_page
 from cleave.viz.editor_mode_controls import curation_focus_slot, is_preset_curation_mode
@@ -25,12 +30,12 @@ from cleave.viz.layer_problems import (
 )
 from cleave.viz.row_kinds import RowDescriptor
 from cleave.viz.strip_rows import (
+    EMPTY_SPLIT_HINT,
     LayerRow,
     is_text_key,
     layer_rows,
+    listed_keys,
     row_name,
-    strip_line_row,
-    strip_row_keys,
 )
 from cleave.viz.text_items import (
     current_text_clip,
@@ -67,9 +72,12 @@ TOGGLE_HOLD = "hold"
 TOGGLE_WARN = "warn"
 TOGGLE_NOTICE = "notice"
 TOGGLE_PLACED = "placed"
+TOGGLE_HIDDEN = "hidden"
 # Icons that tell you something about a layer, left of its controls and drawn
 # with no box. A press opens or ends what they report.
-INFO_TOGGLES = frozenset({TOGGLE_WARN, TOGGLE_NOTICE, TOGGLE_HOLD, TOGGLE_PLACED})
+INFO_TOGGLES = frozenset(
+    {TOGGLE_WARN, TOGGLE_NOTICE, TOGGLE_HOLD, TOGGLE_PLACED, TOGGLE_HIDDEN}
+)
 # Layout's split screen switch: active while it is on, so the icon shows which.
 TOGGLE_LAYOUT_MODE = "layout_mode"
 
@@ -96,8 +104,8 @@ class NavPage:
     long. ``switch`` is the session path of the on/off value for a page that
     can be bypassed. ``special`` is the control in the middle column.
     ``block``, on a root, is the session attribute whose ``locked`` covers the
-    root and its children; only the root's row carries the lock. ``mode`` is
-    the one Layout mode that lists the page. ``parent`` is the layer page a
+    root and its children; only the root's row carries the lock. ``shown``
+    says when the page is listed, if not always. ``parent`` is the layer page a
     layer page sits under, or None for the layer itself.
     """
 
@@ -107,7 +115,7 @@ class NavPage:
     switch: str | None = None
     special: str | None = None
     block: str | None = None
-    mode: str | None = None
+    shown: Callable[[TuningSession], bool] | None = None
     parent: str | None = None
     children: tuple[NavPage, ...] = ()
 
@@ -131,9 +139,9 @@ NAV_ROOTS: tuple[NavPage, ...] = (
                 "Washout Guards",
                 tab="Guards",
                 switch="layout.washout_guards",
-                mode="stack",
+                shown=lambda session: session.guards_act,
             ),
-            NavPage("layout.regions", "Regions", mode="split"),
+            NavPage("layout.regions", "Regions", shown=lambda session: session.layout.split),
         ),
     ),
     NavPage("layers", "Layers", special=TOGGLE_ADD),
@@ -195,8 +203,9 @@ class NavToggle:
     """One clickable icon on a navigator row.
 
     ``id`` is ``TOGGLE_ENABLED``, ``TOGGLE_SOLO``, ``TOGGLE_LOCK``,
-    ``TOGGLE_ADD``, ``TOGGLE_HOLD``, ``TOGGLE_WARN``, ``TOGGLE_NOTICE``, or
-    ``TOGGLE_PLACED``. ``active`` is on, soloed, or locked. A hold
+    ``TOGGLE_ADD``, ``TOGGLE_HOLD``, ``TOGGLE_WARN``, ``TOGGLE_NOTICE``,
+    ``TOGGLE_PLACED``, or ``TOGGLE_HIDDEN``, on a layer behind the split
+    screen. ``active`` is on, soloed, or locked. A hold
     toggle is present only while the layer's preset switching is held, a warn
     toggle only while the layer has a problem, and a notice toggle only while
     it has notices and no problem; all are always active, and a warn or
@@ -230,6 +239,9 @@ class NavNode:
     row_key: str | None = None
     # The Post-FX line among the layers: not a page, and no stop for the keys.
     is_line: bool = False
+    # The split screen among the layers, over its visualizers. Its row shows
+    # Layout > Regions, and has no page of its own (``shown_page_id``).
+    is_split_screen: bool = False
     # Drawn faint: the line while no Post-FX effect is on.
     dimmed: bool = False
     # Drawn after the label in the value colour: Layout's split screen, as in
@@ -257,7 +269,10 @@ class NavNode:
 
     @property
     def drag_key(self) -> str | None:
-        """What dragging the row moves: its layer, or the Post-FX line."""
+        """What dragging the row moves: its layer, the Post-FX line, or the split
+        screen."""
+        if self.is_split_screen:
+            return SPLIT_SCREEN
         return POST_FX_LINE if self.is_line else self.row_key
 
     @property
@@ -281,12 +296,23 @@ class NavNode:
 POST_FX_LINE_ID = "layers.post_fx_line"
 POST_FX_LINE_LABEL = "Post-FX applies below"
 
+# The split screen's row, over the visualizers in it.
+SPLIT_SCREEN_ID = "layers.split_screen"
+SPLIT_SCREEN_LABEL = "Split screen"
+_REGIONS_ID = "layout.regions"
+
 # The first page tab: the root or layer page the other tabs sit under.
 _MAIN_TAB_LABEL = "Main"
 
 TOP_LEVEL_IDS: tuple[str, ...] = tuple(root.id for root in NAV_ROOTS)
 
 _HIDDEN_IN_CURATION = frozenset({"post_fx", "layout", "timeline"})
+
+
+def shown_page_id(node_id: str) -> str:
+    """The inspector page that shows while *node_id* is selected: its own, but for
+    the split screen's row among the layers, which shows Layout > Regions."""
+    return _REGIONS_ID if node_id == SPLIT_SCREEN_ID else node_id
 
 
 def layer_node_id(slot: str) -> str:
@@ -516,9 +542,10 @@ def _closed_root(session: TuningSession, node: NavNode) -> NavNode:
             return node
         return replace(node, closed_marks=_closed_layer_marks(session))
     if node.id == "layout":
-        if session.layout.split or session.layout.washout_guards:
+        if not session.guards_act or session.layout.washout_guards:
             return node
-        return replace(node, label_value="guards off")
+        marks = [mark for mark in (node.label_value, "guards off") if mark]
+        return replace(node, label_value=", ".join(marks))
     if node.id == "post_fx":
         on = sum(
             toggle.id == TOGGLE_ENABLED and toggle.active
@@ -771,8 +798,9 @@ def page_toggles(
 
 
 def navigator_row_bright(node: NavNode) -> bool:
-    """True for rows drawn in the value colour: roots and the layer rows."""
-    return node.depth == 0 or node.row_key is not None
+    """True for rows drawn in the value colour: roots, the layer rows, and the
+    split screen's."""
+    return node.depth == 0 or node.row_key is not None or node.is_split_screen
 
 
 def navigator_row_text_color(
@@ -870,6 +898,7 @@ def _text_node(session: TuningSession, row: LayerRow, *, expandable: bool) -> Na
         expandable=expandable,
         row_key=row.key,
         toggles=(
+            *_hidden_mark(session, row.key),
             NavToggle(TOGGLE_ENABLED, row.enabled, row.locked),
             NavToggle(TOGGLE_LOCK, row.locked),
         ),
@@ -883,7 +912,7 @@ def _visible_children(session: TuningSession, root: NavPage) -> tuple[NavPage, .
     return tuple(
         page
         for page in root.children
-        if page.mode is None or page.mode == session.layout.mode
+        if page.shown is None or page.shown(session)
     )
 
 
@@ -891,31 +920,71 @@ def _layer_children(
     session: TuningSession, expanded: Collection[str], layer_pages: bool
 ) -> tuple[NavNode, ...]:
     """A row for each layer, front to back, with the pages of each open one, and
-    the Post-FX line where it is among them."""
-    curation = is_preset_curation_mode(session.settings.editor_mode)
+    the Post-FX line and the split screen where they are among them. The
+    visualizers in the split screen sit one level under its row."""
+    if is_preset_curation_mode(session.settings.editor_mode):
+        return tuple(
+            _layer_node(session, row, expandable=False)
+            for row in _child_rows(session)
+        )
     nodes: list[NavNode] = []
-    line_row = strip_line_row(session)
-    for index, row in enumerate(_child_rows(session)):
-        if index == line_row:
+    rows = {row.key: row for row in layer_rows(session)}
+    group = session.split_group or ()
+    for key in listed_keys(session):
+        if key == POST_FX_LINE:
             nodes.append(_line_node(session))
-        if is_text_key(row.key):
-            node = _text_node(session, row, expandable=layer_pages)
-            nodes.append(node)
-            if node.expandable and node.id in expanded:
-                nodes.extend(text_page_nodes(row.key))
-            continue
-        slot = row.key
-        node = _layer_node(session, row, expandable=not curation and layer_pages)
-        if node.expandable and node.id in expanded:
-            nodes.append(node)
-            nodes.extend(layer_page_nodes(session, slot))
-        elif curation:
-            nodes.append(node)
-        else:
-            nodes.append(replace(node, label_value=_effects_on_text(session, slot)))
-    if line_row == len(strip_row_keys(session)):
-        nodes.append(_line_node(session))
+        elif key == SPLIT_SCREEN:
+            nodes.append(_split_screen_node(session))
+        elif key in rows:
+            layer = _open_layer_nodes(session, rows[key], expanded, layer_pages)
+            if key in group:
+                layer = tuple(replace(node, depth=node.depth + 1) for node in layer)
+            nodes.extend(layer)
     return tuple(nodes)
+
+
+def _open_layer_nodes(
+    session: TuningSession,
+    row: LayerRow,
+    expanded: Collection[str],
+    layer_pages: bool,
+) -> tuple[NavNode, ...]:
+    """The layer's own row, then the pages under it while it is open."""
+    if is_text_key(row.key):
+        node = _text_node(session, row, expandable=layer_pages)
+        pages = text_page_nodes(row.key)
+    else:
+        node = _layer_node(session, row, expandable=layer_pages)
+        pages = layer_page_nodes(session, row.key)
+    if node.expandable and node.id in expanded:
+        return (node, *pages)
+    if is_text_key(row.key):
+        return (node,)
+    return (replace(node, label_value=_effects_on_text(session, row.key)),)
+
+
+def _split_screen_node(session: TuningSession) -> NavNode:
+    return NavNode(
+        id=SPLIT_SCREEN_ID,
+        label=SPLIT_SCREEN_LABEL,
+        label_value="" if session.split_group else EMPTY_SPLIT_HINT,
+        depth=1,
+        parent_id="layers",
+        is_split_screen=True,
+        tooltip=split_screen_tooltip(session),
+        draggable=bool(session.split_group),
+        drag_blocked=session.layout.locked,
+    )
+
+
+def split_screen_tooltip(session: TuningSession) -> str:
+    """Hover text for the split screen's row."""
+    if not session.split_group:
+        return "No visualizer is in the split screen, so they draw as they do without it"
+    return (
+        "The visualizers in the split screen share the frame in regions.\n"
+        "Layers in front of it show over them, and it hides the ones behind it"
+    )
 
 
 def _line_node(session: TuningSession) -> NavNode:
@@ -939,9 +1008,7 @@ def post_fx_line_tooltip(session: TuningSession) -> str:
         "and leave the ones above it alone",
     ]
     if session.layout.split:
-        lines.append(
-            "Visualizers above it leave the split screen, and text below it shows over the split screen"
-        )
+        lines.append("The split screen stays below it")
     if not session.post_fx.any_on:
         lines.append("No Post-FX effect is on")
     return "\n".join(lines)
@@ -1019,10 +1086,22 @@ def _curation_toggles(session: TuningSession, slot: str) -> tuple[NavToggle, ...
 def placed_mark_tooltip(*, split: bool) -> str:
     """Hover text for the icon that marks a placed layer, under a *split* Layout or a stack."""
     if split:
-        where = "sits in its own box over the split screen, not part of it"
+        where = "sits in its own box, not part of the split screen"
     else:
         where = "sits in its own box on the frame"
     return f"Placed visualizer: {where}. Click to open Placement"
+
+
+BEHIND_SPLIT_TOOLTIP = (
+    "Hidden by the split screen, which is in front of it.\n"
+    "Move it in front of the split screen to show it"
+)
+
+
+def _hidden_mark(session: TuningSession, key: str) -> tuple[NavToggle, ...]:
+    if key not in session.behind_split:
+        return ()
+    return (NavToggle(TOGGLE_HIDDEN, True, detail=BEHIND_SPLIT_TOOLTIP),)
 
 
 def preset_preview_tooltip(owner: str) -> str:
@@ -1065,7 +1144,7 @@ def _layer_toggles(session: TuningSession, slot: str) -> tuple[NavToggle, ...]:
                 detail=placed_mark_tooltip(split=session.layout.split),
             )
         )
-    return tuple(lead) + (
+    return (*lead, *_hidden_mark(session, slot)) + (
         NavToggle(
             TOGGLE_ENABLED,
             layer.enabled,

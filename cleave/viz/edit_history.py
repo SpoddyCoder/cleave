@@ -51,7 +51,7 @@ from pathlib import Path
 
 from cleave.config import TextLayerConfig
 from cleave.config_schema.layers import preset_switching_mode_for_trigger
-from cleave.layer_order import POST_FX_LINE, text_layer_id_of
+from cleave.layer_order import POST_FX_LINE, SPLIT_SCREEN, text_layer_id_of
 from cleave.placement import Placement
 from cleave.preset_list_entry import PresetListEntry
 from cleave.song_markers import SongMarker
@@ -75,6 +75,8 @@ EditScope = tuple[str, ...]
 TIMELINE_SCOPE: EditScope = ("timeline",)
 # Where the Post-FX line is among the layers.
 POST_FX_LINE_SCOPE: EditScope = ("post_fx_line",)
+# Whether split screen is on, and where the group is among the layers.
+SPLIT_SCREEN_SCOPE: EditScope = ("split_screen",)
 TAKE_KEEPS_PRESETS_TEXT = wait_text(CHANGE_PRESETS)
 
 
@@ -94,10 +96,13 @@ def clips_scope(slot: str) -> EditScope:
 
 
 def layer_order_scope(key: str) -> EditScope:
-    """Scope of an edit to where the layer *key* names, or the Post-FX line, is
-    in the order."""
+    """Scope of an edit to where the layer *key* names, the Post-FX line, or the
+    split screen is in the order. A visualizer's covers whether it is in the split
+    screen too."""
     if key == POST_FX_LINE:
         return POST_FX_LINE_SCOPE
+    if key == SPLIT_SCREEN:
+        return SPLIT_SCREEN_SCOPE
     layer_id = text_layer_id_of(key)
     return ("layer_order", key) if layer_id is None else text_layer_scope(layer_id)
 
@@ -144,6 +149,8 @@ class EditSnapshot:
     triggers: dict[str, str]
     # Each layer's placed switch, box, and edge softness.
     placements: dict[str, tuple[bool, Placement, int]]
+    # Whether each visualizer is in the split screen. It goes with the order.
+    in_split: dict[str, bool]
     # Every text layer. Its clips count as a change; its name, switch, and
     # lock do not.
     text_layers: tuple[TextLayerConfig, ...]
@@ -184,6 +191,7 @@ class EditSnapshot:
             and self.preset_lists == other.preset_lists
             and self.triggers == other.triggers
             and self.placements == other.placements
+            and self.in_split == other.in_split
             and _text_layer_state(self.text_layers)
             == _text_layer_state(other.text_layers)
             and self.layer_order == other.layer_order
@@ -663,6 +671,7 @@ class EditHistory:
                 and layer.preset_list == snapshot.preset_lists.get(slot)
                 and layer.preset_switching_trigger == snapshot.triggers.get(slot)
                 and _placement_state(layer) == snapshot.placements.get(slot)
+                and layer.in_split == snapshot.in_split.get(slot)
                 for slot, layer in session.layers.items()
             )
         )
@@ -693,6 +702,7 @@ class EditHistory:
             placements={
                 slot: _placement_state(layer) for slot, layer in session.layers.items()
             },
+            in_split={slot: layer.in_split for slot, layer in session.layers.items()},
             text_layers=tuple(session.text.text_layers),
             layer_order=tuple(session.layer_order),
             layout=_layout_state(layout),
@@ -753,6 +763,9 @@ class EditHistory:
                     layer.placement,
                     layer.edge_softness_pct,
                 ) = placement
+        for slot, in_split in snapshot.in_split.items():
+            if slot in session.layers:
+                session.layers[slot].in_split = in_split
         self._restore_text_layers(snapshot)
         retimed: set[str] = set()
         for slot, timing in snapshot.switch_timing.items():
@@ -873,14 +886,28 @@ def _moved_keys(before: list[str], after: list[str]) -> set[str]:
 def _order_scopes(
     before: EditSnapshot, after: EditSnapshot, scope: EditScope
 ) -> set[EditScope]:
-    """Each layer the edit moved, and the Post-FX line if it did. *scope*, which
-    the edit was begun with, settles which of two that swapped moved."""
+    """Each layer the edit moved, into or out of the split screen included, and
+    the Post-FX line if it did. *scope*, which the edit was begun with, settles
+    which of two that swapped moved. Turning split screen on or off, and moving
+    it, takes its visualizers along, whatever their locks."""
+    if scope == SPLIT_SCREEN_SCOPE:
+        return {scope}
+    if before.layout[0] != after.layout[0]:
+        return set()
+    joined = {
+        layer_order_scope(slot)
+        for slot, in_split in after.in_split.items()
+        if in_split != before.in_split.get(slot, in_split)
+    }
     old = [key for key in before.layer_order if key in after.layer_order]
     new = [key for key in after.layer_order if key in before.layer_order]
     if old == new:
-        return set()
+        return joined
     moved = {layer_order_scope(key) for key in _moved_keys(old, new)}
-    return {scope} if scope in moved else moved
+    if len(scope) == 2 and scope[0] == "placement":
+        # Placing a visualizer takes it out of the split screen, or puts it back.
+        scope = layer_order_scope(scope[1])
+    return joined | ({scope} if scope in moved else moved)
 
 
 def _text_scopes(before: EditSnapshot, after: EditSnapshot) -> set[EditScope]:

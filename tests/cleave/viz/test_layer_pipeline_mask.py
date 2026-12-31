@@ -302,6 +302,7 @@ def test_render_frame_feeds_pcm_for_live_disabled_slot() -> None:
         duration=1.0,
         mask_type=session.layout.pattern,
         paused=False,
+        slots=("layer_1", "layer_2"),
     )
     masked.live_slots.assert_called_once_with(
         (True, False), 2.5, masked.transitions.peek.return_value

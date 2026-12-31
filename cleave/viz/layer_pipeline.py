@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import functools
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from collections.abc import Callable
@@ -18,6 +18,7 @@ from cleave.gl_state import reset_gl_for_projectm
 from cleave.layer_colour import NEUTRAL_LAYER_COLOUR
 from cleave.layer_composite import LayerCompositeRequest
 from cleave.split_mask import SplitMaskParams
+from cleave.split_transition import MaskTransition
 from cleave.song_length import song_length_seconds
 from cleave.preset_playlist import PresetPlaylist
 from cleave.projectm import ProjectM, pcm_max_samples_per_channel
@@ -103,17 +104,66 @@ def apply_effect_modifiers(
         layer.fbo.colour = session.layers[slot].colour
 
 
-def _split_active_slots(
-    session: TuningSession, layers_by_slot: dict[str, StemLayer]
-) -> tuple[bool, ...]:
-    """Which layers hold a region, in layer order. One that is placed or above
-    the Post-FX line keeps its channel but never holds one."""
-    return tuple(
-        session.layer_in_split(slot)
-        and bool(layers_by_slot[slot].fbo.enabled)
-        and layers_by_slot[slot].fbo.opacity > 0.0
-        for slot in session.layer_z_order
+@dataclass(frozen=True)
+class SplitFrame:
+    """What the split screen draws on one frame.
+
+    ``slots`` are its visualizers, front to back, then ``held`` more that have
+    left it and show in their regions until the wipe closes them. ``active`` says
+    which of them hold a region.
+    """
+
+    slots: tuple[str, ...]
+    held: int
+    active: tuple[bool, ...]
+    transition: MaskTransition | None
+
+
+def split_frame(
+    session: TuningSession,
+    layers_by_slot: dict[str, StemLayer],
+    masked_compositor: GlMaskedCompositor | None,
+    song_time_sec: float,
+    *,
+    paused: bool,
+) -> SplitFrame | None:
+    """The split screen at *song_time_sec*, or None when it is not drawn."""
+    if masked_compositor is None or not session.draws_split:
+        return None
+    group = session.split_group or ()
+    tracker = masked_compositor.transitions
+    wiping = masked_compositor.wiping(song_time_sec)
+    held = tuple(
+        slot
+        for slot, held_region in tracker.last_slots
+        if slot not in group and slot in layers_by_slot and (held_region or wiping)
     )
+
+    def frame(held: tuple[str, ...]) -> SplitFrame:
+        slots = (*group, *held)
+        active = tuple(
+            slot in group
+            and bool(layers_by_slot[slot].fbo.enabled)
+            and layers_by_slot[slot].fbo.opacity > 0.0
+            for slot in slots
+        )
+        layout = session.layout
+        transition = tracker.peek(
+            active,
+            song_time_sec=song_time_sec,
+            duration=song_length_seconds(
+                layout.transition, layout.transition_unit, session.song_tempo
+            ),
+            mask_type=layout.pattern,
+            paused=paused,
+            slots=slots,
+        )
+        return SplitFrame(slots, len(held), active, transition)
+
+    made = frame(held)
+    cuts = made.transition is not None and made.transition.kind == "clear"
+    # With no wipe to close it, a visualizer that has left is simply gone.
+    return frame(()) if held and cuts else made
 
 
 def _split_draw_fbo(session: TuningSession, layer: StemLayer) -> LayerFbo:
@@ -136,28 +186,13 @@ def _split_live_slots(
     *,
     paused: bool,
 ) -> dict[str, bool] | None:
-    if masked_compositor is None:
-        return None
-    if not render_sections_active(session):
-        return None
-    pm = session.layout
-    if not pm.split:
-        return None
-    slot_names = list(session.layer_z_order)
-    active_slots = _split_active_slots(session, layers_by_slot)
-    transition = masked_compositor.transitions.peek(
-        active_slots,
-        song_time_sec=song_time_sec,
-        duration=song_length_seconds(
-            pm.transition, pm.transition_unit, session.song_tempo
-        ),
-        mask_type=pm.pattern,
-        paused=paused,
+    split = split_frame(
+        session, layers_by_slot, masked_compositor, song_time_sec, paused=paused
     )
-    flags = masked_compositor.live_slots(
-        active_slots, song_time_sec, transition
-    )
-    return {name: flags[index] for index, name in enumerate(slot_names)}
+    if split is None or masked_compositor is None:
+        return None
+    flags = masked_compositor.live_slots(split.active, song_time_sec, split.transition)
+    return dict(zip(split.slots, flags, strict=True))
 
 
 def _slot_should_render(
@@ -665,13 +700,13 @@ class LayerFramePipeline:
         cb = session.layout.chroma_boost
         per_layer_rolloff = (
             sections_on
-            and highlight_rolloff_active(session.layout)
+            and highlight_rolloff_active(session)
             and hr.mode == "per_layer"
             and compositor is not None
         )
         per_layer_chroma = (
             sections_on
-            and chroma_boost_active(session.layout)
+            and chroma_boost_active(session)
             and cb.mode == "per_layer"
             and compositor is not None
         )
@@ -705,9 +740,10 @@ class LayerFramePipeline:
                     layer, post_process, compositor, drawn=layer.slot in drawn
                 )
                 changed = layer.slot in drawn or recoloured
-                # The guards stop at the Post-FX line. A paused picture has them
-                # in it, or not, from the side the layer was on when it was drawn.
-                guarded = not session.above_post_fx(layer.slot)
+                # The guards stop at the Post-FX line and leave the split's regions
+                # alone. A paused picture has them in it, or not, from where the
+                # layer was when it was drawn.
+                guarded = session.guarded(layer.slot)
                 crossed = guarded != layer.guarded
                 layer.guarded = guarded
                 if not guarded:
@@ -758,65 +794,59 @@ class LayerFramePipeline:
         paused: bool = False,
         text: FrameText | None = None,
     ) -> None:
-        """Draw the layers below the Post-FX line: the stack, or the split with
-        everything outside it over it."""
-        ordered = [layers_by_slot[slot] for slot in session.layer_z_order]
+        """Draw the layers below the Post-FX line, from the split screen on: what
+        is behind it is hidden."""
         below = session.drawn_layers(above_post_fx=False)
-        # The stack starts from a clear frame; the split draws its own.
-        fbos: list[LayerFbo] = []
-        active_slots: tuple[bool, ...] | None = None
-        pm = session.layout
-        use_mask = (
-            render_sections_active(session)
-            and pm.split
-            and masked_compositor is not None
+        split = split_frame(
+            session, layers_by_slot, masked_compositor, song_time_sec, paused=paused
         )
-        mask = None
-        transition = None
-        if use_mask:
+        if split is None:
+            # The layers start from a clear frame; the split draws its own.
+            compositor.composite(
+                LayerCompositeRequest(
+                    target_fbo_id=compositor.content_fbo_id,
+                    layers=(),
+                    color_format=compositor.color_format,
+                    song_time_sec=song_time_sec,
+                    shader_blend=post_process,
+                )
+            )
+        else:
             assert masked_compositor is not None
-            fbos = [_split_draw_fbo(session, layer) for layer in ordered]
-            active_slots = _split_active_slots(session, layers_by_slot)
-            width = compositor.content_width
-            height = compositor.content_height
-            masked_compositor.set_content_size(width, height)
-            mask = SplitMaskParams(
-                mask_type=pm.pattern,
-                feather_pct=pm.feather_pct,
-                density=pm.density,
-                invert=pm.invert,
-                seed=pm.seed,
+            layout = session.layout
+            masked_compositor.set_content_size(
+                compositor.content_width, compositor.content_height
             )
-            transition = masked_compositor.transitions.peek(
-                active_slots,
-                song_time_sec=song_time_sec,
-                duration=song_length_seconds(
-                    pm.transition, pm.transition_unit, session.song_tempo
-                ),
-                mask_type=pm.pattern,
-                paused=paused,
+            masked_compositor.composite(
+                LayerCompositeRequest(
+                    target_fbo_id=compositor.content_fbo_id,
+                    layers=[
+                        _split_draw_fbo(session, layers_by_slot[slot])
+                        for slot in split.slots
+                    ],
+                    color_format=compositor.color_format,
+                    mask=SplitMaskParams(
+                        mask_type=layout.pattern,
+                        feather_pct=layout.feather_pct,
+                        density=layout.density,
+                        invert=layout.invert,
+                        seed=layout.seed,
+                    ),
+                    active_slots=split.active,
+                    held=split.held,
+                    song_time_sec=song_time_sec,
+                    transition=split.transition,
+                    shader_blend=post_process,
+                )
             )
-        request = LayerCompositeRequest(
-            target_fbo_id=compositor.content_fbo_id,
-            layers=fbos,
-            color_format=compositor.color_format,
-            mask=mask,
-            active_slots=active_slots,
-            song_time_sec=song_time_sec,
-            transition=transition,
-            shader_blend=post_process,
-        )
-        if use_mask:
-            assert masked_compositor is not None and active_slots is not None
-            masked_compositor.composite(request)
-            masked_compositor.transitions.commit(active_slots, song_time_sec)
+            masked_compositor.transitions.commit(
+                split.active, song_time_sec, slots=split.slots, held=split.held
+            )
             below = tuple(
                 key
                 for key in below
                 if key not in layers_by_slot or not session.layer_in_split(key)
             )
-        else:
-            compositor.composite(request)
         draw_layers(
             compositor,
             post_process,

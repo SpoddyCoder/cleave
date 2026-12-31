@@ -34,6 +34,8 @@ GRID_GLYPH = "\ue3ec"
 PLACEMENT_GRID_GLYPH = "\ue5c3"
 # picture_in_picture_alt: marks a placed layer beside its name.
 PLACED_LAYER_GLYPH = "\ue911"
+# visibility_off: marks a layer the split screen hides.
+HIDDEN_LAYER_GLYPH = "\ue8f5"
 SKIP_NEXT_GLYPH = "\ue044"
 LOCK_GLYPH = "\ue897"
 LOCK_OPEN_GLYPH = "\ue898"

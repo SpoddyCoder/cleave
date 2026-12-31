@@ -976,7 +976,7 @@ def test_help_column_draws_the_subject_stop() -> None:
         build_view_state=lambda **_kwargs: SimpleNamespace(
             focus_descriptor=RowDescriptor(RowKind.TRACK_HEADER),
             timeline=SimpleNamespace(enabled=False),
-            layout=SimpleNamespace(split=False),
+            guards_act=True,
             paused=False,
             timeline_recording=False,
             settings=SimpleNamespace(editor_mode="visualizer"),

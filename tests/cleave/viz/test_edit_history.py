@@ -66,6 +66,7 @@ def _session() -> SimpleNamespace:
                 placed=False,
                 placement=FULL_FRAME,
                 edge_softness_pct=0,
+                in_split=True,
                 layer_preset=None,
                 browse_snapshot=lambda: None,
             )

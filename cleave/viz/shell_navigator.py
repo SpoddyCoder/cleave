@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from imgui_bundle import imgui
 
+from cleave.layer_order import SPLIT_SCREEN
 from cleave.viz.commands import command_by_id
 from cleave.viz.config_pages import is_config_page
 from cleave.viz.drag_reorder import DRAG_LAYER
@@ -29,6 +30,7 @@ from cleave.viz.material_icons import (
     LOCK_GLYPH,
     LOCK_OPEN_GLYPH,
     PAUSE_GLYPH,
+    HIDDEN_LAYER_GLYPH,
     PLACED_LAYER_GLYPH,
     PROBLEM_GLYPH,
     POWER_GLYPH,
@@ -51,6 +53,7 @@ from cleave.viz.navigator import (
     TOGGLE_LAYOUT_MODE,
     TOGGLE_LOCK,
     TOGGLE_NOTICE,
+    TOGGLE_HIDDEN,
     TOGGLE_PLACED,
     TOGGLE_SOLO,
     TOGGLE_WARN,
@@ -104,6 +107,8 @@ def navigator_toggle_glyph(toggle: NavToggle) -> str:
         return PROBLEM_GLYPH
     if toggle.id == TOGGLE_PLACED:
         return PLACED_LAYER_GLYPH
+    if toggle.id == TOGGLE_HIDDEN:
+        return HIDDEN_LAYER_GLYPH
     if toggle.id == TOGGLE_LOCK:
         return LOCK_GLYPH if toggle.active else LOCK_OPEN_GLYPH
     if toggle.id == TOGGLE_SOLO:
@@ -147,7 +152,8 @@ def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
 def navigator_toggle_color(toggle: NavToggle) -> tuple[int, int, int]:
     """Resting icon color. A lit icon sits on its fill, an off one on the
     neutral square. Information icons sit on the panel: red problem, amber
-    notice, yellow held switching, and a placed layer's in the label colour."""
+    notice, yellow held switching, and a placed or hidden layer's in the label
+    colour."""
     if toggle.id == TOGGLE_LAYOUT_MODE:
         return palette().on_lit_icon
     if not toggle.active:
@@ -158,7 +164,7 @@ def navigator_toggle_color(toggle: NavToggle) -> tuple[int, int, int]:
         return palette().notice_icon
     if toggle.id == TOGGLE_HOLD:
         return palette().held_icon
-    if toggle.id == TOGGLE_PLACED:
+    if toggle.id in (TOGGLE_PLACED, TOGGLE_HIDDEN):
         return palette().label
     return palette().nav_lock_glyph if toggle.id == TOGGLE_LOCK else palette().on_lit_icon
 
@@ -167,7 +173,7 @@ def navigator_toggle_tooltip(toggle: NavToggle) -> str:
     """Hover text naming the state and what a click does."""
     if toggle.id == TOGGLE_ADD:
         return "Add layer"
-    if toggle.id in (TOGGLE_WARN, TOGGLE_NOTICE, TOGGLE_PLACED):
+    if toggle.id in (TOGGLE_WARN, TOGGLE_NOTICE, TOGGLE_PLACED, TOGGLE_HIDDEN):
         return toggle.detail
     if toggle.blocked:
         return "Locked: unlock to change"
@@ -737,6 +743,9 @@ class NavigatorPanel:
                 self._draw_closed_marks(node, row_right_x, span)
             if node.draggable:
                 self._draw_drag_handle(node, text_pos.x, span, text_color)
+            elif node.is_split_screen:
+                # Empty, it cannot move, but a visualizer can be dropped in it.
+                self._row_drag.note_layer_row(DRAG_LAYER, SPLIT_SCREEN, span)
             twisty_clicked = twisty is not None and _draw_nav_twisty(
                 node, twisty, selected, row_x, span
             )

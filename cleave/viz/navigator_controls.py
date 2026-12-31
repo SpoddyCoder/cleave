@@ -147,7 +147,7 @@ class NavigatorControls:
         A page with no rows keeps focus on the navigator.
         """
         if self.lit_row_id() is not None:
-            self._enter_inspector(self._controls.shell_focus.selected_id)
+            self._enter_inspector(self._controls.shell_focus.page_id)
 
     def open_page(self, page_id: str) -> None:
         """Show a Settings, Project, or Presets page in the inspector.
@@ -167,7 +167,7 @@ class NavigatorControls:
         The open page's own link stays on the page and moves focus to its
         first row.
         """
-        if page_id == self._controls.shell_focus.selected_id:
+        if page_id == self._controls.shell_focus.page_id:
             self._enter_inspector(page_id)
         elif is_config_page(page_id):
             self.open_page(page_id)

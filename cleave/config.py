@@ -97,6 +97,7 @@ from cleave.config_schema.layers import (
     DEFAULT_LAYER_COLOUR,
     DEFAULT_LAYER_LOCKED,
     DEFAULT_LAYER_FOLLOW_STEM,
+    DEFAULT_LAYER_IN_SPLIT,
     DEFAULT_LAYER_PLACED,
     DEFAULT_LAYER_PLACEMENT,
     DEFAULT_LAYER_OPACITY,
@@ -264,6 +265,7 @@ class LayerConfig:
     placed: bool = DEFAULT_LAYER_PLACED
     placement: Placement = DEFAULT_LAYER_PLACEMENT
     edge_softness_pct: int = DEFAULT_EDGE_SOFTNESS_PCT
+    in_split: bool = DEFAULT_LAYER_IN_SPLIT
 
 
 @dataclass(frozen=True)

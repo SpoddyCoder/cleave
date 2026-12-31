@@ -16,14 +16,11 @@ What is left of the [layers and clips proposal](plans-completed/layer-visibility
 Outstanding bugs and issues.
 
 - **High priority: the preview dims while a project render runs.** The preview holds its last frame during a render, but Post-FX, the Washout Guards, and text are applied to that held frame again on every tick, so it slowly darkens and its effects build up. In a test, average brightness fell from 0.71 to 0.61 after 120 ticks. The rendered file is not affected. `LiveFrameLoop.render` in `cleave/viz/live_frame_loop.py` calls `draw_live_overlay` while `project_render.busy`, and that calls `finish_content_frame` on the content texture, which is already finished. While busy, only present the held frame and draw the strip.
+- **Split screen with invert on can leave a black region.** With three visualizers and **invert** on, turning the first one off leaves part of the frame black once the wipe ends: half of it in strips, bars, radial, and checker, and 72% in plasma. With the middle one off, or **invert** off, nothing is black. The likely cause is that inverting swaps regions by `layer_count - 1 - index` over every visualizer, so one that is off can take the region of one that is on. See `_active_channels` and the shaders in `cleave/gl_masked_compositor.py`, and `_apply_invert` in `cleave/split_mask.py`. `tests/cleave/viz/test_split_group_gl_integration.py` has a harness to test it with.
 - **Text fades apply their opacity twice.** A text layer with the **fade** animation is drawn at the square of its fade, so halfway through a linear fade it shows at 25%, not 50%. `live_text_alpha` returns the fade, and `composite_card_with_alpha` in `cleave/viz/text_cards.py` multiplies it by `panel_alpha`, which is the same fade. Apply it once. This changes how fades look in existing projects, so it needs a changelog entry.
 
 ## Editor
 
-- **Visualizer Cuts misleads in split screen.** With split screen on and no placed visualizers, **Timeline > Visualizer Cuts** still lists **Hard cuts**, **Soft cuts**, and **Glide** with their saved values, such as **enabled: on**, but dims them and refuses every change. Only the help column says why.
-  - Show the amber notice icon (the exclamation mark visualizers use) on the page, saying that visualizers in the split screen wipe instead of fading, and that the wipe is set on **Layout > Regions**. The notice is made for visualizers today (`TOGGLE_NOTICE` in `cleave/viz/navigator.py`), so it needs a way to show on this page.
-  - Hide the rows that do not apply, including the on/off ones. The check is `_clip_fades_available` in `cleave/viz/row_specs/timeline.py`. Keep them all when there is a placed visualizer, since those still fade.
-  - Decide whether **Set visualizer cuts** stays on the page: soft cuts still blend presets where two clips touch, with split screen on too.
 - **Three help texts are out of date.** The user guide already describes these correctly; only the help column is wrong.
   - Timeline strip: the Esc entry says "close timeline", but Esc returns focus to the navigator and leaves the strip open. In `cleave/viz/help_content.py`.
   - **Presets > Screening**: says **Screen presets** is at the foot of the page; it is at the top. In `cleave/viz/row_specs/settings.py`.
@@ -33,7 +30,7 @@ Outstanding bugs and issues.
 
 Make the split screen one group in the Layers list, with other layers in front of it or behind it, so the list matches what is drawn. Plan: [plans/split-group.md](plans/split-group.md).
 
-- **Step 1: the group.** Choose which visualizers are in the split, move the group as one, and draw in the list's order. Includes the rules for the Washout Guards and Generate timeline.
+- **Step 1: the group.** Built. Still to check by eye, on real songs with a visualizer over the split: a bright split must not hold that visualizer down, and highlight rolloff and chroma boost on the finished picture must not dull the regions. If either looks wrong, limit the guards to per layer while split screen is on. The wipes as a visualizer joins or leaves need a look too.
 - **Step 2: blend mode and opacity for the split**, so layers behind it can show through. Try it on real presets first; it may not be worth building.
 
 ## Lyrics

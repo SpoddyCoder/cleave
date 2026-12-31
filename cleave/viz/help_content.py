@@ -868,7 +868,7 @@ def _panel_sections(
     if not row_sections and shell_focus is not None:
         # No focused row: describe the open page instead.
         row_sections = _sections_for_row(
-            node_header_descriptor(shell_focus.selected_id),
+            node_header_descriptor(shell_focus.page_id),
             timeline_recording=timeline_recording,
             preset_switching=preset_switching,
             preset_curation=preset_curation,
@@ -905,7 +905,7 @@ def help_section_kwargs(
     focus = view_state.focus_descriptor
     described = _described_row(stop, focus, shell_focus)
     preset_switching = None
-    layout_split = view_state.layout.split
+    layout_split = not view_state.guards_act
     if described is not None and described.slot is not None:
         track = view_state.tracks.get(described.slot)
         if track is not None:

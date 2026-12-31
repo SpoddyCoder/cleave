@@ -27,7 +27,7 @@ from cleave.config_schema.render.layout import (
 )
 from cleave.viz.numeric_entry import NumericEntry
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
-from cleave.viz.row_specs.common import lock_text
+from cleave.viz.row_specs.common import SPLIT_SCREEN_ROW_HELP, lock_text
 from cleave.viz.tuning_view_state import TuningViewState
 
 from cleave.config_schema.render import SPLIT_PATTERNS
@@ -235,7 +235,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Layout",
         help_description=(
-            "How the visualizers share the frame. They lie on top of one another, each with its own blend mode and opacity, or with split screen on they sit side by side, each visible one in its own region of the frame.",
+            "How the visualizers share the frame. They lie on top of one another, each with its own blend mode and opacity, or with split screen on the ones in the split screen sit side by side, each visible one in its own region of the frame. Choose which those are under Split screen in the Layers list.",
         ),
     ),
     RowKind.LAYOUT_REGIONS_HEADER: RowSpec(
@@ -247,6 +247,20 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "The regions that split screen divides the frame into: their pattern, how often it repeats, how soft their edges are, and how quickly they reshape when a visualizer comes or goes.",
         ),
+        parent_group="layout",
+    ),
+    RowKind.SPLIT_SCREEN_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="split screen",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Split Screen",
+        help_entries=(
+            ("Enter", "open Layout > Regions"),
+            ("L", "lock / unlock Layout"),
+            ("M", "move the split screen"),
+        ),
+        help_description=SPLIT_SCREEN_ROW_HELP,
         parent_group="layout",
     ),
     RowKind.LAYOUT_SHAPE_HEADER: RowSpec(
@@ -398,7 +412,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_description=(
             "How long the regions take to wipe when a visualizer comes in or goes out: 1/4, 1/2, 1, 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or up to 5.0s in time. 0 is instant.",
-            "Placed visualizers, and every visualizer while split screen is off, use the fades on Timeline > Visualizer Cuts instead.",
+            "Visualizers outside the split screen use the fades on Timeline > Visualizer Cuts instead.",
         ),
         repeatable=True,
         parent_group="layout",

@@ -14,6 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from cleave.config import TextLayerConfig
+from cleave.layer_order import text_layer_key
 from cleave.text_layers import TextClip, text_clip_at
 from cleave.timeline import LEVEL_EPS, TimelineClip, lane_clips
 from cleave.viz.editor_mode_controls import curation_focus_slot
@@ -27,6 +28,7 @@ LAYER_OFF = "layer is off"
 ROW_EMPTY = "row has no clips"
 STEM_SILENT = "stem has no sound"
 NO_MORE_CLIPS = "no more clips"
+BEHIND_SPLIT = "hidden by the split screen"
 HIDDEN_IN_TAKE = "hidden in this take"
 OTHER_LAYER_CURATED = "another visualizer is being curated"
 
@@ -80,6 +82,8 @@ def layer_on_screen(
     layer = session.layers[slot]
     if not layer.enabled:
         return OnScreen(LAYER_OFF)
+    if slot in session.behind_split:
+        return OnScreen(BEHIND_SPLIT)
     if timeline_level_multiplier(session, slot, t_sec) > LEVEL_EPS:
         return ON_SCREEN
     if session.timeline.in_take(slot):
@@ -93,10 +97,14 @@ def layer_on_screen(
     return OnScreen(ROW_EMPTY)
 
 
-def text_on_screen(layer: TextLayerConfig, t_sec: float) -> OnScreen:
+def text_on_screen(
+    session: TuningSession, layer: TextLayerConfig, t_sec: float
+) -> OnScreen:
     """Whether a text layer is on screen at *t_sec*. Solo leaves text alone."""
     if not layer.enabled:
         return OnScreen(LAYER_OFF)
+    if text_layer_key(layer.id) in session.behind_split:
+        return OnScreen(BEHIND_SPLIT)
     if text_clip_at(layer.clips, t_sec) is not None:
         return ON_SCREEN
     if not layer.clips:

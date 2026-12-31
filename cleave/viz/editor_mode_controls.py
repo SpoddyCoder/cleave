@@ -15,6 +15,7 @@ from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.viz.modal import ButtonRole, ModalHost, ModalOption
 from cleave.viz.session import (
     EditorMode,
+    SplitMemory,
     TuningSession,
     is_preset_curation_mode,
     session_from_cfg,
@@ -106,6 +107,10 @@ def _merge_session_state(
     target.silent_stems = silent_stems
     target.song_tempo = song_tempo
     target.preset_health = preset_health
+
+    target.split_memory = SplitMemory()
+    # Layout keeps its live settings, which the order from the file may not suit.
+    target.gather_split()
 
     if panel_open is not None:
         target.timeline.panel_open = panel_open

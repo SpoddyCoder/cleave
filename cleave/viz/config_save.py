@@ -123,6 +123,7 @@ class ConfigSaveController:
         on_save_config: Callable[[Path], str | None] | None = None,
         on_notification: Callable[[str], None] | None = None,
         move_mode_order: Callable[[], list[str] | None] | None = None,
+        move_mode_in_split: Callable[[], dict[str, bool] | None] | None = None,
     ) -> None:
         self.session = session
         self.cfg = cfg
@@ -133,8 +134,10 @@ class ConfigSaveController:
         self._on_notification = on_notification
         # Nothing is being moved yet, so the first signature does not ask.
         self._move_mode_order: Callable[[], list[str] | None] | None = None
+        self._move_mode_in_split: Callable[[], dict[str, bool] | None] | None = None
         self._saved_signature = self._persisted_signature()
         self._move_mode_order = move_mode_order
+        self._move_mode_in_split = move_mode_in_split
         self._saved_project = project_saved_state(session)
         self._pending = PendingAction.NONE
         self._frame_cache_on = False
@@ -198,8 +201,13 @@ class ConfigSaveController:
         frozen, so they are compared as they are, and those no edit has touched
         are the same objects."""
         order = self._move_mode_order() if self._move_mode_order is not None else None
+        in_split = self._move_mode_in_split and self._move_mode_in_split()
         payload = persisted_session_payload(
-            self.cfg, self.session, layer_order=order, text_clips=False
+            self.cfg,
+            self.session,
+            layer_order=order,
+            in_split=in_split,
+            text_clips=False,
         )
         return (
             json.dumps(payload, sort_keys=True, separators=(",", ":")),

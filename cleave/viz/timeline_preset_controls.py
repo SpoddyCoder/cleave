@@ -91,7 +91,8 @@ from cleave.viz.modal import (
     ModalHost,
 )
 from cleave.viz.row_lanes import give_own_clips
-from cleave.viz.session import LayerRuntime, TuningSession
+from cleave.viz.session import TuningSession
+from cleave.viz.split_group import set_split_screen
 from cleave.viz.timeline_clip_edits import row_clips
 from cleave.cut_types import CutType
 from cleave.viz.timeline_cut_controls import (
@@ -120,11 +121,12 @@ _GENERATE_HELP = (
     "Each section is arranged to suit its song marker's type and intensity: how many visualizers play, which one leads, how bright each is, and how often presets change. Back-to-back markers of one type make one longer section, such as a build that rises across all of them. Settings are kept for the rest of the session.",
     "In a split screen timeline every change of visualizers is a wipe. Two or more visualizers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
     "opacity, preset switching, preset folder, and preset list change the same settings on each visualizer's own pages, so the plan shows as planned. keep current leaves them as they are. Ctrl+Z undoes the changes with the rest of Generate. A locked visualizer keeps its clips, so unlock every visualizer it arranges first.",
-    "Placed visualizers, and those above the Post-FX line, are left out: the arrangement treats every visualizer as a full picture. One left out keeps its clips, presets, and settings, and goes on following its stem if it does now.",
+    "Placed visualizers, and those above the Post-FX line, are left out: the arrangement treats every visualizer as a full picture. As split screen, it arranges only the visualizers in the split screen; as layered, the others too. One left out keeps its clips, presets, and settings, and goes on following its stem if it does now.",
 )
 _NONE_TO_ARRANGE = (
     "Every visualizer is placed or above the Post-FX line, so Generate has none to arrange"
 )
+_NONE_IN_SPLIT = "No visualizer is in the split screen, so Generate has none to arrange"
 _DENSITY_HELP = (
     "How many visualizers tend to play at once: sparse favours solos, dense keeps more of the stack in.",
 )
@@ -288,6 +290,7 @@ class TimelinePresetController:
         new_shipped_favourites: Callable[[], int] | None = None,
         history: EditHistory | None = None,
         on_rows_change: Callable[[], None] | None = None,
+        on_reordered: Callable[[], None] = lambda: None,
     ) -> None:
         self.session = session
         self._modal = modal_host
@@ -300,11 +303,15 @@ class TimelinePresetController:
         self._usable_favourites = usable_favourites or (lambda: 0)
         self._new_shipped_favourites = new_shipped_favourites or (lambda: 0)
         self._on_rows_change = on_rows_change
+        self._on_reordered = on_reordered
 
     def _repopulate_options(self) -> tuple[TimelinePresetRepopulate, ...]:
         """Refill choices: the current list ones only when a layer it
         plans has a list."""
-        has_list = any(layer.preset_list for layer in self._planned_layers())
+        has_list = any(
+            self.session.layers[slot].preset_list
+            for slot in generate_slots(self.session, split=False)
+        )
         return tuple(
             option
             for option in TIMELINE_PRESET_REPOPULATE_OPTIONS
@@ -327,7 +334,8 @@ class TimelinePresetController:
 
     def prompt(self, duration_sec: float) -> None:
         tl = self.session.timeline
-        if tl.locked or self._refuse_generate():
+        now = self.session.layout.split
+        if tl.locked or self._refuse_generate(now, not now):
             return
         cut_options = self._cut_options()
         repopulate_options = self._repopulate_options()
@@ -491,27 +499,25 @@ class TimelinePresetController:
             )
         )
 
-    def _planned_layers(self) -> list[LayerRuntime]:
-        return [self.session.layers[slot] for slot in generate_slots(self.session)]
-
-    def _refuse_generate(self) -> bool:
-        """Say why Generate cannot run. True when it cannot."""
+    def _refuse_generate(self, *splits: bool) -> bool:
+        """Say why Generate can arrange in none of *splits*, as split screen or
+        layered: the first one's reason. True when it cannot."""
         if waits_for_take(self.session, "generate a timeline", self._notify):
             return True
-        slots = generate_slots(self.session)
-        if self.session.layers and not slots:
-            self._notify(_NONE_TO_ARRANGE)
-            return True
-        return self._refuse_locked_layers(slots)
-
-    def _refuse_locked_layers(self, rows: Sequence[str]) -> bool:
-        """Name the locked layers in *rows*, which keep their clips. True when
-        there are any."""
-        reason = clips_lock_reason(self.session, rows)
-        if reason is None:
+        reasons = [self._no_plan_reason(split) for split in splits]
+        if None in reasons:
             return False
-        self._notify(reason)
+        self._notify(reasons[0] or "")
         return True
+
+    def _no_plan_reason(self, split: bool) -> str | None:
+        """Why Generate cannot arrange as *split* screen, or layered: it has no
+        visualizer for it, or locked ones, which keep their clips."""
+        slots = generate_slots(self.session, split=split)
+        if self.session.layers and not slots:
+            stacked = generate_slots(self.session, split=False)
+            return _NONE_IN_SPLIT if split and stacked else _NONE_TO_ARRANGE
+        return clips_lock_reason(self.session, slots)
 
     def _generate_info(
         self,
@@ -521,17 +527,30 @@ class TimelinePresetController:
         directory_options: Sequence[TimelinePresetDirectory],
         offer_shipped: bool,
     ) -> str | None:
-        """How many clips Generate would replace, the layers it leaves out, the
+        """What stops Generate, else how many clips it would replace, the layers it leaves out, the
         Visualizer Cuts it turns on, when the preset folder would change
         nothing, and where to get more favourites (*offer_shipped*)."""
+        split = _split_mode(values)
+        reason = self._no_plan_reason(split)
+        if reason is not None:
+            return reason
         lines: list[str] = []
-        planned = generate_slots(self.session)
+        planned = generate_slots(self.session, split=split)
         count = self._clip_count(planned, duration_sec)
         if count:
             lines.append(f"Replaces {_clips_label(count)} on the timeline")
         left_out = [slot for slot in self.session.layer_z_order if slot not in planned]
         above = [slot for slot in left_out if self.session.above_post_fx(slot)]
-        placed = [slot for slot in left_out if slot not in above]
+        placed = [
+            slot
+            for slot in left_out
+            if slot not in above and self.session.layers[slot].placed
+        ]
+        outside = [slot for slot in left_out if slot not in (*above, *placed)]
+        if outside:
+            lines.append(
+                f"Leaves out {layers_label(self.session, outside)}, outside the split screen"
+            )
         if placed:
             lines.append(f"Leaves out placed {layers_label(self.session, placed)}")
         if above:
@@ -559,7 +578,7 @@ class TimelinePresetController:
         choice = TIMELINE_PRESET_SWITCHING_OPTIONS[values["preset_switching"]]
         switching = {
             slot: trigger
-            for slot in generate_slots(self.session)
+            for slot in generate_slots(self.session, split=_split_mode(values))
             if (trigger := self._trigger_after(slot, choice)) != "off"
         }
         if not switching:
@@ -589,7 +608,7 @@ class TimelinePresetController:
         choice = TIMELINE_PRESET_SWITCHING_OPTIONS[values["preset_switching"]]
         return any(
             self._trigger_after(slot, choice) != "off"
-            for slot in generate_slots(self.session)
+            for slot in generate_slots(self.session, split=_split_mode(values))
         )
 
     def _trigger_after(self, slot: str, choice: TimelinePresetSwitching) -> str:
@@ -709,7 +728,7 @@ class TimelinePresetController:
         directory_options: Sequence[TimelinePresetDirectory],
         directory_default: TimelinePresetDirectory,
     ) -> None:
-        if self._refuse_generate():
+        if self._refuse_generate(_split_mode(values)):
             return
         tl = self.session.timeline
         tl.timeline_preset_density = TIMELINE_PRESET_DENSITY_OPTIONS[values["density"]]
@@ -796,6 +815,10 @@ class TimelinePresetController:
             self._notify("No bars available; re-run separate")
             return None
         tl = self.session.timeline
+        split = tl.timeline_preset_mode == "split"
+        # First, since what it arranges, and the visualizers' order, go by it.
+        set_split_screen(self.session, split)
+        self._on_reordered()
         slots = generate_slots(self.session)
         markers = self._markers_on_grid(self._cue_snap_grid(grid), duration_sec)
         marker_times = [m.time for m in markers]
@@ -808,8 +831,8 @@ class TimelinePresetController:
             "slot_stems": {slot: self.session.layers[slot].stem for slot in slots},
         }
         recast_slots = self._recast_slots()
-        if tl.timeline_preset_mode == "split":
-            self._use_split_layout()
+        if split:
+            self._use_split_pattern()
             built = compose_split_timeline(
                 slots,
                 duration_sec,
@@ -827,7 +850,6 @@ class TimelinePresetController:
             )
             message = "Generated split screen timeline"
         else:
-            self.session.layout.mode = "stack"
             built = compose_stack_timeline(
                 slots,
                 duration_sec,
@@ -863,11 +885,10 @@ class TimelinePresetController:
             message = f"{message}; {off} {'visualizer' if off == 1 else 'visualizers'} still off"
         return message
 
-    def _use_split_layout(self) -> None:
-        """Turn split screen on, with the dialog's pattern."""
+    def _use_split_pattern(self) -> None:
+        """Give the split screen the dialog's pattern."""
         tl = self.session.timeline
         layout = self.session.layout
-        layout.mode = "split"
         if tl.timeline_preset_mask_pattern != KEEP:
             layout.change_pattern(tl.timeline_preset_mask_pattern)
 

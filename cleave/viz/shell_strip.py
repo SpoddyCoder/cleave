@@ -10,7 +10,11 @@ from cleave.song_markers import DEFAULT_SONG_MARKER_TYPE, format_marker_time
 from cleave.stems import StemSource, stem_phrase
 from cleave.config import TextLayerConfig
 from cleave.viz.layer_mutations import SWITCH_DURING_TAKE_REASON
-from cleave.viz.navigator import named_visualizer_tooltip, post_fx_line_tooltip
+from cleave.viz.navigator import (
+    BEHIND_SPLIT_TOOLTIP,
+    named_visualizer_tooltip,
+    post_fx_line_tooltip,
+)
 from cleave.viz.pointer_cursor import PointerShape
 from cleave.viz.row_fill_controls import RowFillState
 from cleave.viz.shell_context import ShellContext
@@ -234,7 +238,11 @@ class StripPointerRouter:
                     if text.name.strip()
                     else first_words(text)
                 )
-                _show_lines(name, pointer.row_move_hint(row))
+                _show_lines(
+                    name,
+                    self._split_line(text_layer_key(text.id)),
+                    pointer.row_move_hint(row),
+                )
             elif target == "power":
                 show_tooltip(
                     strip_text_switch_tooltip(
@@ -251,7 +259,9 @@ class StripPointerRouter:
         if target == "label":
             detail = named_visualizer_tooltip(session.layers[slot])
             name = row_name(session, slot) if detail else ""
-            _show_lines(name, detail, pointer.row_move_hint(row))
+            _show_lines(
+                name, detail, self._split_line(slot), pointer.row_move_hint(row)
+            )
             return
         elif target == "arm":
             text = strip_arm_tooltip(
@@ -280,6 +290,14 @@ class StripPointerRouter:
         else:
             return
         show_tooltip(text)
+
+    def _split_line(self, key: str) -> str:
+        """What the split screen does with the row's layer: the bar beside those
+        in it, or why one it hides is grey."""
+        session = self._ctx.controls.session
+        if key in (session.split_group or ()):
+            return "In the split screen"
+        return BEHIND_SPLIT_TOOLTIP if key in session.behind_split else ""
 
     def _text_layer(self, row: int | None) -> TextLayerConfig | None:
         """The text on strip *row*, or None on a layer row."""

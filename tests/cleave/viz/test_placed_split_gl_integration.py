@@ -129,17 +129,19 @@ def _in_box() -> np.ndarray:
 @pytest.mark.parametrize("feather", FEATHERS)
 @pytest.mark.parametrize("pattern", PATTERNS)
 def test_the_other_layers_divide_the_whole_frame(frames) -> None:
-    # The layer hidden and the layer placed must give the same regions.
+    # The layer left out and the layer placed must give the same regions.
+    frames.session.layers["b"].in_split = False
     frames.layers["b"].fbo.enabled = False
     without = frames.draw(1.0)
     frames.layers["b"].fbo.enabled = True
+    frames.session.layers["b"].in_split = True
     frames.place("b")
     placed = frames.draw(1.0)
     inside = _in_box()
     assert np.allclose(placed[~inside], without[~inside], atol=STEP)
     # The last layer in z-order still sits over the regions.
     assert np.allclose(placed[inside], COLOURS["b"], atol=STEP)
-    assert frames.masked.region_shares(1.0)[1] == 0.0
+    assert len(frames.masked.region_shares(1.0)) == 2
 
 
 @pytest.mark.parametrize("feather", FEATHERS)

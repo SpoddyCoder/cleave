@@ -233,6 +233,7 @@ def test_full_tree_order_and_labels() -> None:
         "TXT 1",
         "TXT 2",
         "Post-FX applies below",
+        "Split screen",
         "VIZ 1: Drums",
         "Milkdrop Preset",
         "Preset List",
@@ -914,7 +915,7 @@ def test_page_tabs_stay_on_child_pages_with_the_open_one_active() -> None:
 
 
 def test_page_tabs_follow_the_layout_mode() -> None:
-    session = _session()
+    session = _two_layers()
     session.layout.mode = "split"
 
     assert _tabs(session, "layout.regions") == [

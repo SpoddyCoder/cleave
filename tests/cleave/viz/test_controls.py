@@ -6136,3 +6136,48 @@ def test_set_visualizer_cuts_turns_on_its_visualizer_cuts() -> None:
     assert tl.soft_cut_fades.enabled is False
     controls.edit_history.undo()
     assert tl.hard_cut_fades.enabled is False
+
+
+def test_generate_arranges_what_the_dialog_chooses_not_split_screen_now() -> None:
+    controls = _place_before_generate("stack")
+    session = controls.session
+    session.layers["layer_2"].in_split = False
+    order = list(session.layer_order)
+    before = {slot: copy_lane(lane) for slot, lane in session.timeline.lanes.items()}
+    _focus_timeline_presets(controls)
+    _press_focused(controls, keydown(pygame.K_RETURN))
+
+    def info() -> str:
+        return controls.modal_host.view_state().form_info or ""
+
+    assert "Leaves out" not in info()
+    _set_form_field(controls, "arrange as", "split screen")
+    assert "Leaves out visualizer 2, outside the split screen" in info()
+    choose_modal_option(controls, "Generate")
+    lanes = session.timeline.lanes
+    assert session.split_group == ("layer_1", "layer_3", "layer_4")
+    assert lanes["layer_2"] == before["layer_2"]
+    assert lanes["layer_1"] != before["layer_1"]
+    # One step, the gathering of the split too.
+    controls.edit_history.undo()
+    assert session.layout.mode == "stack"
+    assert session.layer_order == order
+    assert session.timeline.lanes == before
+
+
+def test_generate_layered_takes_in_visualizers_left_out_of_the_split() -> None:
+    controls = _place_before_generate("split")
+    session = controls.session
+    for layer in session.layers.values():
+        layer.in_split = False
+    before = {slot: copy_lane(lane) for slot, lane in session.timeline.lanes.items()}
+    _focus_timeline_presets(controls)
+    _press_focused(controls, keydown(pygame.K_RETURN))
+    # Nothing to arrange as it is now, but the dialog can choose the other.
+    view = controls.modal_host.view_state()
+    assert "No visualizer is in the split screen" in view.form_info
+    _set_form_field(controls, "arrange as", "layered")
+    assert "No visualizer" not in controls.modal_host.view_state().form_info
+    choose_modal_option(controls, "Generate")
+    assert not session.layout.split
+    assert all(session.timeline.lanes[slot] != before[slot] for slot in before)

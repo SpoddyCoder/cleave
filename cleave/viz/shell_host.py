@@ -496,7 +496,7 @@ class ShellHost:
     def _inspector_menu(self, desc: RowDescriptor) -> ContextMenuProvider | None:
         if desc.kind in PRESET_MENU_KINDS:
             return preset_row_menu(self.context.controls, desc)
-        if desc.kind is RowKind.LAYERS_ITEM:
+        if desc.kind in (RowKind.LAYERS_ITEM, RowKind.LAYERS_SPLIT_SCREEN):
             return layer_list_menu(self.context.controls, layer_item_key(desc))
         return None
 

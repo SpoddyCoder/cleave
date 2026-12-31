@@ -366,7 +366,7 @@ class TextLayersBlock:
                     layer,
                     group,
                     song_duration,
-                    text_on_screen(layer, position_sec),
+                    text_on_screen(session, layer, position_sec),
                 )
                 for layer in session.text.text_layers
                 for group in (
@@ -963,14 +963,35 @@ class TuningViewState:
         """``TuningSession.layer_in_split``, for the panel."""
         return (
             self.layout.split
+            and self.tracks[slot].runtime.in_split
             and not self.tracks[slot].runtime.placed
             and slot not in self.above_post_fx
         )
 
     @property
+    def split_group(self) -> tuple[str, ...] | None:
+        """``TuningSession.split_group``, for the panel."""
+        if not self.layout.split:
+            return None
+        return tuple(slot for slot in self.layer_z_order if self.layer_in_split(slot))
+
+    @property
+    def guards_act(self) -> bool:
+        """``TuningSession.guards_act``, for the panel."""
+        group = self.split_group
+        if not group:
+            return True
+        in_front = self.layer_z_order[: self.layer_z_order.index(group[0])]
+        return any(
+            not self.tracks[slot].runtime.placed and slot not in self.above_post_fx
+            for slot in in_front
+        )
+
+    @property
     def every_layer_in_split(self) -> bool:
-        """Whether no layer uses its own blend mode, opacity, or clip fades."""
-        return all(self.layer_in_split(slot) for slot in self.layer_z_order)
+        """Whether no visualizer uses its own blend mode, opacity, or clip fades.
+        False with none in the split."""
+        return bool(self.split_group) and all(self.layer_in_split(slot) for slot in self.layer_z_order)
 
     @property
     def focus_descriptor(self) -> RowDescriptor:
@@ -1051,8 +1072,10 @@ def view_state_structure_signature(
             "hard_cut_enabled": layer.hard_cut_enabled,
             "easter_egg": layer.easter_egg,
             "preset_start_clean": layer.preset_start_clean,
-            # A placed layer shows its box rows.
+            # A placed layer shows its box rows, and each one outside the split
+            # screen its blend, opacity, and fades.
             "placed": layer.placed,
+            "in_split": layer.in_split,
             "effects": sorted(layer.effects.keys()),
             "preset_list": _preset_list_identity(tuple(layer.preset_list)),
             "playlist": {

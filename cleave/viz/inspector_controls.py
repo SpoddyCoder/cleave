@@ -73,7 +73,7 @@ class InspectorControls:
 
     def handle_hotkey(self, event: pygame.event.Event) -> bool:
         """Letter, Delete, and Backspace for the focused inspector row."""
-        page_desc = node_control_descriptor(self._controls.shell_focus.selected_id)
+        page_desc = node_control_descriptor(self._controls.shell_focus.page_id)
         row = self._current_row()
         if row is None or row.descriptor is None:
             if page_desc is None:
@@ -256,7 +256,7 @@ class InspectorControls:
 
     def _navigable_rows(self) -> tuple[InspectorRow, ...]:
         view = self._view()
-        rows = build_inspector_rows(view, self._controls.shell_focus.selected_id)
+        rows = build_inspector_rows(view, self._controls.shell_focus.page_id)
         return tuple(row for row in rows if row.navigable)
 
     def _view(self) -> TuningViewState:

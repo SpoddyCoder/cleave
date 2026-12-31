@@ -20,6 +20,7 @@ from cleave.viz.navigator import (
     layer_page_of,
     layer_slot_of,
     row_node_id,
+    shown_page_id,
     text_key_of,
     timeline_row_slot_of,
 )
@@ -59,6 +60,11 @@ class ShellFocusState:
     inspector_cursor: RowDescriptor | None = None
     inspector_command_id: str | None = None
     nav_expanded: set[str] = field(default_factory=lambda: set(DEFAULT_EXPANDED_IDS))
+
+    @property
+    def page_id(self) -> str:
+        """The page the inspector shows for ``selected_id``."""
+        return shown_page_id(self.selected_id)
 
 
 def cycle_stops(*, strip_open: bool) -> tuple[CycleStop, ...]:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 
 from cleave.config_schema.render import (
     CHROMA_BOOST_APPLY_MODES,
@@ -35,19 +36,26 @@ from cleave.song_length import (
     step_song_length,
 )
 from cleave.viz.stack_bindings import StackBindings
-from cleave.viz.session import LayoutRuntime, TuningSession
+from cleave.viz.edit_history import (
+    SPLIT_SCREEN_SCOPE,
+    EditHistory,
+    recording_layer_edit,
+)
+from cleave.viz.session import TuningSession
+from cleave.viz.split_group import set_split_screen, switching_renumbers
+from cleave.viz.take_waits import SWITCH_SPLIT_SCREEN, waits_for_take
 
 
-def per_layer_rolloff_live(layout: LayoutRuntime) -> bool:
+def per_layer_rolloff_live(session: TuningSession) -> bool:
     """Whether highlight rolloff runs on each layer: Washout Guards live, as set."""
-    hr = layout.highlight_rolloff
-    return layout.guards_live and hr.enabled and hr.mode == "per_layer"
+    hr = session.layout.highlight_rolloff
+    return session.guards_live and hr.enabled and hr.mode == "per_layer"
 
 
-def per_layer_chroma_live(layout: LayoutRuntime) -> bool:
+def per_layer_chroma_live(session: TuningSession) -> bool:
     """Whether chroma boost runs on each layer: Washout Guards live, as set."""
-    cb = layout.chroma_boost
-    return layout.guards_live and cb.enabled and cb.mode == "per_layer"
+    cb = session.layout.chroma_boost
+    return session.guards_live and cb.enabled and cb.mode == "per_layer"
 
 
 class LayoutControls:
@@ -58,11 +66,21 @@ class LayoutControls:
         session: TuningSession,
         *,
         bindings: StackBindings | None = None,
+        history: EditHistory | None = None,
+        on_notification: Callable[[str], None] | None = None,
+        before_change: Callable[[], None] = lambda: None,
+        on_reordered: Callable[[], None] = lambda: None,
     ) -> None:
+        """``before_change`` runs before split screen is switched, so a move under
+        way is confirmed first, and ``on_reordered`` after."""
         self.session = session
+        self._history = history
+        self._notify = on_notification
+        self._before_change = before_change
+        self._on_reordered = on_reordered
         self._bindings = bindings
-        self._per_layer_rolloff = per_layer_rolloff_live(session.layout)
-        self._per_layer_chroma = per_layer_chroma_live(session.layout)
+        self._per_layer_rolloff = per_layer_rolloff_live(session)
+        self._per_layer_chroma = per_layer_chroma_live(session)
 
     def reconcile(self) -> None:
         """Once a frame: catch per-layer rolloff or chroma boost turning on or off while paused.
@@ -71,9 +89,8 @@ class LayoutControls:
         a paused frame has to be redrawn or restored when one starts or
         stops, whether its row, the mode, Generate, or Undo changed it.
         """
-        layout = self.session.layout
-        rolloff = per_layer_rolloff_live(layout)
-        chroma = per_layer_chroma_live(layout)
+        rolloff = per_layer_rolloff_live(self.session)
+        chroma = per_layer_chroma_live(self.session)
         rolloff_changed = rolloff != self._per_layer_rolloff
         chroma_changed = chroma != self._per_layer_chroma
         self._per_layer_rolloff = rolloff
@@ -92,17 +109,29 @@ class LayoutControls:
             bindings.on_chroma_boost_per_layer_change(chroma)
 
     def set_mode(self, mode: LayoutMode) -> None:
+        """Turn split screen on or off, as one undo step with the change of order
+        that goes with it."""
         if mode not in LAYOUT_MODES:
             raise ValueError(f"unknown layout mode: {mode!r}")
-        self.session.layout.mode = mode
+        on = mode == "split"
+        if on == self.session.layout.split:
+            return
+        self._before_change()
+        if switching_renumbers(self.session, on) and waits_for_take(
+            self.session, SWITCH_SPLIT_SCREEN, self._notify
+        ):
+            return
+        label = f"Turn split screen {'on' if on else 'off'}"
+        with recording_layer_edit(self._history, label, SPLIT_SCREEN_SCOPE):
+            set_split_screen(self.session, on)
+        self._on_reordered()
 
     def set_washout_guards(self, enabled: bool) -> None:
         """Switch every Washout Guard on or off; each keeps its own setting."""
         self.session.layout.washout_guards = bool(enabled)
 
     def step_mode(self, *, delta: int) -> None:
-        layout = self.session.layout
-        layout.mode = step_choice(LAYOUT_MODES, layout.mode, delta)
+        self.set_mode(step_choice(LAYOUT_MODES, self.session.layout.mode, delta))
 
     def set_density(self, density: float) -> None:
         self.session.layout.density = clamp_split_density(density)

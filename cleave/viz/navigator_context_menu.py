@@ -1,7 +1,8 @@
 """Right-click menu for a navigator row.
 
 A root or layer row: expand or collapse it, and flip its on/off, solo, and
-lock icons; the Layout row also picks stack or split. The Layers row and every
+lock icons; the Layout row also turns split screen on and off, as does the split
+screen's own row, which can also move. The Layers row and every
 layer have Add layer, with a submenu of the types. What else a layer has goes
 by its type. A visualizer with more than one problem or notice leads with View all problems, then adds a page jump,
 move up and down, and delete layer. A text layer adds Hold text on
@@ -20,6 +21,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from cleave.layer_order import SPLIT_SCREEN
 from cleave.viz.clip_presets import row_lock_reason, text_clips_lock_reason
 from cleave.viz.commands import command_by_id, command_menu_item
 from cleave.viz.context_menu import (
@@ -49,6 +51,7 @@ from cleave.viz.navigator import (
     layer_page_nodes,
     layer_page_of,
     page_toggles,
+    shown_page_id,
     text_page_nodes,
     text_page_of,
 )
@@ -101,6 +104,14 @@ def _node_entries(
     nodes: tuple[NavNode, ...],
     toggle_expanded: Callable[[str], None] | None,
 ) -> tuple[ContextMenuEntry, ...]:
+    if node.is_split_screen:
+        return join_groups(
+            [
+                (split_screen_item(controls, "navigator.split_screen"),),
+                _owner_switch_items(controls, node, nodes),
+                move_items(controls.layer_rows, SPLIT_SCREEN, "navigator.split_screen"),
+            ]
+        )
     if _is_sub_row(node):
         return join_groups(
             [
@@ -138,12 +149,13 @@ def _node_entries(
 
 
 def layer_list_menu(controls: TuningControls, key: str) -> ContextMenuProvider:
-    """The menu of a layer in the Layers page's list: its navigator row's, but
-    for opening and closing that row, which may not be in view."""
+    """The menu of a layer, or the split screen, in the Layers page's list: its
+    navigator row's, but for opening and closing that row, which may not be in
+    view."""
 
     def entries() -> tuple[ContextMenuEntry, ...]:
         nodes = build_navigator(controls.session, {"layers"})
-        node = next((node for node in nodes if node.row_key == key), None)
+        node = next((node for node in nodes if node.drag_key == key), None)
         return () if node is None else _node_entries(controls, node, nodes, None)
 
     return entries
@@ -163,7 +175,7 @@ def _owner_switch_items(
     through that parent's header, as the title line's button does.
     """
     items: list[ContextMenuEntry] = []
-    for owned in page_toggles(controls.session, node.id, nodes):
+    for owned in page_toggles(controls.session, shown_page_id(node.id), nodes):
         toggle = owned.toggle
         label_key = _TOGGLE_ITEMS.get(toggle.id)
         descriptor = node_control_descriptor(owned.owner_id)

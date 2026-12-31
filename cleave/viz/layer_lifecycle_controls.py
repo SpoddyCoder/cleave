@@ -120,7 +120,8 @@ class LayerLifecycleController:
         )
 
     def add(self, stem: StemSource = DEFAULT_NEW_LAYER_STEM, name: str = "") -> None:
-        """Add a visualizer behind the others, driven by *stem*."""
+        """Add a visualizer behind the others, or to the front of the split screen,
+        driven by *stem*."""
         if self._layer_manager is None or not self.can_add():
             return
         if self._waits(ADD_VISUALIZER):

@@ -133,6 +133,8 @@ DEFAULT_LAYER_LOCKED = False
 # Cleave places the layer's clips where its stem plays; off, they are its own.
 DEFAULT_LAYER_FOLLOW_STEM = True
 DEFAULT_LAYER_PLACED = False
+# Holds a region while split screen is on. Kept, with no effect, while it is off.
+DEFAULT_LAYER_IN_SPLIT = True
 # The box a layer gets the first time it is placed.
 DEFAULT_LAYER_PLACEMENT = Placement(x=0.5, y=0.5, width=0.5, height=0.5)
 DEFAULT_EDGE_SOFTNESS_PCT = 0
@@ -666,6 +668,7 @@ def _parse_visualizer(slot: str, layer_raw: dict[str, Any], ctx: ParseCtx) -> An
         placed=placed,
         placement=placement,
         edge_softness_pct=edge_softness_pct,
+        in_split=bool(layer_raw.get("in_split", DEFAULT_LAYER_IN_SPLIT)),
     )
 
 
@@ -778,6 +781,9 @@ def _persist_visualizers(
         )
         if placement is not None:
             layer_out["placement"] = placement
+        in_split = ctx.in_split.get(slot, runtime.in_split)
+        if in_split != DEFAULT_LAYER_IN_SPLIT:
+            layer_out["in_split"] = in_split
         colour = _persist_colour(runtime.colour)
         if colour is not None:
             layer_out["colour"] = colour

@@ -1,4 +1,5 @@
-"""The Layers page's list: a row for each layer, front to back, and the Post-FX line.
+"""The Layers page's list: a row for each layer, front to back, the Post-FX line, and
+the split screen over its visualizers, which are indented.
 
 A row is a drag handle, a dot that is filled while the layer is on screen, its
 name, and what it shows. The names share one column, so what the layers show
@@ -10,11 +11,15 @@ from __future__ import annotations
 
 from imgui_bundle import imgui
 
-from cleave.layer_order import POST_FX_LINE
+from cleave.layer_order import POST_FX_LINE, SPLIT_SCREEN
 from cleave.viz.drag_reorder import DRAG_LAYER_LIST
 from cleave.viz.inspector import InspectorRow
-from cleave.viz.navigator import POST_FX_LINE_LABEL, post_fx_line_tooltip
-from cleave.viz.row_kinds import RowDescriptor
+from cleave.viz.navigator import (
+    POST_FX_LINE_LABEL,
+    SPLIT_SCREEN_LABEL,
+    post_fx_line_tooltip,
+)
+from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import format_row_value
 from cleave.viz.row_specs.layers import layer_item_key, layer_item_on_screen
 from cleave.viz.shell_context import ShellContext
@@ -36,6 +41,8 @@ _DOT_RADIUS = 0.22
 _DOT_COLUMN = 0.9
 # Most of a row the names may take, so what the layers show keeps some room.
 _NAMES_MAX_FRACTION = 0.5
+# How far a visualizer in the split screen is indented, in characters.
+_MEMBER_INDENT = 2
 
 
 class LayerList:
@@ -56,11 +63,18 @@ class LayerList:
             self._names_w = max(
                 (
                     imgui.calc_text_size(row_name(session, key)).x
+                    + self._indent(state, key)
                     for key in state.layer_order
                 ),
                 default=0.0,
             )
         return self._names_w
+
+    def _indent(self, state: TuningViewState, key: str) -> float:
+        """How far in the row starts: a step, under the split screen's row."""
+        if key not in (state.split_group or ()):
+            return 0.0
+        return imgui.calc_text_size(" " * _MEMBER_INDENT).x
 
     def draw(
         self,
@@ -71,6 +85,9 @@ class LayerList:
         selected: bool,
     ) -> None:
         """The layer's row over the selectable just drawn for it."""
+        if desc.kind is RowKind.LAYERS_SPLIT_SCREEN:
+            self._draw_split_screen(state, row, desc, selected=selected)
+            return
         controls = self._ctx.controls
         key = layer_item_key(desc)
         showing = layer_item_on_screen(state, desc).showing
@@ -80,7 +97,8 @@ class LayerList:
         else:
             name_colour = pal.value if showing or selected else pal.disabled
         rect_min, rect_max = imgui.get_item_rect_min(), imgui.get_item_rect_max()
-        x, y = selectable_label_origin()
+        left, y = selectable_label_origin()
+        x = left + self._indent(state, key)
         right = rect_max.x - imgui.get_style().frame_padding.x
         line = imgui.get_text_line_height()
         space = imgui.calc_text_size(" ").x
@@ -95,13 +113,17 @@ class LayerList:
             draw.add_circle(centre, _DOT_RADIUS * line, packed_color(pal.disabled))
 
         name_x = dot_x + _DOT_COLUMN * line + 0.5 * space
-        names_w = min(self._names_width(state), _NAMES_MAX_FRACTION * (right - name_x))
+        # The names' column starts at the list's own edge, whatever the indent.
+        names_x = name_x - (x - left)
+        names_w = min(self._names_width(state), _NAMES_MAX_FRACTION * (right - names_x))
         draw.add_text(
             imgui.ImVec2(name_x, y),
             packed_color(name_colour),
-            fit_text_to_width(sizer, row_name(controls.session, key), int(names_w) + 1),
+            fit_text_to_width(
+                sizer, row_name(controls.session, key), int(names_w - (x - left)) + 1
+            ),
         )
-        value_x = name_x + names_w + 2.0 * space
+        value_x = names_x + names_w + 2.0 * space
         draw.add_text(
             imgui.ImVec2(value_x, y),
             packed_color(pal.label if showing else pal.disabled),
@@ -115,6 +137,54 @@ class LayerList:
             x,
             (rect_min.y, rect_max.y),
             blocked=row_locked(controls.session, key),
+        ):
+            controls.inspector.focus_row(row)
+
+    def _draw_split_screen(
+        self,
+        state: TuningViewState,
+        row: InspectorRow,
+        desc: RowDescriptor,
+        *,
+        selected: bool,
+    ) -> None:
+        """The split screen's row: its handle, its name, and the pattern of its
+        regions. Empty, it cannot move, but a visualizer can be dropped in it."""
+        controls = self._ctx.controls
+        filled = bool(state.split_group)
+        pal = palette()
+        if controls.layer_rows.moving == SPLIT_SCREEN:
+            colour = pal.move_mode
+        else:
+            colour = pal.value if filled or selected else pal.disabled
+        rect_min, rect_max = imgui.get_item_rect_min(), imgui.get_item_rect_max()
+        x, y = selectable_label_origin()
+        right = rect_max.x - imgui.get_style().frame_padding.x
+        space = imgui.calc_text_size(" ").x
+        draw = imgui.get_window_draw_list()
+        label_x = x + imgui.calc_text_size(drag_glyph_lead()).x
+        draw.add_text(
+            imgui.ImVec2(label_x, y), packed_color(colour), SPLIT_SCREEN_LABEL
+        )
+        value_x = label_x + imgui.calc_text_size(SPLIT_SCREEN_LABEL).x + 2.0 * space
+        draw.add_text(
+            imgui.ImVec2(value_x, y),
+            packed_color(pal.label if filled else pal.disabled),
+            fit_text_to_width(
+                ImguiTextSizer(),
+                format_row_value(state, desc),
+                int(max(0.0, right - value_x)),
+            ),
+        )
+        band = (rect_min.y, rect_max.y)
+        if not filled:
+            self._row_drag.note_layer_row(DRAG_LAYER_LIST, SPLIT_SCREEN, band)
+        elif self._row_drag.draw_layer_handle(
+            DRAG_LAYER_LIST,
+            SPLIT_SCREEN,
+            x,
+            band,
+            blocked=controls.session.layout.locked,
         ):
             controls.inspector.focus_row(row)
 

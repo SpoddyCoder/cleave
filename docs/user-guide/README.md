@@ -37,10 +37,11 @@ You don't need to read this guide cover to cover before starting. Open a song, p
 
 ### Layers and presets
 
-- **[Layers](layers.md)** - the three types of layer, and the visualizers driven by each stem: audio, effects, colour, and placement.
+- **[Layers](layers.md)** - the two types of layer, and the visualizers driven by each stem: audio, effects, colour, and placement.
   - [Managing layers](layers.md#managing-layers)
   - [The Layers page](layers.md#the-layers-page)
   - [The Post-FX line](layers.md#the-post-fx-line)
+  - [The split screen in the list](layers.md#the-split-screen-in-the-list)
   - [Naming visualizers](layers.md#naming-visualizers)
   - [What drives a visualizer](layers.md#what-drives-a-visualizer)
   - [Effects](layers.md#effects)
@@ -88,7 +89,7 @@ You don't need to read this guide cover to cover before starting. Open a song, p
 
 ### The picture
 
-- **[Layout and Mixer](layout-and-mixer.md)** - stacking or splitting the frame, blend modes, opacity, and the Washout Guards.
+- **[Layout and Mixer](layout-and-mixer.md)** - layering visualizers or splitting the frame, blend modes, opacity, and the Washout Guards.
   - [Regions](layout-and-mixer.md#regions)
   - [Mixer](layout-and-mixer.md#mixer)
   - [Washout Guards](layout-and-mixer.md#washout-guards)

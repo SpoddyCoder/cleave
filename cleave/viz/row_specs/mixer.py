@@ -67,8 +67,9 @@ def _in_split(state: TuningViewState, desc: RowDescriptor) -> bool:
 
 
 def _open_washout_guards(controls: TuningControls, _desc: RowDescriptor) -> None:
-    """Open Layout > Washout Guards from the Output card; listed only in stack."""
-    if controls.session.layout.split:
+    """Open Layout > Washout Guards from the Output card, while it is
+    listed."""
+    if not controls.session.guards_act:
         return
     controls.navigator.select("layout.washout_guards")
     controls.navigator.activate()

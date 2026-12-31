@@ -31,7 +31,7 @@ colourless. Its meters carry icons too
 the limiter figure lines up with its bar. WG opens the Washout Guards, M
 beside it (in line with the layer cards' mute) mutes them all, lit like a
 layer's mute while they are off, and FX, in line with the layer cards' FX,
-opens Post-FX on its first effect, Mirror. Under split the guards and limiter stand down, so the
+opens Post-FX on its first effect, Mirror. In a split screen with no visualizer over it the guards and limiter stand down, so the
 card drops WG, M, and the limiter's figure and bar, and line 1 holds the
 regions under the blend mode column, then the light, and the lamp beside the
 name is the hot lamp, lit while the frame runs near white.
@@ -128,7 +128,7 @@ GAIN_REDUCTION_TOOLTIP = (
     "Limiter: how much opacity the Washout Guards' limiter is taking off the visualizers"
 )
 DRIVE_TOOLTIP = "Drive: how washed out the frame is before the limiter, against its threshold"
-WASHOUT_GUARDS_TOOLTIP = "Washout Guards: open the guards that keep the stack from washing out"
+WASHOUT_GUARDS_TOOLTIP = "Washout Guards: open the guards that keep layered visualizers from washing out"
 POST_FX_TOOLTIP = "Post-FX: open the effects on the finished frame (Mirror, Bloom, Colour, Fade)"
 # The Output card's FX opens Post-FX on its first effect.
 POST_FX_FIRST_PAGE = "post_fx.mirror"
@@ -572,7 +572,8 @@ class MixerCards:
         blend_x, blend_w, fader_x = self._columns(state, origin_x)
         right = rect_max.x - imgui.get_style().frame_padding.x
         draw = imgui.get_window_draw_list()
-        split = state.layout.split
+        # A split with no visualizer over it, whose regions cannot add up.
+        split = not state.guards_act
         # Line 1: the lamp at the card's left edge, where a layer card's drag
         # handle sits, then the name where a layer card's name sits, or a
         # space after the lamp if the lamp is wider than the handle.
@@ -586,7 +587,7 @@ class MixerCards:
 
         # Line 2: WG where a layer card has solo, M (muting the guards) where
         # it has mute, and FX where a layer card has its own, opening Post-FX.
-        # Split has no guards, so only FX shows.
+        # With nothing for the guards to act on, only FX shows.
         band = (rect_max.y - row_band_side(), rect_max.y)
         if not split:
             self._draw_washout_guards(origin_x, band)

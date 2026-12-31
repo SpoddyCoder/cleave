@@ -8,7 +8,7 @@ A clip is a stretch of time when a layer plays. This page covers moving, trimmin
 
 A layer's lock and the timeline's lock each hold its clips, whether it is a visualizer or text. For text that includes how each clip looks and where it sits. With either on you can still select them, but not change them. A locked visualizer that follows its stem still moves with it; to pin its clips, click its waveform button to keep them as your own, then lock it.
 
-Click a clip to select it and edit its details in the inspector. The inspector's title names the visualizer, such as Timeline > VIZ 3: Vocals > Clip, with the clip's start and end under it. Its settings sit under headings: **Preset** (the preset, and what happens to it at the clip's start), **Timing** (start and end), **Cuts** (cut in and cut out), and, while split screen is off, **Mix** (opacity and blend).
+Click a clip to select it and edit its details in the inspector. The inspector's title names the visualizer, such as Timeline > VIZ 3: Vocals > Clip, with the clip's start and end under it. Its settings sit under headings: **Preset** (the preset, and what happens to it at the clip's start), **Timing** (start and end), **Cuts** (cut in and cut out), and, on a visualizer outside the split screen, **Mix** (opacity and blend).
 
 | To do this | Do this |
 | --- | --- |
@@ -43,7 +43,7 @@ Select several clips to edit them together, on one visualizer or across visualiz
 
 The clip keys act on every selected clip: `,` and `.` nudge each one's opacity, B, C, and Shift+C set them all to the next blend, cut in, or cut out after the clip you clicked last, Delete deletes them all once you confirm, and Ctrl+K splits each one the playhead crosses. Each is one step for Ctrl+Z. Dragging an end still trims only that clip.
 
-The inspector shows the selection on the page of any visualizer it includes, titled such as Timeline > 6 clips on 3 layers (or Timeline > VIZ 2: Bass > 4 clips on one visualizer), with the span from the first clip's start to the last one's end under it. It lists cut in, cut out, and, while split screen is off or it is a [placed visualizer](layers.md#placement), opacity and blend; a setting that differs between the clips reads **mixed**, and changing it sets it on them all. A clip's preset, its start and end, and what happens at its start belong to one clip, so they show only when it is selected on its own. Right-click a selected clip for the items that act on them all: Split at playhead, Cut in, Cut out, and Delete clips.
+The inspector shows the selection on the page of any visualizer it includes, titled such as Timeline > 6 clips on 3 layers (or Timeline > VIZ 2: Bass > 4 clips on one visualizer), with the span from the first clip's start to the last one's end under it. It lists cut in, cut out, and, when one of the visualizers is outside [the split screen](layers.md#the-split-screen-in-the-list), opacity and blend; a setting that differs between the clips reads **mixed**, and changing it sets it on them all. A clip's preset, its start and end, and what happens at its start belong to one clip, so they show only when it is selected on its own. Right-click a selected clip for the items that act on them all: Split at playhead, Cut in, Cut out, and Delete clips.
 
 ### Copying and pasting clips
 
@@ -130,7 +130,7 @@ Each clip begins and ends with a **cut**:
 
 Fade lengths for hard and soft cuts are set on **Timeline > Visualizer Cuts**, where **Hard cuts** and **Soft cuts** each have an **enabled** switch; with it off, those clips cut in and out with no fade. In a new project it is on for hard cuts and off for soft. **Generate timeline** and **Set visualizer cuts** turn on the types they give clips, and the line under each dialog's settings says when they will.
 
-These fades play while split screen is off, and always on [placed visualizers](layers.md#placement). With it on, any other visualizer comes in or goes out with a wipe that starts on the cut, whatever the cut type, and takes the **transition** on [Layout > Regions](layout-and-mixer.md#regions), so the fade settings are dimmed when there are no placed visualizers.
+These fades play on every visualizer outside [the split screen](layers.md#the-split-screen-in-the-list), and on all of them while split screen is off. A visualizer in the split screen comes in or goes out with a wipe that starts on the cut, whatever the cut type, and takes the **transition** on [Layout > Regions](layout-and-mixer.md#regions). While every visualizer is in the split screen, **Timeline > Visualizer Cuts** holds only a note that says so.
 
 Each type has these settings:
 

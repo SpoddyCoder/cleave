@@ -73,15 +73,17 @@ class LimiterFrameState:
     lanes: Mapping[str, TimelineLane] = field(default_factory=dict)
     # Layers whose switch is off, so none of their clips show.
     off_slots: frozenset[str] = frozenset()
-    # Layers in a box of their own or above the Post-FX line, which the limiter
-    # never dims.
-    apart_slots: frozenset[str] = frozenset()
+    # Layers the limiter never dims: in a box of their own, above the Post-FX
+    # line, in the split screen, or behind it.
+    exempt_slots: frozenset[str] = frozenset()
+    # Whether the layers it dims are over the split screen, whose light stays.
+    over_split: bool = False
 
     @classmethod
     def from_session(cls, session: TuningSession) -> LimiterFrameState:
         return cls(
             limiter=session.layout.limiter,
-            guards_live=session.layout.guards_live,
+            guards_live=session.guards_live,
             solo_slot=session.solo_slot,
             auditioning=session.audition is not None,
             editor_mode=session.settings.editor_mode,
@@ -92,9 +94,10 @@ class LimiterFrameState:
             off_slots=frozenset(
                 slot for slot, layer in session.layers.items() if not layer.enabled
             ),
-            apart_slots=frozenset(
-                slot for slot in session.layers if session.stands_apart(slot)
+            exempt_slots=frozenset(
+                slot for slot in session.layers if not session.stacks(slot)
             ),
+            over_split=session.draws_split,
         )
 
 
@@ -162,8 +165,8 @@ def visual_limiter_active(frame: LimiterFrameState) -> bool:
         return False
     if not frame.limiter.enabled:
         return False
-    # Washout Guards only: split regions never pile up, and dimming one leaves
-    # a dark patch; the Washout Guards switch turns the limiter off with them.
+    # The Washout Guards switch turns the limiter off with them, and so does a
+    # split with no visualizer over it.
     if not frame.guards_live:
         return False
     return True
@@ -181,16 +184,21 @@ def priority_weight(role_rank_value: int) -> float:
     return _PRIORITY_WEIGHT_BY_RANK[_DEFAULT_ROLE_RANK]
 
 
-def compensated_washout(tone_grid: np.ndarray, gains: dict[str, float]) -> float:
+def compensated_washout(
+    tone_grid: np.ndarray, gains: dict[str, float], *, over_split: bool = False
+) -> float:
     """The washout share the frame in *tone_grid* would have without the
     limiter's own *gains*, so the limiter does not release as soon as it bites.
 
     The frame's luma is scaled back up by the layers' average gain before it is
-    counted; dimming layers mostly darkens what they lift.
+    counted; dimming layers mostly darkens what they lift. The split screen
+    counts as one more layer at full, since its light is in the frame undimmed:
+    scaled up in full, it would keep the visualizers over it down for good.
     """
     if not gains:
         return washout_fraction(tone_grid)
-    avg_gain = sum(gains.values()) / len(gains)
+    undimmed = 1 if over_split else 0
+    avg_gain = (sum(gains.values()) + undimmed) / (len(gains) + undimmed)
     return washout_fraction(tone_grid, luma_scale=1.0 / max(avg_gain, GAIN_FLOOR))
 
 
@@ -249,14 +257,15 @@ def collect_hot_layers(
     Those on show, weighted by the role of the clip at the playhead (unset is
     pulse). A layer that is off, between clips, or at zero opacity stays out,
     so it does not dilute gain compensation.
-    Placed layers stay out too, so a bright picture behind one does not dim it;
-    their light still counts in the washout reading. So do layers above the
-    Post-FX line, which are drawn after that reading.
+    Placed layers stay out too, so a bright picture behind one does not dim it,
+    and so do those in the split screen, where dimming one leaves a dark patch;
+    their light still counts in the washout reading. Layers above the Post-FX
+    line are drawn after that reading.
     """
     hot: list[HotLayerRef] = []
     for z_index, slot in enumerate(frame.layer_z_order):
         layer = layers_by_slot.get(slot)
-        if layer is None or slot in frame.apart_slots:
+        if layer is None or slot in frame.exempt_slots:
             continue
         if slot in frame.off_slots or not layer.fbo.enabled:
             continue
@@ -399,7 +408,9 @@ def observe_frame_washout(
     hot = collect_hot_layers(frame, core.layers_by_slot, t_sec)
     update_limiter_state(
         state,
-        washout=compensated_washout(tone_grid, state.gains),
+        washout=compensated_washout(
+            tone_grid, state.gains, over_split=frame.over_split
+        ),
         t_sec=t_sec,
         hot=hot,
         params=VisualLimiterParams.from_runtime(frame.limiter),

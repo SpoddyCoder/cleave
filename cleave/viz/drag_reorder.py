@@ -44,10 +44,11 @@ class RowDragGesture:
 
     *kind* is ``DRAG_PRESET`` (a row in *slot*'s preset list), or one that moves
     what the row key *slot* names: ``DRAG_LAYER`` (a layer's row in the
-    navigator, or the Post-FX line), ``DRAG_LAYER_LIST`` (the same on the Layers
-    page, which has row spans of its own), or ``DRAG_MIXER`` (a Layout > Mixer
-    card). *index* is where the dragged row is now: in the whole order, or among
-    the visualizers for a card.
+    navigator, the Post-FX line, or the split screen), ``DRAG_LAYER_LIST`` (the
+    same on the Layers page, which has row spans of its own), or ``DRAG_MIXER``
+    (a Layout > Mixer card). *index* is where the dragged preset or card is now
+    in its list. The rows of the lists of layers go by key instead, in
+    ``spans_by_key``, since the split screen's row has no place in the order.
 
     The press lands partway through drawing the list, so that frame has spans
     only for the rows from the dragged one down. No target is given until the
@@ -56,12 +57,22 @@ class RowDragGesture:
 
     kind: str
     slot: str
-    index: int
+    index: int = 0
     _spans: dict[int, tuple[float, float]] = field(default_factory=dict)
+    _key_spans: dict[str, tuple[float, float]] = field(default_factory=dict)
     _whole_frame: bool = False
 
     def record_span(self, index: int, top: float, bottom: float) -> None:
         self._spans[index] = (top, bottom)
+
+    def record_key_span(self, key: str, top: float, bottom: float) -> None:
+        self._key_spans[key] = (top, bottom)
+
+    def spans_by_key(self) -> dict[str, tuple[float, float]] | None:
+        """The rows of a list of layers, or None until a whole frame has recorded."""
+        if not self._whole_frame or self.slot not in self._key_spans:
+            return None
+        return dict(self._key_spans)
 
     def target(self, mouse_y: float) -> int | None:
         """Drop index for *mouse_y*, or None until a whole frame has recorded."""
@@ -74,4 +85,5 @@ class RowDragGesture:
     def clear_spans(self) -> None:
         """End of frame: forget this frame's spans; the next frame is whole."""
         self._spans.clear()
+        self._key_spans.clear()
         self._whole_frame = True

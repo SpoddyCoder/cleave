@@ -49,6 +49,9 @@ class RowPresentStyle(Enum):
     MIXER_CHANNEL = auto()
     # A layer, or the Post-FX line, in the Layers page's list (shell_inspector_layers).
     LAYER_ITEM = auto()
+    # A line about the page, after the amber notice icon, on as many lines as it
+    # needs. No stop for the keys.
+    NOTICE = auto()
 
 
 class FitStrategy(Enum):

@@ -122,6 +122,7 @@ from cleave.viz.edit_history import (
     EditHistory,
     EditScope,
     POST_FX_LINE_SCOPE,
+    SPLIT_SCREEN_SCOPE,
     layer_scope_slot,
     scope_text_layer,
 )
@@ -313,6 +314,7 @@ class TuningControls:
             on_save_config=on_save_config,
             on_notification=self.show_notification,
             move_mode_order=lambda: self.layer_rows.order_before_move(),
+            move_mode_in_split=lambda: self.layer_rows.in_split_before_move(),
         )
         self.project_switch = ProjectSwitchController(
             self._config_save,
@@ -411,6 +413,7 @@ class TuningControls:
             new_shipped_favourites=lambda: self.shipped_favourites.new_count(),
             history=self.edit_history,
             on_rows_change=self._refresh_rows,
+            on_reordered=lambda: self.layer_lifecycle.apply_preview_resolutions(),
         )
         self.row_fill = RowFillController(
             session,
@@ -479,7 +482,14 @@ class TuningControls:
         )
         self.add_layer_menu = AddLayerMenu(self.context_menu, self.layer_rows)
         self.post_fx = PostFxControls(session)
-        self.layout = LayoutControls(session, bindings=stack_bindings)
+        self.layout = LayoutControls(
+            session,
+            bindings=stack_bindings,
+            history=self.edit_history,
+            on_notification=self.show_notification,
+            before_change=self.layer_rows.confirm_move_mode,
+            on_reordered=self.layer_lifecycle.apply_preview_resolutions,
+        )
         self.settings = SettingsControls(
             session,
             cfg,
@@ -1080,7 +1090,7 @@ class TuningControls:
         # An open menu hangs off a row, so the rows wait for it to close.
         self.navigator_follow.tick(dt_sec, held=self.context_menu.is_open)
         self._config_save.tick()
-        self.page_history.observe(self.shell_focus.selected_id, dt_sec)
+        self.page_history.observe(self.shell_focus.page_id, dt_sec)
         self.inline_edit.tick(dt_sec)
         self.project_switch.tick(dt_sec)
         if self.project_switch.active and self.preset_browser.active:
@@ -1923,6 +1933,8 @@ class TuningControls:
             return bool(session.timeline.locked)
         if scope == POST_FX_LINE_SCOPE:
             return bool(session.post_fx.locked)
+        if scope == SPLIT_SCREEN_SCOPE:
+            return bool(session.layout.locked)
         text_id = scope_text_layer(scope)
         if text_id is not None:
             # One the step would bring back is not here to be locked.
@@ -1950,6 +1962,8 @@ class TuningControls:
         names = ["the timeline"] if TIMELINE_SCOPE in scopes else []
         if POST_FX_LINE_SCOPE in scopes:
             names.append("Post-FX")
+        if SPLIT_SCREEN_SCOPE in scopes:
+            names.append("Layout")
         rows = {
             slot
             for scope in scopes

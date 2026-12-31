@@ -290,7 +290,6 @@ def _cut_fade_unit_row(cut: FadeCut) -> RowSpec:
         ),
         repeatable=True,
         blocked_by_section_lock=True,
-        available=_clip_fades_available,
     )
 
 
@@ -327,7 +326,6 @@ def _cut_fade_row(cut: FadeCut, edge: FadeEdge) -> RowSpec:
         ),
         repeatable=True,
         blocked_by_section_lock=True,
-        available=_clip_fades_available,
     )
 
 
@@ -481,12 +479,6 @@ def _apply_timeline_snap_song_markers(
     controls: TuningControls, _desc: RowDescriptor
 ) -> None:
     command_by_id("timeline.snap_song_markers").run(controls)
-
-
-def _clip_fades_available(state: TuningViewState, _desc: RowDescriptor) -> bool:
-    """Layers in the split wipe on the cut, so clip edges fade only in stack and
-    on placed layers."""
-    return not state.every_layer_in_split
 
 
 def _always_available(_state: TuningViewState, _desc: RowDescriptor) -> bool:
@@ -1139,7 +1131,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Where Cleave places the clips on every row that follows its stem: a clip where the stem plays, and a gap while it is quiet. A visualizer driven by the full mix gets one clip for the whole song. Between them the visualizers that are on never leave the frame empty.",
             "Rows with their own clips are left alone, and these settings are dimmed when no row follows its stem.",
-            "With split screen on the regions wipe, over the transition on Layout > Regions. With it off a visualizer fades by the Hard cuts settings on Visualizer Cuts.",
+            "In the split screen the regions wipe, over the transition on Layout > Regions. Any other visualizer fades by the Hard cuts settings on Visualizer Cuts.",
         ),
     ),
     RowKind.TIMELINE_STEM_SENSITIVITY: RowSpec(
@@ -1497,8 +1489,15 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Visualizer Cuts",
         help_description=(
-            "Fade lengths at clip edges, set separately for hard and soft cuts. A visualizer that follows its stem uses the hard cut fades. With split screen on the regions wipe on the cut instead, over the transition on Layout > Regions, so the fades play only on placed visualizers and are dimmed when there are none.",
+            "Fade lengths at clip edges, set separately for hard and soft cuts. A visualizer that follows its stem uses the hard cut fades. A visualizer in the split screen wipes on the cut instead, over the transition on Layout > Regions, so the fades are for the ones outside it, and this page has no settings while there are none.",
         ),
+    ),
+    RowKind.TIMELINE_CUTS_NOTICE: RowSpec(
+        affordance=RowAffordance.DISPLAY,
+        panel_label="Every visualizer is in the split screen, where regions wipe instead of fading. Set the wipe on Layout > Regions.",
+        present_style=RowPresentStyle.NOTICE,
+        parent_group="timeline.cuts",
+        navigable=False,
     ),
     RowKind.TIMELINE_HARD_CUTS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -1544,7 +1543,6 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         blocked_by_section_lock=True,
-        available=_clip_fades_available,
     ),
     RowKind.TIMELINE_HARD_CUT_FADE_UNIT: _cut_fade_unit_row("hard"),
     RowKind.TIMELINE_HARD_CUT_FADE_IN: _cut_fade_row("hard", "fade_in"),
@@ -1563,7 +1561,6 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         blocked_by_section_lock=True,
-        available=_clip_fades_available,
     ),
     RowKind.TIMELINE_SOFT_CUTS: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1579,7 +1576,6 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         blocked_by_section_lock=True,
-        available=_clip_fades_available,
     ),
     RowKind.TIMELINE_SOFT_CUT_FADE_UNIT: _cut_fade_unit_row("soft"),
     RowKind.TIMELINE_SOFT_CUT_FADE_IN: _cut_fade_row("soft", "fade_in"),
@@ -1635,7 +1631,6 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         blocked_by_section_lock=True,
-        available=_clip_fades_available,
     ),
     RowKind.SONG_MARKERS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -1865,7 +1860,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Clip Cut In",
         help_entries=(("Left/Right", "choose none / hard / soft"),),
         help_description=(
-            "The transition into this clip. Fade lengths are set in Timeline > Visualizer Cuts; with split screen on the regions wipe instead, except on a placed visualizer.",
+            "The transition into this clip. Fade lengths are set in Timeline > Visualizer Cuts; a visualizer in the split screen wipes instead.",
         ),
     ),
     RowKind.TIMELINE_CLIP_CUT_OUT: _clip_spec(
@@ -1881,7 +1876,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Clip Cut Out",
         help_entries=(("Left/Right", "choose none / hard / soft"),),
         help_description=(
-            "The transition out of this clip. Not available when the clip runs straight into the next one (use that clip's Cut in) or to the end of the song. Fade lengths are set in Timeline > Visualizer Cuts; with split screen on the regions wipe instead, except on a placed visualizer.",
+            "The transition out of this clip. Not available when the clip runs straight into the next one (use that clip's Cut in) or to the end of the song. Fade lengths are set in Timeline > Visualizer Cuts; a visualizer in the split screen wipes instead.",
         ),
     ),
 }

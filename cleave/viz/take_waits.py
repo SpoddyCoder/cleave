@@ -22,6 +22,9 @@ ADD_VISUALIZER = "add a visualizer"
 DELETE_LAYERS = "delete visualizers"
 REORDER_LAYERS = "reorder visualizers"
 MOVE_POST_FX_LINE = "move the Post-FX line"
+MOVE_SPLIT_SCREEN = "move the split screen"
+SWITCH_SPLIT_SCREEN = "turn split screen on or off"
+PLACE_VISUALIZER = "change whether it is placed"
 
 
 def wait_text(verb: str) -> str:

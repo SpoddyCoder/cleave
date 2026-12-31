@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import pygame
 
+from cleave.layer_order import SPLIT_SCREEN
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.key_repeat import (
     add_current_preset_key_pressed,
@@ -17,6 +18,7 @@ from cleave.viz.navigator import (
     LAYER_PAGE_MILKDROP_PRESET,
     LAYER_PAGE_PLACEMENT,
     LAYER_PAGE_PRESET_LIST,
+    SPLIT_SCREEN_ID,
     SWITCHED_CHILD_IDS,
     TEXT_PAGE_ANIMATION,
     TEXT_PAGE_PLACEMENT,
@@ -69,6 +71,7 @@ _NODE_HEADER_KINDS: dict[str, RowKind] = {
     "post_fx.colour": RowKind.POST_FX_COLOUR_HEADER,
     "layout": RowKind.LAYOUT_HEADER,
     "layout.regions": RowKind.LAYOUT_REGIONS_HEADER,
+    SPLIT_SCREEN_ID: RowKind.SPLIT_SCREEN_HEADER,
     "layout.mixer": RowKind.MIXER_HEADER,
     "layout.washout_guards": RowKind.WASHOUT_GUARDS_HEADER,
     "timeline": RowKind.TIMELINE_HEADER,
@@ -89,6 +92,7 @@ _POST_FX_CHILD_HEADER_KINDS = frozenset(
 _LAYOUT_CHILD_HEADER_KINDS = frozenset(
     {
         RowKind.LAYOUT_REGIONS_HEADER,
+        RowKind.SPLIT_SCREEN_HEADER,
         RowKind.MIXER_HEADER,
         RowKind.WASHOUT_GUARDS_HEADER,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_HEADER,
@@ -136,7 +140,8 @@ def node_control_descriptor(node_id: str) -> RowDescriptor | None:
     """Header that owns the navigator icons and E/S/L keys for a page.
 
     A layer of any type owns the controls of every page under it. A root and
-    a child page with its own switch (a Post-FX effect) own theirs. Any other
+    a child page with its own switch (a Post-FX effect) own theirs, and so does
+    the split screen's row, whose lock is Layout's. Any other
     page uses the controls of its root.
     """
     slot = layer_slot_of(node_id)
@@ -145,7 +150,7 @@ def node_control_descriptor(node_id: str) -> RowDescriptor | None:
     item = text_key_of(node_id)
     if item is not None:
         return RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=item)
-    if node_id in SWITCHED_CHILD_IDS:
+    if node_id in SWITCHED_CHILD_IDS or node_id == SPLIT_SCREEN_ID:
         return node_header_descriptor(node_id)
     return node_header_descriptor(root_id(node_id))
 
@@ -236,6 +241,10 @@ def _hotkey_for_descriptor(
         header = node_header_descriptor(row_node_id(key))
         return header is not None and _hotkey_for_descriptor(controls, header, event)
 
+    if kind is RowKind.LAYERS_SPLIT_SCREEN:
+        header = RowDescriptor(RowKind.SPLIT_SCREEN_HEADER)
+        return _hotkey_for_descriptor(controls, header, event)
+
     if event.key == pygame.K_BACKSPACE:
         if kind == RowKind.TRACK_PRESET_DIR:
             slot = desc.slot
@@ -291,6 +300,9 @@ def _hotkey_for_descriptor(
     if event.key == pygame.K_m:
         if kind in (RowKind.TEXT_LAYER_HEADER, RowKind.TRACK_HEADER):
             controls.layer_rows.enter_move_mode(desc.text_layer or desc.slot or "")
+            return True
+        if kind == RowKind.SPLIT_SCREEN_HEADER:
+            controls.layer_rows.enter_move_mode(SPLIT_SCREEN)
             return True
         if kind == RowKind.TRACK_PRESET_LIST_ITEM:
             slot = desc.slot

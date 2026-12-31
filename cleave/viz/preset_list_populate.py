@@ -251,10 +251,13 @@ def repopulate_preset_lists(
 RepopulatePlan = dict[str, list[Pick | PresetListEntry]]
 """Per layer, its new list: entries it keeps, and new picks to copy in."""
 
-def generate_slots(session: TuningSession) -> list[str]:
-    """Layers Generate timeline arranges. One that is placed or above the Post-FX
-    line is not a full picture to lead with, so Generate leaves it, its clips,
-    and its presets alone."""
+def generate_slots(session: TuningSession, *, split: bool | None = None) -> list[str]:
+    """Layers Generate timeline arranges, as a *split* screen or layered, or as
+    split screen is now. One that is placed or above the Post-FX line is not a
+    full picture to lead with, and one outside the split screen has no region to
+    give, so Generate leaves it, its clips, and its presets alone."""
+    if session.layout.split if split is None else split:
+        return list(session.split_members)
     return [slot for slot in session.layer_z_order if not session.stands_apart(slot)]
 
 
@@ -263,10 +266,8 @@ def repopulate_slots(session: TuningSession) -> list[str]:
     ``generate_slots``."""
     return [
         slot
-        for slot in session.layer_z_order
-        if (layer := session.layers.get(slot)) is not None
-        and not layer.locked
-        and not session.stands_apart(slot)
+        for slot in generate_slots(session)
+        if not (layer := session.layers[slot]).locked
         and layer.preset_switching == "on"
         and layer.preset_switching_trigger != "off"
     ]
@@ -439,7 +440,7 @@ def plan_repopulate(
     projectM it leaves the list as it is. ``"top up"`` keeps the list and
     adds new presets from the folder where it runs short. A layer with an
     empty list gets a shuffled one from its folder under either. Locked
-    and placed layers keep their lists. New presets come from :func:`generate_pool`.
+    layers, and those Generate does not arrange, keep their lists. New presets come from :func:`generate_pool`.
 
     With *band_of*, shuffled picks keep to the fill budget for *frame_fill*
     (``cleave.timeline_presets.fill_budget``); picks in folder order do not,

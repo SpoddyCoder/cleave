@@ -1,15 +1,18 @@
-"""Layers page row specs: the list of layers, the Post-FX line among them, and
-the Visualizers buttons."""
+"""Layers page row specs: the list of layers, the Post-FX line and the split
+screen among them, and the Visualizers buttons."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from cleave.layer_order import SPLIT_SCREEN
 from cleave.text_layers import text_clip_at
 from cleave.viz.clip_presets import preset_label
 from cleave.viz.on_screen import OnScreen
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
+from cleave.viz.row_specs.common import SPLIT_SCREEN_ROW_HELP
+from cleave.viz.strip_rows import EMPTY_SPLIT_HINT
 from cleave.viz.text_items import clip_first_words, clip_words
 from cleave.viz.tuning_view_state import TuningViewState
 
@@ -18,7 +21,9 @@ if TYPE_CHECKING:
 
 
 def layer_item_key(desc: RowDescriptor) -> str:
-    """The row key of the layer a list row is for."""
+    """The row key of the layer, or the split screen, a list row is for."""
+    if desc.kind is RowKind.LAYERS_SPLIT_SCREEN:
+        return SPLIT_SCREEN
     return desc.text_layer or desc.slot or ""
 
 
@@ -60,6 +65,15 @@ def _open_layer(controls: TuningControls, desc: RowDescriptor) -> None:
     controls.navigator.follow_link(row_node_id(layer_item_key(desc)))
 
 
+def _format_split(state: TuningViewState, _desc: RowDescriptor) -> str:
+    """The pattern of its regions, or how to fill it while it is empty."""
+    return state.layout.pattern if state.split_group else EMPTY_SPLIT_HINT
+
+
+def _open_regions(controls: TuningControls, _desc: RowDescriptor) -> None:
+    controls.navigator.follow_link("layout.regions")
+
+
 def _open_mixer(controls: TuningControls, _desc: RowDescriptor) -> None:
     controls.navigator.follow_link("layout.mixer")
 
@@ -83,7 +97,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_description=(
             "Every layer in the project, from the front of the picture to the back. A filled dot means the layer is on screen at the playhead, and beside its name is the preset playing or the words showing. A dimmed layer is not on screen, and says why.",
-            "Click a layer to open its page, right-click it for its menu, or drag its handle to move it. A layer can go anywhere in the list, past the other type and across the Post-FX line.",
+            "Click a layer to open its page, right-click it for its menu, or drag its handle to move it. A layer can go anywhere in the list, past the other type and across the Post-FX line. With split screen on, a visualizer can also go into the split screen or out of it.",
             "Post-FX and the Washout Guards change the layers below the Post-FX line and skip the ones above it. Drag the line by its handle to choose which, or double-click it to open Post-FX.",
         ),
     ),
@@ -92,6 +106,20 @@ SPECS: dict[RowKind, RowSpec] = {
         panel_label="",
         present_style=RowPresentStyle.LAYER_ITEM,
         navigable=False,
+    ),
+    RowKind.LAYERS_SPLIT_SCREEN: RowSpec(
+        affordance=RowAffordance.DISPLAY,
+        panel_label="",
+        present_style=RowPresentStyle.LAYER_ITEM,
+        format_value=_format_split,
+        apply_action=_open_regions,
+        help_title="Split Screen",
+        help_entries=(
+            ("Enter", "open Layout > Regions"),
+            ("L", "lock / unlock Layout"),
+            ("M", "move the split screen"),
+        ),
+        help_description=SPLIT_SCREEN_ROW_HELP,
     ),
     RowKind.LAYERS_VISUALIZERS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,

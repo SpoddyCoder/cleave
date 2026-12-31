@@ -15,6 +15,7 @@ from cleave.viz.session import TuningSession, default_layout_runtime
 from tests.support.config import default_post_fx_runtime
 from tests.support.config import post_fx_runtime_all_off
 from tests.support.text_cards import add_cards, card_layer, put_text_layers
+from tests.support.viz import make_controls
 
 
 def _make_core() -> MagicMock:
@@ -373,7 +374,10 @@ def test_finish_content_frame_dithers_10bit_renders_at_10bit_steps() -> None:
 def test_finish_content_frame_skips_stack_passes_under_split() -> None:
     core = _make_core()
     core.seed.session.post_fx = default_post_fx_runtime()
-    core.seed.session.layout.mode = "split"
+    session = make_controls(("layer_1",)).session
+    session.layout.mode = "split"
+    session.post_fx = core.seed.session.post_fx
+    core.seed.session = session
     core.seed.session.layout.highlight_rolloff.mode = "composite"
     cb = core.seed.session.layout.chroma_boost
     cb.enabled = True

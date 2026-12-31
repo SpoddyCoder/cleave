@@ -88,7 +88,7 @@ The dialog groups its settings under five headings: [Arrangement](#arrangement),
 - **layered** brings whole visualizers in and out on top of one another.
 - **split screen** wipes them in and out of their own regions of the frame, and adds two more settings, **pattern** and **visualizer changes** (see [Split screen timelines](#split-screen-timelines)).
 
-It starts on what the project's [Layout](layout-and-mixer.md) uses now, and Generate turns split screen on or off to match your choice.
+It starts on what the project's [Layout](layout-and-mixer.md) uses now, and Generate turns split screen on or off to match your choice. **split screen** arranges only the visualizers in [the split screen](layers.md#the-split-screen-in-the-list), and **layered** the ones outside it too.
 
 The arrangement follows the song, using its audio analysis. A visualizer comes in on the bar its stem does and leaves when the stem drops out, so a vocal visualizer waits for the vocals. A visualizer whose stem is silent stays off, even if the section asks for more visualizers than are playing. Busier stems come in first and quieter ones go out first. If the song has no audio analysis, visualizers take turns instead, and the message after Generate says so.
 
@@ -104,7 +104,7 @@ Generated clips leave **blend** alone, so each visualizer keeps the blend mode i
 - **mostly soft** puts hard cuts where the music moves on to a new phrase and soft cuts everywhere else. A phrase is 4 bars in a build or a drop and 8 bars in any other section, counted from each song marker, so song markers get hard cuts too. It works with or without song markers.
 - **all hard** makes every clip edge a hard cut.
 
-On a visualizer that changes preset on each clip, a soft cut between touching clips blends one preset into the next, while a hard cut switches at once. Generate turns on the matching cuts on **Timeline > Visualizer Cuts**, so the fades play with split screen off (with it on the regions wipe instead). When it gives clips soft cuts it also turns on their **shift for crossfade**, so a visualizer is half in as its stem comes in; turn it off afterwards if you want visualizers fully in by then.
+On a visualizer that changes preset on each clip, a soft cut between touching clips blends one preset into the next, while a hard cut switches at once. Generate turns on the matching cuts on **Timeline > Visualizer Cuts**, so the fades play on every visualizer outside the split screen (in it, the regions wipe instead). When it gives clips soft cuts it also turns on their **shift for crossfade**, so a visualizer is half in as its stem comes in; turn it off afterwards if you want visualizers fully in by then.
 
 Every cut type but **none** also sets how visualizers change preset by themselves, on their Milkdrop Preset page. With **all soft** or **by song marker**, visualizers set to projectM get hard cuts off, and any visualizer that switches presets whose **soft cut length** is 0s gets the Visualizer Cuts soft fade in, so projectM and timer switches and presets on touching clips blend (a soft cut length you have set is kept). **mostly soft** does the same, except that visualizers set to projectM get hard cuts on, so projectM still cuts hard on strong beats. With **all hard**, visualizers set to projectM get hard cuts on, and visualizers set to projectM or timer get a soft cut length of 0s, so every switch is instant.
 
@@ -142,7 +142,7 @@ Frame fill chooses among the presets in each visualizer's folder, so a folder of
 
 ### What Generate changes
 
-The line under the dialog's settings says how many clips Generate replaces. [Placed visualizers](layers.md#placement), and those above [the Post-FX line](layers.md#the-post-fx-line), are left out altogether, and the line names them: they keep their clips and settings, and one that [follows its stem](timeline.md#visualizers-that-follow-their-stems) goes on following it.
+The line under the dialog's settings says how many clips Generate replaces. [Placed visualizers](layers.md#placement), and those above [the Post-FX line](layers.md#the-post-fx-line), are left out altogether, and so are those outside [the split screen](layers.md#the-split-screen-in-the-list) when you arrange as split screen. The line names them: they keep their clips and settings, and one that [follows its stem](timeline.md#visualizers-that-follow-their-stems) goes on following it.
 
 The visualizers Generate arranges get their own clips and stop [following their stems](timeline.md#visualizers-that-follow-their-stems). It arranges visualizers that are off too, and leaves them off; the message says how many, such as "1 visualizer still off".
 

@@ -40,6 +40,7 @@ from cleave.config_schema.layers import (
     DEFAULT_LAYER_COLOUR,
     DEFAULT_LAYER_LOCKED,
     DEFAULT_LAYER_FOLLOW_STEM,
+    DEFAULT_LAYER_IN_SPLIT,
     DEFAULT_LAYER_PLACED,
     DEFAULT_LAYER_PLACEMENT,
     DEFAULT_LAYER_OPACITY,
@@ -60,6 +61,8 @@ from cleave.config_schema.layers import (
 from cleave.layer_order import (
     POST_FX_LINE,
     complete_layer_order,
+    gathered,
+    is_gathered,
     text_layer_key,
     visualizer_slots,
 )
@@ -316,8 +319,7 @@ class LayoutRuntime:
     )
     locked: bool = DEFAULT_RENDER_LAYOUT_LOCKED
     washout_guards: bool = DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS
-    # Stack only: all three stand down while the layout is split or the
-    # Washout Guards are off.
+    # All three stand down while ``TuningSession.guards_live`` is off.
     highlight_rolloff: HighlightRolloffRuntime = field(
         default_factory=default_highlight_rolloff_runtime
     )
@@ -327,11 +329,6 @@ class LayoutRuntime:
     @property
     def split(self) -> bool:
         return self.mode == "split"
-
-    @property
-    def guards_live(self) -> bool:
-        """Whether the Washout Guards may run: stack, with their switch on."""
-        return self.washout_guards and not self.split
 
     def change_pattern(self, pattern: SplitPattern) -> None:
         """Switch to *pattern*; density follows its default unless hand-set."""
@@ -576,6 +573,9 @@ class LayerRuntime:
     placed: bool = DEFAULT_LAYER_PLACED
     placement: Placement = DEFAULT_LAYER_PLACEMENT
     edge_softness_pct: int = DEFAULT_EDGE_SOFTNESS_PCT
+    # Whether it holds a region while split screen is on. ``split_group`` changes
+    # it, since the order of the layers goes with it.
+    in_split: bool = DEFAULT_LAYER_IN_SPLIT
     # The layer's own preset (file or folder), saved as ``preset:``. While a
     # list plays (``plays_list``), browsing is a preview and leaves it alone.
     # None means "follow the browse playlist".
@@ -662,6 +662,18 @@ class LayerAudition:
 
 
 @dataclass
+class SplitMemory:
+    """Orders to go back to, each with the one it was changed to: from before
+    split screen was turned on, and from before each visualizer was placed. One
+    counts only while the order is still what it was changed to. Never saved."""
+
+    split_on: tuple[tuple[str, ...], tuple[str, ...]] | None = None
+    placed: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = field(
+        default_factory=dict
+    )
+
+
+@dataclass
 class TuningSession:
     # Every layer and the Post-FX line, front to back: see ``cleave.layer_order``.
     # What the list given leaves out is filled in. Only ``set_layer_order`` and
@@ -708,6 +720,7 @@ class TuningSession:
     # The same for layers that are off, which only the strip shows. A cache
     # holds one result, so sharing one would rebuild both every frame.
     off_stem_presence: StemPresenceCache = field(default_factory=StemPresenceCache)
+    split_memory: SplitMemory = field(default_factory=SplitMemory, repr=False)
     # Per layer that follows its stem and changes preset on each clip: the
     # stem's clips and the preset list, then the clips with the list on them.
     # Kept by ``row_lane``; not persisted.
@@ -718,6 +731,31 @@ class TuningSession:
     def __post_init__(self) -> None:
         self.layer_order = complete_layer_order(
             self.layer_order, (layer.id for layer in self.text.text_layers)
+        )
+        self.gather_split()
+
+    def gather_split(self) -> None:
+        """Bring the visualizers of the split screen together, which a project
+        file may have apart."""
+        self.layer_order[:] = gathered(self.layer_order, self.split_group or ())
+
+    @property
+    def split_group(self) -> tuple[str, ...] | None:
+        """The visualizers in the split screen, front to back, or None while it is
+        off. They are next to each other in ``layer_order``."""
+        return self.split_members if self.layout.split else None
+
+    @property
+    def split_members(self) -> tuple[str, ...]:
+        """The visualizers that hold a region while split screen is on, whether
+        it is or not."""
+        below = self.layer_order[self.layer_order.index(POST_FX_LINE) + 1 :]
+        return tuple(
+            slot
+            for slot in visualizer_slots(below)
+            if (layer := self.layers.get(slot)) is not None
+            and layer.in_split
+            and not layer.placed
         )
 
     @property
@@ -741,14 +779,36 @@ class TuningSession:
         return order.index(key) < order.index(POST_FX_LINE)
 
     def drawn_layers(self, *, above_post_fx: bool) -> tuple[str, ...]:
-        """The layers on one side of the Post-FX line, front to back. While one
-        preset is judged plainly, the visualizers alone, all below it."""
+        """The layers on one side of the Post-FX line, front to back, without
+        those behind the split screen. While one preset is judged plainly, the
+        visualizers alone, all below the line."""
         if not render_sections_active(self):
             return () if above_post_fx else self.layer_z_order
         line = self.layer_order.index(POST_FX_LINE)
         if above_post_fx:
             return tuple(self.layer_order[:line])
-        return tuple(self.layer_order[line + 1 :])
+        hidden = self.behind_split
+        return tuple(key for key in self.layer_order[line + 1 :] if key not in hidden)
+
+    @property
+    def draws_split(self) -> bool:
+        """Whether the split screen is drawn. It is not while nobody is in it, nor
+        while one preset is judged plainly, nor while a visualizer behind it is
+        shown alone, which it would hide."""
+        group = self.split_group
+        if not group or not render_sections_active(self):
+            return False
+        alone = self.solo_slot if self.audition is None else self.audition.slot
+        return alone is None or alone not in self._after(group[-1])
+
+    @property
+    def behind_split(self) -> tuple[str, ...]:
+        """The layers the split screen hides, which is opaque, front to back."""
+        group = self.split_group
+        return self._after(group[-1]) if group and self.draws_split else ()
+
+    def _after(self, key: str) -> tuple[str, ...]:
+        return tuple(self.layer_order[self.layer_order.index(key) + 1 :])
 
     def stands_apart(self, slot: str) -> bool:
         """Whether *slot* sits over the picture instead of building it: in a box
@@ -756,13 +816,49 @@ class TuningSession:
         return self.layers[slot].placed or self.above_post_fx(slot)
 
     def layer_in_split(self, slot: str) -> bool:
-        """Whether *slot* fills a region of the split layout.
+        """Whether *slot* holds a region of the split screen.
 
-        A layer that is placed or above the Post-FX line never does: it draws
-        over the regions, with its own blend mode, opacity, and clip fades, as
-        in stack.
+        One left out of it, placed, or above the Post-FX line never does: it
+        draws on its own, with its own blend mode, opacity, and clip fades, as
+        with split screen off.
         """
-        return self.layout.split and not self.stands_apart(slot)
+        return (
+            self.layout.split
+            and self.layers[slot].in_split
+            and not self.stands_apart(slot)
+        )
+
+    def stacks(self, slot: str) -> bool:
+        """Whether *slot* helps build the picture by adding its light to what is
+        behind it, so the frame can wash out: not in the split screen or behind
+        it, nor apart from the picture. The limiter dims only these."""
+        if self.stands_apart(slot):
+            return False
+        group = self.split_group
+        if not group:
+            return True
+        return slot not in group and slot not in self._after(group[-1])
+
+    def guarded(self, slot: str) -> bool:
+        """Whether the per layer Washout Guards act on *slot*. A placed one counts
+        only while no visualizer is in the split screen."""
+        if self.split_group:
+            return self.stacks(slot)
+        return not self.above_post_fx(slot)
+
+    @property
+    def guards_act(self) -> bool:
+        """Whether the Washout Guards have anything to act on. The regions of a
+        split never add up, so they need a visualizer over it. That goes by how
+        the layers are set up and not by the playhead, so the look does not jump
+        as clips come and go."""
+        return not self.split_group or any(map(self.stacks, self.layer_z_order))
+
+    @property
+    def guards_live(self) -> bool:
+        """Whether the Washout Guards may run: their switch on, with something to
+        act on."""
+        return self.layout.washout_guards and self.guards_act
 
     @property
     def has_bar_grid(self) -> bool:
@@ -786,10 +882,15 @@ def render_sections_active(session: TuningSession) -> bool:
 
 def set_layer_order(session: TuningSession, order: Sequence[str]) -> None:
     """Put the layers and the Post-FX line in *order*, front to back, which has
-    each of them once. The text layers' own list follows it."""
+    each of them once and keeps the split screen together. The text layers' own
+    list follows it."""
     if sorted(order) != sorted(session.layer_order):
         raise ValueError(f"not an order of this session's layers: {list(order)}")
+    before = list(session.layer_order)
     session.layer_order[:] = order
+    if not is_gathered(session.layer_order, session.split_group or ()):
+        session.layer_order[:] = before
+        raise ValueError(f"an order that breaks up the split screen: {list(order)}")
     place = {key: index for index, key in enumerate(order)}
     session.text.text_layers.sort(key=lambda layer: place[text_layer_key(layer.id)])
 
@@ -1072,6 +1173,7 @@ def session_from_cfg(
                 placed=layer_cfg.placed,
                 placement=layer_cfg.placement,
                 edge_softness_pct=layer_cfg.edge_softness_pct,
+                in_split=layer_cfg.in_split,
             )
             for slot, layer_cfg in cfg.layers.items()
         },
@@ -1083,8 +1185,11 @@ def add_layer_to_session(
     slot: str,
     runtime: LayerRuntime,
 ) -> None:
+    """Add it behind every other layer, or to the front of the split screen."""
+    group = session.split_group
     session.layers[slot] = runtime
-    session.layer_order.append(slot)
+    at = session.layer_order.index(group[0]) if group else len(session.layer_order)
+    session.layer_order.insert(at, slot)
 
 
 def new_layer_runtime(

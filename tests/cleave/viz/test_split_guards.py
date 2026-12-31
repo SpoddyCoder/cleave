@@ -1,0 +1,82 @@
+"""What the Washout Guards act on while split screen is on."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from cleave.layer_order import POST_FX_LINE
+from cleave.viz.navigator import build_navigator
+from cleave.viz.session import set_layer_order
+from cleave.viz.visual_limiter import (
+    LimiterFrameState,
+    compensated_washout,
+    visual_limiter_active,
+)
+from tests.support.viz import make_controls
+
+V1, V2, V3 = "layer_1", "layer_2", "layer_3"
+
+
+@pytest.fixture
+def controls():
+    controls = make_controls((V1, V2, V3))
+    controls.session.layout.mode = "split"
+    return controls
+
+
+def _acts(controls) -> bool:
+    session = controls.session
+    acts = session.guards_act
+    # The panel, the page list, and the picture agree.
+    assert controls.build_view_state(paused=True).guards_act is acts
+    assert session.guards_live is acts
+    assert visual_limiter_active(LimiterFrameState.from_session(session)) is acts
+    ids = [node.id for node in build_navigator(session, {"layout"})]
+    assert ("layout.washout_guards" in ids) is acts
+    assert "layout.regions" in ids
+    return acts
+
+
+def test_they_act_once_a_visualizer_is_over_the_split(controls) -> None:
+    session = controls.session
+    session.layout.limiter.enabled = True
+    assert not _acts(controls)
+    session.layers[V1].in_split = False
+    assert _acts(controls)
+    # Whether it shows now does not matter.
+    session.layers[V1].enabled = False
+    assert _acts(controls)
+    session.layers[V1].placed = True
+    assert not _acts(controls)
+    session.layers[V1].placed = False
+    set_layer_order(session, [V1, POST_FX_LINE, V2, V3])
+    assert not _acts(controls)
+    set_layer_order(session, [POST_FX_LINE, V2, V3, V1])
+    assert not _acts(controls)
+    # Nobody in the split: they stack, as with it off.
+    for layer in session.layers.values():
+        layer.in_split = False
+    assert _acts(controls)
+
+
+def test_they_leave_the_regions_alone(controls) -> None:
+    session = controls.session
+    session.layers[V1].in_split = False
+    frame = LimiterFrameState.from_session(session)
+    assert frame.exempt_slots == {V2, V3}
+    assert [slot for slot in session.layers if session.guarded(slot)] == [V1]
+    session.layout.mode = "stack"
+    frame = LimiterFrameState.from_session(session)
+    assert not frame.exempt_slots and not frame.over_split
+    assert all(map(session.guarded, session.layers))
+
+
+def test_the_split_does_not_hold_the_limiter_down() -> None:
+    """The split's own light is not scaled up for a visualizer the limiter dims,
+    so a moderately bright split alone does not read as washed out."""
+    grid = np.zeros((10, 10, 2), dtype=np.float32)
+    grid[..., 0] = 0.35
+    gains = {V1: 0.3}
+    assert compensated_washout(grid, gains) == 1.0
+    assert compensated_washout(grid, gains, over_split=True) == 0.0

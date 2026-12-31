@@ -9,14 +9,18 @@ from typing import TYPE_CHECKING
 from imgui_bundle import imgui
 
 from cleave.viz.button_paint import ButtonState, ButtonTone, button_text_role, paint_button
-from cleave.viz.drag_reorder import DRAG_MIXER, DRAG_PRESET, RowDragGesture
+from cleave.viz.drag_reorder import (
+    DRAG_LAYER,
+    DRAG_LAYER_LIST,
+    DRAG_PRESET,
+    RowDragGesture,
+)
 from cleave.viz.icon_button import icon_gap, text_box
 from cleave.viz.imgui_icon_button import box_button, paint_box, paint_hover
 from cleave.viz.imgui_theme import rgba, row_band_side
 from cleave.viz.material_icons import DRAG_INDICATOR_GLYPH
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.shell_context import ShellContext
-from cleave.viz.strip_rows import row_place
 from cleave.viz.text_edit import TextPointer
 from cleave.viz.text_fit import fit_text_to_width
 from cleave.viz.theme import palette
@@ -499,7 +503,8 @@ def draw_line_row(
 
 
 class RowDrag:
-    """A held reorder handle on a preset list item, a layer, or the Post-FX line."""
+    """A held reorder handle on a preset list item, a layer, the Post-FX line, or
+    the split screen."""
 
     def __init__(self, context: ShellContext) -> None:
         self._ctx = context
@@ -568,12 +573,9 @@ class RowDrag:
         text: str = "",
         text_color: tuple[int, int, int] | None = None,
     ) -> bool:
-        """The handle of the layer *key* names, or of the Post-FX line, in the
-        list *kind* is for. A press starts the drag, and is True."""
+        """The handle of the layer *key* names, the Post-FX line, or the split
+        screen, in the list *kind* is for. A press starts the drag, and is True."""
         controls = self._ctx.controls
-        index = row_place(controls.session, key)
-        if index is None:
-            return False
         pressed = self.draw_handle(
             f"##drag-{kind}-{key}",
             x,
@@ -585,12 +587,16 @@ class RowDrag:
             hint=controls.layer_rows.drag_refusal(key),
         )
         if pressed:
-            self.begin(kind, key, index)
-        if self.gesture is not None and self.gesture.kind == kind:
-            self.gesture.record_span(index, *band)
+            self.begin(kind, key)
+        self.note_layer_row(kind, key, band)
         return pressed
 
-    def begin(self, kind: str, slot: str, index: int) -> None:
+    def note_layer_row(self, kind: str, key: str, band: tuple[float, float]) -> None:
+        """The place of a row with no handle, which a drag can still pass."""
+        if self.gesture is not None and self.gesture.kind == kind:
+            self.gesture.record_key_span(key, *band)
+
+    def begin(self, kind: str, slot: str, index: int = 0) -> None:
         """Start a mouse reorder as move mode, so Esc restores and release keeps it."""
         controls = self._ctx.controls
         controls.confirm_move_mode()
@@ -626,7 +632,14 @@ class RowDrag:
                 controls.layer_rows.confirm_move_mode()
             self.gesture = None
             return
-        target = drag.target(imgui.get_mouse_pos().y)
+        y = imgui.get_mouse_pos().y
+        if kind in (DRAG_LAYER, DRAG_LAYER_LIST):
+            spans = drag.spans_by_key()
+            drag.clear_spans()
+            if spans is not None:
+                controls.layer_rows.drag_to(drag.slot, spans, y)
+            return
+        target = drag.target(y)
         drag.clear_spans()
         if target is None or target == drag.index:
             return
@@ -635,11 +648,5 @@ class RowDrag:
             moved = controls.preset_list.move_mode_preset
             drag.index = drag.index if moved is None else moved[1]
         else:
-            session, rows = controls.session, controls.layer_rows
-            if kind == DRAG_MIXER:
-                rows.move_among_visualizers(drag.slot, target)
-                drag.index = session.layer_z_order.index(drag.slot)
-                return
-            rows.move_to(drag.slot, target)
-            place = row_place(session, drag.slot)
-            drag.index = drag.index if place is None else place
+            controls.layer_rows.move_among_visualizers(drag.slot, target)
+            drag.index = controls.session.layer_z_order.index(drag.slot)

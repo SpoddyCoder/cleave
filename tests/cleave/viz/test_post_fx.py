@@ -12,8 +12,8 @@ from cleave.viz.post_fx import (
     highlight_rolloff_active,
     live_frame_fade_alpha,
 )
-from cleave.viz.session import default_layout_runtime
 from tests.support.config import default_post_fx_runtime
+from tests.support.viz import make_controls
 
 HIGHLIGHT_ROLLOFF_CURVES = ("rolloff", "smoothstep", "aces_fit")
 
@@ -39,15 +39,16 @@ def test_live_frame_fade_alpha_solo() -> None:
     assert live_frame_fade_alpha(0.0, 100.0, fade, enabled=True, solo=True) == 1.0
 
 
-def test_highlight_rolloff_active_only_while_stacked() -> None:
-    layout = default_layout_runtime()
+def test_highlight_rolloff_active_only_while_visualizers_stack() -> None:
+    session = make_controls(("layer_1",)).session
+    layout = session.layout
     layout.highlight_rolloff.mode = "composite"
-    assert highlight_rolloff_active(layout) is True
+    assert highlight_rolloff_active(session) is True
     layout.mode = "split"
-    assert highlight_rolloff_active(layout) is False
+    assert highlight_rolloff_active(session) is False
     layout.mode = "stack"
     layout.highlight_rolloff.enabled = False
-    assert highlight_rolloff_active(layout) is False
+    assert highlight_rolloff_active(session) is False
 
 
 def test_compress_highlight_luminance_below_threshold() -> None:
@@ -234,19 +235,20 @@ def test_highlight_rolloff_gives_up_chroma_only_to_stay_on_screen() -> None:
     assert np.allclose(fit_gamut(in_gamut), oklab_to_linear(in_gamut))
 
 
-def test_chroma_boost_active_only_while_stacked() -> None:
-    layout = default_layout_runtime()
+def test_chroma_boost_active_only_while_visualizers_stack() -> None:
+    session = make_controls(("layer_1",)).session
+    layout = session.layout
     layout.chroma_boost.enabled = True
     layout.chroma_boost.amount_pct = 25
-    assert chroma_boost_active(layout) is True
+    assert chroma_boost_active(session) is True
     layout.mode = "split"
-    assert chroma_boost_active(layout) is False
+    assert chroma_boost_active(session) is False
     layout.mode = "stack"
     layout.chroma_boost.enabled = False
-    assert chroma_boost_active(layout) is False
+    assert chroma_boost_active(session) is False
     layout.chroma_boost.enabled = True
     layout.chroma_boost.amount_pct = 0
-    assert chroma_boost_active(layout) is False
+    assert chroma_boost_active(session) is False
 
 
 def test_apply_chroma_boost_rgb_saturation_increases_spread() -> None:
@@ -272,15 +274,16 @@ def test_apply_chroma_boost_rgb_vibrance_spares_saturated_pixels() -> None:
 
 
 def test_washout_guards_switch_gates_rolloff_and_chroma_boost() -> None:
-    layout = default_layout_runtime()
+    session = make_controls(("layer_1",)).session
+    layout = session.layout
     layout.highlight_rolloff.enabled = True
     layout.chroma_boost.enabled = True
     layout.chroma_boost.amount_pct = 25
-    assert highlight_rolloff_active(layout) is True
-    assert chroma_boost_active(layout) is True
+    assert highlight_rolloff_active(session) is True
+    assert chroma_boost_active(session) is True
     layout.washout_guards = False
-    assert highlight_rolloff_active(layout) is False
-    assert chroma_boost_active(layout) is False
+    assert highlight_rolloff_active(session) is False
+    assert chroma_boost_active(session) is False
     # Each guard keeps its own switch.
     assert layout.highlight_rolloff.enabled is True
     assert layout.chroma_boost.enabled is True

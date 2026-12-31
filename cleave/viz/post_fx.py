@@ -17,8 +17,8 @@ from cleave.viz.session import (
     BloomRuntime,
     ColourRuntime,
     FadeRuntime,
-    LayoutRuntime,
     MirrorRuntime,
+    TuningSession,
 )
 
 if TYPE_CHECKING:
@@ -316,9 +316,9 @@ def apply_display_transform(
     )
 
 
-def highlight_rolloff_active(layout: LayoutRuntime) -> bool:
-    """Stack only, with the Washout Guards on: under split no pixel sums past its brightest layer."""
-    return layout.highlight_rolloff.enabled and layout.guards_live
+def highlight_rolloff_active(session: TuningSession) -> bool:
+    """Its own switch, while the Washout Guards run."""
+    return session.layout.highlight_rolloff.enabled and session.guards_live
 
 
 def chroma_boost_variant_index(variant: str) -> int:
@@ -367,10 +367,10 @@ def apply_chroma_boost_rgba(
     return out.tobytes()
 
 
-def chroma_boost_active(layout: LayoutRuntime) -> bool:
-    """Stack only, with the Washout Guards on: a split shows each layer as it is."""
-    cb = layout.chroma_boost
-    return cb.enabled and cb.amount_pct > 0 and layout.guards_live
+def chroma_boost_active(session: TuningSession) -> bool:
+    """Its own switch and amount, while the Washout Guards run."""
+    cb = session.layout.chroma_boost
+    return cb.enabled and cb.amount_pct > 0 and session.guards_live
 
 
 _MIRROR_MODE_INDEX = {"horizontal": 0, "vertical": 1, "quad": 2, "kaleidoscope": 3}

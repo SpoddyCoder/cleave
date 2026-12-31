@@ -627,12 +627,16 @@ def _draw_text_row_header(
     row_y: int,
     lit: bool,
     moving: bool,
+    hidden: bool,
     label_hovered: bool,
     hovered: bool,
 ) -> None:
     """The layer's number and name, and its power button."""
     color = _row_label_color(
-        lit=lit, off=not row.enabled, moving=moving, hovered=label_hovered
+        lit=lit,
+        off=hidden or not row.enabled,
+        moving=moving,
+        hovered=label_hovered,
     )
     # In the same columns as a visualizer's.
     name_w = layout.padding + layout.text_label_width - layout.name_x
@@ -666,7 +670,7 @@ def _draw_text_row_clips(
     view_start, view_end = view_window(state)
     bar_rect = layout.bar_rect(layout.row_y(row_index))
     color = palette().timeline_text_clip
-    if not row.enabled:
+    if not row.enabled or row.key in state.hidden_rows:
         color = dimmed_clip_color()
     breakpoints = text_row_breakpoints(row, state.duration_sec)
     segments = _level_segments(
@@ -786,6 +790,11 @@ def build_static_panel(
 
     # A row partly scrolled out of view stops at the rows area.
     panel.set_clip(layout.rows_rect())
+    if state.split_rows is not None:
+        # Joins the visualizers in the split screen, in its icon's colour.
+        pygame.draw.rect(
+            panel, palette().nav_split_bg, layout.split_bar_rect(*state.split_rows)
+        )
     line_y = layout.line_y()
     if line_y is not None:
         pygame.draw.line(
@@ -857,6 +866,7 @@ def build_static_panel(
                 row_y=row_y,
                 lit=focused,
                 moving=slot == state.moving_row,
+                hidden=slot in state.hidden_rows,
                 label_hovered=label_hovered,
                 hovered=hover_target == "power",
             )
@@ -878,6 +888,7 @@ def build_static_panel(
         label_color = _row_label_color(
             lit=focused or browsed,
             armed=armed,
+            off=slot in state.hidden_rows,
             moving=slot == state.moving_row,
             hovered=label_hovered,
         )
@@ -962,7 +973,7 @@ def build_static_panel(
         derived = slot in state.derived_slots
         # Grey wins: a row that does not show looks the same whoever placed
         # its clips.
-        dimmed = slot in state.dimmed_slots
+        dimmed = slot in state.dimmed_slots or slot in state.hidden_rows
         clip_color = track_color(layer_index)
         clip_text_color = palette().timeline_clip_text
         if dimmed:

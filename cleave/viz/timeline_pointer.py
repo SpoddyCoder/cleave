@@ -53,6 +53,7 @@ the same paths the strip keys use.
 from __future__ import annotations
 
 import time
+from collections.abc import Mapping
 from typing import Callable, Literal, Protocol
 
 from cleave.layer_order import POST_FX_LINE
@@ -63,9 +64,8 @@ from cleave.viz.context_menu import (
     ContextMenuProvider,
     MenuButtonRect,
 )
-from cleave.viz.drag_reorder import drop_index
 from cleave.viz.session import TuningSession
-from cleave.viz.strip_rows import row_place, strip_row_of
+from cleave.viz.strip_rows import strip_row_of
 from cleave.viz.timeline_clip_edits import ClipEditor
 from cleave.viz.timeline_context_menu import TimelineRowMenuActions, timeline_row_menu
 from cleave.viz.timeline_strip_hit import StripHit
@@ -203,7 +203,11 @@ class StripRowOrder(Protocol):
 
     def enter_move_mode(self, key: str) -> None: ...
 
-    def move_to(self, key: str, target: int) -> None: ...
+    def step(self, key: str, delta: int) -> None: ...
+
+    def drag_to(
+        self, key: str, spans: Mapping[str, tuple[float, float]], y: float
+    ) -> None: ...
 
     def confirm_move_mode(self) -> None: ...
 
@@ -686,7 +690,7 @@ class TimelinePointer:
 
     def _drag_row(self) -> None:
         """Move the dragged row under the pointer, past rows of any type and the
-        Post-FX line.
+        Post-FX line, and into or out of the split screen.
 
         With rows out of view, a pointer past the edge of the rows area moves
         the row on one at a time, and the rows scroll with it.
@@ -701,9 +705,8 @@ class TimelinePointer:
             if self._hover_at is not None:
                 self._update_hover(self._hover_at[0], self._row_drag_to_y)
             return
-        place = row_place(self._session, key)
         area = self._geometry.rows_area()
-        if place is None or area is None:
+        if key not in self._session.layer_order or area is None:
             return
         y = self._row_drag_to_y
         top, bottom = area
@@ -713,13 +716,12 @@ class TimelinePointer:
             if last is not None and now - last < ROW_EDGE_STEP_SEC:
                 return
             self._row_edge_step_at = now
-            target = place + (-1 if y < top else 1)
+            order.step(key, -1 if y < top else 1)
         else:
             self._row_edge_step_at = None
-            spans = [self._place_span(other) for other in self._session.layer_order]
-            target = drop_index(spans, place, y)
-        if target != place:
-            order.move_to(key, target)
+            placed = ((k, self._place_span(k)) for k in self._session.layer_order)
+            spans = {other: span for other, span in placed if span is not None}
+            order.drag_to(key, spans, y)
         row = strip_row_of(self._session, key)
         if row is not None:
             self._view.reveal_row(row)
