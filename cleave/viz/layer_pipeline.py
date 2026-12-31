@@ -31,7 +31,6 @@ from cleave.stem_pcm import (
     LIVE_PROJECTM_FPS,
     StemPcmBank,
 )
-from cleave.viz import split_trial
 from cleave.viz.layer import StemLayer
 from cleave.viz.layer_placement import apply_layer_placements
 from cleave.viz.layer_stack import FrameText, draw_layers
@@ -801,8 +800,7 @@ class LayerFramePipeline:
         split = split_frame(
             session, layers_by_slot, masked_compositor, song_time_sec, paused=paused
         )
-        look = split_trial.current_look()  # TRIAL
-        if split is None or look is not None:
+        if split is None:
             # The layers start from a clear frame; the split draws its own.
             compositor.composite(
                 LayerCompositeRequest(
@@ -813,32 +811,15 @@ class LayerFramePipeline:
                     shader_blend=post_process,
                 )
             )
-        frame_text = text if text is not None else FrameText(None)
-        if split is not None:
+        else:
             assert masked_compositor is not None
-            buffer = None
-            if look is not None:  # TRIAL
-                behind = session.behind_group
-                draw_layers(
-                    compositor,
-                    post_process,
-                    session,
-                    layers_by_slot,
-                    behind,
-                    song_time_sec,
-                    frame_text,
-                )
-                below = tuple(key for key in below if key not in behind)
-                buffer = split_trial.split_buffer(compositor, look)
             layout = session.layout
             masked_compositor.set_content_size(
                 compositor.content_width, compositor.content_height
             )
             masked_compositor.composite(
                 LayerCompositeRequest(
-                    target_fbo_id=(
-                        compositor.content_fbo_id if buffer is None else buffer.fbo_id
-                    ),
+                    target_fbo_id=compositor.content_fbo_id,
                     layers=[
                         _split_draw_fbo(session, layers_by_slot[slot])
                         for slot in split.slots
@@ -861,8 +842,6 @@ class LayerFramePipeline:
             masked_compositor.transitions.commit(
                 split.active, song_time_sec, slots=split.slots, held=split.held
             )
-            if buffer is not None:  # TRIAL
-                compositor.draw_layer(buffer, post_process)
             below = tuple(
                 key
                 for key in below
@@ -875,7 +854,7 @@ class LayerFramePipeline:
             layers_by_slot,
             below,
             song_time_sec,
-            frame_text,
+            text if text is not None else FrameText(None),
         )
 
     @staticmethod

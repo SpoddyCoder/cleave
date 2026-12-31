@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 
 import pygame
 
-from cleave.viz import split_trial
 from cleave.viz.commands import (
     HELP_OVERLAY_ID,
     QUIT_ID,
@@ -202,12 +201,6 @@ def _handle_global_keydown(
         runtime.overlay_profiler.toggle()
         state = "on" if runtime.overlay_profiler.enabled else "off"
         runtime.controls.show_notification(f"Frame timer {state}")
-        return True
-
-    if event.key == pygame.K_F4 and not mod_alt(event.mod):  # TRIAL
-        runtime.controls.show_notification(
-            f"Split screen trial: {split_trial.next_look()}"
-        )
         return True
 
     if runtime.controls.tap_sync.active:

@@ -2,7 +2,7 @@
 
 Make the split screen one group in the Layers list. Visualizers in the group share the frame in regions. Every other layer is an ordinary one that goes in front of the group or behind it, and the list matches what is drawn.
 
-Status: the [names](#names) are changed and step 1 is built. Its [Washout Guards](#washout-guards) still need checking by eye on real songs. The [trial](#trial) for step 2 is done and step 2 is worth building. It is next, and not started.
+Status: the [names](#names) are changed and step 1 is built. Its [Washout Guards](#washout-guards) still need checking by eye on real songs. The [trial](#trial) for step 2 is done, its code is removed, and step 2 is worth building. It is next, and not started.
 
 ---
 
@@ -173,7 +173,7 @@ Done, and worth building. The blend was hard-coded and tried on splits of favour
 - Drawing the split into a buffer and putting that on the frame as a layer works, with hard and feathered regions. With nothing behind, cover and screen gave the same frames as step 1.
 - Not tried: frame rate, HDR, and wipes to or from an empty split.
 
-The trial code is still in, and must not be released. F4 changes the look, and `CLEAVE_SPLIT_TRIAL` sets it for a render. It is [cleave/viz/split_trial.py](../../../cleave/viz/split_trial.py) and the lines marked `TRIAL` in `input_dispatch.py`, `layer_pipeline.py`, and `session.py`. It leaves two gaps that the design below closes: with solid, parts of the frame no visualizer holds darken what is behind, and the guards take no account of a visualizer behind the split.
+The trial code is removed. Commit `700fbeb3` has it, as a starting point for the buffer: `split_buffer` in `cleave/viz/split_trial.py`, and the changes to `LayerFramePipeline.composite`, which drew the layers behind, then the split into the buffer, then the buffer onto the frame, then the layers in front. It left two gaps that the design below closes: with solid, parts of the frame no visualizer holds darkened what was behind, and the guards took no account of a visualizer behind the split.
 
 ### Design
 
@@ -187,14 +187,14 @@ The trial code is still in, and must not be released. F4 changes the look, and `
 
 ### Build order
 
-1. The two settings, saved with the Layout, in place of the trial's looks. Remove `split_trial.py`, F4, `CLEAVE_SPLIT_TRIAL`, and every line marked `TRIAL`.
+1. The two settings, saved with the Layout.
 2. The buffer and its alpha, for hard and feathered regions and for wipes, and when to skip it. Then what is marked hidden.
 3. Crossing the Post-FX line: the order rules and refusals from step 1, and drawing above the line.
 4. Washout Guards with a visualizer behind the split.
 5. The **Split screen** card on the Mixer.
 6. Measure 4K preview and render. Then changelog, README, user guide, and help column.
 
-**Done when** each blend mode works on the split in the preview, a render, and an HDR render, with hard and feathered regions, and an ordinary split runs at the same frame rate as before. No trial code is left.
+**Done when** each blend mode works on the split in the preview, a render, and an HDR render, with hard and feathered regions, and an ordinary split runs at the same frame rate as before.
 
 ---
 
