@@ -7,6 +7,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Literal
 
+from cleave.viz import split_trial
 from cleave.config import (
     CleaveConfig,
     TextLayerConfig,
@@ -804,8 +805,18 @@ class TuningSession:
     @property
     def behind_split(self) -> tuple[str, ...]:
         """The layers the split screen hides, which is opaque, front to back."""
+        # TRIAL: blended over them, the split hides nothing.
+        if split_trial.current_look() is not None:
+            return ()
         group = self.split_group
         return self._after(group[-1]) if group and self.draws_split else ()
+
+    @property
+    def behind_group(self) -> tuple[str, ...]:
+        """TRIAL: the layers behind the split screen, front to back, hidden by it
+        or not."""
+        group = self.split_group
+        return self._after(group[-1]) if group else ()
 
     def _after(self, key: str) -> tuple[str, ...]:
         return tuple(self.layer_order[self.layer_order.index(key) + 1 :])
