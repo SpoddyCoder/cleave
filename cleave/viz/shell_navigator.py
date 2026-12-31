@@ -166,6 +166,8 @@ def navigator_toggle_tooltip(toggle: NavToggle) -> str:
         return toggle.detail
     if toggle.blocked:
         return "Locked: unlock to change"
+    if toggle.idle:
+        return toggle.idle
     if toggle.id == TOGGLE_HOLD:
         return toggle.detail
     if toggle.id == TOGGLE_LOCK:
@@ -790,7 +792,7 @@ class NavigatorPanel:
 
         The row selectable allows overlap, so a press here reaches the button
         and not the label. It selects the row but never opens or closes it. A
-        blocked toggle has no hover fill, and a press on it only selects.
+        refused toggle has no hover fill, and a press on it only selects.
         """
         descriptor = node_control_descriptor(node.id)
         if descriptor is None and not node.toggles:
@@ -805,9 +807,9 @@ class NavigatorPanel:
                 color=navigator_toggle_color(toggle),
                 fill=navigator_toggle_fill(toggle),
                 edge=navigator_toggle_edge(toggle),
-                # A blocked toggle keeps its state readable at half strength.
-                fill_alpha=0.5 if toggle.blocked else 1.0,
-                enabled=not toggle.blocked,
+                # A refused toggle keeps its state readable at half strength.
+                fill_alpha=0.5 if toggle.refused else 1.0,
+                enabled=not toggle.refused,
                 tooltip=lambda toggle=toggle: navigator_toggle_tooltip(toggle),
             ).pressed
             if toggle.id == TOGGLE_ADD:
@@ -815,7 +817,7 @@ class NavigatorPanel:
             if pressed:
                 self._ctx.controls.navigator.select_row(node.id)
                 self._ctx.controls.navigator_follow.skip()
-                if toggle.blocked:
+                if toggle.refused:
                     continue
                 if toggle.id == TOGGLE_ADD:
                     self._ctx.controls.add_layer_menu.open_from_row()

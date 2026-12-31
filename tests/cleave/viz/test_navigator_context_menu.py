@@ -43,7 +43,11 @@ def test_root_row_offers_expand_and_its_icons() -> None:
 def test_split_screen_row_switches_it() -> None:
     controls = make_controls(("layer_1",))
     items = _entries(controls, "split_screen")
-    assert list(items) == ["navigator.toggle.enabled", "navigator.toggle.lock"]
+    assert list(items) == [
+        "navigator.expand",
+        "navigator.toggle.enabled",
+        "navigator.toggle.lock",
+    ]
     assert items["navigator.toggle.enabled"].checked is False
     items["navigator.toggle.enabled"].run()
     assert controls.session.layout.mode == "split"

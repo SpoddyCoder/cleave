@@ -1113,16 +1113,8 @@ LAYOUT_TRANSITION_SECTION = SectionDef(
     ),
 )
 
-SPLIT_SCREEN_REGIONS = ConditionalRowsDef(
-    name="split_screen_regions",
-    predicate=lambda state, _desc: state.layout.split,
-    children=(
-        SectionNode(subsection=LAYOUT_SHAPE_SECTION),
-        SectionNode(subsection=LAYOUT_TRANSITION_SECTION),
-    ),
-)
-
-# The Split Screen page: its switch and lock, then its regions while it is on.
+# The Split Screen page: its switch and lock, then the shape of its regions,
+# dimmed while it is off.
 SPLIT_SCREEN_SECTION = SectionDef(
     header_kind=RowKind.SPLIT_SCREEN_PAGE_HEADER,
     context="global",
@@ -1131,12 +1123,37 @@ SPLIT_SCREEN_SECTION = SectionDef(
             RowKind.SPLIT_SCREEN_ENABLED,
             RowKind.SPLIT_SCREEN_LOCKED,
         ),
-        SectionNode(conditional=SPLIT_SCREEN_REGIONS),
+        SectionNode(subsection=LAYOUT_SHAPE_SECTION),
     ),
 )
 
-# The Washout Guards page, listed in the navigator only while they have something
-# to act on: what guards against layers piling up, and the
+# The page under it: how the regions change.
+SPLIT_SCREEN_ANIMATION_SECTION = SectionDef(
+    header_kind=RowKind.SPLIT_SCREEN_ANIMATION_HEADER,
+    context="global",
+    children=(SectionNode(subsection=LAYOUT_TRANSITION_SECTION),),
+)
+
+# A split screen's regions never add up, so with nothing else for the guards to act
+# on, their page only says so.
+WASHOUT_GUARDS_NOTICE_ROWS = ConditionalRowsDef(
+    name="washout_guards_notice",
+    predicate=lambda state, _desc: not state.guards_act,
+    children=(SectionNode(leaf_kind=RowKind.WASHOUT_GUARDS_NOTICE),),
+)
+
+WASHOUT_GUARDS_ROWS = ConditionalRowsDef(
+    name="washout_guards",
+    predicate=lambda state, _desc: state.guards_act,
+    children=(
+        _general_section(RowKind.WASHOUT_GUARDS_ENABLED),
+        SectionNode(subsection=STACK_LIMITER_SECTION),
+        SectionNode(subsection=STACK_HIGHLIGHT_ROLLOFF_SECTION),
+        SectionNode(subsection=STACK_CHROMA_BOOST_SECTION),
+    ),
+)
+
+# The Washout Guards page: what guards against layers piling up, and the
 # chroma boost that wins back the colour those guards take. Enabled heads the
 # page; the visual limiter comes first after it, since the Mixer's Output card
 # meters it.
@@ -1144,10 +1161,8 @@ WASHOUT_GUARDS_SECTION = SectionDef(
     header_kind=RowKind.WASHOUT_GUARDS_HEADER,
     context="global",
     children=(
-        _general_section(RowKind.WASHOUT_GUARDS_ENABLED),
-        SectionNode(subsection=STACK_LIMITER_SECTION),
-        SectionNode(subsection=STACK_HIGHLIGHT_ROLLOFF_SECTION),
-        SectionNode(subsection=STACK_CHROMA_BOOST_SECTION),
+        SectionNode(conditional=WASHOUT_GUARDS_NOTICE_ROWS),
+        SectionNode(conditional=WASHOUT_GUARDS_ROWS),
     ),
 )
 
@@ -1845,7 +1860,9 @@ POST_FX_COLOUR_KINDS = kinds_in_section(POST_FX_COLOUR_SECTION)
 WASHOUT_GUARDS_KINDS = kinds_in_section(WASHOUT_GUARDS_SECTION)
 # What the Mixer's lock covers, with its cards (``row_spec.row_lock_section``).
 MIXER_SECTION_KINDS = kinds_in_section(MIXER_SECTION) | WASHOUT_GUARDS_KINDS
-SPLIT_SCREEN_KINDS = kinds_in_section(SPLIT_SCREEN_SECTION)
+SPLIT_SCREEN_KINDS = kinds_in_section(SPLIT_SCREEN_SECTION) | kinds_in_section(
+    SPLIT_SCREEN_ANIMATION_SECTION
+)
 TIMELINE_SECTION_KINDS = frozenset(
     {
         RowKind.TIMELINE_HEADER,

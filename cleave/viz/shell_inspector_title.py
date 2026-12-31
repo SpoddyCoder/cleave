@@ -220,6 +220,8 @@ def page_toggle_tooltip(item: PageToggle, status: PageStatus) -> str:
         return toggle.detail
     if toggle.blocked:
         return f"Locked: unlock {status.locked_by or name} to change"
+    if toggle.idle:
+        return toggle.idle
     if toggle.id == TOGGLE_HOLD:
         return preset_preview_tooltip(name)
     if toggle.id == TOGGLE_ENABLED:
@@ -263,12 +265,12 @@ def page_toggle_buttons(
             TitleButton(
                 toggle.id,
                 navigator_toggle_glyph(toggle),
-                not toggle.blocked,
+                not toggle.refused,
                 lambda item=item: page_toggle_tooltip(item, status),
                 color=navigator_toggle_color(toggle),
                 fill=navigator_toggle_fill(toggle),
                 edge=navigator_toggle_edge(toggle),
-                fill_alpha=0.5 if toggle.blocked or shadowed else 1.0,
+                fill_alpha=0.5 if toggle.refused or shadowed else 1.0,
             )
         )
     return tuple(buttons)

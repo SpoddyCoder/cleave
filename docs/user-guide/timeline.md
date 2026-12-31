@@ -76,7 +76,7 @@ To change what a stem does, edit its clips like any others: drag or trim one, sp
 
 To switch a visualizer yourself, click the **Follow stem** button (the waveform) on its row's header. It is lit blue while the visualizer follows its stem. Click it while lit and the visualizer keeps its clips, exactly as they are, as your own. Click it again to go back to following. If that would replace clips you have changed, Cleave asks first. Ctrl+Z undoes either.
 
-In [the split screen](layers.md#the-split-screen-in-the-list) the regions wipe to make room, over the **transition** on the [Split Screen](mixer-and-split-screen.md#regions) page, so the frame opens up as parts come in and closes down as they drop out. Outside it, or with split screen off, a visualizer fades, so the picture thins and fills with the music: it arrives fully at the change, and fades out from it. The fades are those of a hard cut, 1 beat to start with, set under **Hard cuts** on **Timeline > Visualizer Cuts** (see [Cuts and fades](clips.md#cuts-and-fades)); turn **enabled** off there and visualizers switch at once.
+In [the split screen](layers.md#the-split-screen-in-the-list) the regions wipe to make room, over the **transition** on [Split Screen > Animation](mixer-and-split-screen.md#regions), so the frame opens up as parts come in and closes down as they drop out. Outside it, or with split screen off, a visualizer fades, so the picture thins and fills with the music: it arrives fully at the change, and fades out from it. The fades are those of a hard cut, 1 beat to start with, set under **Hard cuts** on **Timeline > Visualizer Cuts** (see [Cuts and fades](clips.md#cuts-and-fades)); turn **enabled** off there and visualizers switch at once.
 
 ### Tuning where the clips fall
 

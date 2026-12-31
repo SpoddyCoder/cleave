@@ -225,19 +225,17 @@ def test_a_placed_layer_keeps_blend_and_opacity_in_split() -> None:
     assert controls.mixer.set_all_refusal() is not None
 
 
-def test_output_row_opens_washout_guards_in_stack_only() -> None:
+def test_output_row_opens_washout_guards_whether_or_not_they_act() -> None:
     from cleave.viz.row_spec import row_spec
 
     controls = make_controls(("layer_1",))
     action = row_spec(RowKind.MIXER_OUTPUT).apply_action
     assert action is not None
-    controls.session.layout.mode = "split"
-    controls.navigator.select("mixer")
-    action(controls, RowDescriptor(RowKind.MIXER_OUTPUT))
-    assert controls.shell_focus.selected_id == "mixer"
-    controls.session.layout.mode = "stack"
-    action(controls, RowDescriptor(RowKind.MIXER_OUTPUT))
-    assert controls.shell_focus.selected_id == "mixer.washout_guards"
+    for mode in ("split", "stack"):
+        controls.session.layout.mode = mode
+        controls.navigator.select("mixer")
+        action(controls, RowDescriptor(RowKind.MIXER_OUTPUT))
+        assert controls.shell_focus.selected_id == "mixer.washout_guards"
 
 
 def test_limiter_figures_read_as_the_opacity_taken_off() -> None:

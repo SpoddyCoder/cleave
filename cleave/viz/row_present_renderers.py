@@ -37,6 +37,7 @@ from cleave.viz.row_sections import (
     SECTION_SWITCH_KINDS,
     TEXT_LAYER_SECTION_KINDS,
     TIMELINE_SECTION_KINDS,
+    SPLIT_SCREEN_KINDS,
     WASHOUT_GUARDS_KINDS,
 )
 from cleave.viz.theme import palette, tuning_ui_metrics
@@ -136,6 +137,9 @@ def row_value_color_for(
         return palette().disabled
 
     if kind in POST_FX_COLOUR_KINDS and not state.post_fx.colour.enabled:
+        return palette().disabled
+
+    if kind in SPLIT_SCREEN_KINDS and not state.layout.split:
         return palette().disabled
 
     if kind in WASHOUT_GUARDS_KINDS and not state.layout.washout_guards:

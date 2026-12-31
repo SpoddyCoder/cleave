@@ -370,7 +370,7 @@ _LOCKED_HINT = "Locked: unlock to change"
 
 
 def navigator_toggle_hint(toggle: NavToggle) -> str | None:
-    return _LOCKED_HINT if toggle.blocked else None
+    return _LOCKED_HINT if toggle.blocked else toggle.idle or None
 
 
 def _add_submenu(controls: TuningControls) -> ContextSubmenu:

@@ -75,10 +75,7 @@ def _in_split(state: TuningViewState, desc: RowDescriptor) -> bool:
 
 
 def _open_washout_guards(controls: TuningControls, _desc: RowDescriptor) -> None:
-    """Open Mixer > Washout Guards from the Output card, while it is
-    listed."""
-    if not controls.session.guards_act:
-        return
+    """Open Mixer > Washout Guards from the Output card."""
     controls.navigator.select("mixer.washout_guards")
     controls.navigator.activate()
 
@@ -254,11 +251,12 @@ SPECS: dict[RowKind, RowSpec] = {
             "WG opens the Washout Guards; M mutes them all (lit while they are off), to compare the visualizers raw against guarded. FX opens Post-FX, the effects on the finished frame.",
         ),
         split_help=SplitHelp(
+            entries=(("Enter", "open Washout Guards"),),
             description=(
                 "What the finished frame looks like, before Post-FX and the layers above the Post-FX line.",
                 "Light: how bright the frame is, with a tick that holds the recent peak and a red line that holds the highest until you right-click it to reset it; hover it for the percentage. The lamp before Output lights when more than a sliver of the frame is near white.",
                 "Regions: how much of the frame each visualizer holds, in its strip colour.",
-                "FX opens Post-FX, the effects on the finished frame.",
+                "The Washout Guards have nothing to act on now; WG opens their page, which says why. FX opens Post-FX, the effects on the finished frame.",
             ),
         ),
         parent_group="mixer",

@@ -109,7 +109,7 @@ The limiter, drive, and washout lamp show while the Washout Guards [have somethi
 
 Where visualizers lie on top of one another, use the card to tune how the visualizers combine. If the drive sits past the threshold and the limiter works hard through most of the song, the visualizers are too bright together: lower their opacity, or pick a gentler blend mode, rather than leaning on the limiter. If the washout lamp keeps lighting, the visualizers are piling up to a pale wash even where the limiter lets them through: lower the opacity of the brightest visualizers (their light meters show which), pick a gentler blend mode, or raise chroma boost to win back colour. The guards keep a stacked frame from reaching white, which is why there is a washout lamp here instead of the hot lamp. **WG** opens the Washout Guards page, as does Enter or a double-click on the card. **M**, in line with the visualizer cards' mute buttons, mutes all the guards at once, the same switch as the on/off icon on the Washout Guards row in the navigator, and lights while they are off: mute them to watch the meters with the visualizers stacked raw, then unmute, and each guard comes back as it was. It does nothing while the Mixer is locked. **FX**, in line with the visualizer cards' FX buttons, opens Post-FX on its first page, Mirror, where the tabs lead on to the other effects on the finished frame.
 
-With split screen on and no visualizer over it or showing through it, the Washout Guards stand down, so the card leaves out WG, M, and the limiter. Its first line holds the hot lamp before Output, then the regions bar, then the light; the second line keeps FX.
+With split screen on and no visualizer over it or showing through it, the Washout Guards stand down, so the card leaves out the limiter and M is dimmed. WG still opens [their page](#washout-guards), which says why. The first line holds the hot lamp before Output, then the regions bar, then the light.
 
 ## Washout Guards
 
@@ -121,19 +121,19 @@ With split screen on and no visualizer over it or showing through it, the Washou
 
 The **enabled** row under **General**, at the top of the page, switches all three at once, as does the on/off icon on the Washout Guards row in the navigator (or E on the page). They cover the layers below [the Post-FX line](layers.md#the-post-fx-line): a visualizer above it is never dimmed, and does not count as washout. Turn the guards off to see the visualizers stacked raw; each guard keeps its own setting, so turning them back on restores them as they were.
 
-The regions of a split screen never pile up: each pixel is a mix of the visualizers that meet there, never brighter than the brightest of them. So with split screen on the guards run, and their page is listed under the Mixer, only while a visualizer below the Post-FX line sits in front of the split screen, or behind it where it [shows through](#blending-the-split-screen). A placed visualizer does not count. Any other counts whether or not it is showing, so the look does not jump as its clips come and go. Then:
+The regions of a split screen never pile up: each pixel is a mix of the visualizers that meet there, never brighter than the brightest of them. So with split screen on the guards run only while a visualizer below the Post-FX line sits in front of the split screen, or behind it where it [shows through](#blending-the-split-screen). A placed visualizer does not count. Any other counts whether or not it is showing, so the look does not jump as its clips come and go. Then:
 
 - The visual limiter dims only those visualizers, since dimming one in the split screen would leave a dark patch.
 - Highlight rolloff and chroma boost, when they apply to each layer, change only those too. When they apply to the finished picture, they change all of it, the regions included.
 - With the split screen above the Post-FX line, the guards treat the picture under it as they do with split screen off, and leave the split screen alone.
 
-Their settings are kept while they do not run.
+While they have nothing to guard, the **Washout Guards** row in the navigator is dimmed and its on/off icon is held; hover either to see why. The page holds only a note that says the same. Their settings are kept for when they run again.
 
 Each guard has more settings under its switch, such as the limiter's **ratio** (how hard it dims) and **release** (how long the visualizers take to recover). The help column describes them all.
 
 ## Split screen
 
-The **Split Screen** page, under the Mixer in the navigator, decides how your visualizers share the frame. It is off or on:
+**Split Screen**, under the Mixer in the navigator, decides how your visualizers share the frame. It is off or on:
 
 - **off**: visualizers lie on top of one another, front to back in the Layers list. Each visualizer's blend mode and opacity, set on the [Mixer](#mixer), decide how it combines with the ones below.
 - **on** (how a new project starts): the frame is divided into regions, one per visible visualizer in the split screen, using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline, or [visualizers that follow their stems](timeline.md#visualizers-that-follow-their-stems), bring visualizers in and out, the regions resize to make room. Each visualizer fills its own region at full strength, so blend mode and opacity no longer apply to it: they are left off its Mixer card, and the clip rows on the timeline leave them out. Your settings are kept for when you turn split screen off. This is why a project can look brighter with split screen on than with it off, where you may have lowered opacity to keep the visualizers from washing out.
@@ -142,11 +142,11 @@ You choose who is in it. The Layers list has a **Split screen** row with its vis
 
 To turn it on or off, click the on/off icon on the **Split Screen** row in the navigator or at the top right of its page, set **split screen** on the page, press E while the row is selected, or choose **Split screen** in the preview's right-click menu.
 
-The page's lock holds everything on it, and the split screen's place in the Layers list. The Mixer has a lock of its own, which holds [the split screen's card](#blending-the-split-screen).
+Its lock holds everything on its two pages, and the split screen's place in the Layers list. The Mixer has a lock of its own, which holds [the split screen's card](#blending-the-split-screen).
 
 ### Regions
 
-While split screen is on, its page also holds the shape of the regions and how it changes. Under **Shape**:
+The **Split Screen** page also holds the shape of the regions. Its settings are dimmed while split screen is off, and you can still change them. Under **Shape**:
 
 - **pattern:** the shape of the regions: strips, bars, radial, checker, or plasma. Radial cuts the frame into slices from the centre, sized so that each covers the same area whatever the shape of the video. Checker gives every visualizer the same number of tiles.
 - **density:** how many times the pattern repeats across the frame. At 1.0x each visualizer gets a single region. Checker may use more tiles than that, to keep them close to square. Plasma starts at 5.0x and the other patterns at 1.0x: changing the pattern moves density to its starting value, unless you have set your own.
@@ -154,7 +154,7 @@ While split screen is on, its page also holds the shape of the regions and how i
 - **seed** (plasma only): pick a different plasma shape.
 - **feather:** how soft the edges between regions are, from hard lines at 0% to the most overlap at 100%. A new project starts at 40%.
 
-Under **Transition**, set how long the regions take to wipe when a visualizer comes in or goes out:
+The **Animation** page, under Split Screen in the navigator and on its own tab, holds how the regions change. Under **Transition**, set how long the regions take to wipe when a visualizer comes in or goes out:
 
 - **transition in:** what the length is counted in. beats (the default) and bars follow the song's tempo, so a wipe keeps time with the music; time counts in seconds. Switching keeps the length as close as it can.
 - **transition:** 1/4, 1/2, 1 (the default), 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or 0.0 to 5.0 seconds. 0 is instant.

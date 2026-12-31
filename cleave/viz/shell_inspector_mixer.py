@@ -32,8 +32,9 @@ colourless. Its meters carry icons too
 the limiter figure lines up with its bar. WG opens the Washout Guards, M
 beside it (in line with the layer cards' mute) mutes them all, lit like a
 layer's mute while they are off, and FX, in line with the layer cards' FX,
-opens Post-FX on its first effect, Mirror. In a split screen with no visualizer over it the guards and limiter stand down, so the
-card drops WG, M, and the limiter's figure and bar, and line 1 holds the
+opens Post-FX on its first effect, Mirror. In a split screen with no visualizer
+over it the guards and limiter stand down, so M is off, the card drops the
+limiter's figure and bar, and line 1 holds the
 regions under the blend mode column, then the light, and the lamp beside the
 name is the hot lamp, lit while the frame runs near white.
 """
@@ -98,6 +99,7 @@ from cleave.viz.shell_widgets import (
     selectable_label_origin,
     space_lead,
 )
+from cleave.viz.strip_rows import GUARDS_IDLE_REASON
 from cleave.viz.theme import palette, ui_px
 from cleave.viz.tooltips import show_tooltip
 
@@ -656,11 +658,10 @@ class MixerCards:
 
         # Line 2: WG where a layer card has solo, M (muting the guards) where
         # it has mute, and FX where a layer card has its own, opening Post-FX.
-        # With nothing for the guards to act on, only FX shows.
+        # With nothing for the guards to act on, M is off and its tooltip says why.
         band = (rect_max.y - row_band_side(), rect_max.y)
-        if not split:
-            self._draw_washout_guards(origin_x, band)
-            self._draw_guards_mute(state, origin_x + row_band_side() + icon_gap(), band)
+        self._draw_washout_guards(origin_x, band)
+        self._draw_guards_mute(state, origin_x + row_band_side() + icon_gap(), band)
         self._draw_post_fx(origin_x + 2 * (row_band_side() + icon_gap()), band)
 
         output = self._ctx.controls.mixer_meters.output()
@@ -794,11 +795,16 @@ class MixerCards:
         pal = palette()
         layout = state.layout
         lit = not layout.washout_guards
+        refused = state.mixer_locked or not state.guards_act
         if state.mixer_locked:
             tooltip = GUARDS_LOCKED_TOOLTIP
+        elif refused:
+            tooltip = GUARDS_IDLE_REASON
         else:
             tooltip = UNMUTE_GUARDS_TOOLTIP if lit else MUTE_GUARDS_TOOLTIP
         color = pal.override_glyph if lit else pal.label
+        if not state.guards_act and not lit:
+            color = pal.disabled
         fill = pal.override_bg if lit else None
         press = icon_button(
             "##mixer-output-mute",
@@ -807,14 +813,14 @@ class MixerCards:
             band,
             color=color,
             fill=fill,
-            # A locked mute keeps its state readable at half strength.
-            fill_alpha=0.5 if state.mixer_locked else 1.0,
-            enabled=not state.mixer_locked and not self._ctx.input_blocked(),
+            # A refused mute keeps its state readable at half strength.
+            fill_alpha=0.5 if refused else 1.0,
+            enabled=not refused and not self._ctx.input_blocked(),
             tooltip=tooltip,
         )
         if press.hovered:
             self._values.control_hovered = True
-        if press.pressed and not state.mixer_locked:
+        if press.pressed and not refused:
             self._ctx.controls.layout.set_washout_guards(lit)
             self._values.press_swallowed = True
 

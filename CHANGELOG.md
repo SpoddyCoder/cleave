@@ -57,10 +57,10 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
-- **Mixer** and **Split Screen** are now at the top of the navigator, in place of **Layout**. **Washout Guards** is under the Mixer. **Split Screen** has a normal on/off icon, and its page holds the switch and, while it is on, the regions, which had a page of their own.
-- The Mixer and Split Screen each have a lock, in place of Layout's one. The Mixer's holds its cards and the Washout Guards, and Split Screen's holds its page and the split screen's place in the Layers list. A project saved with Layout locked opens with both locked.
+- **Mixer** and **Split Screen** are now at the top of the navigator, in place of **Layout**. **Washout Guards** is under the Mixer. **Split Screen** has a normal on/off icon. Its page holds the switch and the shape of the regions, which had a page of their own, and **Animation**, a page under it, holds how long they take to wipe. The settings are dimmed while split screen is off.
+- The Mixer and Split Screen each have a lock, in place of Layout's one. The Mixer's holds its cards and the Washout Guards, and Split Screen's holds its pages and the split screen's place in the Layers list. A project saved with Layout locked opens with both locked.
 - Layout's **stack** and **split** modes are now one setting, **split screen**, off or on. The navigator, right-click menus, help, and messages all use the new name, and the preview's right-click menu has a **Split screen** item in place of its **Layout** submenu. In the **Generate timeline** dialog, **mode** is now **arrange as**, with **layered** or **split screen**. Projects open as they were.
-- The **Washout Guards** also run with split screen on, while a visualizer plays over the split screen or shows through from behind it. The visual limiter then dims only those visualizers. Their page is listed under the Mixer then.
+- The **Washout Guards** also run with split screen on, while a visualizer plays over the split screen or shows through from behind it. The visual limiter then dims only those visualizers. While they have nothing to guard, their row under the Mixer is dimmed, and the page and tooltips say why.
 - **Generate timeline** arranged as split screen leaves out visualizers that are not in the split screen, and names them.
 - Turning split screen on or off, by itself or through **Generate timeline**, brings its visualizers together in the Layers list, or puts the layers back in their old order. It is one step for Ctrl+Z.
 - **Timeline > Visualizer Cuts** says when none of it applies, because every visualizer is in the split screen and wipes instead of fading, and leaves out the settings. They used to show dimmed.

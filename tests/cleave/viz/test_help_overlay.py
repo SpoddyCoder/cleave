@@ -1216,7 +1216,7 @@ def test_output_help_follows_the_layout_mode() -> None:
     ).lower()
     assert "limiter" in stack and "regions" not in stack
     assert "regions" in split and "limiter" not in split
-    assert "washout guards" not in split
+    assert "wg opens their page" in " ".join(split.split())
 
 
 def test_inspector_stop_passes_the_layout_mode_to_the_row_help() -> None:

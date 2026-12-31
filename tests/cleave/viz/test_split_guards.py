@@ -6,8 +6,11 @@ import numpy as np
 import pytest
 
 from cleave.layer_order import POST_FX_LINE
-from cleave.viz.navigator import build_navigator
+from cleave.viz.navigator import TOGGLE_ENABLED, build_navigator
+from cleave.viz.row_hotkeys import activate_header_toggle
+from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.session import set_layer_order
+from cleave.viz.strip_rows import GUARDS_IDLE_REASON
 from cleave.viz.visual_limiter import (
     LimiterFrameState,
     compensated_washout,
@@ -32,9 +35,8 @@ def _acts(controls) -> bool:
     assert controls.build_view_state(paused=True).guards_act is acts
     assert session.guards_live is acts
     assert visual_limiter_active(LimiterFrameState.from_session(session)) is acts
-    ids = [node.id for node in build_navigator(session, {"mixer"})]
-    assert ("mixer.washout_guards" in ids) is acts
-    assert "split_screen" in ids
+    nodes = {node.id: node for node in build_navigator(session, {"mixer"})}
+    assert nodes["mixer.washout_guards"].dimmed is not acts
     return acts
 
 
@@ -103,3 +105,18 @@ def test_the_split_does_not_hold_the_limiter_down() -> None:
     gains = {V1: 0.3}
     assert compensated_washout(grid, gains) == 1.0
     assert compensated_washout(grid, gains, over_split=True) == 0.0
+
+
+def test_their_switch_is_held_and_says_why_while_idle(controls) -> None:
+    session = controls.session
+    said: list[str] = []
+    controls.layout._notify = said.append
+    on = session.layout.washout_guards
+    guards = RowDescriptor(RowKind.WASHOUT_GUARDS_HEADER)
+    activate_header_toggle(controls, TOGGLE_ENABLED, guards)
+    assert session.layout.washout_guards is on
+    assert said == [GUARDS_IDLE_REASON]
+    session.layers[V1].in_split = False
+    activate_header_toggle(controls, TOGGLE_ENABLED, guards)
+    assert session.layout.washout_guards is not on
+    assert said == [GUARDS_IDLE_REASON]

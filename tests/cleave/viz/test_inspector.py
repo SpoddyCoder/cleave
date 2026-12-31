@@ -48,7 +48,7 @@ from tests.support.text_cards import (
     text_layer,
     text_page_ids,
 )
-from tests.support.viz import make_track_block
+from tests.support.viz import make_controls, make_track_block
 
 
 def _view_state() -> TuningViewState:
@@ -179,11 +179,36 @@ def test_card_pages_open_with_their_own_switch_and_lock(card: str) -> None:
     assert switches == list(rows[1:4])
 
 
-def test_split_screen_page_off_is_its_switch_and_lock() -> None:
-    assert _kinds(build_inspector_rows(_view_state(), "split_screen")) == [
-        RowKind.SPLIT_SCREEN_ENABLED,
-        RowKind.SPLIT_SCREEN_LOCKED,
-    ]
+def test_split_screen_settings_stay_dimmed_while_it_is_off() -> None:
+    state = _view_state()
+    for page in ("split_screen", "split_screen.animation"):
+        state.layout.mode = "split"
+        rows = build_inspector_rows(state, page)
+        settings = [
+            row.descriptor
+            for row in rows
+            if row.navigable and row.descriptor.kind not in SECTION_SWITCH_KINDS
+        ]
+        assert settings
+        for mode, colour in (("split", palette().value), ("stack", palette().disabled)):
+            state.layout.mode = mode
+            assert build_inspector_rows(state, page) == rows
+            for desc in settings:
+                assert inspector_field_colors(state, desc)[1] == colour
+
+
+def test_washout_guards_page_says_why_while_they_have_nothing_to_guard() -> None:
+    controls = make_controls(("layer_1", "layer_2"))
+    controls.session.layout.mode = "split"
+    state = controls.build_view_state(paused=True)
+    rows = build_inspector_rows(state, "mixer.washout_guards")
+    assert [row.descriptor.kind for row in rows] == [RowKind.WASHOUT_GUARDS_NOTICE]
+    assert not rows[0].navigable
+    controls.session.layers["layer_1"].in_split = False
+    state = controls.build_view_state(paused=True)
+    kinds = _kinds(build_inspector_rows(state, "mixer.washout_guards"))
+    assert RowKind.WASHOUT_GUARDS_NOTICE not in kinds
+    assert kinds[0] is RowKind.WASHOUT_GUARDS_ENABLED
 
 
 @pytest.mark.parametrize("follows", (True, False))
@@ -236,7 +261,7 @@ def test_change_on_picks_the_hold_row(
         assert kinds.index(hold) == kinds.index(RowKind.TIMELINE_STEM_SNAP) + 1
 
 
-def test_split_screen_page_holds_every_split_setting_while_on() -> None:
+def test_split_screen_pages_hold_every_split_setting() -> None:
     state = _view_state()
     state.layout.mode = "split"
     state.layout.pattern = "plasma"
@@ -248,6 +273,8 @@ def test_split_screen_page_holds_every_split_setting_while_on() -> None:
         RowKind.LAYOUT_INVERT,
         RowKind.LAYOUT_SEED,
         RowKind.LAYOUT_FEATHER,
+    ]
+    assert _kinds(build_inspector_rows(state, "split_screen.animation")) == [
         RowKind.LAYOUT_TRANSITION_UNIT,
         RowKind.LAYOUT_TRANSITION,
     ]
@@ -1119,16 +1146,16 @@ def test_timeline_clip_at_clip_start_sits_under_the_preset() -> None:
     assert format_row_value(state, starts) == "keep preset"
 
 
-def test_split_screen_page_ends_with_the_transition() -> None:
+def test_split_screen_pages_group_their_settings() -> None:
     state = _view_state()
     state.layout.mode = "split"
     rows = build_inspector_rows(state, "split_screen")
     assert _headings(rows) == [
         RowKind.PAGE_GENERAL_HEADER,
         RowKind.LAYOUT_SHAPE_HEADER,
-        RowKind.LAYOUT_TRANSITION_HEADER,
     ]
-    assert [row.descriptor.kind for row in rows if row.descriptor is not None][-3:] == [
+    rows = build_inspector_rows(state, "split_screen.animation")
+    assert [row.descriptor.kind for row in rows] == [
         RowKind.LAYOUT_TRANSITION_HEADER,
         RowKind.LAYOUT_TRANSITION_UNIT,
         RowKind.LAYOUT_TRANSITION,

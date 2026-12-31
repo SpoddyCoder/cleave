@@ -1131,7 +1131,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Where Cleave places the clips on every row that follows its stem: a clip where the stem plays, and a gap while it is quiet. A visualizer driven by the full mix gets one clip for the whole song. Between them the visualizers that are on never leave the frame empty.",
             "Rows with their own clips are left alone, and these settings are dimmed when no row follows its stem.",
-            "In the split screen the regions wipe, over the transition on Split Screen. Any other visualizer fades by the Hard cuts settings on Visualizer Cuts.",
+            "In the split screen the regions wipe, over the transition on Split Screen > Animation. Any other visualizer fades by the Hard cuts settings on Visualizer Cuts.",
         ),
     ),
     RowKind.TIMELINE_STEM_SENSITIVITY: RowSpec(
@@ -1489,12 +1489,12 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Visualizer Cuts",
         help_description=(
-            "Fade lengths at clip edges, set separately for hard and soft cuts. A visualizer that follows its stem uses the hard cut fades. A visualizer in the split screen wipes on the cut instead, over the transition on Split Screen, so the fades are for the ones outside it, and this page has no settings while there are none.",
+            "Fade lengths at clip edges, set separately for hard and soft cuts. A visualizer that follows its stem uses the hard cut fades. A visualizer in the split screen wipes on the cut instead, over the transition on Split Screen > Animation, so the fades are for the ones outside it, and this page has no settings while there are none.",
         ),
     ),
     RowKind.TIMELINE_CUTS_NOTICE: RowSpec(
         affordance=RowAffordance.DISPLAY,
-        panel_label="Every visualizer is in the split screen, where regions wipe instead of fading. Set the wipe on Split Screen.",
+        panel_label="Every visualizer is in the split screen, where regions wipe instead of fading. Set the wipe on Split Screen > Animation.",
         present_style=RowPresentStyle.NOTICE,
         parent_group="timeline.cuts",
         navigable=False,

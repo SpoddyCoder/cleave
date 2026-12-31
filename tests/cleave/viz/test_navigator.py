@@ -43,7 +43,8 @@ from cleave.viz.navigator import (
 from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.viz.theme import palette
 from cleave.viz.shell_focus import ShellRegion
-from cleave.viz.strip_rows import layer_rows, strip_row_keys
+from cleave.viz.shell_navigator import navigator_toggle_tooltip
+from cleave.viz.strip_rows import GUARDS_IDLE_REASON, layer_rows, strip_row_keys
 from tests.support.text_cards import (
     CARD_1,
     CARD_2,
@@ -213,20 +214,17 @@ def test_top_level_order_and_labels() -> None:
     assert all(node.label_value == "" for node in top[:4])
 
 
-def test_a_root_with_nothing_under_it_has_no_twisty() -> None:
+def test_every_root_opens_whatever_the_split_screen_is() -> None:
     session = _two_layers()
-
-    def expandable() -> set[str]:
-        return {node.id for node in build_navigator(session, frozenset()) if node.expandable}
-
-    session.layout.mode = "stack"
-    assert expandable() == {"mixer", "layers", "timeline", "post_fx"}
-    # Every visualizer in the split screen leaves the Washout Guards nothing to do.
-    session.layout.mode = "split"
-    assert not session.guards_act
-    assert expandable() == {"layers", "timeline", "post_fx"}
-    assert page_tabs(session, "mixer") == ()
-    assert page_tabs(session, "split_screen") == ()
+    for mode in ("stack", "split"):
+        session.layout.mode = mode
+        nodes = build_navigator(session, frozenset())
+        assert [node.id for node in nodes if not node.expandable] == []
+        assert _tabs(session, "split_screen") == [
+            ("split_screen", "Main", True),
+            ("split_screen.animation", "Animation", False),
+        ]
+        assert [tab.label for tab in page_tabs(session, "mixer")] == ["Main", "Guards"]
 
 
 def test_full_tree_order_and_labels() -> None:
@@ -237,7 +235,9 @@ def test_full_tree_order_and_labels() -> None:
 
     assert tuple(node.label for node in nodes) == (
         "Mixer",
+        "Washout Guards",
         "Split Screen",
+        "Animation",
         "Layers",
         "TXT 1",
         "TXT 2",
@@ -265,19 +265,25 @@ def test_full_tree_order_and_labels() -> None:
     assert "render" not in {node.id for node in nodes}
 
 
-def test_the_mixer_lists_the_guards_while_they_act() -> None:
+def test_the_guards_stay_listed_and_dim_with_a_reason_while_idle() -> None:
     session = _two_layers()
+
+    def guards():
+        nodes = {node.id: node for node in build_navigator(session, {"mixer"})}
+        return nodes["mixer.washout_guards"]
+
     session.layout.mode = "stack"
-    nodes = build_navigator(session, _all_open(session))
-    ids = [node.id for node in nodes]
-    assert ids.index("mixer") < ids.index("mixer.washout_guards")
-    assert "split_screen" in ids
+    node = guards()
+    assert not node.dimmed and node.tooltip == ""
+    assert not node.toggles[0].refused
+    # Every visualizer in the split screen leaves them nothing to do.
     session.layout.mode = "split"
-    ids = [node.id for node in build_navigator(session, _all_open(session))]
-    assert ids.index("mixer") < ids.index("split_screen")
-    assert "mixer.washout_guards" not in ids
-    labels = [node.label for node in build_navigator(session, _all_open(session))]
-    assert "Effects" in labels
+    node = guards()
+    assert node.dimmed and node.tooltip == GUARDS_IDLE_REASON
+    assert node.toggles[0].refused
+    assert navigator_toggle_tooltip(node.toggles[0]) == GUARDS_IDLE_REASON
+    assert navigator_row_text_color(node, selected=False, moving=False) == palette().disabled
+    assert navigator_row_text_color(node, selected=True, moving=False) == palette().value
 
 
 def test_default_tree_opens_only_layers() -> None:

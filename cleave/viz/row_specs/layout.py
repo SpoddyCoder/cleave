@@ -1,4 +1,4 @@
-"""Split Screen row specs: its switch and lock, then its regions (shape, transition)."""
+"""Split Screen row specs: its switch, lock, and shape, then its Animation page."""
 
 from __future__ import annotations
 
@@ -244,9 +244,20 @@ SPECS: dict[RowKind, RowSpec] = {
         toggle_enabled=_toggle_split_screen,
         help_description=(
             "How the visualizers share the frame. With split screen off they lie on top of one another, each with its own blend mode and opacity. With it on, the ones in the split screen sit side by side, each visible one in its own region.",
-            "The settings here are for the regions: their pattern, how often it repeats, how soft their edges are, and how quickly they reshape when a visualizer comes or goes. They show while split screen is on.",
+            "The settings here are for the regions: their pattern, how often it repeats, and how soft their edges are. They are dimmed while split screen is off. How quickly the regions reshape is on Animation.",
             "Choose which visualizers are in it under Split screen in the Layers list. Its card on the Mixer sets how it goes over the layers behind.",
         ),
+    ),
+    RowKind.SPLIT_SCREEN_ANIMATION_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="animation",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Split Screen Animation",
+        help_description=(
+            "How the regions of the split screen change when a visualizer comes in or goes out.",
+        ),
+        parent_group="split_screen",
     ),
     RowKind.SPLIT_SCREEN_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,

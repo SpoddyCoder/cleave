@@ -322,10 +322,15 @@ def test_a_drag_goes_into_the_split_screen_and_out(
             assert session.split_group == ("layer_2",)
 
 
-def test_the_visualizer_cuts_notice_draws(
-    controls, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    "page",
+    ("timeline.visualizer_cuts", "mixer.washout_guards", "mixer", "split_screen.animation"),
+)
+def test_pages_draw_while_every_visualizer_is_in_the_split_screen(
+    controls, monkeypatch: pytest.MonkeyPatch, page: str
 ) -> None:
     controls.session.layout.mode = "split"
-    controls.navigator.select("timeline.visualizer_cuts")
+    assert not controls.session.guards_act
+    controls.navigator.select(page)
     with _shell(controls, monkeypatch) as (_host_, frame):
         frame()

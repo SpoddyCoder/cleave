@@ -31,6 +31,7 @@ from cleave.viz.layer_problems import (
 from cleave.viz.row_kinds import RowDescriptor
 from cleave.viz.strip_rows import (
     EMPTY_SPLIT_HINT,
+    GUARDS_IDLE_REASON,
     LayerRow,
     is_text_key,
     layer_rows,
@@ -101,8 +102,9 @@ class NavPage:
     long. ``switch`` is the session path of the on/off value for a page that
     can be bypassed. ``special`` is the control in the middle column.
     ``lock``, on a root, is the session path of the lock that covers the root
-    and its children; only the root's row carries it. ``shown``
-    says when the page is listed, if not always. ``parent`` is the layer page a
+    and its children; only the root's row carries it. ``idle`` says why the page
+    has nothing to act on now, or is empty: its row stays, dimmed, with its switch
+    held. ``parent`` is the layer page a
     layer page sits under, or None for the layer itself.
     """
 
@@ -112,7 +114,7 @@ class NavPage:
     switch: str | None = None
     special: str | None = None
     lock: str | None = None
-    shown: Callable[[TuningSession], bool] | None = None
+    idle: Callable[[TuningSession], str] | None = None
     parent: str | None = None
     children: tuple[NavPage, ...] = ()
 
@@ -124,6 +126,7 @@ class NavPage:
 MIXER_ID = "mixer"
 WASHOUT_GUARDS_ID = "mixer.washout_guards"
 SPLIT_SCREEN_PAGE_ID = "split_screen"
+SPLIT_SCREEN_ANIMATION_ID = "split_screen.animation"
 
 # The Mixer, the page you reach for most, then the rest in the order the frame
 # is built. Post-FX children are in the order the passes run
@@ -139,7 +142,7 @@ NAV_ROOTS: tuple[NavPage, ...] = (
                 "Washout Guards",
                 tab="Guards",
                 switch="layout.washout_guards",
-                shown=lambda session: session.guards_act,
+                idle=lambda session: "" if session.guards_act else GUARDS_IDLE_REASON,
             ),
         ),
     ),
@@ -148,6 +151,7 @@ NAV_ROOTS: tuple[NavPage, ...] = (
         "Split Screen",
         switch="layout.split",
         lock="layout.locked",
+        children=(NavPage(SPLIT_SCREEN_ANIMATION_ID, "Animation"),),
     ),
     NavPage("layers", "Layers", special=TOGGLE_ADD),
     NavPage(
@@ -219,15 +223,22 @@ class NavToggle:
     names the layer. A placed toggle is present, and active, only on a placed
     layer, with its tooltip in ``detail``. A layer's on/off has a ``detail`` while another layer's
     solo hides it. ``blocked`` is true while the section lock refuses the
-    toggle.
+    toggle. ``idle`` says why the toggle has nothing to act on, which refuses it
+    too.
     """
 
     id: str
     active: bool
     blocked: bool = False
     detail: str = ""
+    idle: str = ""
     # On the closed Layers row, the layer whose icon this is.
     slot: str | None = None
+
+    @property
+    def refused(self) -> bool:
+        """Whether a press on it does nothing."""
+        return self.blocked or bool(self.idle)
 
 
 @dataclass(frozen=True)
@@ -247,7 +258,8 @@ class NavNode:
     # The split screen among the layers, over its visualizers. Its row shows
     # Split Screen, and has no page of its own (``shown_page_id``).
     is_split_screen: bool = False
-    # Drawn faint: the line while no Post-FX effect is on.
+    # Drawn faint: the line while no Post-FX effect is on, and a page with
+    # nothing to act on (``NavPage.idle``).
     dimmed: bool = False
     # Drawn after the label in the value colour: a text layer's name, and what a
     # closed row hides, as in
@@ -809,11 +821,14 @@ def navigator_row_text_color(
 ) -> tuple[int, int, int]:
     """Label colour for a navigator row.
 
-    A layer in move mode wins. The selected row, roots, and layer rows are
+    A layer in move mode wins, then the selected row, then a dimmed one, which
+    is ``disabled``. The selected row, roots, and layer rows are
     ``value``; the selected row's band sets it apart.
     """
     if moving:
         return palette().move_mode
+    if node.dimmed and not selected:
+        return palette().disabled
     return palette().value if selected or navigator_row_bright(node) else palette().label
 
 
@@ -840,9 +855,8 @@ def _root_node(session: TuningSession, page: NavPage) -> NavNode:
         id=page.id,
         label=page.label,
         depth=0,
-        # Layers opens on its layers. Another root with nothing listed under it
-        # has no twisty.
-        expandable=page.id == "layers" or bool(_visible_children(session, page)),
+        # Every root opens: Layers on its layers, the others on their pages.
+        expandable=True,
         toggles=_page_row_toggles(session, page, page),
     )
 
@@ -858,7 +872,12 @@ def _page_row_toggles(
     toggles: list[NavToggle] = []
     if page.switch is not None:
         toggles.append(
-            NavToggle(TOGGLE_ENABLED, attrgetter(page.switch)(session), locked)
+            NavToggle(
+                TOGGLE_ENABLED,
+                attrgetter(page.switch)(session),
+                locked,
+                idle=_idle_reason(session, page),
+            )
         )
     if page.special == TOGGLE_ADD:
         if not is_preset_curation_mode(session.settings.editor_mode):
@@ -877,8 +896,10 @@ def _root_children(session: TuningSession, root: NavPage) -> tuple[NavNode, ...]
             depth=1,
             parent_id=root.id,
             toggles=_page_row_toggles(session, root, page),
+            dimmed=bool(_idle_reason(session, page)),
+            tooltip=_idle_reason(session, page),
         )
-        for page in _visible_children(session, root)
+        for page in root.children
     )
 
 
@@ -907,12 +928,8 @@ def _text_node(session: TuningSession, row: LayerRow, *, expandable: bool) -> Na
     )
 
 
-def _visible_children(session: TuningSession, root: NavPage) -> tuple[NavPage, ...]:
-    return tuple(
-        page
-        for page in root.children
-        if page.shown is None or page.shown(session)
-    )
+def _idle_reason(session: TuningSession, page: NavPage) -> str:
+    return "" if page.idle is None else page.idle(session)
 
 
 def _layer_children(
@@ -1292,7 +1309,7 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
         main_id = root_id(node_id)
         root = _ROOTS_BY_ID.get(main_id)
         pages = () if root is None else tuple(
-            (page.id, page.tab_label) for page in _visible_children(session, root)
+            (page.id, page.tab_label) for page in root.children
         )
     if not pages:
         return ()

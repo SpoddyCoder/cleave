@@ -3,7 +3,7 @@ import sys; sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from common import *
 
 PAGES = [
-    "mixer", "mixer.washout_guards", "split_screen", "layers",
+    "mixer", "mixer.washout_guards", "split_screen", "split_screen.animation", "layers",
     "layer:layer_1", "layer:layer_1:milkdrop_preset", "layer:layer_1:preset_list", "layer:layer_1:effects",
     "timeline", "timeline.grid", "timeline.visualizer_cuts", "timeline.song_markers",
     "post_fx.mirror", "post_fx.bloom", "post_fx.colour", "post_fx.fade",

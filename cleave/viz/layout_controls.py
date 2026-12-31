@@ -45,6 +45,7 @@ from cleave.viz.edit_history import (
 )
 from cleave.viz.session import TuningSession
 from cleave.viz.split_group import set_split_screen, switching_renumbers
+from cleave.viz.strip_rows import GUARDS_IDLE_REASON
 from cleave.viz.take_waits import SWITCH_SPLIT_SCREEN, waits_for_take
 
 
@@ -131,6 +132,16 @@ class LayoutControls:
     def set_washout_guards(self, enabled: bool) -> None:
         """Switch every Washout Guard on or off; each keeps its own setting."""
         self.session.layout.washout_guards = bool(enabled)
+
+    def toggle_washout_guards(self) -> None:
+        """Switch them from an icon or key, or say why that is refused."""
+        if self.session.mixer_locked:
+            return
+        if not self.session.guards_act:
+            if self._notify is not None:
+                self._notify(GUARDS_IDLE_REASON)
+            return
+        self.set_washout_guards(not self.session.layout.washout_guards)
 
     def step_mode(self, *, delta: int) -> None:
         self.set_mode(step_choice(LAYOUT_MODES, self.session.layout.mode, delta))

@@ -6,6 +6,7 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
+from cleave.layer_order import POST_FX_LINE
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.navigator import (
@@ -16,6 +17,7 @@ from cleave.viz.navigator import (
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_present_renderers import row_value_color_for
 from cleave.viz.row_spec import row_available
+from cleave.viz.session import set_layer_order
 from cleave.viz.theme import palette
 from cleave.viz.tuning_view_state import view_state_structure_signature
 from tests.support.text_cards import (
@@ -514,13 +516,23 @@ def test_structure_signature_invalidates_on_layout_type() -> None:
     assert sig_before != sig_after
 
 
+def test_structure_signature_invalidates_on_guards_act() -> None:
+    controls = make_controls(("layer_1", "layer_2"))
+    session = controls.session
+    session.layout.mode = "split"
+    session.layers["layer_1"].in_split = False
+    set_layer_order(session, [POST_FX_LINE, "layer_2", "layer_1"])
+    assert not session.guards_act
+    before = view_state_structure_signature(session, controls._config_save)
+    session.layout.split_blend_mode = "cover"
+    assert session.guards_act
+    assert before != view_state_structure_signature(session, controls._config_save)
+
+
 def test_layout_seed_row_only_for_plasma() -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
     builder = controls._view_state
-    assert RowKind.LAYOUT_DENSITY not in _inspector_kinds(
-        builder.build(paused=False), "split_screen"
-    )
     session.layout.mode = "split"
 
     for mask_type in ("strips", "bars", "radial", "checker"):

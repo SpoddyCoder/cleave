@@ -1,8 +1,8 @@
 """Washout Guards page row specs: highlight rolloff, chroma boost, and the visual limiter.
 
 Each guards against layers piling up past white, or wins back the colour that
-guarding takes. The page is listed only while there is a visualizer for them to
-act on (``TuningSession.guards_act``): the regions of a split screen never pile up.
+guarding takes. The page holds only a notice while there is no visualizer for them
+to act on (``TuningSession.guards_act``): the regions of a split screen never pile up.
 """
 
 from __future__ import annotations
@@ -38,6 +38,7 @@ from cleave.viz.numeric_entry import Limits, NumericEntry
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
 from cleave.viz.row_specs.common import bool_choice, on_off_text, options_choice
+from cleave.viz.strip_rows import GUARDS_IDLE_REASON
 from cleave.viz.tuning_view_state import TuningViewState
 
 if TYPE_CHECKING:
@@ -59,9 +60,7 @@ def _apply_washout_guards_enabled(
 def _toggle_washout_guards_enabled(
     controls: TuningControls, _desc: RowDescriptor
 ) -> None:
-    if controls.session.mixer_locked:
-        return
-    controls.layout.set_washout_guards(not controls.session.layout.washout_guards)
+    controls.layout.toggle_washout_guards()
 
 
 def _pct_entry(field: str, setter: str, maximum: int) -> NumericEntry:
@@ -408,11 +407,18 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Washout Guards",
         help_description=(
             "Guards for when visualizers lie on top of one another and bright ones pile up toward white: highlight rolloff, chroma boost, and the visual limiter tame what piles up past white.",
-            "They work on the layers below the Post-FX line in the navigator, and leave the ones above it at full strength. With split screen on, they work on a visualizer in front of the regions, or one that shows through from behind them. The limiter never dims a region.",
+            "They work on the layers below the Post-FX line in the navigator, and leave the ones above it at full strength. With split screen on, they work on a visualizer in front of the regions, or one that shows through from behind them. The limiter never dims a region. With nothing else for them to work on, this page has no settings and says why.",
         ),
         help_entries=(("E", "enable/disable"),),
         toggle_enabled=_toggle_washout_guards_enabled,
         parent_group="mixer.washout_guards",
+    ),
+    RowKind.WASHOUT_GUARDS_NOTICE: RowSpec(
+        affordance=RowAffordance.DISPLAY,
+        panel_label=f"{GUARDS_IDLE_REASON}. The guards come back, with their settings as they were, when split screen is off, or when a visualizer below the Post-FX line plays over the split screen or shows through from behind it.",
+        present_style=RowPresentStyle.NOTICE,
+        parent_group="mixer.washout_guards",
+        navigable=False,
     ),
     RowKind.WASHOUT_GUARDS_ENABLED: RowSpec(
         affordance=RowAffordance.VALUE_STEP,

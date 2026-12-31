@@ -81,7 +81,8 @@ In every mode, a closed section still shows what matters inside it. Layers shows
 
 The Mixer, Timeline, Post-FX, and each layer have a row of tabs at the left of the line under the inspector title, so you can move between their pages without going back to the navigator. **Main**, the first tab, is the parent's own page, with its main settings; the rest are the pages under it. When the inspector is too narrow for every tab, **Main** is left out; use the [title link](#title-links) above it instead. The tabs show on the parent's own page and on every page under it. The open page's tab is filled in the colour of the Back and Forward buttons; the others are outlined in it. Click one to open its page:
 
-- **Mixer**: **Guards** ([Washout Guards](mixer-and-split-screen.md#washout-guards)), while visualizers lie on top of one another. The Mixer has no tabs while they do not.
+- **Mixer**: **Guards** ([Washout Guards](mixer-and-split-screen.md#washout-guards)).
+- **Split Screen**: **Animation** ([how the regions change](mixer-and-split-screen.md#regions)).
 - **Visualizer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, **Effects**, and **Placement**.
 - **Text**: **Style**, **Placement**, and **Animation**. On a text layer, **Main** has its settings and the list of its clips, and [the other three](text.md#the-layers-pages) change every clip on it. [A clip's own pages](text.md#a-clips-pages) have the same tabs, for that clip.
 - **Timeline**: **Grid** (Beat / Bar Grid), **Cuts** (Visualizer Cuts), and **Markers** (Song Markers).

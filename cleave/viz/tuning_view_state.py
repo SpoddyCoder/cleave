@@ -1140,9 +1140,11 @@ def view_state_structure_signature(
             ],
         },
         "layout": {
-            # mode picks the Regions or Washout Guards page and each layer's blend and
-            # opacity rows; pattern gates the plasma-only seed row.
+            # mode picks each layer's blend and opacity rows; guards_act the
+            # Washout Guards page's settings or its notice; pattern gates the
+            # plasma-only seed row.
             "mode": layout.mode,
+            "guards_act": session.guards_act,
             "pattern": layout.pattern,
             "highlight_rolloff_enabled": layout.highlight_rolloff.enabled,
             "chroma_boost_enabled": layout.chroma_boost.enabled,

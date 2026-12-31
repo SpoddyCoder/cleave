@@ -33,6 +33,12 @@ LayerType = Literal["visualizer", "text"]
 # After the split screen's row in a list while no visualizer is in it.
 EMPTY_SPLIT_HINT = "drag a visualizer in"
 
+# Why the Washout Guards are off limits while TuningSession.guards_act is false.
+GUARDS_IDLE_REASON = (
+    "Not needed: split screen regions sit side by side, so bright visualizers "
+    "cannot pile up"
+)
+
 
 @dataclass(frozen=True)
 class LayerRow:
