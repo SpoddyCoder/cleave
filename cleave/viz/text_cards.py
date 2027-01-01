@@ -45,6 +45,9 @@ CARD_EASING_FNS: dict[str, Callable[[float], float]] = {
     "back": _ease_back,
 }
 
+# Types whose parts come in one after another.
+_STAGGERED_TYPES = ("cascade", "cascade-wipe")
+
 CARD_LAYER_ORDER = ("background", "title_bar", "title", "body")
 
 
@@ -328,6 +331,27 @@ def _motion_span(duration: float, layer_count: int, *, staggered: bool) -> float
     return duration * (1.0 + CARD_STAGGER_FRACTION * (layer_count - 1))
 
 
+def text_clip_motion_sec(clip: TextClip, song_duration: float) -> float:
+    """How long *clip* takes to come on, and again to go off, as it plays: cut
+    to fit a short clip, and counting every part of a cascade."""
+    anim = clip.look.animation
+    display_time = min(clip.end, song_duration) - clip.start
+    if anim.type == "none" or display_time <= 0.0:
+        return 0.0
+    # The parts ``text_clip_card_config`` gives the clip: the panel, the title
+    # and its background, and the body.
+    parts = 1
+    if clip.title:
+        parts += 1 if clip.look.title.background_colour is None else 2
+    if not clip.title or clip.body.strip():
+        parts += 1
+    staggered = anim.type in _STAGGERED_TYPES
+    duration = _fit_duration(
+        anim.duration, display_time, parts=parts if staggered else 1
+    )
+    return _motion_span(duration, parts, staggered=staggered)
+
+
 def _layer_unit(
     phase_t: float,
     layer_index: int,
@@ -372,7 +396,7 @@ def card_animation_state(
     if local_t < 0.0 or local_t > display_time:
         return invisible
 
-    staggered = anim_type in ("cascade", "cascade-wipe")
+    staggered = anim_type in _STAGGERED_TYPES
     duration = _fit_duration(
         anim.duration,
         display_time,

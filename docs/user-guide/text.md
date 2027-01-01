@@ -177,7 +177,7 @@ You can also put text between two visualizers, so the one in front moves over th
 
 ## Text on the strip
 
-Each text layer has a row on the [timeline strip](timeline.md#reading-the-strip) in the same order as in the navigator. The row shows its [name](#naming-text) and a **power** icon that turns it on or off. Its clips show their words, after the title if they have one; point at one to read it in full. Clips on one row can touch but not overlap.
+Each text layer has a row on the [timeline strip](timeline.md#reading-the-strip) in the same order as in the navigator. The row shows its [name](#naming-text) and a **power** icon that turns it on or off. Its clips show their words, after the title if they have one; point at one to read it in full. A clip slopes up at its start and down at its end for as long as its [animation](#a-clips-pages) takes, whatever the **type**; with **none** its ends are square. Clips on one row can touch but not overlap.
 
 | To do this | Do this |
 | --- | --- |

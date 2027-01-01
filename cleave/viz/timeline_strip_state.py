@@ -10,6 +10,7 @@ from cleave.layer_order import text_layer_id_of, visualizer_slots
 from cleave.text_layers import TextClip
 from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
 from cleave.viz.preset_schedule import RowPresets
+from cleave.viz.text_cards import text_clip_motion_sec
 from cleave.song_markers import SongIntensity, SongMarkerType
 from cleave.timeline import (
     ClipGrip,
@@ -343,14 +344,18 @@ def clips_for_key(
 def text_row_breakpoints(
     row: TextRow, duration_sec: float
 ) -> list[tuple[float, float]]:
-    """A text row's level breakpoints: full on its clips and off between them."""
+    """A text row's level breakpoints: off between its clips, and on each a slope
+    up and down as long as its animation, whatever the type."""
     points = [(0.0, 0.0)]
     for clip in row.clips:
+        # The animation ends with the song on a clip that runs past it.
+        end = min(clip.end, duration_sec) if clip.start < duration_sec else clip.end
+        motion = text_clip_motion_sec(clip, duration_sec)
         points += [
             (clip.start, 0.0),
-            (clip.start, 1.0),
-            (clip.end, 1.0),
-            (clip.end, 0.0),
+            (clip.start + motion, 1.0),
+            (end - motion, 1.0),
+            (end, 0.0),
         ]
     points.append((max(duration_sec, points[-1][0]), 0.0))
     return points

@@ -299,6 +299,19 @@ def _draw_level_outline(
             pygame.draw.rect(panel, color, side)
 
 
+def _segment_polygon(
+    segment: _LevelSegment, bar_rect: pygame.Rect
+) -> list[tuple[int, int]]:
+    """The corners of a segment's fill."""
+    bottom = bar_rect.bottom - 1
+    return [
+        (segment.x0, segment.y0),
+        (segment.x1, segment.y1),
+        (segment.x1, bottom),
+        (segment.x0, bottom),
+    ]
+
+
 def _draw_level_bar(
     panel: pygame.Surface,
     *,
@@ -313,17 +326,11 @@ def _draw_level_bar(
             panel, color, pygame.Rect(left, bar_rect.y, right - left, bar_rect.h)
         )
     dim_color = _lerp_rgb(palette().timeline_off_segment, on_color, _BAR_LEVEL_DIM_MIX)
-    bottom = bar_rect.bottom - 1
     for segment in segments:
         pygame.draw.polygon(
             panel,
             _lerp_rgb(dim_color, on_color, segment.mean_level),
-            [
-                (segment.x0, segment.y0),
-                (segment.x1, segment.y1),
-                (segment.x1, bottom),
-                (segment.x0, bottom),
-            ],
+            _segment_polygon(segment, bar_rect),
         )
 
 
@@ -447,8 +454,13 @@ def _draw_clip_label(
     bar_rect: pygame.Rect,
     view_start_sec: float,
     view_end_sec: float,
+    slopes: Sequence[_LevelSegment] = (),
 ) -> None:
-    """Write *text* on *part* of a clip at *level*, cut to fit."""
+    """Write *text* on *part* of a clip at *level*, cut to fit.
+
+    With *slopes*, the row's level bar, what is off the fill is in the colour
+    for an empty bar, so it reads over a clip's sloping ends.
+    """
     level = max(0.0, min(1.0, float(level)))
     size = clip_label_font_size(level, font_size, row_growth=row_growth)
     span = clip_bar_span(
@@ -475,7 +487,22 @@ def _draw_clip_label(
     line_h = font.get_height()
     y = bar_rect.bottom - filled_h + (filled_h - line_h) // 2
     y = max(bar_rect.top, min(y, bar_rect.bottom - line_h))
-    panel.blit(surf, (left + CLIP_LABEL_INSET, y))
+    x = left + CLIP_LABEL_INSET
+    if slopes:
+        off_surf = font.render(fitted, True, palette().label)
+        on_fill = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
+        off_fill = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
+        off_fill.fill((255, 255, 255, 255))
+        for segment in slopes:
+            points = [
+                (px - x, py - y) for px, py in _segment_polygon(segment, bar_rect)
+            ]
+            pygame.draw.polygon(on_fill, (255, 255, 255, 255), points)
+            pygame.draw.polygon(off_fill, (255, 255, 255, 0), points)
+        surf.blit(on_fill, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+        off_surf.blit(off_fill, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+        panel.blit(off_surf, (x, y))
+    panel.blit(surf, (x, y))
 
 
 def _draw_empty_row_text(
@@ -666,7 +693,8 @@ def _draw_text_row_clips(
     row_index: int,
     tints: list[tuple[int, int, tuple[int, int, int]]],
 ) -> None:
-    """A text row's bar: its clips in the text colour, with their words on them."""
+    """A text row's bar: its clips in the text colour, with their words on them
+    and a slope at each end as long as the animation."""
     view_start, view_end = view_window(state)
     bar_rect = layout.bar_rect(layout.row_y(row_index))
     color = palette().timeline_text_clip
@@ -723,6 +751,7 @@ def _draw_text_row_clips(
             bar_rect=bar_rect,
             view_start_sec=view_start,
             view_end_sec=view_end,
+            slopes=segments,
         )
     _draw_clip_outlines(
         panel,

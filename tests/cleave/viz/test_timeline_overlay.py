@@ -10,6 +10,7 @@ import pytest
 from cleave.viz.clip_selection import ClipSelection
 from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
 from tests.support.config import TEST_LAYER_STEMS
+from tests.support.text_cards import text_clip
 from cleave.stems import FOUR_STEM_NAMES
 from cleave.layer_names import LAYER_NAME_MAX
 from cleave.timeline import (
@@ -749,6 +750,55 @@ def test_a_row_is_drawn_by_its_own_type_wherever_it_is() -> None:
     layout = overlay.layout
     x = layout.header_button_x("arm") + 1
     assert [layout.header_target_at(row, x) for row in range(3)] == ["arm", "label", "arm"]
+
+
+def _text_row_pixels(animation_type: str, words: str = "") -> tuple:
+    """A text row drawn with one clip, from 20 to 80 s of 100, animating for 20 s."""
+    pygame.init()
+    overlay = TimelineOverlay()
+    surface = pygame.Surface((1280, 720), pygame.SRCALPHA)
+    clip = text_clip(20.0, 80.0, words, animation_type=animation_type, duration=20.0)
+    text = TextRow("text_layer:1", "Text", True, (clip,))
+    _draw(overlay, surface, with_text_rows(strip_view_state(duration_sec=100.0), (text,)))
+    layout = overlay.layout
+    bar = layout.bar_rect(layout.row_y(0)).move(layout.panel_x, layout.panel_y)
+
+    def at(t_sec: float, height: float) -> tuple[int, int, int]:
+        x = bar.x + round(bar.w * t_sec / 100.0)
+        return tuple(surface.get_at((x, bar.bottom - 1 - round(bar.h * height))))[:3]
+
+    return at, bar, surface
+
+
+def test_a_text_clip_slopes_for_as_long_as_its_animation() -> None:
+    at, _, _ = _text_row_pixels("slide")
+    empty = at(10.0, 0.5)
+    for t_sec in (25.0, 75.0):
+        assert at(t_sec, 0.8) == empty
+        assert at(t_sec, 0.1) != empty
+    for t_sec in (42.0, 58.0):
+        assert at(t_sec, 0.9) != empty
+
+    square, _, _ = _text_row_pixels("none")
+    for t_sec in (22.0, 50.0, 78.0):
+        assert square(t_sec, 0.9) not in (empty, at(25.0, 0.1))
+
+
+def test_words_over_a_slope_are_light_where_the_bar_is_empty() -> None:
+    _, bar, plain = _text_row_pixels("fade")
+    at, _, worded = _text_row_pixels("fade", "WWWWWWWWWWWWWWWWWWWWWWWW")
+    empty = sum(at(10.0, 0.5))
+    lighter = darker = 0
+    for x in range(bar.x + bar.w * 21 // 100, bar.x + bar.w * 39 // 100):
+        for y in range(bar.top, bar.bottom):
+            before = sum(plain.get_at((x, y))[:3])
+            change = sum(worded.get_at((x, y))[:3]) - before
+            if before == empty:
+                assert change >= 0
+                lighter += change > 0
+            else:
+                darker += change < 0
+    assert lighter and darker
 
 
 def test_the_number_column_fits_text_and_visualizer_numbers() -> None:

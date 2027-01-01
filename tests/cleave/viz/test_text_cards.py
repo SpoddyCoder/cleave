@@ -24,6 +24,7 @@ from cleave.easing import ease_out_cubic, ease_out_expo, linear, smoothstep
 from cleave.viz.text_cards import (
     CARD_STAGGER_FRACTION,
     _background_pixel_alpha,
+    build_card_layers,
     build_panel_surface,
     card_animation_state,
     composite_card,
@@ -32,6 +33,7 @@ from cleave.viz.text_cards import (
     panel_position,
     panel_surface_key,
     text_clip_card_config,
+    text_clip_motion_sec,
     text_visible_alpha,
 )
 from tests.support.text_cards import card_cfg, text_block, text_clip, text_layer
@@ -446,6 +448,39 @@ def test_cascade_stagger_phases() -> None:
     assert state.layers["background"].offset_x < 0.0
     assert state.layers["title_bar"].offset_x == pytest.approx(-200.0)
     assert state.layers["title"].offset_x == pytest.approx(-200.0)
+
+
+@pytest.mark.parametrize("animation_type", ["fade", "slide", "wipe", "cascade"])
+@pytest.mark.parametrize("end", [20.0, 11.0, 130.0])
+@pytest.mark.parametrize(("body", "title"), [("Words", ""), ("", "Title"), ("Words", "Title")])
+@pytest.mark.parametrize("bar", [None, (80, 40, 20)])
+def test_motion_time_is_when_the_drawn_clip_settles(
+    animation_type, end, body, title, bar
+) -> None:
+    pygame.init()
+    clip = text_clip(10.0, end, body, title, animation_type=animation_type, duration=2.0)
+    look = replace(clip.look, title=replace(clip.look.title, background_colour=bar))
+    clip = replace(clip, look=look)
+    cfg = text_clip_card_config(text_layer(clip), clip, 100.0)
+    names = build_card_layers(cfg, 1280, 720).active_layer_names()
+    motion = text_clip_motion_sec(clip, 100.0)
+
+    def settled(local_t: float) -> bool:
+        return card_animation_state(
+            local_t, cfg, panel_w=200, panel_h=100, layer_names=names
+        ).settled
+
+    display_time = cfg.animation.display_time
+    assert 0.0 < motion <= display_time / 2.0
+    assert not settled(motion * 0.95)
+    assert not settled(display_time - motion * 0.95)
+    if motion < display_time / 2.0 - 0.01:
+        assert settled(motion + 0.001)
+        assert settled(display_time - motion - 0.001)
+
+
+def test_a_clip_with_no_animation_has_no_motion_time() -> None:
+    assert text_clip_motion_sec(text_clip(1.0, 5.0, "A", animation_type="none"), 100.0) == 0.0
 
 
 @pytest.mark.parametrize("animation_type", ["fade", "slide"])
