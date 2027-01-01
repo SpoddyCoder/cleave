@@ -94,6 +94,8 @@ class InspectorRow:
     double_rule: bool = False
     # A divider that is also the Post-FX line, between two Mixer cards.
     post_fx_line: bool = False
+    # A divider inside the Mixer's split screen, indented like the cards it parts.
+    in_split: bool = False
     # Drawn in the page's button group, under the divider.
     with_commands: bool = False
     # Buttons that stay where the page lists them.
@@ -112,6 +114,9 @@ DIVIDER_ROW = InspectorRow(
 
 # The Post-FX line on the Mixer, where the cards either side are not on one side.
 POST_FX_LINE_ROW = replace(DIVIDER_ROW, post_fx_line=True)
+
+# Between the split screen's card on the Mixer and the cards under it.
+SPLIT_DIVIDER_ROW = replace(DIVIDER_ROW, in_split=True)
 
 # Two close rules, before a row that sums up the ones above it.
 DOUBLE_DIVIDER_ROW = InspectorRow(
@@ -352,14 +357,16 @@ def _append_dynamic_rows(
     dynamic: list[RowDescriptor] = []
     section.append_dynamic_children(dynamic, state, slot)
     above = [_above_post_fx(state, desc) for desc in dynamic]
+    group = state.split_group or ()
     for index, desc in enumerate(dynamic):
         if index and section.divide_dynamic_children:
             if row_spec(desc.kind).double_divider_before:
                 rows.append(DOUBLE_DIVIDER_ROW)
-            elif dynamic[index - 1].kind is RowKind.MIXER_SPLIT and (
-                desc.slot in (state.split_group or ())
+            elif desc.slot in group and (
+                dynamic[index - 1].kind is RowKind.MIXER_SPLIT
+                or dynamic[index - 1].slot in group
             ):
-                pass  # It heads the cards under it.
+                rows.append(SPLIT_DIVIDER_ROW)
             elif above[index - 1] and not above[index]:
                 rows.append(POST_FX_LINE_ROW)
             else:

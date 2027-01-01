@@ -494,6 +494,19 @@ def _draw_inspector_divider(*, double: bool = False) -> None:
     imgui.dummy(imgui.ImVec2(0.0, divider_height() + step))
 
 
+def _draw_split_rail(x: float, top: float, bottom: float) -> None:
+    """The line from the Mixer's split screen arrow down beside the cards it holds.
+
+    *x* is the left edge of the split screen's card, where its arrow starts.
+    """
+    rail_x = float(int(x + row_band_side() * 0.5))
+    imgui.get_window_draw_list().add_rect_filled(
+        imgui.ImVec2(rail_x, top),
+        imgui.ImVec2(rail_x + 1.0, bottom),
+        packed_color(palette().inspector_divider),
+    )
+
+
 def _draw_post_fx_line(session: TuningSession) -> None:
     """The Post-FX line between two Mixer cards, in a divider's place."""
     origin = imgui.get_cursor_screen_pos()
@@ -1071,6 +1084,9 @@ class InspectorPanel:
         view_top = imgui.get_window_pos().y - 0.5 * spacing
         view_bottom = view_top + imgui.get_window_height() + spacing
         y = imgui.get_cursor_screen_pos().y
+        # The split screen's card on the Mixer, and the foot of the last one in it.
+        rail_top: float | None = None
+        rail_bottom: float | None = None
         hidden = 0
         for row in rows:
             desc = row.descriptor
@@ -1089,7 +1105,7 @@ class InspectorPanel:
                 imgui.dummy(imgui.ImVec2(0.0, hidden * stride - spacing))
                 hidden = 0
             if row.divider:
-                indent = _row_indent(row)
+                indent = row_band_side() if row.in_split else _row_indent(row)
                 if indent:
                     imgui.indent(indent)
                 if row.post_fx_line:
@@ -1099,10 +1115,21 @@ class InspectorPanel:
                 if indent:
                     imgui.unindent(indent)
             else:
+                if desc is not None and desc.kind is RowKind.MIXER_SPLIT:
+                    # Just under the arrow.
+                    rail_top = y + imgui.get_text_line_height()
                 self.draw_row(state, row)
+                if (
+                    desc is not None
+                    and desc.kind is RowKind.MIXER_CHANNEL
+                    and desc.slot in (state.split_group or ())
+                ):
+                    rail_bottom = imgui.get_cursor_screen_pos().y - spacing
             y = imgui.get_cursor_screen_pos().y
         if hidden:
             imgui.dummy(imgui.ImVec2(0.0, hidden * stride - spacing))
+        if rail_top is not None and rail_bottom is not None:
+            _draw_split_rail(imgui.get_cursor_screen_pos().x, rail_top, rail_bottom)
 
     def draw_row(self, state: TuningViewState, row: InspectorRow) -> None:
         """One inspector row: a button row, a heading, or a label with its value."""

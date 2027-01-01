@@ -74,7 +74,7 @@ Click the **audio** button at the right end of the headings row, or press A on a
 
 ### The Mixer with split screen on
 
-The cards of the visualizers in the split screen are indented under a **Split screen** card, which has [a blend mode and opacity for all of them](#blending-the-split-screen). A card above it is in front of the split screen, and one below the indented cards is behind. While the split screen hides a card's visualizer, the card has a crossed-out eye after its name.
+The cards of the visualizers in the split screen are indented under a **Split screen** card, with a line down their left side. The **Split screen** card has [a blend mode and opacity for all of them](#blending-the-split-screen). A card above it is in front of the split screen, and one below the indented cards is behind. While the split screen hides a card's visualizer, the card has a crossed-out eye after its name.
 
 - Drag a card in among the indented ones, or out from them, to change who is in the split screen.
 - Drag the **Split screen** card by its handle to move the whole split screen past the other cards. The lock on **Split Screen** in the navigator holds it.

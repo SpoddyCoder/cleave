@@ -20,7 +20,8 @@ bulb), so it reads at a glance; the bar fills the rest of the column.
 A visualizer in the split screen has no blend mode or fader on its card, and
 the meters move up to line 1 in their place. The split screen's own card, a
 single line in front of theirs, has both, and a handle that moves the split
-screen. Their cards are under it, indented past the arrow that folds them away.
+screen. Their cards are under it, indented past the arrow that folds them away,
+with a line down from the arrow beside them (``shell_inspector``).
 Folded, the card has a second line that says how many it holds. A
 card behind the split screen has a crossed-out eye while that hides it.
 

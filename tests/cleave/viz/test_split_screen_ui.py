@@ -282,6 +282,81 @@ def test_the_mixer_has_a_split_card_where_the_group_is(controls) -> None:
     assert "MIXER_SPLIT" not in _mixer_page(controls)
 
 
+def test_dividers_inside_the_split_are_indented_with_its_cards(controls) -> None:
+    def dividers() -> list[bool]:
+        rows = build_inspector_rows(_view(controls), "mixer")
+        return [row.in_split for row in rows if row.divider]
+
+    # V1 | split card, V2, V3 | Output
+    assert dividers() == [False, True, True, False]
+    controls.shell_focus.toggle_split_fold("mixer")
+    assert dividers() == [False, False]
+
+
+def test_the_rail_runs_from_the_split_card_to_its_last_card(
+    controls, monkeypatch
+) -> None:
+    from types import SimpleNamespace
+
+    from cleave.viz import shell_inspector
+
+    rails: list[tuple[float, float, float]] = []
+    draw_rail = shell_inspector._draw_split_rail
+
+    def note_rail(x: float, top: float, bottom: float) -> None:
+        rails.append((x, top, bottom))
+        draw_rail(x, top, bottom)
+
+    monkeypatch.setattr(shell_inspector, "_draw_split_rail", note_rail)
+    spans: dict[str, tuple[float, float]] = {}
+
+    def draw_row(_state, row) -> None:
+        top = imgui.get_cursor_screen_pos().y
+        imgui.dummy(imgui.ImVec2(100.0, 40.0))
+        desc = row.descriptor
+        assert row.depth == 0  # The rail and dividers start at the same edge.
+        spans[desc.slot or desc.kind.name] = (top, top + 40.0)
+
+    panel = SimpleNamespace(
+        _ctx=SimpleNamespace(
+            controls=SimpleNamespace(
+                shell_focus=controls.shell_focus, session=controls.session
+            )
+        ),
+        draw_row=draw_row,
+    )
+    context = imgui.create_context()
+    try:
+        io = imgui.get_io()
+        io.set_ini_filename(os.devnull)
+        io.display_size = imgui.ImVec2(1000.0, 600.0)
+        io.backend_flags = int(io.backend_flags) | int(
+            imgui.BackendFlags_.renderer_has_textures
+        )
+
+        def frame() -> None:
+            state = _view(controls)
+            imgui.new_frame()
+            imgui.begin("panel")
+            with shell_inspector.padded_rows():
+                shell_inspector.InspectorPanel._draw_rows(
+                    panel, state, build_inspector_rows(state, "mixer")
+                )
+            imgui.end()
+            imgui.render()
+
+        frame()
+        ((_x, top, bottom),) = rails
+        assert spans["MIXER_SPLIT"][0] < top < spans[V2][0]
+        assert bottom == pytest.approx(spans[V3][1])
+        rails.clear()
+        controls.shell_focus.toggle_split_fold("mixer")
+        frame()
+        assert rails == []
+    finally:
+        imgui.destroy_context(context)
+
+
 def test_the_split_card_takes_the_keys_of_a_layer_card(controls) -> None:
     layout = controls.session.layout
 
