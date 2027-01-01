@@ -1164,8 +1164,8 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Adds the presets Cleave's author likes best to your favourites, "
             "so Generate timeline has good ones to pick from before you have "
-            "curated any. They come from Milkdrop Original, Cream of the "
-            "Crop, and projectM Classic.",
+            "curated any. They come from Cleave Presets, Milkdrop Original, "
+            "Cream of the Crop, and projectM Classic.",
             "Later versions of Cleave may ship more. Import again to add just "
             "the new ones; any you have unfavourited stay off.",
         ),
@@ -1239,8 +1239,8 @@ SPECS: dict[RowKind, RowSpec] = {
             "for you, by blacklisting them.",
             "The switches under Screen errors as you go and Screen visuals as "
             "you go screen each preset as Cleave picks it. Screen presets, at "
-            "the foot of the page, screens your whole library at once. Too dark, Whiteout, and Faded set what counts as a problem "
-            "for both.",
+            "the top of the page, screens your whole library at once. Too "
+            "dark, Whiteout, and Faded set what counts as a problem for both.",
         ),
         is_pinned=True,
         parent_group="presets",

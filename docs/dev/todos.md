@@ -9,14 +9,6 @@ Must-do items for Cleave. Everything else is iterative enhancements or listed in
 What is left of the [layers and clips proposal](plans-completed/layer-visibility-proposal.md). All five phases are built and checked in the editor.
 
 - **Retake the user guide screenshots.** Most are from before phases 2 and 4. They show the Overlay section, the opening and closing cards, eye icons on the strip, **Override visibility**, Clip Cuts, and stem names in capitals, and the text page from before it was [split into four](plans-completed/text-layer-pages.md). Use the `update-user-guide` skill. Its scripts have been brought up to date but not run since, so expect to fix some. Rename `overlay-card.png` while there, in the guide and in the skill's scripts.
-- **"6 clips on 3 layers" should say visualizers.** It is the inspector's title with clips selected on several visualizers (`timeline_row_title` in `cleave/viz/navigator.py`). Only visualizers reach it, so it is the one title that missed the new words. `docs/user-guide/clips.md` quotes it, and two tests check it.
-
-## Editor
-
-- **Three help texts are out of date.** The user guide already describes these correctly; only the help column is wrong.
-  - Timeline strip: the Esc entry says "close timeline", but Esc returns focus to the navigator and leaves the strip open. In `cleave/viz/help_content.py`.
-  - **Presets > Screening**: says **Screen presets** is at the foot of the page; it is at the top. In `cleave/viz/row_specs/settings.py`.
-  - **Import Cleave favourites**: lists the packs the favourites come from but leaves out Cleave Presets. In `cleave/viz/row_specs/settings.py` (`PRESETS_IMPORT_FAVOURITES`).
 
 ## Lyrics
 

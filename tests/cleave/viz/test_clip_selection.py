@@ -265,7 +265,7 @@ def test_row_title_names_several_clips() -> None:
     )
     assert timeline_row_title(session, "layer_1").endswith("> 2 clips")
     _select_two(session)
-    assert timeline_row_title(session, "layer_1") == "Timeline > 2 clips on 2 layers"
+    assert timeline_row_title(session, "layer_1") == "Timeline > 2 clips on 2 visualizers"
     assert timeline_row_title(session, "layer_3").endswith("> Clip")
 
 

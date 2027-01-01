@@ -569,7 +569,7 @@ def timeline_strip_section(
 
     entries.append(("Shift + F10 / Menu", "row options for the focused row"))
     if not recording:
-        entries.append(("Esc", "close timeline"))
+        entries.append(("Esc", "back to the navigator"))
     mouse.extend(
         (
             ("Drag row / scrollbar", "scroll when zoomed"),

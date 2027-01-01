@@ -362,15 +362,15 @@ def timeline_row_title(session: TuningSession, slot: str) -> str:
     """Breadcrumb for a timeline row page, such as ``Timeline > VIZ 1: Drums > Clip``.
 
     Several selected clips that include one on *slot* read ``... > 4 clips``
-    on one layer, or ``Timeline > 6 clips on 3 layers`` across layers.
+    on one visualizer, or ``Timeline > 6 clips on 3 visualizers`` across several.
     """
     if slot not in session.layers:
         return "Timeline"
     selection = session.timeline.clip_selection
     if selection.multiple and selection.on_slot(slot):
-        layer_count = len(selection.slots())
-        if layer_count > 1:
-            return f"Timeline > {selection.count} clips on {layer_count} layers"
+        slot_count = len(selection.slots())
+        if slot_count > 1:
+            return f"Timeline > {selection.count} clips on {slot_count} visualizers"
     page = f"{selection.count} clips" if selection.multiple and selection.on_slot(slot) else "Clip"
     return f"Timeline > {row_name(session, slot)} > {page}"
 
