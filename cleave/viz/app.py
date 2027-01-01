@@ -647,7 +647,7 @@ def draw_live_overlay(
     layout: ShellLayout,
     text: FrameText,
 ) -> None:
-    """Finish the content frame, then compose and upload the open strip."""
+    """Finish and present the content frame, then draw the open strip."""
     profiler = runtime.overlay_profiler
 
     with profiler.time_section("composite"):
@@ -659,7 +659,14 @@ def draw_live_overlay(
             blank_visualizers=runtime.controls.calibrating,
             output_probe=_mixer_light_probe(runtime),
         )
+    draw_live_strip(runtime, t_sec, layout=layout)
 
+
+def draw_live_strip(
+    runtime: LiveVisualizerRuntime, t_sec: float, *, layout: ShellLayout
+) -> None:
+    """Compose and upload the open strip, over the presented content frame."""
+    profiler = runtime.overlay_profiler
     tap_sync_progress = runtime.controls.tap_sync.showing_progress
     tl = runtime.seed.session.timeline
     if (

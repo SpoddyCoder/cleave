@@ -11,8 +11,7 @@ from cleave.stem_pcm import LIVE_PROJECTM_FPS
 from cleave.viz.app import (
     LiveVisualizerRuntime,
     begin_live_frame,
-    draw_live_overlay,
-    live_frame_text,
+    draw_live_strip,
     window_caption,
 )
 from cleave.viz.commands import command_context
@@ -237,7 +236,9 @@ class LiveFrameLoop:
     def render(self, t_sec: float) -> None:
         """Draw the visualiser and the strip for song time `t_sec`.
 
-        While a project render runs, the last content frame is held.
+        While a project render runs, the last content frame is held. It is
+        already finished, so it is only presented: finishing it again would stack
+        the Washout Guards, Post-FX, and text on it every tick.
         """
         rt = self.rt
         layout = begin_live_frame(rt)
@@ -246,7 +247,7 @@ class LiveFrameLoop:
         if rt.controls.project_render.busy:
             with rt.overlay_profiler.time_section("composite"):
                 rt.compositor.present_content()
-            draw_live_overlay(rt, t_sec, layout=layout, text=live_frame_text(rt))
+            draw_live_strip(rt, t_sec, layout=layout)
             return
         self._pm_fps_governor.observe(self._measured_fps)
         self._pm_fps_governor.apply_if_changed(rt.layers)

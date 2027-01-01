@@ -808,19 +808,21 @@ def test_run_keeps_open_window_size_on_project_switch(
     mock_init_cheap.assert_called_once_with(seed, dragged, compositor=loading)
 
 
-@patch("cleave.viz.live_frame_loop.draw_live_overlay")
+@patch("cleave.viz.app.finish_content_frame")
+@patch("cleave.viz.live_frame_loop.draw_live_strip")
 @patch("cleave.viz.live_frame_loop.current_sec", return_value=0.0)
 @patch("cleave.viz.live_frame_loop.pygame")
 @patch("cleave.viz.app.init_gl_resources_heavy")
 @patch("cleave.viz.app.init_gl_resources_cheap")
 @patch.object(VisualizerApp, "tick_frame")
-def test_run_holds_content_and_overlay_while_project_render_busy(
+def test_run_only_presents_the_held_frame_while_project_render_busy(
     mock_tick_frame: MagicMock,
     mock_init_cheap: MagicMock,
     mock_init_heavy: MagicMock,
     mock_pygame: MagicMock,
     _mock_current_sec: MagicMock,
-    mock_live_overlay: MagicMock,
+    mock_live_strip: MagicMock,
+    mock_finish: MagicMock,
 ) -> None:
     seed = _run_seed()
     window = _boot_window(seed, MagicMock())
@@ -875,7 +877,9 @@ def test_run_holds_content_and_overlay_while_project_render_busy(
     _assert_warmup_tick(mock_tick_frame.call_args)
     assert isinstance(app._runtime, LiveVisualizerRuntime)
     app._runtime.compositor.present_content.assert_called()
-    mock_live_overlay.assert_called()
+    mock_live_strip.assert_called()
+    # The held frame is finished already; a second pass would stack its effects.
+    mock_finish.assert_not_called()
 
 
 @patch("cleave.viz.app._make_masked_compositor")
