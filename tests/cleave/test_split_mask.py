@@ -539,6 +539,38 @@ def test_generate_soft_weights_invert_reverses_layers() -> None:
     assert np.array_equal(inverted, base[:, :, ::-1])
 
 
+@pytest.mark.parametrize("mask_type", SPLIT_PATTERNS)
+@pytest.mark.parametrize(
+    "flags",
+    [(False, True, True), (True, True, False), (False, False, True, True)],
+)
+def test_invert_gives_no_region_to_an_inactive_layer(
+    mask_type: str, flags: tuple[bool, ...]
+) -> None:
+    count = len(flags)
+    active = {index for index, flag in enumerate(flags) if flag}
+    kwargs = {"density": 2.0, "invert": True, "active_flags": flags}
+    hard = generate_hard_mask(mask_type, 96, 54, count, **kwargs)
+    assert set(np.unique(hard).tolist()) == active
+    weights = generate_soft_weights(mask_type, 96, 54, count, **kwargs)
+    assert set(np.flatnonzero(weights.any(axis=(0, 1))).tolist()) == active
+    fields = generate_soft_weight_fields(mask_type, 96, 54, count, **kwargs)
+    assert set(np.flatnonzero(fields.any(axis=(1, 2))).tolist()) == active
+    if mask_type in ("strips", "bars", "radial"):
+        layout = hard_layout_1d(mask_type, flags, 2.0, True)
+        assert layout.occupied_slots() == active
+
+
+@pytest.mark.parametrize("mask_type", ("strips", "bars", "radial", "checker"))
+def test_invert_reverses_the_active_layers(mask_type: str) -> None:
+    flags = (False, True, True)
+    base = generate_hard_mask(mask_type, 96, 54, 3, active_flags=flags)
+    inverted = generate_hard_mask(
+        mask_type, 96, 54, 3, active_flags=flags, invert=True
+    )
+    assert np.array_equal(inverted, 3 - base)
+
+
 def test_generate_soft_weights_rejects_unknown_type() -> None:
     with pytest.raises(ValueError, match="unknown split pattern"):
         generate_soft_weights("spiral", 16, 16, 2)

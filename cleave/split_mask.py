@@ -109,6 +109,18 @@ def _resolve_active_flags(
     return tuple(bool(flag) for flag in active_flags)
 
 
+def _region_flags(
+    layer_count: int, active_flags: tuple[bool, ...] | None, invert: bool
+) -> tuple[bool, ...]:
+    """Which regions to lay out, counted before invert hands them to layers.
+
+    Invert gives region i to layer ``layer_count - 1 - i``, so a region is
+    wanted when that layer is active, not when layer i is.
+    """
+    flags = _resolve_active_flags(layer_count, active_flags)
+    return flags[::-1] if invert else flags
+
+
 def _active_layer_indices(active_flags: tuple[bool, ...]) -> list[int]:
     return [index for index, flag in enumerate(active_flags) if flag]
 
@@ -246,7 +258,7 @@ def generate_strips_mask(
     width = int(width)
     height = int(height)
     layer_count = int(layer_count)
-    flags = _resolve_active_flags(layer_count, active_flags)
+    flags = _region_flags(layer_count, active_flags, invert)
     active = _active_layer_indices(flags)
     if not active:
         return np.zeros((height, width), dtype=np.uint8)
@@ -282,7 +294,7 @@ def generate_bars_mask(
     width = int(width)
     height = int(height)
     layer_count = int(layer_count)
-    flags = _resolve_active_flags(layer_count, active_flags)
+    flags = _region_flags(layer_count, active_flags, invert)
     active = _active_layer_indices(flags)
     if not active:
         return np.zeros((height, width), dtype=np.uint8)
@@ -362,7 +374,7 @@ def generate_radial_mask(
     width = int(width)
     height = int(height)
     layer_count = int(layer_count)
-    flags = _resolve_active_flags(layer_count, active_flags)
+    flags = _region_flags(layer_count, active_flags, invert)
     active = _active_layer_indices(flags)
     if not active:
         return np.zeros((height, width), dtype=np.uint8)
@@ -415,7 +427,7 @@ def _hard_1d_layer_sequence(
     density: float,
     invert: bool,
 ) -> list[int]:
-    flags = _resolve_active_flags(len(active_flags), active_flags)
+    flags = _region_flags(len(active_flags), active_flags, invert)
     active = _active_layer_indices(flags)
     if not active:
         return [EMPTY_LAYER]
@@ -751,7 +763,7 @@ def generate_checker_mask(
     width = int(width)
     height = int(height)
     layer_count = int(layer_count)
-    flags = _resolve_active_flags(layer_count, active_flags)
+    flags = _region_flags(layer_count, active_flags, invert)
     active = _active_layer_indices(flags)
     if not active:
         return np.zeros((height, width), dtype=np.uint8)
@@ -909,7 +921,7 @@ def generate_plasma_mask(
     width = int(width)
     height = int(height)
     layer_count = int(layer_count)
-    flags = _resolve_active_flags(layer_count, active_flags)
+    flags = _region_flags(layer_count, active_flags, invert)
     fields = _plasma_fields(
         width, height, layer_count, density=density, seed=seed
     )
@@ -1055,7 +1067,7 @@ def generate_strips_weights(
     width = int(width)
     height = int(height)
     layer_count = int(layer_count)
-    flags = _resolve_active_flags(layer_count, active_flags)
+    flags = _region_flags(layer_count, active_flags, invert)
     fields = _strips_weight_fields(
         width, height, layer_count, density, flags, feather_pct=feather_pct
     )
@@ -1077,7 +1089,7 @@ def generate_bars_weights(
     width = int(width)
     height = int(height)
     layer_count = int(layer_count)
-    flags = _resolve_active_flags(layer_count, active_flags)
+    flags = _region_flags(layer_count, active_flags, invert)
     fields = _bars_weight_fields(
         width, height, layer_count, density, flags, feather_pct=feather_pct
     )
@@ -1099,7 +1111,7 @@ def generate_radial_weights(
     width = int(width)
     height = int(height)
     layer_count = int(layer_count)
-    flags = _resolve_active_flags(layer_count, active_flags)
+    flags = _region_flags(layer_count, active_flags, invert)
     fields = _radial_weight_fields(
         width, height, layer_count, density, flags, feather_pct=feather_pct
     )
@@ -1121,7 +1133,7 @@ def generate_checker_weights(
     width = int(width)
     height = int(height)
     layer_count = int(layer_count)
-    flags = _resolve_active_flags(layer_count, active_flags)
+    flags = _region_flags(layer_count, active_flags, invert)
     fields = _checker_weight_fields(
         width, height, layer_count, density, flags, feather_pct=feather_pct
     )
@@ -1152,7 +1164,7 @@ def generate_plasma_weights(
     width = int(width)
     height = int(height)
     layer_count = int(layer_count)
-    flags = _resolve_active_flags(layer_count, active_flags)
+    flags = _region_flags(layer_count, active_flags, invert)
     fields = _plasma_fields(
         width, height, layer_count, density=density, seed=seed
     )
@@ -1185,7 +1197,7 @@ def generate_soft_weight_fields(
     width = int(width)
     height = int(height)
     layer_count = int(layer_count)
-    flags = _resolve_active_flags(layer_count, active_flags)
+    flags = _region_flags(layer_count, active_flags, invert)
     if mask_type == "strips":
         fields = _strips_weight_fields(
             width, height, layer_count, density, flags, feather_pct=feather_pct

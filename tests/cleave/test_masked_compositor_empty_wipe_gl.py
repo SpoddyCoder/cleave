@@ -65,8 +65,6 @@ def test_wipe_with_an_empty_frame_shows_one_layer_and_black(
         glClearColor(*colour, 1.0)
         glClear(GL_COLOR_BUFFER_BIT)
         layers.append(layer)
-    # Invert reverses which layer owns a slot's region.
-    owner = 2 - slot if invert else slot
     one = tuple(index == slot for index in range(3))
     before, after = (_NONE, one) if arriving else (one, _NONE)
     params = SplitMaskParams(
@@ -97,9 +95,9 @@ def test_wipe_with_an_empty_frame_shows_one_layer_and_black(
         frame = np.frombuffer(
             glReadPixels(0, 0, W, H, GL_RGB, GL_UNSIGNED_BYTE), dtype=np.uint8
         ).reshape(-1, 3)
-        others = [index for index in range(3) if index != owner]
+        others = [index for index in range(3) if index != slot]
         assert frame[:, others].max() == 0
-        lit.append(float(frame[:, owner].mean()) / 255.0)
+        lit.append(float(frame[:, slot].mean()) / 255.0)
     if not arriving:
         lit.reverse()
         assert lit[-1] == pytest.approx(1.0, abs=0.02)

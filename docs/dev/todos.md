@@ -15,7 +15,6 @@ What is left of the [layers and clips proposal](plans-completed/layer-visibility
 
 Outstanding bugs and issues.
 
-- **Split screen with invert on can leave a black region.** With three visualizers and **invert** on, turning the first one off leaves part of the frame black once the wipe ends: half of it in strips, bars, radial, and checker, and 72% in plasma. With the middle one off, or **invert** off, nothing is black. The likely cause is that inverting swaps regions by `layer_count - 1 - index` over every visualizer, so one that is off can take the region of one that is on. See `_active_channels` and the shaders in `cleave/gl_masked_compositor.py`, and `_apply_invert` in `cleave/split_mask.py`. `tests/cleave/viz/test_split_group_gl_integration.py` has a harness to test it with.
 - **Text fades apply their opacity twice.** A text layer with the **fade** animation is drawn at the square of its fade, so halfway through a linear fade it shows at 25%, not 50%. `live_text_alpha` returns the fade, and `composite_card_with_alpha` in `cleave/viz/text_cards.py` multiplies it by `panel_alpha`, which is the same fade. Apply it once. This changes how fades look in existing projects, so it needs a changelog entry.
 
 ## Editor

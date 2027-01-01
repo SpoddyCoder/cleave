@@ -174,6 +174,19 @@ def test_leaving_and_joining_wipe_with_no_jump(frames, order, out) -> None:
     assert np.allclose(frames.draw(36.0), before, atol=STEP)
 
 
+@every_split
+@pytest.mark.parametrize("off", ["a", "b", "c", "ab"])
+def test_turning_visualizers_off_leaves_no_black(frames, off) -> None:
+    _settled(frames)
+    for slot in off:
+        frames.layers[slot].fbo.enabled = False
+    for t_sec in (10.1, 10.35, 10.6, 10.85, 11.5, 12.0):
+        picture = frames.draw(t_sec)
+        assert picture.sum(axis=2).min() > 0.7
+    for channel, slot in enumerate(SLOTS):
+        assert (picture[..., channel].max() > 0.5) == (slot not in off)
+
+
 def _settled(frames: _Frames) -> np.ndarray:
     frames.draw(8.0)
     return frames.draw(10.0)

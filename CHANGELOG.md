@@ -206,6 +206,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - **Split screen**: playback no longer hitches at the end of a visualizer transition, or at the start of one with the checker and plasma patterns. The pause was longest with **Feather** above 0%.
 - **Split screen**: the **radial** pattern now gives every slice the same area, whatever the shape of the video. On a widescreen frame the slices to the left and right were much bigger than those above and below.
 - **Split screen**: the **checker** pattern now gives every visualizer the same number of tiles, whatever the shape of the video. At low **density** some visualizers had twice the space of others, and with five or more visualizers some never appeared.
+- **Split screen**: with **invert** on, turning a visualizer off no longer leaves part of the frame black. The visualizers still on now share the whole frame, in reverse order.
 
 ## [0.5.0] - 2026-12-14
 

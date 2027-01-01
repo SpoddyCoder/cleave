@@ -659,15 +659,9 @@ def _mask_cache_key(
     )
 
 
-def _active_channels(
-    active_slots: tuple[bool, ...], layer_count: int, invert: bool
-) -> list[int]:
-    """Mask channels that *active_slots* fill; invert reverses the order."""
-    return [
-        layer_count - 1 - index if invert else index
-        for index, flag in enumerate(active_slots)
-        if flag
-    ]
+def _active_channels(active_slots: tuple[bool, ...]) -> list[int]:
+    """Mask channels that *active_slots* fill, one per active layer."""
+    return [index for index, flag in enumerate(active_slots) if flag]
 
 
 def _renumbered(fields: np.ndarray, places: tuple[int, ...]) -> np.ndarray:
@@ -1221,10 +1215,11 @@ class GlMaskedCompositor:
         program["seed"].value = int(params.seed)
         program["layer_count"].value = int(layer_count)
         program["invert"].value = 1 if params.invert else 0
+        # The shaders count plasma fields before invert hands them to layers.
         flags = [0] * MAX_LAYER_COUNT
         for i in range(layer_count):
             if active_flags is None or (i < len(active_flags) and active_flags[i]):
-                flags[i] = 1
+                flags[layer_count - 1 - i if params.invert else i] = 1
         program["active_flags"].value = flags
 
     def _generate_plasma_hard_gpu(
@@ -1307,7 +1302,9 @@ class GlMaskedCompositor:
         assert prog is not None
         assert self._checker_weight_vao is not None
         width, height, layer_count = target.size
-        active = _active_channels(active_slots, layer_count, params.invert)
+        active = _active_channels(active_slots)
+        if params.invert:
+            active.reverse()
         prog["resolution"].value = (float(width), float(height))
         tile_layers = max(1, len(active))
         cols, rows = checker_grid_dims(
@@ -1513,7 +1510,7 @@ class GlMaskedCompositor:
         old_count = len(from_slots)
         width = max(1, self.content_width // _TRANSITION_GEN_DIVISOR)
         height = max(1, self.content_height // _TRANSITION_GEN_DIVISOR)
-        old_live = frozenset(_active_channels(from_slots, old_count, params.invert))
+        old_live = frozenset(_active_channels(from_slots))
         if self._has_weight_field_transition() and self._transition_in_progress(
             song_time_sec
         ):
@@ -1551,7 +1548,7 @@ class GlMaskedCompositor:
         self._transition_target_weights = _renumbered(target_fields, new_places)
         self._transition_channels = frozenset(
             index for index, place in enumerate(places) if place in old_live
-        ) | frozenset(_active_channels(active_slots, new_count, params.invert))
+        ) | frozenset(_active_channels(active_slots))
         self._transition_params = params
         self._transition_start = float(song_time_sec)
         self._transition_duration = duration
