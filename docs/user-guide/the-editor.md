@@ -71,15 +71,19 @@ A project with everything open fills a long list, which leaves less room for the
 |---|---|
 | Keep open | Sections stay as you leave them. This is the default. |
 | One at a time | Only the section you are working on, and only the selected layer in Layers. Going to another page, by any route, closes the rest. |
-| Compact | The same, and the pages under a layer are never listed: its row stays lit while you switch between them with the [page tabs](#page-tabs). |
+| Compact | Only the sections and your layers are listed, never the pages under them. Open those with the [page tabs](#page-tabs); the row of the section or layer stays lit while you do. |
 
-With One at a time or Compact, a click on a row opens it. Selecting a timeline clip or a Settings, Project, or Presets page closes every section. To look inside another section without leaving your page, click the arrow beside it; it stays open until you next go to another page. When you move with Up/Down, the list waits for you to pause before it opens and closes anything. If you have dragged the divider under the navigator, that height becomes the most it takes, and any room it does not need goes to the inspector.
+With One at a time, a click on a row opens it. Selecting a timeline clip or a Settings, Project, or Presets page closes every section. To look inside another section without leaving your page, click the arrow beside it; it stays open until you next go to another page. When you move with Up/Down, the list waits for you to pause before it opens and closes anything.
+
+With Compact, nothing in the list moves as you go from page to page. Layers is the only section with an arrow, and it stays open or closed as you leave it. Close it for the shortest navigator, and choose layers on [the Layers page](layers.md#the-layers-page) or the timeline strip instead. Each Post-FX effect and the Washout Guards have their on/off switch on their own page.
+
+With either, if you have dragged the divider under the navigator, that height becomes the most it takes, and any room it does not need goes to the inspector.
 
 In every mode, a closed section still shows what matters inside it. Layers shows a [problem](layers.md#when-a-visualizer-has-a-problem) icon when one of its visualizers has one, and a red **S** while one is soloed, which you can click to end the solo. Post-FX shows how many of its effects are on, such as **Post-FX: 2 on**. The Mixer says when its Washout Guards are off (**Mixer: guards off**), and a closed visualizer shows how many of its [effects](layers.md#cleave-effects) are on, such as **VIZ 1: Drums, 2 effects**; its Colour settings count as one.
 
 ## Page tabs
 
-The Mixer, Timeline, Post-FX, and each layer have a row of tabs at the left of the line under the inspector title, so you can move between their pages without going back to the navigator. **Main**, the first tab, is the parent's own page, with its main settings; the rest are the pages under it. When the inspector is too narrow for every tab, **Main** is left out; use the [title link](#title-links) above it instead. The tabs show on the parent's own page and on every page under it. The open page's tab is filled in the colour of the Back and Forward buttons; the others are outlined in it. Click one to open its page:
+The Mixer, Timeline, Post-FX, and each layer have a row of tabs at the left of the line under the inspector title, so you can move between their pages without going back to the navigator. **Main**, the first tab, is the parent's own page, with its main settings; the rest are the pages under it. When the inspector is too narrow for every tab, **Main** is left out; use the [title link](#title-links) above it instead. The tabs show on the parent's own page and on every page under it. The open page's tab is filled in the colour of the Back and Forward buttons; the others are outlined in it. A dot after the name means the page is switched on, as for a Post-FX effect. Click a tab to open its page, or right-click it for the menu that page has in the navigator:
 
 - **Mixer**: **Guards** ([Washout Guards](mixer-and-split-screen.md#washout-guards)).
 - **Split Screen**: **Animation** ([how the regions change](mixer-and-split-screen.md#regions)).

@@ -146,7 +146,8 @@ DEFAULT_SIMULATED_SCREEN: SimulatedScreen = "off"
 
 # Which navigator sections stay open. ``keep-open`` leaves them to the user.
 # ``one-at-a-time`` opens the selected page's section and closes the rest, and
-# ``compact`` does too but never lists a layer's own pages.
+# ``compact`` lists only the roots and the layers, never the pages under them, and
+# leaves Layers open or closed as the user has it.
 NavigatorSections = Literal["keep-open", "one-at-a-time", "compact"]
 
 NAVIGATOR_SECTIONS: tuple[NavigatorSections, ...] = (
@@ -161,8 +162,8 @@ NAVIGATOR_SECTIONS_LABELS: dict[NavigatorSections, str] = {
 }
 DEFAULT_NAVIGATOR_SECTIONS: NavigatorSections = "keep-open"
 
-# What a click on an expandable navigator row's label does while sections stay
-# open; otherwise a click always opens the row. The twisty
+# What a click on an expandable navigator row's label does, unless sections open
+# one at a time, when a click always opens the row. The twisty
 # button always opens or closes the row with one click.
 NavigatorExpandClick = Literal[
     "dbl-click", "click-expand", "click-toggle", "button-only"
@@ -259,12 +260,19 @@ def navigator_sections_label(mode: NavigatorSections) -> str:
 
 def navigator_follows_selection(mode: NavigatorSections) -> bool:
     """Whether the tree opens the selected page's section and closes the rest."""
-    return mode != "keep-open"
+    return mode == "one-at-a-time"
 
 
-def navigator_lists_layer_pages(mode: NavigatorSections) -> bool:
-    """Whether an open layer row lists its pages."""
+def navigator_lists_pages(mode: NavigatorSections) -> bool:
+    """Whether the tree lists the pages under a root or a layer. Without them
+    the inspector's tabs are the way to each page."""
     return mode != "compact"
+
+
+def navigator_fits_its_rows(mode: NavigatorSections) -> bool:
+    """Whether a dragged navigator height is only a ceiling, so the room its
+    rows do not need goes to the inspector."""
+    return mode != "keep-open"
 
 
 def navigator_expand_click_label(mode: NavigatorExpandClick) -> str:

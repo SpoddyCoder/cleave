@@ -16,7 +16,8 @@ FOLLOW_KEY_PAUSE_SEC = 0.35
 
 
 class NavigatorFollow:
-    """Moves ``nav_expanded`` with the selected page, unless sections stay open.
+    """Moves ``nav_expanded`` with the selected page, while sections open one at
+    a time.
 
     ``tick`` compares the selection with the one the tree was last set for, so
     a page opened from anywhere (a click, a tab, Back, the strip) is followed.
@@ -33,7 +34,8 @@ class NavigatorFollow:
         self._session = session
         self._mode = mode
         self._followed: tuple[str, bool] | None = None
-        self._was_following = False
+        self._last_mode: NavigatorSections | None = None
+        self._was_curating = False
         self._deferred_id: str | None = None
         self._pause_sec = 0.0
         # True while a layer row is being dragged, so no row moves under it.
@@ -68,15 +70,21 @@ class NavigatorFollow:
 
     def tick(self, dt_sec: float, *, held: bool = False) -> None:
         """Follow a changed selection, unless *held* or a drag is on."""
+        left, self._last_mode = self._last_mode, self._mode()
+        changed = left is not None and left != self._last_mode
         if not self.following:
-            if self._was_following:
-                # Back to sections that stay open: as a project opens.
-                self._was_following = False
+            if left == "one-at-a-time":
+                # Back to sections the user opens: as a project opens.
                 self._focus.nav_expanded |= initial_expanded_ids(self._session())
+            if changed:
                 self._focus.nav_expanded |= ancestor_ids(self._focus.selected_id)
+            curating = self._curating()
+            if curating and not self._was_curating:
+                # Its one section, which compact opens for no page.
+                self._focus.nav_expanded.add("layers")
+            self._was_curating = curating
             return
-        if not self._was_following:
-            self._was_following = True
+        if left != self._last_mode:
             self._followed = None
         if self._followed == self._key() or held or self.dragging:
             return

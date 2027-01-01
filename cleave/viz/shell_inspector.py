@@ -286,6 +286,13 @@ def _marker_tooltip_at(
     return False
 
 
+def _whole_rect(
+    rect: tuple[float, float, float, float]
+) -> tuple[int, int, int, int]:
+    x, y, w, h = rect
+    return int(x), int(y), int(round(w)), int(round(h))
+
+
 def _title_issue_hit(
     toggles: Sequence[PageToggle],
     rects: dict[str, tuple[float, float, float, float]],
@@ -297,8 +304,7 @@ def _title_issue_hit(
         slot = layer_slot_of(item.owner_id)
         rect = rects.get(item.toggle.id)
         if slot is not None and rect is not None:
-            x, y, w, h = rect
-            return (int(x), int(y), int(round(w)), int(round(h))), slot
+            return _whole_rect(rect), slot
     return None
 
 
@@ -824,6 +830,8 @@ class InspectorPanel:
         # The layer warning or notice mark on the title line in the last draw,
         # and its layer, for a right-click.
         self.title_issue_hit: tuple[tuple[int, int, int, int], str] | None = None
+        # Each title tab drawn last frame and the page it opens, for right-click.
+        self.tab_hits: tuple[tuple[tuple[int, int, int, int], str], ...] = ()
         # The Mixer's column heading boxes from the last draw, for a right-click.
         self.heading_hits: tuple[tuple[FRect, MixerColumn], ...] = ()
         # Rows with a descriptor from the last draw, for right-click and Shift+F10.
@@ -910,6 +918,11 @@ class InspectorPanel:
                 )
             )
         self.title_issue_hit = _title_issue_hit(toggles, button_rects)
+        self.tab_hits = tuple(
+            (_whole_rect(button_rects[tab.page_id]), tab.page_id)
+            for tab in tabs
+            if tab.page_id in button_rects
+        )
         toggle = next((item for item in toggles if item.toggle.id == pressed), None)
         if toggle is not None:
             descriptor = node_control_descriptor(toggle.owner_id)

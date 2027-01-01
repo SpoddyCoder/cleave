@@ -528,7 +528,7 @@ def build_navigator(
     session: TuningSession,
     expanded: Collection[str] | None = None,
     *,
-    layer_pages: bool = True,
+    pages: bool = True,
     hidden: Collection[str] = (),
     split_open: bool = True,
 ) -> tuple[NavNode, ...]:
@@ -542,7 +542,8 @@ def build_navigator(
     *expanded* defaults to ``DEFAULT_EXPANDED_IDS``. A node's children are
     included only while its id is in *expanded*. Preset curation omits every
     root except Layers, and keeps one childless layer for the
-    curation focus slot. Without *layer_pages* a layer row never opens.
+    curation focus slot. Without *pages* only Layers opens, on the layers
+    alone.
     """
     if expanded is None:
         expanded = DEFAULT_EXPANDED_IDS
@@ -551,14 +552,14 @@ def build_navigator(
     for page in NAV_ROOTS:
         if page.id not in visible:
             continue
-        root = _root_node(session, page)
-        if page.id not in expanded:
+        root = _root_node(session, page, expandable=pages or page.id == "layers")
+        if not root.expandable or page.id not in expanded:
             nodes.append(_closed_root(session, root))
             continue
         nodes.append(root)
         if page.id == "layers":
             nodes.extend(
-                _layer_children(session, expanded, layer_pages, hidden, split_open)
+                _layer_children(session, expanded, pages, hidden, split_open)
             )
         else:
             nodes.extend(_root_children(session, page))
@@ -714,7 +715,7 @@ def page_nodes(
     """Nodes that hold the page *node_id* and its parents.
 
     *nodes*, the navigator's rows this frame, when they hold it. They do not
-    when compact sections leave a layer's pages out, or when a press earlier
+    when compact sections leave pages out, or when a press earlier
     in the frame opened a page under a closed row. A text clip page has no node,
     so its layer's row does for it.
     """
@@ -861,13 +862,14 @@ def navigator_tree_rails(nodes: Sequence[NavNode]) -> tuple[tuple[bool, ...], ..
     return tuple(reversed(rails))
 
 
-def _root_node(session: TuningSession, page: NavPage) -> NavNode:
+def _root_node(
+    session: TuningSession, page: NavPage, *, expandable: bool
+) -> NavNode:
     return NavNode(
         id=page.id,
         label=page.label,
         depth=0,
-        # Every root opens: Layers on its layers, the others on their pages.
-        expandable=True,
+        expandable=expandable,
         toggles=_page_row_toggles(session, page, page),
     )
 
@@ -946,7 +948,7 @@ def _idle_reason(session: TuningSession, page: NavPage) -> str:
 def _layer_children(
     session: TuningSession,
     expanded: Collection[str],
-    layer_pages: bool,
+    pages: bool,
     hidden: Collection[str],
     split_open: bool,
 ) -> tuple[NavNode, ...]:
@@ -967,7 +969,7 @@ def _layer_children(
         elif key == SPLIT_SCREEN:
             nodes.append(_split_screen_node(session, split_open))
         elif key in rows and (split_open or key not in group):
-            layer = _open_layer_nodes(session, rows[key], expanded, layer_pages)
+            layer = _open_layer_nodes(session, rows[key], expanded, pages)
             if key in hidden:
                 layer = (_marked_hidden(layer[0]), *layer[1:])
             if key in group:
@@ -983,17 +985,17 @@ def _open_layer_nodes(
     session: TuningSession,
     row: LayerRow,
     expanded: Collection[str],
-    layer_pages: bool,
+    pages: bool,
 ) -> tuple[NavNode, ...]:
     """The layer's own row, then the pages under it while it is open."""
     if is_text_key(row.key):
-        node = _text_node(session, row, expandable=layer_pages)
-        pages = text_page_nodes(row.key)
+        node = _text_node(session, row, expandable=pages)
+        page_rows = text_page_nodes(row.key)
     else:
-        node = _layer_node(session, row, expandable=layer_pages)
-        pages = layer_page_nodes(session, row.key)
+        node = _layer_node(session, row, expandable=pages)
+        page_rows = layer_page_nodes(session, row.key)
     if node.expandable and node.id in expanded:
-        return (node, *pages)
+        return (node, *page_rows)
     if is_text_key(row.key):
         return (node,)
     return (replace(node, label_value=_effects_on_text(session, row.key)),)
@@ -1284,12 +1286,26 @@ class PageTab:
     """One tab on the inspector title's icon line: a page in the open page's
     group, its short *label*, and whether it is the open page, or holds it. *compact*,
     when set, is a shorter label the title line falls back to, for every
-    tab at once, when the labels do not fit. An empty one drops the tab."""
+    tab at once, when the labels do not fit. An empty one drops the tab.
+    *on* marks a page whose own switch is on, and *note* says which way the
+    switch is."""
 
     page_id: str
     label: str
     active: bool
     compact: str | None = None
+    on: bool = False
+    note: str = ""
+
+
+def _switch_state(session: TuningSession, page: NavPage) -> tuple[bool, str]:
+    """Whether *page*'s own switch is on and acting, and the words for it."""
+    assert page.switch is not None
+    idle = _idle_reason(session, page)
+    if idle:
+        return False, idle
+    on = bool(attrgetter(page.switch)(session))
+    return on, f"{page.label}: {'on' if on else 'off'}"
 
 
 def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
@@ -1301,10 +1317,12 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     Placement pages. A text layer lists its Style, Placement, and Animation
     pages, and so does its clip page, whose Main is the clip. The open page's
     tab is active. Timeline strip rows, Settings, Project, and Presets pages, every page in preset
-    curation, and Layers, whose page lists the layers itself, have none.
+    curation, and Layers, whose page lists the layers itself, have none. A page
+    with a switch of its own says on its tab whether it is on.
     """
     if is_preset_curation_mode(session.settings.editor_mode):
         return ()
+    switches: dict[str, tuple[bool, str]] = {}
     slot = layer_slot_of(node_id)
     text_key = text_key_of(node_id)
     if slot is not None:
@@ -1334,6 +1352,12 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
         pages = () if root is None else tuple(
             (page.id, page.tab_label) for page in root.children
         )
+        if root is not None:
+            switches = {
+                page.id: _switch_state(session, page)
+                for page in root.children
+                if page.switch is not None
+            }
     if not pages:
         return ()
     # A narrow inspector drops Main, whose page the breadcrumb also opens.
@@ -1341,6 +1365,14 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     return (
         main,
         *(
-            PageTab(page_id, label, page_id == node_id) for page_id, label in pages
+            PageTab(
+                page_id,
+                label,
+                page_id == node_id,
+                on=on,
+                note=note,
+            )
+            for page_id, label in pages
+            for on, note in (switches.get(page_id, (False, "")),)
         ),
     )

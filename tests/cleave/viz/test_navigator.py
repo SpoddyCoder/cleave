@@ -969,3 +969,14 @@ def test_strip_row_and_config_pages_have_no_tabs() -> None:
 
     assert page_tabs(session, timeline_row_node_id("layer_1")) == ()
     assert page_tabs(session, "settings.preview") == ()
+
+
+def test_a_tab_says_whether_its_pages_switch_is_on() -> None:
+    session = _session()
+    session.post_fx.bloom.enabled = True
+    session.post_fx.fade.enabled = False
+    tabs = {tab.page_id: tab for tab in page_tabs(session, "post_fx")}
+    assert (tabs["post_fx.bloom"].on, tabs["post_fx.bloom"].note) == (True, "Bloom: on")
+    assert (tabs["post_fx.fade"].on, tabs["post_fx.fade"].note) == (False, "Fade: off")
+    assert not tabs["post_fx"].on and not tabs["post_fx"].note
+    assert not any(tab.note for tab in page_tabs(session, "timeline"))

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pygame
 
-from cleave.config_schema.editor import navigator_lists_layer_pages
+from cleave.config_schema.editor import navigator_lists_pages
 from cleave.viz.config_pages import available_config_page_ids, is_config_page
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.inspector import InspectorRow, build_inspector_rows
@@ -85,6 +85,17 @@ class NavigatorControls:
             self._controls, header, event, page_desc=header
         )
 
+    @property
+    def lists_pages(self) -> bool:
+        """Whether the tree lists the pages under a root or a layer."""
+        return navigator_lists_pages(self._controls.cfg.editor.navigator_sections)
+
+    def open_to(self, page_id: str) -> None:
+        """Open the rows over *page_id*. Compact sections stay as the user has
+        them, and the nearest row in view stands for the page."""
+        if self.lists_pages:
+            self._controls.shell_focus.nav_expanded |= ancestor_ids(page_id)
+
     def reconcile(self) -> None:
         """Repair a selected id that is no longer a visible navigator row."""
         focus = self._controls.shell_focus
@@ -92,14 +103,14 @@ class NavigatorControls:
         prior = lifecycle.removed_layer_index
         lifecycle.removed_layer_index = None
         repaired = reconcile_nav_id(
-            self._visible_ids(),
+            self._visible_ids(focus.selected_id),
             focus.selected_id,
             self._controls.session.layer_z_order,
             prior_index=prior,
             pages=self._pages(),
         )
         if repaired != focus.selected_id:
-            focus.nav_expanded |= ancestor_ids(repaired)
+            self.open_to(repaired)
             focus.selected_id = repaired
 
     def quick_step(self, delta: int) -> None:
@@ -111,21 +122,21 @@ class NavigatorControls:
         self._controls.navigator_follow.defer()
 
     def select(self, node_id: str) -> None:
-        """Select *node_id*, open its ancestors, and stay on the navigator.
+        """Select *node_id*, show its row (``open_to``), and stay on the navigator.
 
         A layer, one of its pages, or a text scrolls its strip row into view. A
         page of how a text layer's clips look selects them all.
         """
         self._close_preset_browser()
         focus = self._controls.shell_focus
-        focus.nav_expanded |= ancestor_ids(node_id)
+        self.open_to(node_id)
         node_id = reconcile_nav_id(
-            self._visible_ids(),
+            self._visible_ids(node_id),
             node_id,
             self._controls.session.layer_z_order,
             pages=self._text_clip_pages(),
         )
-        focus.nav_expanded |= ancestor_ids(node_id)
+        self.open_to(node_id)
         self._controls.set_shell_region(ShellRegion.NAVIGATOR)
         focus.selected_id = node_id
         key = row_key_of(node_id)
@@ -139,7 +150,7 @@ class NavigatorControls:
         """Select a row for a press on its icon, handle, or menu.
 
         The row already lit keeps the open page, which under compact sections
-        may be one of the layer's own.
+        may be one under it.
         """
         if self.lit_row_id() != node_id:
             self.select(node_id)
@@ -216,7 +227,7 @@ class NavigatorControls:
         self._close_preset_browser()
         controls = self._controls
         focus = controls.shell_focus
-        focus.nav_expanded |= ancestor_ids(page_id)
+        self.open_to(page_id)
         slot = timeline_row_slot_of(page_id)
         if slot is not None:
             controls.set_timeline_focus_row(strip_row_of(controls.session, slot) or 0)
@@ -272,9 +283,14 @@ class NavigatorControls:
         selected_id = self._controls.shell_focus.selected_id
         row_id = self.lit_row_id()
         if row_id is not None and row_id != selected_id:
-            # The open page is not listed: Left goes to the row it sits under.
+            # The open page is not listed: Left goes to the row it sits under,
+            # and Right opens that row while it is closed over the page.
             if key == pygame.K_LEFT:
                 self.select(row_id)
+                return
+            row = self._node(row_id)
+            if row is not None and row.expandable:
+                self._controls.shell_focus.set_open(row_id, True)
             return
         node = self._node(selected_id)
         if node is None:
@@ -334,14 +350,16 @@ class NavigatorControls:
             return ()
         return text_clip_node_ids(session)
 
-    def _visible_ids(self) -> tuple[str, ...]:
-        """Ids the selection may rest on: the rows, and the pages compact
-        sections leave off an open layer or a folded split screen hides."""
+    def _visible_ids(self, page_id: str) -> tuple[str, ...]:
+        """Ids the selection may rest on when it asks for *page_id*: the rows,
+        what a folded split screen hides, and, while compact sections leave it
+        out of the rows, the page and every layer."""
+        expanded = set(self._controls.shell_focus.nav_expanded)
+        if not self.lists_pages:
+            expanded |= {"layers"} | ancestor_ids(page_id)
         return tuple(
             node.id
-            for node in build_navigator(
-                self._controls.session, self._controls.shell_focus.nav_expanded
-            )
+            for node in build_navigator(self._controls.session, expanded)
             if not node.is_line
         )
 
@@ -350,9 +368,7 @@ class NavigatorControls:
         return build_navigator(
             self._controls.session,
             self._controls.shell_focus.nav_expanded,
-            layer_pages=navigator_lists_layer_pages(
-                self._controls.cfg.editor.navigator_sections
-            ),
+            pages=self.lists_pages,
             hidden=hidden_by_split(
                 self._controls.session, self._controls.playhead_sec()
             ),
@@ -360,8 +376,8 @@ class NavigatorControls:
         )
 
     def lit_row_id(self, rows: Sequence[NavNode] | None = None) -> str | None:
-        """The row that stands for the open page: its own, or its layer's
-        while compact sections leave the page out, or the split screen's while that
+        """The row that stands for the open page: its own, or the nearest
+        one over it while compact sections leave it out, or the split screen's while that
         is folded over it. None when it has no row."""
         ids = {node.id for node in (self.rows() if rows is None else rows)}
         node_id: str | None = self._controls.shell_focus.selected_id

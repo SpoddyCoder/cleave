@@ -31,11 +31,16 @@ from cleave.viz.menu_rows import ContextMenuSurface, ContextSubmenuSurface
 from cleave.viz.mixer_context_menu import light_meter_menu, mixer_heading_menu
 from cleave.viz.navigator import (
     LAYER_PAGE_PRESET_LIST,
+    is_text_clip_page,
     layer_node_id,
     layer_page_of,
     layer_slot_of,
 )
-from cleave.viz.navigator_context_menu import layer_list_menu, navigator_node_menu
+from cleave.viz.navigator_context_menu import (
+    layer_list_menu,
+    navigator_node_menu,
+    page_tab_menu,
+)
 from cleave.viz.overlay_profiler import OverlayProfiler
 from cleave.viz.panel_notification import PanelNotificationActive
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
@@ -472,12 +477,16 @@ class ShellHost:
         Off any row, the open page's own menu (the Preset List page's).
 
         The layer warning or notice mark on the title line opens the layer
-        row's menu, which lists every problem. A Mixer column heading opens
+        row's menu, which lists every problem. A page tab opens its page, and
+        the menu that page's navigator row has. A Mixer column heading opens
         its Set all to menu, and a light meter its peak reset menu.
         """
         hit = self.inspector.title_issue_hit
         if hit is not None and rect_has_point(hit[0], x, y):
             return self._nav_menu(layer_node_id(hit[1]))
+        for rect, page_id in self.inspector.tab_hits:
+            if rect_has_point(rect, x, y):
+                return self._tab_menu(page_id)
         for rect, column in self.inspector.heading_hits:
             if rect_has_point(rect, x, y):
                 return mixer_heading_menu(self.context.controls.mixer, column)
@@ -507,6 +516,16 @@ class ShellHost:
         if slot is None or layer_page_of(node_id) != LAYER_PAGE_PRESET_LIST:
             return None
         return preset_list_page_menu(self.context.controls, slot)
+
+    def _tab_menu(self, page_id: str) -> ContextMenuProvider | None:
+        """The menu of a title tab, whose page opens as a right-clicked navigator
+        row's does. A text clip's pages have no row, so no menu."""
+        if is_text_clip_page(page_id):
+            return None
+        controls = self.context.controls
+        if page_id != controls.shell_focus.page_id:
+            controls.navigator.follow_link(page_id)
+        return page_tab_menu(controls, page_id)
 
     def _nav_menu(self, node_id: str) -> ContextMenuProvider:
         return navigator_node_menu(

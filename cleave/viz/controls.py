@@ -147,7 +147,6 @@ from cleave.viz.inspector_controls import InspectorControls
 from cleave.viz.navigator import (
     LAYER_PAGE_MILKDROP_PRESET,
     LAYER_PAGE_PRESET_LIST,
-    ancestor_ids,
     build_navigator,
     initial_expanded_ids,
     initial_selected_id,
@@ -1250,7 +1249,7 @@ class TuningControls:
 
     def _show_strip_page(self, page_id: str) -> None:
         """Open *page_id* and leave the keys on the strip."""
-        self.shell_focus.nav_expanded |= ancestor_ids(page_id)
+        self.navigator.open_to(page_id)
         self.shell_focus.selected_id = page_id
 
     def show_strip_layer(self, row: int) -> None:
@@ -1321,7 +1320,7 @@ class TuningControls:
         if tab is not None and text_key_of(open_id) == key and self._every_clip_selected(key):
             return
         page_id = text_clip_node_id(key, tab)
-        self.shell_focus.nav_expanded |= ancestor_ids(page_id)
+        self.navigator.open_to(page_id)
         self.shell_focus.selected_id = page_id
 
     def open_text_clip(self, key: str, index: int) -> None:
@@ -1583,11 +1582,10 @@ class TuningControls:
         self._focus_layer_inspector(layer_node_id(order[-1]))
 
     def _focus_deleted_layer(self, slot: str, prior_index: int | None) -> None:
-        self.shell_focus.nav_expanded.add("layers")
         visible = tuple(
             node.id
             for node in build_navigator(
-                self.session, self.shell_focus.nav_expanded
+                self.session, self.shell_focus.nav_expanded | {"layers"}
             )
             if not node.is_line
         )

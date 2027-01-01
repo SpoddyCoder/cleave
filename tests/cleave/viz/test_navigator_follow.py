@@ -1,4 +1,5 @@
-"""Navigator sections: one at a time and compact follow the selected page."""
+"""Navigator sections: one at a time follows the selected page, and compact
+lists no pages and stays still."""
 
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ from cleave.viz.navigator import (
 from cleave.viz.navigator_follow import FOLLOW_KEY_PAUSE_SEC
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import row_available
+from cleave.viz.session import remove_layer_from_session
 from cleave.viz.shell_focus import ShellRegion
 from tests.support.text_cards import CARD_1, CARD_2, add_cards
 from tests.support.viz import keydown, make_controls
@@ -52,9 +54,8 @@ def test_keep_open_leaves_other_sections_alone() -> None:
     assert controls.shell_focus.nav_expanded == before | {"timeline"}
 
 
-@pytest.mark.parametrize("mode", ["one-at-a-time", "compact"])
-def test_only_the_selected_section_is_open(mode: str) -> None:
-    controls = _controls(mode)
+def test_only_the_selected_section_is_open() -> None:
+    controls = _controls("one-at-a-time")
     assert _rows(controls) == ["mixer", "mixer.washout_guards", *_ROOTS[1:]]
     _go(controls, "post_fx.bloom")
     assert [node.id for node in controls.navigator.rows() if node.depth == 1] == [
@@ -195,12 +196,14 @@ def test_preset_curation_keeps_layers_open() -> None:
     assert "layers" in controls.shell_focus.nav_expanded
 
 
-def test_row_click_setting_is_off_while_sections_follow() -> None:
+def test_row_click_setting_is_off_only_while_sections_follow() -> None:
     controls = make_controls(_LAYERS)
     row = RowDescriptor(RowKind.SETTINGS_NAVIGATOR_EXPAND_CLICK)
     assert row_available(controls.build_view_state(paused=True), row)
-    controls.settings.set_navigator_sections("compact")
+    controls.settings.set_navigator_sections("one-at-a-time")
     assert not row_available(controls.build_view_state(paused=True), row)
+    controls.settings.set_navigator_sections("compact")
+    assert row_available(controls.build_view_state(paused=True), row)
 
 
 def test_closed_sections_show_what_they_hide() -> None:
@@ -313,6 +316,7 @@ def test_a_dragged_navigator_height_is_a_ceiling_while_following() -> None:
     assert _navigator_px(_controls("keep-open"), saved=400, content=200) == 400
     assert _navigator_px(_controls("one-at-a-time"), saved=400, content=200) == 200
     assert _navigator_px(_controls("one-at-a-time"), saved=150, content=200) == 150
+    assert _navigator_px(_controls("compact"), saved=400, content=200) == 200
 
 
 def _drawn_titles(controls, page_ids) -> dict[str, str]:
@@ -397,3 +401,105 @@ def test_compact_keeps_the_open_page_when_its_layers_icon_is_pressed() -> None:
     assert controls.shell_focus.selected_id == page
     controls.navigator.select_row(layer_node_id("layer_2"))
     assert controls.shell_focus.selected_id == layer_node_id("layer_2")
+
+
+def _every_page(controls) -> list[str]:
+    from cleave.viz.navigator import all_navigator_ids
+
+    return [
+        *sorted(all_navigator_ids(controls.session)),
+        "settings.ui",
+        f"layers.{CARD_1}:clip:style",
+    ]
+
+
+@pytest.mark.parametrize("folded", [False, True])
+def test_compact_rows_never_move_as_pages_open(folded: bool) -> None:
+    controls = _controls("compact")
+    if folded:
+        controls.shell_focus.set_open("layers", False)
+    before = _rows(controls)
+    assert (before == _ROOTS) is folded
+    for page in _every_page(controls):
+        _go(controls, page)
+        controls.navigator.reconcile()
+        assert controls.shell_focus.selected_id == page
+        assert _rows(controls) == before
+        controls.navigator.show_in_place(page)
+        assert _rows(controls) == before
+    _go(controls, "post_fx.bloom")
+    assert controls.navigator.lit_row_id() == "post_fx"
+    only_layers = [n.id for n in controls.navigator.rows() if n.expandable]
+    assert only_layers == ["layers"]
+
+
+def test_compact_folds_layers_over_the_open_page_and_opens_again() -> None:
+    controls = _controls("compact")
+    page = layer_page_node_id("layer_1", "effects")
+    with _shell_host() as host:
+        host.context.controls = controls
+        _go(controls, page)
+        host.navigator.toggle_expanded("layers")
+    assert _rows(controls) == _ROOTS
+    assert controls.shell_focus.selected_id == page
+    assert controls.navigator.lit_row_id() == "layers"
+    controls.set_shell_region(ShellRegion.NAVIGATOR)
+    controls.navigator.handle_keydown(keydown(pygame.K_RIGHT))
+    assert controls.shell_focus.selected_id == page
+    assert controls.navigator.lit_row_id() == layer_node_id("layer_1")
+
+
+def test_compact_moves_to_the_nearest_layer_when_one_goes_while_folded() -> None:
+    controls = _controls("compact")
+    controls.shell_focus.set_open("layers", False)
+    _go(controls, layer_node_id("layer_1"))
+    remove_layer_from_session(controls.session, "layer_1")
+    controls.layer_lifecycle.removed_layer_index = 0
+    controls.navigator.reconcile()
+    assert controls.shell_focus.selected_id == layer_node_id("layer_2")
+    assert _rows(controls) == _ROOTS
+
+
+def test_leaving_compact_shows_the_open_page_in_the_tree() -> None:
+    controls = _controls("compact")
+    _go(controls, "timeline.grid")
+    assert "timeline.grid" not in _rows(controls)
+    controls.settings.set_navigator_sections("keep-open")
+    controls.navigator_follow.tick(0.0)
+    assert controls.navigator.lit_row_id() == "timeline.grid"
+
+
+def test_compact_opens_layers_for_preset_curation() -> None:
+    controls = _controls("compact")
+    controls.shell_focus.set_open("layers", False)
+    controls.session.settings.editor_mode = "preset_curation"
+    controls.navigator_follow.tick(0.0)
+    assert len(_rows(controls)) > 1
+
+
+def test_compact_sections_still_say_what_is_on() -> None:
+    controls = _controls("compact")
+    controls.session.post_fx.bloom.enabled = True
+    _go(controls, "post_fx.bloom")
+    values = {node.id: node.label_value for node in controls.navigator.rows()}
+    assert values["post_fx"] == "2 on"  # Fade starts on.
+
+
+def test_right_click_on_a_tab_opens_its_page_and_its_rows_menu() -> None:
+    from cleave.viz.commands import command_context
+    from cleave.viz.menu_bar import MenuBarState
+    from cleave.viz.shell_host import draw_shell_frame
+
+    controls = _controls("compact")
+    _go(controls, "post_fx")
+    with _shell_host() as host:
+        host.context.controls = controls
+        host.imgui.display_size = (1280, 720)
+        draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
+        hits = {page: rect for rect, page in host.inspector.tab_hits}
+        x, y, w, h = hits["post_fx.bloom"]
+        provider = host._inspector_menu_at(x + w / 2, y + h / 2)
+    assert controls.shell_focus.selected_id == "post_fx.bloom"
+    (switch,) = [e for e in provider() if getattr(e, "label", "") == "Enabled"]
+    switch.run()
+    assert controls.session.post_fx.bloom.enabled

@@ -335,7 +335,7 @@ def draw_inspector_title(
     highlight off (*elapsed_sec* infinite) the bar is already in and the
     title shows its start, unmoving. Returns the id of a pressed, enabled button,
     or the page id of a pressed tab. *button_rects*, when given, receives each button's screen
-    box by id, for a right-click after the frame.
+    box by id, and each tab's by page id, for a right-click after the frame.
     """
     start = imgui.get_cursor_screen_pos()
     avail = max(0.0, imgui.get_content_region_avail().x)
@@ -469,7 +469,9 @@ def draw_inspector_title(
         # The tabs end an icon gap short of the page buttons, or at the
         # line's end.
         tabs_x1 = start.x + slot_xs[0] - icon_gap() if slot_xs else line_x1
-        tab_pressed = _draw_title_tabs(tabs, bar_x0, tabs_x1 - bar_x0, icon_band, space_w)
+        tab_pressed = _draw_title_tabs(
+            tabs, bar_x0, tabs_x1 - bar_x0, icon_band, space_w, button_rects
+        )
         if tab_pressed is not None:
             pressed = tab_pressed
         return pressed
@@ -591,7 +593,12 @@ def tab_labels(
 
 
 def _draw_title_tabs(
-    tabs: Sequence[PageTab], left_x: float, room: float, band: Band, space_w: float
+    tabs: Sequence[PageTab],
+    left_x: float,
+    room: float,
+    band: Band,
+    space_w: float,
+    rects: dict[str, FRect] | None = None,
 ) -> str | None:
     """The page tabs from *left_x*, the title bar's left end, on the icon
     line's row band, in compact labels when the full ones are wider than
@@ -606,7 +613,11 @@ def _draw_title_tabs(
             continue
         box = tab_box(x, imgui.calc_text_size(label).x, space_w, band)
         item_id = f"##inspector-title-tab-{tab.page_id}"
-        if tab_button(item_id, label, box, active=tab.active).pressed:
+        if rects is not None:
+            rects[tab.page_id] = box
+        if tab_button(
+            item_id, label, box, active=tab.active, on=tab.on, tooltip=tab.note or None
+        ).pressed:
             pressed_id = tab.page_id
         x = box[0] + box[2] + icon_gap()
     return pressed_id

@@ -1,4 +1,4 @@
-"""Right-click menu for a navigator row.
+"""Right-click menu for a navigator row, and for the inspector tab of its page.
 
 A root or layer row: expand or collapse it, and flip its on/off, solo, and
 lock icons. The split screen's own row among the layers turns it on and off, and
@@ -47,6 +47,7 @@ from cleave.viz.navigator import (
     TOGGLE_SOLO,
     NavNode,
     NavToggle,
+    ancestor_ids,
     build_navigator,
     layer_page_nodes,
     layer_page_of,
@@ -156,6 +157,18 @@ def layer_list_menu(controls: TuningControls, key: str) -> ContextMenuProvider:
     def entries() -> tuple[ContextMenuEntry, ...]:
         nodes = build_navigator(controls.session, {"layers"})
         node = next((node for node in nodes if node.drag_key == key), None)
+        return () if node is None else _node_entries(controls, node, nodes, None)
+
+    return entries
+
+
+def page_tab_menu(controls: TuningControls, page_id: str) -> ContextMenuProvider:
+    """The menu of a page's inspector tab: its navigator row's, but for opening
+    and closing that row, which may not be listed."""
+
+    def entries() -> tuple[ContextMenuEntry, ...]:
+        nodes = build_navigator(controls.session, ancestor_ids(page_id))
+        node = next((node for node in nodes if node.id == page_id), None)
         return () if node is None else _node_entries(controls, node, nodes, None)
 
     return entries

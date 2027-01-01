@@ -697,10 +697,11 @@ class NavigatorPanel:
             )
             twisty = navigator_twisty(node, focus.is_open)
             row_x = imgui.get_cursor_screen_pos().x
-            if twisty is not None or node.is_split_screen:
+            if twisty is not None or node.depth == 0 or node.is_split_screen:
                 # The label starts right after the twisty's column, with no
                 # item gap. The twisty draws over that column once the row is done.
-                # An empty split screen has none, and keeps its label in line.
+                # An empty split screen has none, nor has a root whose pages are
+                # not listed, and each keeps its label in line.
                 imgui.set_cursor_pos_x(imgui.get_cursor_pos_x() + _nav_indent())
             with row_band(band_state) as mark_band:
                 moving = node.draggable and self._is_moving(node)
@@ -904,6 +905,9 @@ class NavigatorPanel:
             focus.set_open(node_id, True)
             return
         focus.set_open(node_id, False)
+        if not self._ctx.controls.navigator.lists_pages:
+            # The open page stays, and the closed row stands for it.
+            return
         visible = tuple(
             node.id
             for node in build_navigator(
