@@ -18,16 +18,6 @@ What is left of the [layers and clips proposal](plans-completed/layer-visibility
   - **Presets > Screening**: says **Screen presets** is at the foot of the page; it is at the top. In `cleave/viz/row_specs/settings.py`.
   - **Import Cleave favourites**: lists the packs the favourites come from but leaves out Cleave Presets. In `cleave/viz/row_specs/settings.py` (`PRESETS_IMPORT_FAVOURITES`).
 
-## Check the split screen group
-
-The [split screen group](plans-completed/split-group.md) is built, both steps. These checks are left.
-
-- **Washout Guards, by eye on real songs.** Try a visualizer over the split screen, then one behind it with the split blended. A bright split must not hold that visualizer down, and highlight rolloff and chroma boost on the finished picture must not dull the regions. If either looks wrong, limit the guards to per layer while split screen is on.
-- **Wipes, by eye**, as a visualizer joins or leaves the split while the song plays.
-- **The Split screen card on the Mixer**, in the editor.
-- **An HDR render with the split blended** over a layer behind it, with hard and feathered regions. The tests cover blending only at normal precision.
-- **Frame rate on a real project at 4K**, in the preview and a render. Only flat test layers have been timed: an ordinary split cost the same as before.
-
 ## Lyrics
 
 Lyrics are a text layer with one clip for each line. What is left is a quick way to get a song's words in and timed. From the [text layers plan](plans-completed/text-layers-plan.md). Ship the first two together, since pasted lyrics are little use until they are timed.
