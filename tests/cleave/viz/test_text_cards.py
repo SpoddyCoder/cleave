@@ -47,14 +47,22 @@ def test_text_visible_alpha_before_start() -> None:
     assert text_visible_alpha(9.9, cfg) == 0.0
 
 
-def test_text_visible_alpha_fade_in() -> None:
+def _drawn_alpha(cfg: TextCardConfig, t_sec: float) -> float:
+    """The opacity the card is drawn at, 0 when it is not drawn."""
+    pygame.init()
+    compositor = recording_compositor()
+    compositor.content_width = 1920
+    composite_card(compositor, cfg, t_sec, 1920, 1080)
+    draw = compositor.draw_content_overlay
+    return draw.call_args.kwargs["alpha"] if draw.called else 0.0
+
+
+def test_fade_in_draws_at_its_eased_opacity() -> None:
     cfg = card_cfg(appear_at=10.0, display_time=30.0)
     fade = DEFAULT_TEXT_ANIMATION_DURATION
-    assert text_visible_alpha(10.0, cfg) == 0.0
-    assert text_visible_alpha(10.0 + fade * 0.5, cfg) == pytest.approx(
-        ease_out_expo(0.5)
-    )
-    assert text_visible_alpha(10.0 + fade, cfg) == 1.0
+    assert _drawn_alpha(cfg, 10.0) == 0.0
+    assert _drawn_alpha(cfg, 10.0 + fade * 0.5) == pytest.approx(ease_out_expo(0.5))
+    assert _drawn_alpha(cfg, 10.0 + fade) == 1.0
 
 
 def test_text_visible_alpha_mid_hold() -> None:
@@ -62,15 +70,22 @@ def test_text_visible_alpha_mid_hold() -> None:
     assert text_visible_alpha(25.0, cfg) == 1.0
 
 
-def test_text_visible_alpha_fade_out() -> None:
+def test_fade_out_draws_at_its_eased_opacity() -> None:
     cfg = card_cfg(appear_at=10.0, display_time=30.0)
     fade = DEFAULT_TEXT_ANIMATION_DURATION
     end = 10.0 + 30.0
-    assert text_visible_alpha(end - fade, cfg) == pytest.approx(1.0, abs=1e-2)
-    assert text_visible_alpha(end - fade * 0.5, cfg) == pytest.approx(
-        ease_out_expo(0.5)
+    assert _drawn_alpha(cfg, end - fade) == pytest.approx(1.0, abs=1e-2)
+    assert _drawn_alpha(cfg, end - fade * 0.5) == pytest.approx(ease_out_expo(0.5))
+    assert _drawn_alpha(cfg, end) == 0.0
+
+
+@pytest.mark.parametrize("animation_type", ["fade", "slide-fade"])
+def test_halfway_through_a_linear_fade_draws_at_half_opacity(animation_type) -> None:
+    cfg = card_cfg(
+        animation_type=animation_type, appear_at=0.0, duration=4.0, easing="linear"
     )
-    assert text_visible_alpha(end, cfg) == 0.0
+    assert _drawn_alpha(cfg, 2.0) == pytest.approx(0.5)
+    assert _drawn_alpha(cfg, 28.0) == pytest.approx(0.5)
 
 
 def test_no_animation_is_settled_from_start_to_end() -> None:
@@ -433,8 +448,9 @@ def test_cascade_stagger_phases() -> None:
     assert state.layers["title"].offset_x == pytest.approx(-200.0)
 
 
-def test_non_fade_visible_alpha_is_binary_window() -> None:
-    cfg = card_cfg(animation_type="slide", appear_at=10.0, display_time=30.0)
+@pytest.mark.parametrize("animation_type", ["fade", "slide"])
+def test_visible_alpha_is_binary_window(animation_type) -> None:
+    cfg = card_cfg(animation_type=animation_type, appear_at=10.0, display_time=30.0)
     assert text_visible_alpha(9.9, cfg) == 0.0
     assert text_visible_alpha(25.0, cfg) == 1.0
     assert text_visible_alpha(41.0, cfg) == 0.0
@@ -445,7 +461,7 @@ def test_a_clip_past_the_songs_end_leaves_with_the_song() -> None:
     cfg = text_clip_card_config(text_layer(clip), clip, 100.0)
     assert text_visible_alpha(69.9, cfg) == 0.0
     assert text_visible_alpha(85.0, cfg) == 1.0
-    assert text_visible_alpha(100.0, cfg) == 0.0
+    assert _drawn_alpha(cfg, 100.0) == 0.0
 
 
 @pytest.mark.parametrize(
@@ -464,8 +480,8 @@ def test_slide_uses_chosen_easing_and_duration(easing, fn) -> None:
 
 def test_fade_uses_chosen_easing_and_duration() -> None:
     cfg = card_cfg(appear_at=0.0, duration=4.0, easing="linear")
-    assert text_visible_alpha(1.0, cfg) == pytest.approx(0.25)
-    assert text_visible_alpha(29.0, cfg) == pytest.approx(0.25)
+    assert _drawn_alpha(cfg, 1.0) == pytest.approx(0.25)
+    assert _drawn_alpha(cfg, 29.0) == pytest.approx(0.25)
 
 
 def test_duration_shortens_to_fit_display_time() -> None:

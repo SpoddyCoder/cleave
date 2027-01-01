@@ -11,12 +11,6 @@ What is left of the [layers and clips proposal](plans-completed/layer-visibility
 - **Retake the user guide screenshots.** Most are from before phases 2 and 4. They show the Overlay section, the opening and closing cards, eye icons on the strip, **Override visibility**, Clip Cuts, and stem names in capitals, and the text page from before it was [split into four](plans-completed/text-layer-pages.md). Use the `update-user-guide` skill. Its scripts have been brought up to date but not run since, so expect to fix some. Rename `overlay-card.png` while there, in the guide and in the skill's scripts.
 - **"6 clips on 3 layers" should say visualizers.** It is the inspector's title with clips selected on several visualizers (`timeline_row_title` in `cleave/viz/navigator.py`). Only visualizers reach it, so it is the one title that missed the new words. `docs/user-guide/clips.md` quotes it, and two tests check it.
 
-## Bug Fixes
-
-Outstanding bugs and issues.
-
-- **Text fades apply their opacity twice.** A text layer with the **fade** animation is drawn at the square of its fade, so halfway through a linear fade it shows at 25%, not 50%. `live_text_alpha` returns the fade, and `composite_card_with_alpha` in `cleave/viz/text_cards.py` multiplies it by `panel_alpha`, which is the same fade. Apply it once. This changes how fades look in existing projects, so it needs a changelog entry.
-
 ## Editor
 
 - **Three help texts are out of date.** The user guide already describes these correctly; only the help column is wrong.

@@ -190,26 +190,6 @@ def text_clip_card_config(
     )
 
 
-def _text_window_alpha(
-    t_sec: float,
-    *,
-    enabled: bool,
-    start: float,
-    display_time: float,
-    animation_type: str,
-    duration: float,
-    easing: str,
-) -> float:
-    if not enabled:
-        return 0.0
-    local_t = t_sec - start
-    if local_t < 0.0 or local_t > display_time:
-        return 0.0
-    if animation_type == "fade":
-        return _fade_alpha(local_t, display_time, duration, easing)
-    return 1.0
-
-
 def _fit_duration(duration: float, display_time: float, *, parts: int = 1) -> float:
     """Shorten *duration* so entrance and exit (with cascade stagger) fit the window."""
     span_factor = 1.0 + CARD_STAGGER_FRACTION * max(0, parts - 1)
@@ -248,17 +228,15 @@ def live_text_alpha(
 
 
 def text_visible_alpha(t_sec: float, cfg: TextCardConfig) -> float:
-    """Visibility multiplier for a clip at *t_sec*."""
+    """1 while the clip is on screen at *t_sec*, otherwise 0.
+
+    A fade is part of the animation, in `card_animation_state`, not of this.
+    """
     anim = cfg.animation
-    return _text_window_alpha(
-        t_sec,
-        enabled=cfg.enabled,
-        start=anim.appear_at,
-        display_time=anim.display_time,
-        animation_type=anim.type,
-        duration=anim.duration,
-        easing=anim.easing,
-    )
+    local_t = t_sec - anim.appear_at
+    if not cfg.enabled or local_t < 0.0 or local_t > anim.display_time:
+        return 0.0
+    return 1.0
 
 
 def panel_position(
@@ -712,7 +690,8 @@ def composite_card_with_alpha(
     t_sec: float | None = None,
     preview: bool = False,
 ) -> None:
-    """Upload and draw the card at *alpha* visibility.
+    """Upload and draw the card at *alpha* visibility, times its animation's own
+    fade at *t_sec*.
 
     *width* x *height* is the output frame the card is laid out in. When the
     compositor content is smaller (a live preview below the project
