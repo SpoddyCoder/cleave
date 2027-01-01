@@ -24,6 +24,6 @@ alwaysApply: false
 - Keep H and the help column as the first source of help. Do not copy every option the help column already explains; name the setting and point to H.
 - Prefer short tables for keys, options, and choices.
 - Use plain, natural sentences; combine related points rather than splitting every clause.
-- The guide is one page per area. [docs/user-guide/README.md](../../docs/user-guide/README.md) is the contents only: it lists every page with its `##` headings. Keep each fact on one page and link to it from the others. A page over about 20 KB is a sign to split it.
+- The guide is one page per area. [docs/user-guide/README.md](../../docs/user-guide/README.md) is the contents: a short introduction, the numbered screenshot of the editor with a key to its areas, then every page with its `##` headings. Keep each fact on one page and link to it from the others. A page over about 20 KB is a sign to split it.
 - Each page starts with a link back to the contents and ends with Previous and Next links, in the order of the contents. Link across pages as `page.md#heading`.
 - Screenshots live in `docs/user-guide/images/` as PNG, referenced with a relative path. Add one only where it helps a reader find something.

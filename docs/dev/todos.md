@@ -4,12 +4,6 @@ Must-do items for Cleave. Everything else is iterative enhancements or listed in
 
 ---
 
-## Finish layers and clips
-
-What is left of the [layers and clips proposal](plans-completed/layer-visibility-proposal.md). All five phases are built and checked in the editor.
-
-- **Retake the user guide screenshots.** Most are from before phases 2 and 4. They show the Overlay section, the opening and closing cards, eye icons on the strip, **Override visibility**, Clip Cuts, and stem names in capitals, and the text page from before it was [split into four](plans-completed/text-layer-pages.md). Use the `update-user-guide` skill. Its scripts have been brought up to date but not run since, so expect to fix some. Rename `overlay-card.png` while there, in the guide and in the skill's scripts.
-
 ## Lyrics
 
 Lyrics are a text layer with one clip for each line. What is left is a quick way to get a song's words in and timed. From the [text layers plan](plans-completed/text-layers-plan.md). Ship the first two together, since pasted lyrics are little use until they are timed.

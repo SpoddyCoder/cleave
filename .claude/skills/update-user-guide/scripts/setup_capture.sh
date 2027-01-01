@@ -6,8 +6,8 @@
 # Presets, textures, models, and themes are symlinked from the real data
 # folder; the project's YAML is copied, so captures never touch the user's
 # project. The config keeps first-run steps done and the user's preferences,
-# but drops panel sizes, sides, theme, and UI scale so shots show the
-# defaults, sets an 1800 x 1080 window, and turns off the animated splash.
+# but drops panel sizes, sides, navigator choices, theme, and UI scale so shots
+# show the defaults, sets an 1800 x 1080 window, and turns off the animated splash.
 set -euo pipefail
 
 WORK=${1:?work dir}
@@ -51,7 +51,8 @@ src, dst = sys.argv[1:]
 cfg = yaml.safe_load(open(src)) or {}
 editor = cfg.setdefault("editor", {})
 for key in ("inspector_width", "help_width", "navigator_height", "timeline_height",
-            "navigator_side", "help_side", "theme", "ui_scale"):
+            "navigator_side", "help_side", "navigator_sections", "navigator_expand_click",
+            "preview_quality", "theme", "ui_scale"):
     editor.pop(key, None)
 editor["show_fps"] = False
 editor["animated_splash"] = False
@@ -75,15 +76,25 @@ data = yaml.safe_load(open(viz))
 data["render"]["layout"]["mode"] = "stack"
 data.setdefault("mixer", {})["audio_line"] = False
 data["layers"] = [layer for layer in data["layers"] if layer.get("stem") != "full_mix"]
-visualizers = [layer for layer in data["layers"] if layer["type"] == "visualizer"]
+visualizers = sorted(
+    (layer for layer in data["layers"] if layer["type"] == "visualizer"), key=lambda layer: layer["id"])
+# In slot order, and after the text and the Post-FX line: VIZ 1 to 4 are layer_1 to layer_4.
+data["layers"] = [layer for layer in data["layers"] if layer["type"] != "visualizer"] + visualizers
 for layer, opacity in zip(visualizers, (0.5, 0.6, 0.7, 1.0)):
     layer["opacity"] = opacity
     layer["follow_stem"] = True
-    layer.pop("baseline", None)
-    layer.pop("cues", None)
+    for key in ("baseline", "cues", "in_split", "placed", "placement", "preset_folder", "name", "colour", "effects"):
+        layer.pop(key, None)
+    layer.update(enabled=True, locked=False, blend_mode="colour",
+                 preset="presets-milkdrop-original/Geiss - Inkblot.milk")
     # A timer plays the list the same way on every run; projectM does not.
-    if layer.get("preset_switching") == "on":
-        layer["preset_switching_trigger"] = "timer"
+    layer.update(preset_switching="on", preset_switching_trigger="timer")
+# The credits as a new project has them, near enough.
+for layer in data["layers"]:
+    if layer["type"] == "text" and layer["clips"]:
+        layer["clips"][0].update(start=5.0, end=35.0)
+        for clip in layer["clips"]:
+            clip["look"]["animation"]["duration"] = 0.8
 yaml.safe_dump(data, open(viz, "w"), sort_keys=False)
 data = yaml.safe_load(open(project))
 data["song-markers"] = [

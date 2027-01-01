@@ -4,7 +4,7 @@
 
 **Text layers** put words on the video: the credits with the track title and artist, a label, a caption, or a few lines of lyrics. A new project starts with one, **Credits**, which shows the track title near the start of the song and the credits at the end.
 
-![Credits held on screen](images/overlay-card.png)
+![A text layer's page, with its credits held on the preview](images/text-layer.png)
 
 ## Text layers
 
@@ -36,7 +36,7 @@ Click a text layer's row in the navigator to open its own page, **Main**:
 
 | Main | What you set |
 | --- | --- |
-| General | Whether the text layer is on (off hides all its clips), its lock, **hold all text** (below), and its [**layer name**](#naming-text). |
+| General | Whether the text layer is on (off hides all its clips), its lock, **hold all text** (below), its [**layer name**](#naming-text), whether it is [on screen now](layers.md#is-a-layer-on-screen), and whether [Post-FX applies](#text-and-post-fx) to it. |
 | Clips | Every clip on the layer, with its start time and words. Click one to open [its own pages](#a-clips-pages). **Add clip** starts a new one at the playhead, or in the next gap when another clip is there. |
 
 The layer's **Style**, **Placement**, and **Animation** pages are for the whole layer. Opening one selects every clip on it, so a change goes to [all of them at once](#several-clips-at-once).

@@ -6,6 +6,18 @@ You don't need to read this guide cover to cover before starting. Open a song, p
 
 ![The Cleave editor](images/editor-overview.png)
 
+| | Area | What it shows |
+| --- | --- | --- |
+| 1 | **Menu bar** | Every command, from opening a song to changing your settings. |
+| 2 | **Transport bar** | Play, pause, and skip buttons, with the current time and bar. |
+| 3 | **Navigator** | The parts of your show: the Mixer, Split Screen, Layers, Timeline, and Post-FX. Click one to open its settings. |
+| 4 | **Inspector** | The settings of whatever you picked in the navigator or on the timeline. Here it is a clip. |
+| 5 | **Preview** | The video as it will look, playing live. |
+| 6 | **Help column** | What the highlighted item does, and the mouse actions and keys that work on it. H shows or hides it. |
+| 7 | **Timeline strip** | When each layer plays across the song, with a row for each layer and red lines where its sections start. |
+
+[Finding your way around](the-editor.md) covers each of these in more detail.
+
 ## Contents
 
 ### Start here
