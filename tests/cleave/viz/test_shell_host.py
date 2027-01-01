@@ -519,15 +519,15 @@ def test_marker_token_spans_follow_the_fitted_text() -> None:
 
 
 def test_navigator_title_names_project() -> None:
-    assert navigator_title("my-song", False, curating=False) == ("my-song", "")
+    assert navigator_title("my-song", False, curating=False) == ("Project: ", "my-song", "")
 
 
 def test_navigator_title_marks_unsaved_changes() -> None:
-    assert navigator_title("my-song", True, curating=False) == ("my-song", "*")
+    assert navigator_title("my-song", True, curating=False) == ("Project: ", "my-song", "*")
 
 
 def test_navigator_title_names_preset_curation() -> None:
-    assert navigator_title("my-song", True, curating=True) == ("Preset curation", "")
+    assert navigator_title("my-song", True, curating=True) == ("", "Preset curation", "")
 
 
 def test_page_toggle_buttons_draw_like_navigator_icons() -> None:

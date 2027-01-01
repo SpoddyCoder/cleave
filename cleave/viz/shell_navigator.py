@@ -10,13 +10,16 @@ from dataclasses import dataclass
 from imgui_bundle import imgui
 
 from cleave.layer_order import SPLIT_SCREEN
-from cleave.viz.commands import command_by_id
+from cleave.viz.commands import command_by_id, SAVE_ID
 from cleave.viz.config_pages import is_config_page
 from cleave.viz.drag_reorder import DRAG_LAYER
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.icon_button import icon_box, icon_columns, icon_gap
-from cleave.viz.imgui_icon_button import icon_button
-from cleave.viz.inspector_controls import run_inspector_command
+from cleave.viz.imgui_icon_button import box_button, icon_button
+from cleave.viz.inspector_controls import (
+    inspector_command_enabled,
+    run_inspector_command,
+)
 from cleave.viz.imgui_theme import (
     heading_font,
     padded_row_spacing_y,
@@ -58,7 +61,7 @@ from cleave.viz.navigator import (
     TWISTY_COLLAPSED,
     TWISTY_EXPANDED,
 )
-from cleave.viz.row_paint import RowState, row_band
+from cleave.viz.row_paint import paint_look, row_band, row_look, RowState
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
 from cleave.viz.scroll_follow import ScrollFollow, reveal_band
 from cleave.viz.shell_context import ShellContext, ShellFrame
@@ -84,6 +87,8 @@ from cleave.viz.title_bar import paint_title_bar, title_bar_gap
 
 _NAVIGATOR_ROWS = "##navigator-rows"
 _CURATION_TITLE = "Preset curation"
+_PROJECT_LABEL = "Project: "
+_SAVE_TOOLTIP = "Unsaved changes: click to save"
 # The button under the layer list in preset curation mode.
 _BACK_TO_EDITOR = "view.back_to_editor"
 
@@ -297,13 +302,15 @@ def selection_after_nav_collapse(
     return toggled_id
 
 
-def navigator_title(project_slug: str, dirty: bool, *, curating: bool) -> tuple[str, str]:
-    """The navigator's title and its unsaved mark: the project whose parts the
-    rows list, with ``*`` while it has unsaved changes. Preset curation works
-    outside the project, so it names the mode."""
+def navigator_title(
+    project_slug: str, dirty: bool, *, curating: bool
+) -> tuple[str, str, str]:
+    """The navigator's title as a label, a name, and an unsaved mark: the project
+    whose parts the rows list, with ``*`` while it has unsaved changes. Preset
+    curation works outside the project, so it names the mode, with no label."""
     if curating:
-        return _CURATION_TITLE, ""
-    return project_slug, "*" if dirty else ""
+        return "", _CURATION_TITLE, ""
+    return _PROJECT_LABEL, project_slug, "*" if dirty else ""
 
 
 def _rows_top_px() -> float:
@@ -312,11 +319,13 @@ def _rows_top_px() -> float:
     return PANEL_BORDER_PX + 2.0 * title_bar_gap() + row_band_side()
 
 
-def _draw_navigator_title(name: str, mark: str) -> None:
+def _draw_navigator_title(label: str, name: str, mark: str, can_save: bool) -> bool:
     """The title on an accent bar one padded row tall, placed as the inspector's.
 
     The bar is inset from the panel's sides by the space above it. A name
-    wider than its room is shortened, and keeps the unsaved *mark*.
+    wider than its room is shortened, and keeps the unsaved *mark*. With
+    *can_save*, the name and mark are a link, drawn as the inspector title's
+    breadcrumbs are. Returns whether it was pressed.
     """
     pos = imgui.get_window_pos()
     pad_x = imgui.get_style().window_padding.x
@@ -328,12 +337,29 @@ def _draw_navigator_title(name: str, mark: str) -> None:
     paint_title_bar(draw, pos.x + inset, y0, x1, y0 + side)
     text_x = pos.x + pad_x
     with heading_font():
-        room = x1 - text_x - imgui.calc_text_size(f"{mark} ").x
-        draw.add_text(
-            imgui.ImVec2(text_x, y0 + (side - imgui.get_text_line_height()) * 0.5),
-            packed_color(palette().on_accent),
-            fit_text_to_width(ImguiTextSizer(), name, int(room)) + mark,
-        )
+        text_y = y0 + (side - imgui.get_text_line_height()) * 0.5
+        color = packed_color(palette().on_accent)
+        draw.add_text(imgui.ImVec2(text_x, text_y), color, label)
+        name_x = text_x + imgui.calc_text_size(label).x
+        room = x1 - name_x - imgui.calc_text_size(f"{mark} ").x
+        text = fit_text_to_width(ImguiTextSizer(), name, int(room)) + mark
+        pressed = hovered = False
+        if can_save:
+            space_w = imgui.calc_text_size(" ").x
+            box_x = name_x - space_w * 0.5
+            box_w = min(x1 - box_x, imgui.calc_text_size(text).x + space_w)
+            if box_w >= 1.0:
+                box = (box_x, y0, box_w, side)
+                state = box_button("##navigator-title-save", box)
+                pressed, hovered = state.pressed, state.hovered
+                if hovered:
+                    paint_look(draw, box, row_look(RowState.LIT, bar=False))
+                    color = packed_color(palette().on_hover)
+        draw.add_text(imgui.ImVec2(name_x, text_y), color, text)
+    # Outside the heading font, which the tooltip would otherwise take.
+    if hovered:
+        show_tooltip(_SAVE_TOOLTIP)
+    return pressed
 
 
 def _begin_navigator_rows() -> bool:
@@ -561,13 +587,16 @@ class NavigatorPanel:
         nodes = frame.nav_nodes
         self._lit_id = self._ctx.controls.navigator.lit_row_id(nodes)
         self.row_rects = {}
-        _draw_navigator_title(
+        ctx = frame.command_ctx
+        if _draw_navigator_title(
             *navigator_title(
                 self._ctx.controls.cfg.project_slug,
-                frame.command_ctx.config_dirty,
+                ctx.config_dirty,
                 curating=self._shows_back_to_editor(),
-            )
-        )
+            ),
+            ctx.config_dirty and inspector_command_enabled(ctx, SAVE_ID),
+        ):
+            self._ctx.controls.prompt_save_changes()
         self._sized = self._content_height_px > 0
         # The rows alone: ``content_height_px`` adds the button below. Rows are
         # one band tall, so this holds even while the panel is too short to

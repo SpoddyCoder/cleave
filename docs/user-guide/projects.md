@@ -37,7 +37,7 @@ A new 6-stem project starts with six visualizers, one per stem. To change an exi
 
 ## Saving
 
-**File > Save** (Ctrl+S) saves the project. A `*` after the project name, in the navigator's title bar and the window title, marks unsaved changes, and Cleave asks before discarding them when you open another project or quit.
+**File > Save** (Ctrl+S) saves the project. A `*` after the project name, in the navigator's title bar and the window title, marks unsaved changes, and Cleave asks before discarding them when you open another project or quit. While the `*` shows, you can also click the project name in the navigator's title bar, then choose **Save**.
 
 ## Project settings
 

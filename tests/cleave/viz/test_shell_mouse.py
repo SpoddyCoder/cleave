@@ -798,6 +798,62 @@ def test_navigator_title_bar_sits_like_the_inspectors() -> None:
         assert nav and nav == insp
 
 
+def _click_navigator_title(controls) -> bool:
+    """Click the project name as it draws. Returns whether it drew as a link."""
+    from cleave.viz import shell_navigator
+    from cleave.viz.commands import command_context
+    from cleave.viz.shell_host import draw_shell_frame
+
+    boxes: list[tuple[float, float, float, float]] = []
+    real = shell_navigator.box_button
+
+    def record(item_id, box, **kwargs):
+        boxes.append(box)
+        return real(item_id, box, **kwargs)
+
+    with _host() as host, patch.object(shell_navigator, "box_button", record):
+        host.context.controls = controls
+        host.imgui.display_size = (1280, 720)
+
+        def frame() -> None:
+            draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
+
+        frame()
+        frame()
+        if not boxes:
+            return False
+        x, y, w, h = boxes[-1]
+        pos = (int(x + w / 2), int(y + h / 2))
+        host.process_event(_motion(pos))
+        frame()
+        frame()
+        assert requested_pointer() is PointerShape.HAND
+        host.process_event(_button(pygame.MOUSEBUTTONDOWN, pos))
+        frame()
+        host.process_event(_button(pygame.MOUSEBUTTONUP, pos))
+        frame()
+    return True
+
+
+def test_click_on_an_unsaved_project_name_asks_to_save() -> None:
+    controls = make_controls(("layer_1",))
+    controls.session.layers["layer_1"].opacity_pct -= 10
+    assert controls.config_dirty
+    assert _click_navigator_title(controls)
+    view = controls.modal_host.view_state()
+    assert view is not None and view.message == "Save project"
+    assert controls.config_dirty
+    controls.modal_host.activate_option(0)
+    assert not controls.config_dirty
+
+
+def test_project_name_is_no_link_when_there_is_nothing_to_save() -> None:
+    controls = make_controls(("layer_1",))
+    assert not controls.config_dirty
+    assert not _click_navigator_title(controls)
+    assert not controls.modal_host.active
+
+
 def test_navigator_height_follows_rows_opened_before_the_next_draw() -> None:
     from cleave.viz.commands import command_context
     from cleave.viz.shell_host import draw_shell_frame

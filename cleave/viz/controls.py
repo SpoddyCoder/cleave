@@ -1014,6 +1014,19 @@ class TuningControls:
             banner=Logo.FULL,
         )
 
+    def prompt_save_changes(self) -> None:
+        """Ask whether to save, from a click on the navigator's title. Ctrl+S
+        and File > Save do not ask (``prompt_save_config``)."""
+        if self.session.solo_slot is not None:
+            return
+        self.stop_take()
+        self._modal_host.prompt_confirm(
+            "Save project",
+            "Save",
+            self.prompt_save_config,
+            body=f"Save the changes to {self.cfg.project_slug}?",
+        )
+
     def prompt_save_config(self) -> None:
         if self.session.solo_slot is not None:
             return
