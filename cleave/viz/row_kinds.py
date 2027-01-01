@@ -124,6 +124,7 @@ class RowKind(Enum):
     TEXT_CLIP_END = auto()
     TEXT_CLIP_ADD = auto()
     TEXT_CLIP_PICK_ALL = auto()
+    TEXT_CLIP_FILL = auto()
     TEXT_CLIP_DELETE = auto()
     POST_FX_HEADER = auto()
     POST_FX_LOCKED = auto()

@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from cleave.text_layers import (
     add_text_clip,
+    fill_text_clip,
     look_for_new_clip,
+    lyric_lines,
+    lyric_room,
     move_text_clips,
     ordered_clips,
     paste_text_clip,
@@ -206,3 +211,39 @@ def test_a_title_of_only_spaces_is_none() -> None:
     plain = text_clip(0.0, 1.0, "one")
     (blank,) = set_text_clip_title((plain,), plain, " \n")
     assert blank.title == ""
+
+
+def test_lyrics_leave_out_blank_lines_and_section_headings() -> None:
+    text = "[Verse 1]\r\n one\ttwo \n\n \u200b\n[Chorus]\n(oh) [x2]\n"
+    assert lyric_lines(text) == ("one two", "(oh) [x2]")
+    assert lyric_lines(" \n[Intro]") == ()
+
+
+def test_filling_a_clip_shares_its_time_between_the_lines() -> None:
+    wide = replace(text_clip(5.0, 8.0, "old"), title="Name")
+    filled = fill_text_clip((B, wide, C), wide, ("x", "y", "z"))
+    assert [(c.start, c.end, c.body, c.title) for c in filled[1:4]] == [
+        (5.0, 6.0, "x", ""),
+        (6.0, 7.0, "y", ""),
+        (7.0, 8.0, "z", ""),
+    ]
+    assert (filled[0], filled[-1]) == (B, C)
+    assert all(c.look == wide.look for c in filled[1:4])
+
+
+def test_filled_lines_touch_and_keep_the_ends_of_the_clip() -> None:
+    clip = text_clip(1.23456, 11.23456, "old")
+    filled = fill_text_clip((clip,), clip, tuple("abcdefg"))
+    assert (filled[0].start, filled[-1].end) == (clip.start, clip.end)
+    assert all(a.end == b.start for a, b in zip(filled, filled[1:]))
+
+
+def test_a_clip_takes_a_line_for_each_second() -> None:
+    # 0.1 + 3.0 is a rounding error over 3 seconds, and 2.3 to 5.3 one under.
+    for start in (0.1, 2.3):
+        clip = text_clip(start, start + 3.0, "old")
+        assert lyric_room(clip) == 3
+        assert len(fill_text_clip((clip,), clip, ("a", "b", "c"))) == 3
+        assert fill_text_clip((clip,), clip, ("a", "b", "c", "d")) == (clip,)
+        assert fill_text_clip((clip,), clip, ()) == (clip,)
+    assert lyric_room(text_clip(1.0, 1.9, "old")) == 0

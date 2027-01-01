@@ -15,7 +15,7 @@ on a clip that butts the next one or runs to the song end. With several
 clips selected, ``clip_group_menu_entries`` lists only the items that act on
 all of them: Split at playhead, Cut in, Cut out, and Delete clips.
 ``clipboard_entries`` adds Cut, Copy, Duplicate, and Paste here, for layer and
-text clips. ``text_clip_menu_entries`` is the text row's list: Edit text in place of the presets and cuts, which words do not have.
+text clips. ``text_clip_menu_entries`` is the text row's list: Edit text and Fill with lyrics in place of the presets and cuts, which words do not have.
 """
 
 from __future__ import annotations
@@ -43,6 +43,7 @@ from cleave.viz.context_menu import (
 )
 from cleave.viz.preset_schedule import label_at, row_labels, row_presets
 from cleave.viz.take_waits import EDIT_CLIPS, take_hint
+from cleave.viz.text_layer_controls import fill_refusal
 from cleave.viz.timeline_clip_edits import (
     ClipEditor,
     cut_out_unavailable_hint,
@@ -415,6 +416,7 @@ def text_clip_menu_entries(
     playhead_sec: Callable[[], float],
     split_at_playhead: Callable[[], None],
     edit_words: Callable[[str], None],
+    fill: Callable[[str], None],
     split_t: float | None = None,
 ) -> tuple[ContextMenuEntry, ...]:
     """Items for the text row *key*'s selected clips, or () when it has none."""
@@ -430,6 +432,14 @@ def text_clip_menu_entries(
     ):
         split_hint = "Move the playhead inside a selected clip"
     several = len(targets) > 1
+    fill_hint = edit_hint or fill_refusal(targets[0][1], several=several)
+    fill_item = ContextMenuItem(
+        id="timeline.clip.fill_lyrics",
+        label="Fill with lyrics\u2026",
+        run=lambda: fill(layer_id),
+        enabled=fill_hint is None,
+        hint=fill_hint,
+    )
     delete = ContextMenuItem(
         id="timeline.clip.delete",
         label="Delete clips…" if several else "Delete clip…",
@@ -440,6 +450,7 @@ def text_clip_menu_entries(
     )
     if several:
         return (
+            fill_item,
             ContextMenuItem(
                 id="timeline.clip.split",
                 label="Split at playhead",
@@ -468,6 +479,7 @@ def text_clip_menu_entries(
             enabled=edit_hint is None,
             hint=edit_hint,
         ),
+        fill_item,
         ContextMenuItem(
             id="timeline.clip.go_to",
             label="Go to clip start",

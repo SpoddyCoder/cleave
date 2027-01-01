@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -43,7 +44,7 @@ PROGRESS_PANEL_MIN_BASE = 420
 
 TEXT_BUTTON_LABELS = ("Confirm", "Cancel")
 EDITING_HINT = "Press Enter to confirm or ESC to cancel"
-# For a dialog with several fields. It stays up while nothing is
+# For a dialog with labelled fields. It stays up while nothing is
 # being typed, so the dialog holds still.
 FIELDS_HINT = "Press Tab to move, Enter to confirm, or ESC to cancel"
 CARET_WIDTH = 2
@@ -524,10 +525,38 @@ def text_cta_lines(state: ModalViewState) -> tuple[str, ...]:
     return (cta,)
 
 
+def text_intro_lines(
+    measure: TextMeasure, state: ModalViewState, *, screen_w: int
+) -> list[str]:
+    """What a text dialog is for, drawn above its fields."""
+    if state.body is None:
+        return []
+    return message_lines(measure, state.body, screen_w=screen_w)
+
+
+def text_info_lines(
+    measure: TextMeasure, state: ModalViewState, *, screen_w: int
+) -> list[str]:
+    """What the text in a dialog's fields will do, drawn under them."""
+    if state.text_info is None:
+        return []
+    return message_lines(measure, state.text_info, screen_w=screen_w)
+
+
+def _text_notes_height(
+    measure: TextMeasure, state: ModalViewState, *, line_gap: int, screen_w: int
+) -> int:
+    """What the lines above and under a text dialog's fields take."""
+    stride = measure.get_linesize() + line_gap
+    intro = text_intro_lines(measure, state, screen_w=screen_w)
+    info = text_info_lines(measure, state, screen_w=screen_w)
+    return (len(intro) + len(info)) * stride + (panel_pad_y() if intro else 0)
+
+
 def text_error_line(state: ModalViewState) -> str | None:
-    error = state.error
-    if error:
-        return error
+    """Why Confirm did nothing, unless the dialog's info line says so already."""
+    if state.error and state.error != state.text_info:
+        return state.error
     return None
 
 
@@ -569,13 +598,37 @@ def text_max_field_lines(
     return max(1, (max_field_h + line_gap) // stride)
 
 
+@dataclass(frozen=True)
+class TextScroll:
+    """Where a field was scrolled to when it was last drawn, and the text and
+    caret it showed. While those stay the same, so does the scroll."""
+
+    first_line: int
+    draft: str
+    caret_index: int
+
+    def first_shown(self, field: TextFieldView, caret_line: int, count: int) -> int:
+        """The first of *count* lines to show now: moved only as far as it
+        takes to show the caret, once that or the text has changed."""
+        if (self.draft, self.caret_index) == (field.draft, field.caret_index):
+            return self.first_line
+        return max(caret_line - count + 1, min(caret_line, self.first_line))
+
+
 def visible_field_lines(
-    lines: list[str], caret_line: int, max_lines: int | None
+    lines: list[str],
+    caret_line: int,
+    max_lines: int | None,
+    first_line: int | None = None,
 ) -> tuple[list[str], int]:
+    """The lines that show, and the caret's line among them. They start at
+    *first_line*, or by default as early as shows the caret."""
     if max_lines is None or len(lines) <= max_lines:
         return lines, max(0, min(caret_line, max(0, len(lines) - 1)))
     caret_line = max(0, min(caret_line, len(lines) - 1))
-    start = max(0, min(caret_line - max_lines + 1, len(lines) - max_lines))
+    if first_line is None:
+        first_line = caret_line - max_lines + 1
+    start = max(0, min(first_line, len(lines) - max_lines))
     return lines[start : start + max_lines], caret_line - start
 
 
@@ -604,7 +657,8 @@ def single_line_scroll_x(
 @dataclass(frozen=True)
 class TextBlock:
     """A text field as drawn: its wrapped ``lines``, and the ``visible`` ones
-    from ``first_line``. ``caret`` is the visible line and column it is on."""
+    from ``first_line``. ``caret`` is the line, counted from the first visible
+    one, and column it is on; the wheel can scroll that line out of view."""
 
     field: TextFieldView
     lines: tuple[str, ...]
@@ -640,13 +694,17 @@ def text_blocks(
     line_gap: int,
     screen_w: int,
     screen_h: int | None,
+    scrolls: Mapping[int, TextScroll] | None = None,
 ) -> tuple[TextBlock, ...]:
-    """The dialog's fields, sharing the height it may take."""
+    """The dialog's fields, sharing the height it may take. *scrolls* is where
+    each was scrolled to, by index."""
     line_h = measure.get_linesize()
     fields = state.text_fields or (
         TextFieldView(0, "", state.draft or "", state.single_line, state.caret_index),
     )
-    extra_h = 0
+    extra_h = _text_notes_height(
+        measure, state, line_gap=line_gap, screen_w=screen_w
+    )
     if state.text_fields:
         extra_h += text_fields_overhead(fields, line_h, line_gap)
     room = text_max_field_lines(
@@ -670,7 +728,21 @@ def text_blocks(
         lines = text_field_lines(measure, field, screen_w=screen_w)
         line, column = caret_line_column(field.draft, lines, field.caret_index)
         line = max(0, min(line, len(lines) - 1))
-        visible, visual = visible_field_lines(lines, line, room)
+        count = room
+        if field.box_lines is not None:
+            count = field.box_lines if room is None else min(room, field.box_lines)
+        scroll = None if scrolls is None else scrolls.get(field.index)
+        visible, visual = visible_field_lines(
+            lines,
+            line,
+            count,
+            None
+            if scroll is None or count is None
+            else scroll.first_shown(field, line, count),
+        )
+        shown = len(visible)
+        if field.box_lines is not None and count is not None:
+            shown = count
         blocks.append(
             TextBlock(
                 field,
@@ -678,7 +750,7 @@ def text_blocks(
                 tuple(visible),
                 line - visual,
                 (visual, column),
-                lines_block_height(len(visible), line_h, line_gap),
+                lines_block_height(shown, line_h, line_gap),
             )
         )
     return tuple(blocks)
@@ -707,6 +779,9 @@ def measure_text_panel(
     field_w = min(field_w + CARET_WIDTH, wrap_w)
     fields_h = sum(block.height for block in blocks)
     if state.text_fields:
+        if any(field.box_lines is not None for field in state.text_fields):
+            # A box that scrolls stays one size as its text changes.
+            field_w = wrap_w
         field_w += text_box_pad() * 2
         label_w = max(
             measure.size(text)[0]
@@ -730,7 +805,15 @@ def measure_text_panel(
     content_w = max(cta_w, field_w, buttons_w)
     if error_line is not None:
         content_w = max(content_w, min(measure.size(error_line)[0], wrap_w))
+    notes = (
+        *text_intro_lines(measure, state, screen_w=screen_w),
+        *text_info_lines(measure, state, screen_w=screen_w),
+    )
+    content_w = max(content_w, *(measure.size(line)[0] for line in notes), 0)
     content_h = cta_h + section_gap + fields_h + section_gap + buttons_h
+    content_h += _text_notes_height(
+        measure, state, line_gap=line_gap, screen_w=screen_w
+    )
     if error_line is not None:
         content_h += line_h + line_gap
     return (

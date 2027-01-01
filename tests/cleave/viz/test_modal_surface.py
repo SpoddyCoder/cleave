@@ -1422,3 +1422,60 @@ def test_a_choice_field_draws_in_the_panel_and_opens_its_list() -> None:
         surface.view = dialog.view_state()
         _idle(host, surface)
         assert len(surface.choice_list_rows) == 4
+
+
+# --- a box that scrolls
+
+
+def _box(text: str) -> ModalHost:
+    host = ModalHost()
+    host.prompt_text_fields(
+        "Lyrics",
+        (TextField("lyrics", text, box_lines=5),),
+        lambda _answer: None,
+        body="What to type here.",
+        info=lambda answer: f"{len(answer[0].splitlines())} lines",
+    )
+    return host
+
+
+def _shown(host: object, dialog: ModalHost, placement: ModalPlacement, *, wheel: float = 0.0):
+    """The box's first line and the dialog's size, drawn with the wheel turned."""
+    surface = ModalSurface(dialog.view_state(), ImGuiTextMeasure(), placement=placement)
+    _idle(host, surface)
+    block = surface._text_field_hits[0].block
+    if wheel:
+        rect = surface._text_field_hits[0].rect
+        _pointer(host, surface, rect_center(rect), click=False)
+        imgui.get_io().add_mouse_wheel_event(0.0, wheel)
+        _pointer(host, surface, rect_center(rect), click=False)
+    return block.first_line, surface.panel_rect[2:]
+
+
+def test_a_scrolling_box_keeps_its_size_and_follows_the_wheel_then_the_caret() -> None:
+    dialog = _box("")
+    placement = ModalPlacement()
+    with headless_shell_host() as host:
+        _, size = _shown(host, dialog, placement)
+        dialog.handle_text_input("\n".join(f"line {n}" for n in range(20)))
+        assert _shown(host, dialog, placement) == (15, size)
+        _shown(host, dialog, placement, wheel=1.0)
+        assert _shown(host, dialog, placement) == (12, size)
+        # A click on a line that shows leaves the box where it is.
+        dialog.focus_text_field(dialog.view_state().draft.index("line 13"))
+        assert _shown(host, dialog, placement) == (12, size)
+        dialog.focus_text_field(0)
+        assert _shown(host, dialog, placement) == (0, size)
+
+
+def test_instructions_and_info_fit_inside_the_dialog() -> None:
+    dialog = _box("one\ntwo")
+    with headless_shell_host() as host:
+        surface = ModalSurface(dialog.view_state(), ImGuiTextMeasure())
+        _idle(host, surface)
+        _, top, _, height = surface.panel_rect
+        box, button = surface._text_field_hits[0].press_rect, surface.text_button_rects[0]
+        line_h = ImGuiTextMeasure().get_linesize()
+        assert box[1] - top > line_h * 3
+        assert button[1] - (box[1] + box[3]) > line_h
+        assert button[1] + button[3] <= top + height

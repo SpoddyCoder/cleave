@@ -19,7 +19,7 @@ Contents:
 
 ### Lyrics
 
-Paste a song's words onto a text layer, one clip for each line, then tap along to time them. The details are in [todos.md](todos.md#lyrics).
+Tap along to the song to time lyrics, one clip for each line. The details are in [todos.md](todos.md#lyrics).
 
 ---
 

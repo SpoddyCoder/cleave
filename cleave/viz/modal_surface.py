@@ -46,6 +46,7 @@ from cleave.viz.modal import (
 from cleave.viz.modal_layout import (
     CARET_WIDTH,
     TextBlock,
+    TextScroll,
     TEXT_BUTTON_LABELS,
     TextMeasure,
     banner_size,
@@ -84,6 +85,8 @@ from cleave.viz.modal_layout import (
     single_line_scroll_x,
     text_cta_lines,
     text_error_line,
+    text_info_lines,
+    text_intro_lines,
     text_blocks,
     text_box_pad,
     title_bar_bottom,
@@ -289,6 +292,10 @@ def text_field_wrap(display_w: int) -> Callable[[str], list[str]]:
         return lines if lines else [""]
 
     return wrap_draft
+
+
+# Lines a text field scrolls for each notch of the wheel.
+_TEXT_WHEEL_LINES = 3
 
 
 def _packed(role: _Role, alpha: float = 1.0) -> int:
@@ -923,7 +930,8 @@ def dialog_left(area: tuple[int, int], screen_w: int, width: int) -> int:
 
 
 class ModalPlacement:
-    """Where an open dialog sits, kept across frames so it holds still.
+    """Where an open dialog sits, and what its text fields are scrolled to,
+    kept across frames so it holds still.
 
     A dialog opens centred top to bottom. While it stays open (the same ``serial``, on the
     same screen) its width never shrinks, and its top edge stays put, so
@@ -935,6 +943,7 @@ class ModalPlacement:
         self._key: tuple[int, int, int] | None = None
         self._width = 0
         self._top = 0
+        self.text_scrolls: dict[int, TextScroll] = {}
 
     def place(
         self, serial: int, screen: tuple[int, int], size: tuple[int, int]
@@ -946,6 +955,7 @@ class ModalPlacement:
         if key != self._key:
             self._key = key
             self._width = width
+            self.text_scrolls = {}
             self._top = max(0, (screen_h - height) // 2)
         self._width = min(max(self._width, width), screen_w)
         top = min(self._top, max(0, screen_h - height))
@@ -1220,6 +1230,7 @@ class ModalSurface:
         content_w = panel_w - panel_pad_x() * 2
         y = oy + panel_pad_y()
         draw = imgui.get_window_draw_list()
+        stride = line_h + line_gap
 
         cta = text_cta_lines(view)
         y = _draw_title_bar(
@@ -1232,6 +1243,12 @@ class ModalSurface:
             line_gap,
             clip_w=content_w,
         )
+        intro = text_intro_lines(measure, view, screen_w=screen_w)
+        if intro:
+            y += panel_pad_y()
+            for index, line in enumerate(intro):
+                _text(draw, x, y + index * stride, line, palette().value)
+            y += len(intro) * stride
         for line in cta[1:]:
             y += panel_pad_y()
             with _clipped(draw, (x, y, content_w, line_h)):
@@ -1241,7 +1258,12 @@ class ModalSurface:
 
         error = text_error_line(view)
         blocks = text_blocks(
-            measure, view, line_gap=line_gap, screen_w=screen_w, screen_h=screen_h
+            measure,
+            view,
+            line_gap=line_gap,
+            screen_w=screen_w,
+            screen_h=screen_h,
+            scrolls=None if self._placement is None else self._placement.text_scrolls,
         )
         hits: list[_TextFieldHit] = []
         for index, block in enumerate(blocks):
@@ -1262,7 +1284,14 @@ class ModalSurface:
             )
             hits.append(hit)
         self._text_field_hits = tuple(hits)
+        if self._placement is not None:
+            for block in blocks:
+                self._scroll_text(block, block.first_line)
 
+        for line in text_info_lines(measure, view, screen_w=screen_w):
+            y += line_gap
+            _text(draw, x, y, line, palette().highlight)
+            y += line_h
         if error is not None:
             y += line_gap
             with _clipped(draw, (x, y, content_w, line_h)):
@@ -1278,6 +1307,15 @@ class ModalSurface:
             y=y,
             line_h=line_h,
         )
+
+    def _scroll_text(self, block: TextBlock, first_line: int) -> None:
+        """Show *block*'s field from *first_line* until its text or caret changes."""
+        if self._placement is not None:
+            field = block.field
+            last = len(block.lines) - len(block.visible)
+            self._placement.text_scrolls[field.index] = TextScroll(
+                max(0, min(first_line, last)), field.draft, field.caret_index
+            )
 
     def _draw_text_choice(
         self,
@@ -1328,7 +1366,7 @@ class ModalSurface:
         line_gap: int,
     ) -> tuple[_TextFieldHit, int]:
         """One field from *at* (x, y, width), with its label and box when the
-        dialog has several. Returns it and the y under it."""
+        dialog labels them. Returns it and the y under it."""
         view = self.view
         measure = self.measure
         line_h = measure.get_linesize()
@@ -1385,7 +1423,7 @@ class ModalSurface:
             for index, line in enumerate(visible):
                 line_y = y + index * (line_h + line_gap)
                 _text(draw, x - scroll_x, line_y, line, palette().value)
-            if active and view.caret_visible:
+            if active and view.caret_visible and 0 <= visual_caret < len(visible):
                 caret_text = visible[visual_caret]
                 column = max(0, min(caret_col, len(caret_text)))
                 caret_x = x + measure.size(caret_text[:column])[0] - scroll_x
@@ -1498,6 +1536,10 @@ class ModalSurface:
             None,
         )
         button = _index_at(self.text_button_rects, x, y)
+        wheel = imgui.get_io().mouse_wheel
+        if field is not None and wheel:
+            step = -_TEXT_WHEEL_LINES if wheel > 0 else _TEXT_WHEEL_LINES
+            self._scroll_text(field.block, field.block.first_line + step)
         if clicked and self._record_form_click(x, y):
             return
         if field is not None:

@@ -174,6 +174,7 @@ def timeline_row_menu_entries(
                     actions.playhead_sec,
                     actions.split_at_playhead,
                     actions.text_layers.prompt_clip_text,
+                    actions.text_layers.prompt_fill,
                     split_t,
                 )
                 if clip

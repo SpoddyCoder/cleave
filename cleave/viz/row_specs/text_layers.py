@@ -672,6 +672,20 @@ SPECS: dict[RowKind, RowSpec] = {
         # Selecting clips changes nothing.
         blocked_by_section_lock=False,
     ),
+    RowKind.TEXT_CLIP_FILL: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Fill with lyrics…",
+        present_style=RowPresentStyle.FULL_LINE,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Fill With Lyrics",
+        help_entries=(("Enter", "type or paste the lines"),),
+        help_description=(
+            "Turns this clip into a run of clips, one for each line you type or paste. Make the clip as long as the verse first: the lines share its time equally, at least 1 second each, and keep its look and place.",
+            "The box starts with the clip's own body, so a clip that already holds several lines can be split as it is.",
+        ),
+        parent_group="text_layer",
+        blocked_by_section_lock=True,
+    ),
     RowKind.TEXT_CLIP_DELETE: RowSpec(
         affordance=RowAffordance.COMMAND,
         panel_label="Delete clip…",

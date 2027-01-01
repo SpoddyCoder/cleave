@@ -50,7 +50,7 @@ Click a clip in the layer's list, or on the [strip](#text-on-the-strip), to open
 | Page | Heading | What you set |
 | --- | --- | --- |
 | Main | Text | The clip's **title** and **body**. Fill in either one, or both. |
-| Main | Timing | When the clip starts and ends. **Add clip** and **Delete clip**, which asks first, are at the bottom of the page. |
+| Main | Timing | When the clip starts and ends. **Add clip**, [**Fill with lyrics**](#filling-a-clip-with-lyrics), and **Delete clip**, which asks first, are at the bottom of the page. |
 | Style | Title | The title's colour, background, font, size, and, with a body too, the gap between them. It shows while the clip has a title. |
 | Style | Body | The body's colour, background, font, and size, and **align**: which side the lines, and the title, line up on. It shows while the clip has a body; with only a title, **align** is under Title. |
 | Style | Background, Border | The panel behind the words. While you set the border, the outline and handles on the preview hide so you can see it; point at the text to bring them back. |
@@ -132,6 +132,23 @@ A new project has one text layer, **Credits**, in the bottom left. It has two cl
 
 A clip that does not fit is left out: a song under 65 seconds has no Credits clip, and one under 35 seconds starts with an empty layer. Both clips start in the same look and place. To put the opening title in the middle, say, select that clip and drag it there; the closing credits stay where they are.
 
+## Filling a clip with lyrics
+
+To put a verse on screen a line at a time, make one clip as long as the verse, then let Cleave split it:
+
+1. Add a clip where the verse starts, and drag its end to where the verse finishes.
+2. Set its [style, place, and animation](#a-clips-pages). Every line will match it.
+3. Right-click the clip on the [strip](#text-on-the-strip) and choose **Fill with lyrics**, or use the button at the bottom of the clip's own page.
+4. Type or paste the words, one line for each clip, then choose **Confirm**. Shift+Enter starts a new line.
+
+The lines share the clip's time equally, one straight after another. Blank lines and headings in square brackets, such as `[Chorus]`, are skipped. A note under the box says how many lines there are and how long each will be on screen, and whether the clip's font lacks any of their [letters](#letters-and-symbols). Each line needs at least 1 second, so for more lines make the clip longer first, or fill a clip for each half of the verse.
+
+If the clip already has a body, the box starts with it, so you can split a clip that holds several lines without typing them again. A title is removed, since it would repeat on every line.
+
+The new clips are all selected, ready to [restyle or move together](#several-clips-at-once). To fit the lines to the singing, drag the join between two of them on the strip. Ctrl+Z brings back the one clip.
+
+An equal split is a good start when the clip covers whole bars: four lines over eight bars get two bars each. Turn on [snapping](timeline.md#snapping) before you drag the clip's ends to make that easy.
+
 ## Placing text
 
 With any page of a text layer or its clips open, drag the text on the preview. This moves the one clip on show, or [every selected clip](#several-clips-at-once). The outline and handles go while the song plays through another clip of the layer; pause, or select the clip that is playing, to get them back. It works like a [placed visualizer](layers.md#drag-it-on-the-preview), with these differences:
@@ -183,6 +200,7 @@ Each text layer has a row on the [timeline strip](timeline.md#reading-the-strip)
 | --- | --- |
 | Add a clip | Double-click a gap, or right-click it and choose Add clip here, then type a title, a body, or both. It takes the look and place of the clip before it. Point at a gap for a reminder. |
 | Change a clip's title or body | Double-click it, or right-click it, then **Edit text**. |
+| Turn it into a clip for each line of a verse | Right-click it, then [**Fill with lyrics**](#filling-a-clip-with-lyrics). |
 | Move it, or change when it starts or ends | Drag it, or drag either end. |
 | Split it at the playhead | Ctrl+K. Both halves keep the title, body, and look. |
 | Delete it | Press Delete, then confirm. |

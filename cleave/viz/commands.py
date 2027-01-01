@@ -749,6 +749,11 @@ def _run_add_text_clip(controls: TuningControls) -> None:
     controls.add_text_clip(text_key_of(controls.shell_focus.selected_id) or "")
 
 
+def _run_fill_text_clip(controls: TuningControls) -> None:
+    item = text_key_of(controls.shell_focus.selected_id)
+    controls.text_layers.prompt_fill(text_layer_id_of(item) or "")
+
+
 def _run_delete_text_clip(controls: TuningControls) -> None:
     controls.delete_text_clip(text_key_of(controls.shell_focus.selected_id) or "")
 
@@ -1282,6 +1287,18 @@ _ADD_TEXT_CLIP = _waits(
         kind="command",
         enabled=_text_clips_enabled,
         run=_when_enabled(_text_shown, _run_add_text_clip),
+        locked=lambda ctx: ctx.text_clips_lock is not None,
+        lock_reason=lambda ctx: ctx.text_clips_lock,
+    ),
+)
+_FILL_TEXT_CLIP = _waits(
+    EDIT_CLIPS,
+    Command(
+        id="text_layer.fill_lyrics",
+        label="Fill with lyrics…",
+        kind="command",
+        enabled=_text_clips_enabled,
+        run=_when_enabled(_text_shown, _run_fill_text_clip),
         locked=lambda ctx: ctx.text_clips_lock is not None,
         lock_reason=lambda ctx: ctx.text_clips_lock,
     ),
@@ -2042,6 +2059,7 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _DELETE,
     _DELETE_TEXT_LAYER,
     _ADD_TEXT_CLIP,
+    _FILL_TEXT_CLIP,
     _DELETE_TEXT_CLIP,
     _GENERATE,
     _FILL_ALL_ROWS,

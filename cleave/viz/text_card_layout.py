@@ -9,6 +9,7 @@ or session imports.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -35,6 +36,30 @@ def card_font(block: TextBlockConfig, px: int, *, bold: bool) -> pygame.font.Fon
     if not pygame.font.get_init():
         pygame.font.init()
     return pygame.font.SysFont(block.font, px, bold=bold)
+
+
+# No font has this character, so it draws as the font's missing character box.
+_NO_CHARACTER = "\U0010ffff"
+
+
+def missing_characters(text: str, font: str) -> str:
+    """The characters of *text* that *font* draws as a box, each once."""
+    if not pygame.font.get_init():
+        pygame.font.init()
+    sample = pygame.font.SysFont(font, 24)
+
+    def drawn(character: str) -> tuple[tuple[int, int], bytes]:
+        surface = sample.render(character, True, (255, 255, 255), (0, 0, 0))
+        return surface.get_size(), pygame.image.tobytes(surface, "RGB")
+
+    box = drawn(_NO_CHARACTER)
+    return "".join(
+        character
+        for character in dict.fromkeys(text)
+        if not character.isspace()
+        and not unicodedata.category(character).startswith("C")
+        and drawn(character) == box
+    )
 
 
 @dataclass(frozen=True)

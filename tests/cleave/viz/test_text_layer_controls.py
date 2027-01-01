@@ -1613,3 +1613,108 @@ def test_a_drag_stops_at_the_rule_between_text_and_visualizers(
         release()
     finally:
         imgui.destroy_context(imgui_context)
+
+
+# --- fill with lyrics
+
+
+def _fill(controls: TuningControls) -> None:
+    run_inspector_command(controls, "text_layer.fill_lyrics")
+
+
+def test_filling_a_clip_with_lyrics_is_one_step_and_selects_the_lines(controls) -> None:
+    put_text_layers(controls.session, [text_layer(replace(TITLED, body="Text"), FAR)])
+    _open(controls)
+    before = _layers(controls)[0].clips
+    _fill(controls)
+    view = controls.modal_host.view_state()
+    assert view.draft == ""
+    assert "title is removed" in view.body
+    controls.modal_host.handle_text_input("[Verse]\nfirst\n\nsecond")
+    assert controls.modal_host.view_state().text_info == "2 lines, 1.0 seconds each"
+    controls.modal_host.activate_text_button(0)
+    assert _said(_layers(controls)[0]) == [
+        (1.0, 2.0, "first", ""),
+        (2.0, 3.0, "second", ""),
+        (20.0, 25.0, "far", ""),
+    ]
+    selection = controls.session.timeline.clip_selection
+    assert selection.on_slot("text_layer:text_1") == (1.0, 2.0)
+    assert selection.anchor == ("text_layer:text_1", 1.0)
+    controls.undo()
+    assert _layers(controls)[0].clips == before
+
+
+def test_lyrics_start_from_the_clips_own_lines_and_cancel_keeps_it(controls) -> None:
+    clip = replace(ONE, body="a\nb")
+    put_text_layers(controls.session, [text_layer(clip)])
+    _open(controls)
+    _fill(controls)
+    view = controls.modal_host.view_state()
+    assert view.draft == "a\nb" and view.selection == (0, 3)
+    assert "title" not in view.body
+    controls.modal_host.activate_text_button(1)
+    assert _layers(controls)[0].clips == (clip,)
+    assert controls.edit_history.undo_label is None
+
+
+def test_lyrics_need_a_second_a_line(controls) -> None:
+    put_text_layers(controls.session, [text_layer(ONE)])
+    _open(controls)
+    _fill(controls)
+    host = controls.modal_host
+    for words, error in (
+        ("a\nb\nc", "3 lines, but this clip has room for 2 lines. "),
+        ("[Chorus]\n", "Type or paste at least one line"),
+    ):
+        _type(controls, words)
+        assert host.active
+        view = host.view_state()
+        assert view.error == view.text_info
+        assert view.error.startswith(error)
+    assert _layers(controls)[0].clips == (ONE,)
+    _type(controls, "a\nb")
+    assert not host.active
+    assert len(_layers(controls)[0].clips) == 2
+
+
+def test_lyrics_say_when_the_font_lacks_a_character(controls) -> None:
+    clip = replace(ONE, look=with_font(ONE.look, "dejavusansmono"))
+    put_text_layers(controls.session, [text_layer(clip)])
+    _open(controls)
+    _fill(controls)
+    host = controls.modal_host
+    host.handle_text_input("caf\u00e9")
+    assert host.view_state().text_info == "1 line, 2.0 seconds"
+    host.handle_text_input(" \u6b4c")
+    assert "1 character is missing" in host.view_state().text_info
+
+
+@pytest.mark.parametrize("why", ("several", "short", "locked", "timeline"))
+def test_lyrics_are_refused_with_a_reason(controls, why) -> None:
+    short = text_clip(1.0, 1.5, "one")
+    put_text_layers(
+        controls.session, [text_layer(short if why == "short" else ONE, FAR)]
+    )
+    _open(controls)
+    if why == "several":
+        controls.text_layers.select_all_clips("text_1")
+    elif why == "locked":
+        lock_text(controls.session)
+    elif why == "timeline":
+        controls.session.timeline.locked = True
+    _fill(controls)
+    assert not controls.modal_host.active
+    said = controls.notification_active().message
+    assert said.startswith(
+        {
+            "several": "Select one clip",
+            "short": "Make the clip at least 1 second",
+            "locked": "Unlock ",
+            "timeline": "Unlock the timeline",
+        }[why]
+    )
+
+
+def with_font(look, font: str):
+    return replace(look, body=replace(look.body, font=font))

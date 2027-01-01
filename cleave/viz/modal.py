@@ -463,6 +463,9 @@ class TextField:
     # Its text while the user has not typed any, from what the other fields
     # hold, so that it follows a choice.
     follow: Callable[[TextAnswer], str] | None = None
+    # How many lines its box is tall, scrolling what does not fit, and as wide
+    # as a dialog's text goes. None fits the box to the text.
+    box_lines: int | None = None
 
     @property
     def shown_label(self) -> str:
@@ -497,6 +500,18 @@ class TextModalState:
     validate: Callable[[TextAnswer], str | None] | None = None
     error: str | None = None
     caret_blink_sec: float = 0.0
+    body: str | None = None
+    info: Callable[[TextAnswer], str] | None = None
+    # The answer ``info`` last described, and what it said.
+    info_shown: tuple[TextAnswer, str] | None = None
+
+    def info_text(self) -> str | None:
+        """What ``info`` says of the text now. It runs when the text changes."""
+        if self.info is None:
+            return None
+        if self.info_shown is None or self.info_shown[0] != self.answer:
+            self.info_shown = (self.answer, self.info(self.answer))
+        return self.info_shown[1]
 
     @property
     def field(self) -> TextFieldState:
@@ -560,7 +575,7 @@ class TextModalState:
 
 @dataclass(frozen=True)
 class TextFieldView:
-    """A field of a dialog that has several, at ``index`` of them all."""
+    """A labelled field of a dialog, at ``index`` of them all."""
 
     index: int
     label: str
@@ -570,6 +585,7 @@ class TextFieldView:
     heading: str | None = None
     # Drawn like a form's row when the field is a choice.
     choice: FormRowView | None = None
+    box_lines: int | None = None
 
 
 @dataclass
@@ -605,10 +621,12 @@ class ModalViewState:
     button_index: int = 0
     caret_visible: bool = True
     error: str | None = None
-    # A text dialog with several fields. ``draft`` and the caret
+    # A text dialog with labelled fields. ``draft`` and the caret
     # are those of the field at ``text_field_index``.
     text_fields: tuple[TextFieldView, ...] = ()
     text_field_index: int = 0
+    # What a text dialog says under its fields about the text in them.
+    text_info: str | None = None
     # The text field's selected span (start, end), or None.
     selection: tuple[int, int] | None = None
     body: str | None = None
@@ -739,11 +757,14 @@ class ModalHost:
                         field.caret_index,
                         field.spec.heading,
                         _text_choice_view(text, index),
+                        field.spec.box_lines,
                     )
                     for index, field in enumerate(text.fields)
-                    if len(text.fields) > 1
+                    if field.spec.label
                 ),
                 text_field_index=text.field_index,
+                body=text.body,
+                text_info=text.info_text(),
                 selection=selection_range(text) if text.editing else None,
                 form_choice=choice_list_view(self._form_choice),
             )
@@ -1020,10 +1041,14 @@ class ModalHost:
         validate: Callable[[TextAnswer], str | None] | None = None,
         start: int = 0,
         select_all: bool = False,
+        body: str | None = None,
+        info: Callable[[TextAnswer], str] | None = None,
     ) -> None:
-        """Open a dialog with several text fields, in the one at *start*. With
+        """Open a dialog with labelled text fields, in the one at *start*. With
         *select_all* a field nobody has typed in is selected when it is
-        reached, so typing replaces its sample."""
+        reached, so typing replaces its sample. *body* is what the dialog is
+        for, above the fields, and *info* describes what the text in them will
+        do, under them, as it is typed."""
         self._open_text(
             cta,
             fields,
@@ -1031,6 +1056,8 @@ class ModalHost:
             validate=validate,
             start=start,
             select_all=select_all,
+            body=body,
+            info=info,
         )
 
     def _open_text(
@@ -1043,6 +1070,8 @@ class ModalHost:
         validate: Callable[[TextAnswer], str | None] | None = None,
         start: int = 0,
         select_all: bool = False,
+        body: str | None = None,
+        info: Callable[[TextAnswer], str] | None = None,
     ) -> None:
         self.prompt(
             ModalRequest(
@@ -1071,6 +1100,8 @@ class ModalHost:
             on_confirm=on_confirm,
             on_cancel=on_cancel,
             validate=validate,
+            body=body,
+            info=info,
         )
         self._text_state = state
         self.start_text_input()

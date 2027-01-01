@@ -52,6 +52,9 @@ from cleave.text_layers import (
     add_text_clip,
     clean_clip_text,
     clean_clip_title,
+    fill_text_clip,
+    lyric_lines,
+    lyric_room,
     nearest_text_clip,
     set_text_clip_body,
     set_text_clip_title,
@@ -77,7 +80,8 @@ from cleave.viz.session import (
     remove_text_layer_from_session,
 )
 from cleave.viz.strip_rows import keeping_focus_row
-from cleave.viz.take_waits import SELECT_CLIPS, waits_for_take
+from cleave.viz.take_waits import EDIT_CLIPS, SELECT_CLIPS, waits_for_take
+from cleave.viz.text_card_layout import missing_characters
 from cleave.viz.text_items import (
     TextClipGroup,
     TextLayerLook,
@@ -481,6 +485,26 @@ class TextLayerControls:
             clips = set_text_clip_body(clips, clips[index], body)
             self._edit_clips("Edit text", clips, clip.start)
 
+    def fill_clip(self, clip: TextClip, lines: tuple[str, ...]) -> None:
+        """Put a clip for each of *lines* in place of *clip*, and select them
+        all. Nothing when it has gone, or has no room for them."""
+        clips = self._layer().clips
+        if clip not in clips or self.clips_refused():
+            return
+        filled = fill_text_clip(clips, clip, lines)
+        if filled == clips:
+            return
+        first = clips.index(clip)
+        new = filled[first : first + len(lines)]
+        with recording_layer_edit(self.history, "Fill with lyrics", TIMELINE_SCOPE):
+            swap_text_layer(self.session.text, replace(self._layer(), clips=filled))
+            set_clip_selection(
+                self.session,
+                ClipSelection.of(
+                    ((self.key, line.start) for line in new), (self.key, clip.start)
+                ),
+            )
+
     def edge(self, edge: ClipEdge) -> float:
         clip = self.clip()
         if clip is None:
@@ -565,6 +589,49 @@ def _clip_words_error(title: str, body: str) -> str | None:
     if title.strip() or body.strip():
         return None
     return "Type a title, a body, or both"
+
+
+_LYRICS_BOX_LINES = 14
+
+
+def fill_refusal(clip: TextClip, *, several: bool) -> str | None:
+    """Why *clip* cannot be filled with lyrics, or None when it can."""
+    if several:
+        return "Select one clip to fill with lyrics"
+    if lyric_room(clip) < 1:
+        return "Make the clip at least 1 second long to fill it with lyrics"
+    return None
+
+
+def _lyrics_error(clip: TextClip, text: str) -> str | None:
+    """Why *clip* cannot be filled with the lines of *text*."""
+    count, room = len(lyric_lines(text)), lyric_room(clip)
+    if count == 0:
+        return "Type or paste at least one line"
+    if count > room:
+        lines = "1 line" if room == 1 else f"{room} lines"
+        return (
+            f"{count} lines, but this clip has room for {lines}. "
+            "Use fewer lines or a longer clip."
+        )
+    return None
+
+
+def _lyrics_info(clip: TextClip, text: str) -> str:
+    """What filling *clip* with *text* will do, for under the text box."""
+    lines = lyric_lines(text)
+    error = _lyrics_error(clip, text)
+    if error is not None:
+        return error
+    each = (clip.end - clip.start) / len(lines)
+    info = f"1 line, {each:.1f} seconds"
+    if len(lines) > 1:
+        info = f"{len(lines)} lines, {each:.1f} seconds each"
+    missing = missing_characters("".join(lines), clip.look.body.font)
+    if missing:
+        characters = "1 character is" if len(missing) == 1 else f"{len(missing)} characters are"
+        info += f"\n{characters} missing from the clip's font, and will show as boxes."
+    return info
 
 
 def _new_layer_error(name: str, title: str, body: str) -> str | None:
@@ -830,6 +897,47 @@ class TextLayersControls:
             lambda answer: layer.set_clip_words(clip, *answer),
             validate=lambda answer: _clip_words_error(*answer),
             start=_TITLE_FIELD if title and not body else _BODY_FIELD,
+        )
+
+    def prompt_fill(self, layer_id: str) -> None:
+        """Ask for lyrics, and turn the layer's current clip into a clip for
+        each line. The box starts with the clip's own body, so one that holds
+        several lines already can be split as it is."""
+        layer = self.layer(layer_id)
+        clip = layer.clip()
+        if clip is None or self._modal is None or layer.clips_refused():
+            return
+        if waits_for_take(self.session, EDIT_CLIPS, self._on_notification):
+            return
+        group = layer.group()
+        several = group is not None and group.multiple
+        refusal = fill_refusal(clip, several=several)
+        if refusal is not None:
+            if self._on_notification is not None:
+                self._on_notification(refusal)
+            return
+        body = (
+            "Type or paste the words, one line for each clip. The lines share "
+            "this clip's time equally and keep its look. Blank lines and "
+            "headings such as [Chorus] are skipped."
+        )
+        if clip.title:
+            body += " The clip's title is removed."
+        self._modal.prompt_text_fields(
+            "Fill with lyrics",
+            (
+                TextField(
+                    "lyrics",
+                    "" if clip.body == NEW_TEXT_CLIP_BODY else clip.body,
+                    tip="Shift+Enter for a new line",
+                    box_lines=_LYRICS_BOX_LINES,
+                ),
+            ),
+            lambda answer: layer.fill_clip(clip, lyric_lines(answer[0])),
+            validate=lambda answer: _lyrics_error(clip, answer[0]),
+            select_all=True,
+            body=body,
+            info=lambda answer: _lyrics_info(clip, answer[0]),
         )
 
     def index_of(self, layer_id: str) -> int | None:

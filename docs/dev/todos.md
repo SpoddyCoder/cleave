@@ -6,23 +6,7 @@ Must-do items for Cleave. Everything else is iterative enhancements or listed in
 
 ## Lyrics
 
-Lyrics are a text layer with one clip for each line. What is left is a quick way to get a song's words in and timed. From the [text layers plan](plans-completed/text-layers-plan.md). Ship the first two together, since pasted lyrics are little use until they are timed.
-
-### Paste lyrics
-
-- **Paste lyrics...** is a button on the text layer's own page (its Main tab), under **Clips**. It is not an item in the Add layer menu, which offers only Visualizer and Text. Settle first whether it fills the open layer or adds a new one, since the rest of this list was written for a new one. It opens a dialog with a large text box, and Confirm makes a text layer named Lyrics, at the back of the text layers like any other. It is a text layer like any other, not a type of its own. Like Text, it can be added during a take and while the timeline is locked. The dialog's text box must take a pasted song's worth of lines, scroll, and wrap; check what the Add text dialog's box already does first.
-- Each line becomes a clip. Blank lines and section headings such as `[Chorus]` are skipped, and the dialog says how many lines it will add.
-- Lines are spread evenly from the playhead to the end of the song. They are real clips from the start, so there is no separate "untimed" state to store or show.
-- **Edit lyrics** on the text layer's own page (its Main tab), under **Clips** beside Add clip, opens the same dialog with the current lines. If the number of lines is unchanged, each keeps its time. Otherwise, matching lines keep theirs, and new ones share the gap between their neighbours. If there is no gap, the line before gives up half its time. The layer's lock and the timeline's lock both refuse it, as they do any change to its clips.
-- The clips it makes start centred near the bottom, wrapped, with no background, and with a short fade. Lines added later take the look of the line before.
-
-**Done when** pasting a full song's words gives an editable text layer in one undo step, with accents and non-Latin text either drawn or reported as missing from the font.
-
-What was found while building text layers:
-
-- The bundled font, DejaVu Sans Mono, has Latin, Greek, Cyrillic, Arabic, and music notes. It lacks Hebrew, Devanagari, Thai, Chinese, Japanese, Korean, and emoji. There is no fallback to another font, so those draw as boxes, and the dialog has to report them.
-- `font.metrics` does not report a missing character: it returns the size of the box. To find one, compare how it draws with how a character no font has, such as U+10FFFF, draws.
-- A null character cannot be drawn at all, and a tab may draw as a box. The dialog should strip the first and turn the second into a space.
+Lyrics are a text layer with one clip for each line. **Fill with lyrics** turns a clip into a run of evenly timed lines. What is left is a quick way to fit them to the singing. From the [text layers plan](plans-completed/text-layers-plan.md).
 
 ### Tap timing
 
@@ -45,6 +29,7 @@ What was found while building text layers:
 
 ### After that
 
+- Stretch a group of selected clips to a new length, keeping their proportions. Until then, changing the length of a filled section means undoing, resizing the clip, and filling it again.
 - Import and export timed lyric files (`.lrc`).
 - Highlight each word as it is sung, inside a line's clip.
 - Time lines from the vocal stem. Its loud and quiet parts could suggest line starts without speech recognition.

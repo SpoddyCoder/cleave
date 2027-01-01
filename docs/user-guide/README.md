@@ -110,6 +110,7 @@ You don't need to read this guide cover to cover before starting. Open a song, p
   - [Several clips at once](text.md#several-clips-at-once)
   - [Naming text](text.md#naming-text)
   - [Titles and credits](text.md#titles-and-credits)
+  - [Filling a clip with lyrics](text.md#filling-a-clip-with-lyrics)
   - [Placing text](text.md#placing-text)
   - [Text and Post-FX](text.md#text-and-post-fx)
   - [Text on the strip](text.md#text-on-the-strip)

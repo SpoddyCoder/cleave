@@ -757,7 +757,13 @@ def text_clip_section(item: str) -> SectionDef:
         SectionNode(conditional=several),
         SectionNode(conditional=one_clip),
         SectionNode(divider=True),
-        SectionNode(commands=("text_layer.add_clip", "text_layer.delete_clip")),
+        SectionNode(
+            commands=(
+                "text_layer.add_clip",
+                "text_layer.fill_lyrics",
+                "text_layer.delete_clip",
+            )
+        ),
     )
 
 
@@ -1835,6 +1841,7 @@ TEXT_LAYER_SECTION_KINDS = (
         RowKind.TEXT_LAYER_DELETE,
         RowKind.TEXT_CLIP_ADD,
         RowKind.TEXT_CLIP_PICK_ALL,
+        RowKind.TEXT_CLIP_FILL,
         RowKind.TEXT_CLIP_DELETE,
     }
 )
@@ -1853,6 +1860,7 @@ TEXT_CLIP_EDIT_KINDS = (
         RowKind.TEXT_CLIP_START,
         RowKind.TEXT_CLIP_END,
         RowKind.TEXT_CLIP_ADD,
+        RowKind.TEXT_CLIP_FILL,
         RowKind.TEXT_CLIP_DELETE,
     }
 )

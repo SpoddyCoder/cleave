@@ -7,6 +7,7 @@ clips as they were. Each clip has its own look, which goes where the clip does.
 
 from __future__ import annotations
 
+import re
 from bisect import bisect_right
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
@@ -278,6 +279,54 @@ def split_text_clip(
     if not clip.start + MIN_CLIP_SEC <= t_sec <= clip.end - MIN_CLIP_SEC:
         return tuple(clips)
     return _swap(clips, clip, replace(clip, end=t_sec), replace(clip, start=t_sec))
+
+
+# The shortest clip a line of lyrics gets.
+LYRIC_LINE_MIN_SEC = 1.0
+# A line that only names a section, such as [Chorus].
+_SECTION_HEADING = re.compile(r"\[[^\[\]]*\]")
+# Invisible characters that come along with text copied from a web page.
+_INVISIBLE = str.maketrans("", "", "\u200b\u2060\ufeff")
+
+
+def lyric_lines(text: str) -> tuple[str, ...]:
+    """The lines of *text* to sing: no blank ones, and no section headings."""
+    lines = (
+        line.translate(_INVISIBLE).strip()
+        for line in clean_clip_text(text).splitlines()
+    )
+    return tuple(
+        line for line in lines if line and not _SECTION_HEADING.fullmatch(line)
+    )
+
+
+def lyric_room(clip: TextClip) -> int:
+    """The most lines *clip* can be filled with."""
+    return int((clip.end - clip.start + _TOUCH_SEC) / LYRIC_LINE_MIN_SEC)
+
+
+def fill_text_clip(
+    clips: Sequence[TextClip], clip: TextClip, lines: Sequence[str]
+) -> TextClips:
+    """Put a clip for each of *lines* in place of *clip*, sharing its time
+    equally, in its look and with no title. Unchanged with no lines, or more
+    than it has room for."""
+    if not 0 < len(lines) <= lyric_room(clip):
+        return tuple(clips)
+    step = (clip.end - clip.start) / len(lines)
+    edges = [
+        clip.start,
+        *(round(clip.start + step * index, 3) for index in range(1, len(lines))),
+        clip.end,
+    ]
+    return _swap(
+        clips,
+        clip,
+        *(
+            TextClip(start, end, line, look=clip.look)
+            for line, start, end in zip(lines, edges, edges[1:])
+        ),
+    )
 
 
 def paste_text_clip(

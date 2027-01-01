@@ -877,6 +877,18 @@ def test_the_menu_lists_what_a_text_clip_can_do(strip: ComposedStrip) -> None:
     assert strip.controls.modal_host.active
 
 
+def test_the_menu_fills_one_clip_with_lyrics(strip: ComposedStrip) -> None:
+    items = _menu(strip, TOP, 15.0)
+    items["Fill with lyrics…"].run()
+    modal = strip.controls.modal_host
+    assert modal.view_state().cta == "Fill with lyrics"
+    modal.activate_text_button(1)
+    strip.controls.text_layers.select_all_clips("text_1")
+    fill = _menu(strip, TOP, 15.0)["Fill with lyrics…"]
+    assert not fill.enabled
+    assert fill.hint == "Select one clip to fill with lyrics"
+
+
 def test_the_menu_in_a_gap_adds_a_clip(strip: ComposedStrip) -> None:
     items = _menu(strip, LOW, 80.0)
     assert "Edit text…" not in items
