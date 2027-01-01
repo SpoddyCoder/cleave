@@ -26,12 +26,15 @@ Outstanding bugs and issues.
   - **Presets > Screening**: says **Screen presets** is at the foot of the page; it is at the top. In `cleave/viz/row_specs/settings.py`.
   - **Import Cleave favourites**: lists the packs the favourites come from but leaves out Cleave Presets. In `cleave/viz/row_specs/settings.py` (`PRESETS_IMPORT_FAVOURITES`).
 
-## Split screen group
+## Check the split screen group
 
-Make the split screen one group in the Layers list, with other layers in front of it or behind it, so the list matches what is drawn. Plan: [plans/split-group.md](plans/split-group.md).
+The [split screen group](plans-completed/split-group.md) is built, both steps. These checks are left.
 
-- **Step 1: the group.** Built. Still to check by eye, on real songs with a visualizer over the split: a bright split must not hold that visualizer down, and highlight rolloff and chroma boost on the finished picture must not dull the regions. If either looks wrong, limit the guards to per layer while split screen is on. The wipes as a visualizer joins or leaves need a look too.
-- **Step 2: blend mode and opacity for the split**, so layers behind it can show through. Next to build: the [trial](plans/split-group.md#trial) showed it is worth it. Its code is removed.
+- **Washout Guards, by eye on real songs.** Try a visualizer over the split screen, then one behind it with the split blended. A bright split must not hold that visualizer down, and highlight rolloff and chroma boost on the finished picture must not dull the regions. If either looks wrong, limit the guards to per layer while split screen is on.
+- **Wipes, by eye**, as a visualizer joins or leaves the split while the song plays.
+- **The Split screen card on the Mixer**, in the editor.
+- **An HDR render with the split blended** over a layer behind it, with hard and feathered regions. The tests cover blending only at normal precision.
+- **Frame rate on a real project at 4K**, in the preview and a render. Only flat test layers have been timed: an ordinary split cost the same as before.
 
 ## Lyrics
 

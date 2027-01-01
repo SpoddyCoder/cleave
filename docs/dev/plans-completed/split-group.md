@@ -2,7 +2,7 @@
 
 Make the split screen one group in the Layers list. Visualizers in the group share the frame in regions. Every other layer is an ordinary one that goes in front of the group or behind it, and the list matches what is drawn.
 
-Status: the [names](#names) are changed and step 1 is built. [Step 2](#step-2-blend-mode-and-opacity-for-the-split) is built. Left to do: check the [Washout Guards](#washout-guards) by eye on real songs, over the split screen and behind it, and look at the Mixer card in the editor.
+Status: both steps are built. The checks left are in the [to-dos](../todos.md#check-the-split-screen-group).
 
 ---
 
