@@ -795,7 +795,7 @@ class NavigatorPanel:
         outcome = navigator_label_click(
             self._ctx.controls.cfg.editor.navigator_expand_click,
             node.id,
-            expandable=node.expandable,
+            expandable=self._ctx.controls.navigator.label_opens(node),
             expanded=self._ctx.controls.shell_focus.is_open(node.id),
             clicked=clicked,
             double_pressed=double_pressed,
@@ -905,7 +905,7 @@ class NavigatorPanel:
             focus.set_open(node_id, True)
             return
         focus.set_open(node_id, False)
-        if not self._ctx.controls.navigator.lists_pages:
+        if not self._ctx.controls.navigator.opens_to_page:
             # The open page stays, and the closed row stands for it.
             return
         visible = tuple(

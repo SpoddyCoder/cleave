@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pygame
 
-from cleave.config_schema.editor import navigator_lists_pages
+from cleave.config_schema.editor import navigator_opens_to_page
 from cleave.viz.config_pages import available_config_page_ids, is_config_page
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.inspector import InspectorRow, build_inspector_rows
@@ -86,14 +86,21 @@ class NavigatorControls:
         )
 
     @property
-    def lists_pages(self) -> bool:
-        """Whether the tree lists the pages under a root or a layer."""
-        return navigator_lists_pages(self._controls.cfg.editor.navigator_sections)
+    def opens_to_page(self) -> bool:
+        """Whether selecting a page opens the rows over it."""
+        return navigator_opens_to_page(self._controls.cfg.editor.navigator_sections)
+
+    def label_opens(self, node: NavNode) -> bool:
+        """Whether a click on *node*'s label may open or close it. Under compact
+        sections a row with pages under it leaves that to its arrow."""
+        return node.expandable and (
+            self.opens_to_page or node.id in ("layers", SPLIT_SCREEN_ID)
+        )
 
     def open_to(self, page_id: str) -> None:
         """Open the rows over *page_id*. Compact sections stay as the user has
         them, and the nearest row in view stands for the page."""
-        if self.lists_pages:
+        if self.opens_to_page:
             self._controls.shell_focus.nav_expanded |= ancestor_ids(page_id)
 
     def reconcile(self) -> None:
@@ -352,10 +359,10 @@ class NavigatorControls:
 
     def _visible_ids(self, page_id: str) -> tuple[str, ...]:
         """Ids the selection may rest on when it asks for *page_id*: the rows,
-        what a folded split screen hides, and, while compact sections leave it
+        what a folded split screen hides, and, as compact sections may leave it
         out of the rows, the page and every layer."""
         expanded = set(self._controls.shell_focus.nav_expanded)
-        if not self.lists_pages:
+        if not self.opens_to_page:
             expanded |= {"layers"} | ancestor_ids(page_id)
         return tuple(
             node.id
@@ -368,7 +375,6 @@ class NavigatorControls:
         return build_navigator(
             self._controls.session,
             self._controls.shell_focus.nav_expanded,
-            pages=self.lists_pages,
             hidden=hidden_by_split(
                 self._controls.session, self._controls.playhead_sec()
             ),

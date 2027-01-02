@@ -1,4 +1,5 @@
-"""Keeps the navigator tree small: open what is selected, close the rest."""
+"""Keeps the navigator tree small: open what is selected and close the rest, or
+start compact with only the layers listed."""
 
 from __future__ import annotations
 
@@ -73,11 +74,14 @@ class NavigatorFollow:
         left, self._last_mode = self._last_mode, self._mode()
         changed = left is not None and left != self._last_mode
         if not self.following:
-            if left == "one-at-a-time":
+            if changed and left != "keep-open":
                 # Back to sections the user opens: as a project opens.
                 self._focus.nav_expanded |= initial_expanded_ids(self._session())
             if changed:
                 self._focus.nav_expanded |= ancestor_ids(self._focus.selected_id)
+            if left != self._last_mode and self._last_mode == "compact":
+                # It starts with every row of pages closed.
+                self._focus.nav_expanded &= {"layers"}
             curating = self._curating()
             if curating and not self._was_curating:
                 # Its one section, which compact opens for no page.

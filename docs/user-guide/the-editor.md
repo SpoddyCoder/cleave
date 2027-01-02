@@ -71,11 +71,11 @@ A project with everything open fills a long list, which leaves less room for the
 |---|---|
 | Keep open | Sections stay as you leave them. This is the default. |
 | One at a time | Only the section you are working on, and only the selected layer in Layers. Going to another page, by any route, closes the rest. |
-| Compact | Only the sections and your layers are listed, never the pages under them. Open those with the [page tabs](#page-tabs); the row of the section or layer stays lit while you do. |
+| Compact | Only the sections and your layers are listed, plus the pages of any row you open with its arrow. Use the [page tabs](#page-tabs) to reach the other pages; the row of the section or layer stays lit while you do. |
 
 With One at a time, a click on a row opens it. Selecting a timeline clip or a Settings, Project, or Presets page closes every section. To look inside another section without leaving your page, click the arrow beside it; it stays open until you next go to another page. When you move with Up/Down, the list waits for you to pause before it opens and closes anything.
 
-With Compact, nothing in the list moves as you go from page to page. Layers is the only section with an arrow, and it stays open or closed as you leave it. Close it for the shortest navigator, and choose layers on [the Layers page](layers.md#the-layers-page) or the timeline strip instead. Each Post-FX effect and the Washout Guards have their on/off switch on their own page.
+With Compact, nothing in the list moves as you go from page to page. To list the pages under a section or a layer, click the arrow beside it, or select it and press Right; it stays open until you close it. Clicking the name only selects the row, except on Layers and the split screen, which open and close as **navigator row click** is set. Close Layers for the shortest navigator, and choose layers on [the Layers page](layers.md#the-layers-page) or the timeline strip instead. Each Post-FX effect and the Washout Guards have their on/off switch on their own page.
 
 With either, if you have dragged the divider under the navigator, that height becomes the most it takes, and any room it does not need goes to the inspector.
 

@@ -528,7 +528,6 @@ def build_navigator(
     session: TuningSession,
     expanded: Collection[str] | None = None,
     *,
-    pages: bool = True,
     hidden: Collection[str] = (),
     split_open: bool = True,
 ) -> tuple[NavNode, ...]:
@@ -542,8 +541,7 @@ def build_navigator(
     *expanded* defaults to ``DEFAULT_EXPANDED_IDS``. A node's children are
     included only while its id is in *expanded*. Preset curation omits every
     root except Layers, and keeps one childless layer for the
-    curation focus slot. Without *pages* only Layers opens, on the layers
-    alone.
+    curation focus slot.
     """
     if expanded is None:
         expanded = DEFAULT_EXPANDED_IDS
@@ -552,15 +550,13 @@ def build_navigator(
     for page in NAV_ROOTS:
         if page.id not in visible:
             continue
-        root = _root_node(session, page, expandable=pages or page.id == "layers")
-        if not root.expandable or page.id not in expanded:
+        root = _root_node(session, page)
+        if page.id not in expanded:
             nodes.append(_closed_root(session, root))
             continue
         nodes.append(root)
         if page.id == "layers":
-            nodes.extend(
-                _layer_children(session, expanded, pages, hidden, split_open)
-            )
+            nodes.extend(_layer_children(session, expanded, hidden, split_open))
         else:
             nodes.extend(_root_children(session, page))
     return tuple(nodes)
@@ -715,7 +711,7 @@ def page_nodes(
     """Nodes that hold the page *node_id* and its parents.
 
     *nodes*, the navigator's rows this frame, when they hold it. They do not
-    when compact sections leave pages out, or when a press earlier
+    when compact sections leave the page's row closed, or when a press earlier
     in the frame opened a page under a closed row. A text clip page has no node,
     so its layer's row does for it.
     """
@@ -862,14 +858,12 @@ def navigator_tree_rails(nodes: Sequence[NavNode]) -> tuple[tuple[bool, ...], ..
     return tuple(reversed(rails))
 
 
-def _root_node(
-    session: TuningSession, page: NavPage, *, expandable: bool
-) -> NavNode:
+def _root_node(session: TuningSession, page: NavPage) -> NavNode:
     return NavNode(
         id=page.id,
         label=page.label,
         depth=0,
-        expandable=expandable,
+        expandable=True,
         toggles=_page_row_toggles(session, page, page),
     )
 
@@ -916,7 +910,7 @@ def _root_children(session: TuningSession, root: NavPage) -> tuple[NavNode, ...]
     )
 
 
-def _text_node(session: TuningSession, row: LayerRow, *, expandable: bool) -> NavNode:
+def _text_node(session: TuningSession, row: LayerRow) -> NavNode:
     """The row of the text layer *row*: ``TXT 1: Chorus``, or how many clips one
     with no name holds, whose first words are its tooltip."""
     layer = find_text_layer(session.text, text_layer_id_of(row.key) or "")
@@ -929,7 +923,7 @@ def _text_node(session: TuningSession, row: LayerRow, *, expandable: bool) -> Na
         tooltip="" if layer.name.strip() else first_words(layer),
         depth=1,
         parent_id="layers",
-        expandable=expandable,
+        expandable=True,
         row_key=row.key,
         toggles=(
             NavToggle(TOGGLE_ENABLED, row.enabled, row.locked),
@@ -948,7 +942,6 @@ def _idle_reason(session: TuningSession, page: NavPage) -> str:
 def _layer_children(
     session: TuningSession,
     expanded: Collection[str],
-    pages: bool,
     hidden: Collection[str],
     split_open: bool,
 ) -> tuple[NavNode, ...]:
@@ -969,7 +962,7 @@ def _layer_children(
         elif key == SPLIT_SCREEN:
             nodes.append(_split_screen_node(session, split_open))
         elif key in rows and (split_open or key not in group):
-            layer = _open_layer_nodes(session, rows[key], expanded, pages)
+            layer = _open_layer_nodes(session, rows[key], expanded)
             if key in hidden:
                 layer = (_marked_hidden(layer[0]), *layer[1:])
             if key in group:
@@ -985,16 +978,15 @@ def _open_layer_nodes(
     session: TuningSession,
     row: LayerRow,
     expanded: Collection[str],
-    pages: bool,
 ) -> tuple[NavNode, ...]:
     """The layer's own row, then the pages under it while it is open."""
     if is_text_key(row.key):
-        node = _text_node(session, row, expandable=pages)
+        node = _text_node(session, row)
         page_rows = text_page_nodes(row.key)
     else:
-        node = _layer_node(session, row, expandable=pages)
+        node = _layer_node(session, row, expandable=True)
         page_rows = layer_page_nodes(session, row.key)
-    if node.expandable and node.id in expanded:
+    if node.id in expanded:
         return (node, *page_rows)
     if is_text_key(row.key):
         return (node,)

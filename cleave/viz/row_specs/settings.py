@@ -757,7 +757,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Which navigator sections stay open. A shorter navigator leaves more room for the inspector.",
             "Keep open: sections stay as you leave them.",
             "One at a time: only the section and layer you are working on are open.",
-            "Compact: only the sections and your layers are listed, never their pages. Open those with the tabs under the inspector title. Layers stays open or closed as you leave it.",
+            "Compact: only the sections and your layers are listed. Open their pages with the tabs under the inspector title, or click a row's arrow to list them; it stays open until you close it.",
             "Also under View > Navigator sections.",
         ),
         is_pinned=True,
@@ -785,7 +785,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Click: each click opens or closes.",
             "Arrow only: a click selects; only the arrow opens or closes.",
             "The arrow always toggles the row with a single click.",
-            "Not while navigator sections is one at a time: a click then always opens the row. In compact, only Layers opens.",
+            "Not while navigator sections is one at a time: a click then always opens the row. In compact, a click opens only Layers and the split screen; use the arrow for the rest.",
         ),
         available=lambda s, _d: not navigator_follows_selection(
             s.settings.navigator_sections

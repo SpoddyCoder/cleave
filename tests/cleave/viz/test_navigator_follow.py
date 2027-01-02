@@ -1,5 +1,5 @@
 """Navigator sections: one at a time follows the selected page, and compact
-lists no pages and stays still."""
+opens a row only when the user does."""
 
 from __future__ import annotations
 
@@ -429,8 +429,66 @@ def test_compact_rows_never_move_as_pages_open(folded: bool) -> None:
         assert _rows(controls) == before
     _go(controls, "post_fx.bloom")
     assert controls.navigator.lit_row_id() == "post_fx"
-    only_layers = [n.id for n in controls.navigator.rows() if n.expandable]
-    assert only_layers == ["layers"]
+
+
+def test_compact_arrows_list_a_rows_pages_until_it_is_closed() -> None:
+    controls = _controls("compact")
+    layer = layer_node_id("layer_1")
+    bloom, effects = "post_fx.bloom", layer_page_node_id("layer_1", "effects")
+    closed = _rows(controls)
+    with _shell_host() as host:
+        host.context.controls = controls
+        for row, page in (("post_fx", bloom), (layer, effects)):
+            host.navigator.toggle_expanded(row)
+            assert page in _rows(controls)
+        opened = _rows(controls)
+        # Going to a page, listed or not, moves nothing.
+        for page in (bloom, "timeline.grid", effects, "mixer"):
+            _go(controls, page)
+            controls.navigator.reconcile()
+            assert _rows(controls) == opened
+        _go(controls, bloom)
+        assert controls.navigator.lit_row_id() == bloom
+        host.navigator.toggle_expanded("post_fx")
+        assert controls.shell_focus.selected_id == bloom
+        assert controls.navigator.lit_row_id() == "post_fx"
+        host.navigator.toggle_expanded(layer)
+    assert _rows(controls) == closed
+
+
+def test_compact_right_and_left_open_and_close_a_row() -> None:
+    controls = _controls("compact")
+    _go(controls, "post_fx")
+    controls.set_shell_region(ShellRegion.NAVIGATOR)
+    controls.navigator.handle_keydown(keydown(pygame.K_RIGHT))
+    assert "post_fx.bloom" in _rows(controls)
+    controls.navigator.handle_keydown(keydown(pygame.K_LEFT))
+    assert "post_fx.bloom" not in _rows(controls)
+
+
+@pytest.mark.parametrize("click", ["click-toggle", "click-expand"])
+def test_compact_label_clicks_open_only_layers(click: str) -> None:
+    controls = _controls("compact")
+    controls.cfg.editor = replace(controls.cfg.editor, navigator_expand_click=click)
+    controls.shell_focus.set_open("layers", False)
+    rows = {node.id: node for node in controls.navigator.rows()}
+    with _shell_host() as host:
+        host.context.controls = controls
+        host.navigator._label_click(rows["post_fx"], True, False)
+        assert controls.shell_focus.selected_id == "post_fx"
+        assert _rows(controls) == _ROOTS
+        host.navigator._label_click(rows["layers"], True, False)
+    assert layer_node_id("layer_1") in _rows(controls)
+
+
+@pytest.mark.parametrize("before", ["keep-open", "one-at-a-time"])
+def test_switching_to_compact_closes_the_rows_of_pages(before: str) -> None:
+    controls = _controls(before)
+    _go(controls, "timeline.grid")
+    controls.settings.set_navigator_sections("compact")
+    controls.navigator_follow.tick(0.0)
+    assert _rows(controls) == _rows(_controls("compact"))
+    assert controls.navigator.lit_row_id() == "timeline"
 
 
 def test_compact_folds_layers_over_the_open_page_and_opens_again() -> None:
