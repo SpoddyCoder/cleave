@@ -9,6 +9,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- **Full mix** projects: a new song no longer has to be separated into stems. The new project dialog offers **Full mix** first, then **4 stems** and **6 stems**, and says what each is for. A full mix project is quicker to set up, needs no Demucs download, and starts with one visualizer that fills the frame and follows the whole song. On the command line it is `--stems 0`.
+- Separate stems when you want them. Every stem is in a visualizer's **driving stem** list and the **Add visualizer** dialog, marked **(separate…)** if the project does not have it yet. Pick one and Cleave offers to separate the song, downloading Demucs first if needed, then opens the project again with the visualizer on that stem. **Project > Separate stems** does it without picking a stem.
 - **Navigator sections**, on **Settings > UI** and in the **View** menu, chooses how much of the navigator stays open. **Keep open** works as before and is the default. **One at a time** opens only the section and layer you are working on and closes the rest, so the inspector has more room. **Compact** lists only the sections and your layers, and you open the pages under them with the tabs under the inspector title. Nothing in the list moves as you change page, and you can fold Layers too, so the inspector has the most room. The arrow beside a row still lists its pages whenever you want them.
 - Right-click a tab under the inspector title for the menu its page has in the navigator.
 - A closed navigator section shows what it hides: Layers shows a problem or notice icon and the solo button when one of its visualizers has them, Post-FX shows how many of its effects are on, such as **Post-FX: 2 on**, the Mixer says when the Washout Guards are off, and a closed visualizer shows how many of its effects are on, such as **VIZ 1: Drums, 2 effects**.
@@ -59,6 +61,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- Demucs is no longer ticked in the Welcome to Cleave step, since only projects with stems need it.
+- The full mix comes first in the **driving stem** list.
 - Double-click a card on the **Mixer** to open that visualizer's own page, or **Split Screen** from the Split screen card. It works on locked cards and on visualizers in the split screen too, where a double-click used to do nothing. To type an opacity, select the card and press Enter.
 - **Mixer** and **Split Screen** are now at the top of the navigator, in place of **Layout**. **Washout Guards** is under the Mixer. **Split Screen** has a normal on/off icon. Its page holds the switch and the shape of the regions, which had a page of their own, and **Animation**, a page under it, holds how long they take to wipe. The settings are dimmed while split screen is off.
 - The Mixer and Split Screen each have a lock, in place of Layout's one. The Mixer's holds its cards and the Washout Guards, and Split Screen's holds its pages and the split screen's place in the Layers list. A project saved with Layout locked opens with both locked.
@@ -179,6 +183,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- Separating a project's stems again no longer leaves the project unable to open if it fails, such as when a download is interrupted. The project opens again as it was.
 - The help column says what Esc does on the timeline strip (it goes back to the navigator and leaves the strip open), that **Screen presets** is at the top of **Presets > Screening**, and that **Import Cleave favourites** draws on Cleave Presets too.
 - Pointing at the drag handle of a visualizer in the navigator, or on the **Mixer**, no longer draws a line between the handle's dots and the **VIZ 1** beside them. One outline goes round both.
 - Moving the playhead from the transport bar or a song marker during a take now works as it does on the timeline strip. The take used to miss it.

@@ -13,27 +13,40 @@ Supported formats are wav, mp3, flac, m4a, aac, ogg, aiff, and aif.
 
 In the file picker, click the up arrow beside the folder path to go to the folder above, or press Backspace, Left, or Alt+Up. The `..` row at the top of the list does the same: double-click it, or select it and press Enter. The path takes you further up: hover a folder in it and click to go straight there, or click **Drives** to list your drives. When the path is too long to fit, its first folders fold into an ellipsis; click it to go up one more.
 
-When you open a new song, Cleave first asks how to split it (see [4 or 6 stems](#4-or-6-stems)). It then analyses the song, with progress shown in a **Creating project** dialog:
+When you open a new song, Cleave first asks what your visualizers should react to: the full mix, or separate stems (see [Full mix or stems](#full-mix-or-stems)). It then analyses the song, with progress shown in a **Creating project** dialog:
 
-1. **Stem separation** into the stems you chose. This is the slow step; on CPU, a few minutes per song is normal.
+1. **Stem separation**, if you chose 4 or 6 stems. This is the slow step; on CPU, a few minutes per song is normal.
 2. **Audio analysis**, which finds the beats, bars, loudness, and pitch that drive the visuals.
 
 This happens once per song; after that, the project opens immediately.
 
-Each song becomes a **project**: a folder holding the stems, your settings, and your renders. See [Where your files live](#where-your-files-live).
+Each song becomes a **project**: a folder holding the song, its stems if it has them, your settings, and your renders. See [Where your files live](#where-your-files-live).
 
-## 4 or 6 stems
+## Full mix or stems
 
-| Choice | Stems |
-| --- | --- |
-| 4 stems (the default) | drums, bass, vocals, other |
-| 6 stems | drums, bass, vocals, guitar, piano, other |
+| Choice | What visualizers can react to | Starts with |
+| --- | --- | --- |
+| **Full mix** (the default) | The whole song. Quickest to set up, with nothing extra to download. | One visualizer, filling the frame |
+| **4 stems** | The full mix, or the drums, bass, vocals, or other on their own. | Four visualizers in a split screen, one per stem |
+| **6 stems** | As 4 stems, plus guitar and piano. | Six visualizers in a split screen, one per stem |
+
+Choose the full mix to arrange and layer presets over a song. Choose stems when you want one visualizer to follow the drums and another the singer, or visualizers that come and go by themselves [as their stems play](timeline.md#visualizers-that-follow-their-stems). You are not tied to the full mix: see [Separating stems later](#separating-stems-later).
 
 Six stems gives guitar and piano parts their own visualizers, where four stems folds them into other. Piano separates less cleanly than the rest, so expect some bleed between piano and other.
 
 Cleave cleans each stem as it writes it. It takes out everything below 20 Hz, where nothing is audible, and on the bass stem everything above 16 kHz, where separation leaves hiss that is not in the song. Without that, a stem could read as playing on the Mixer's audio meter, and bring in a visualizer that follows it, while you hear nothing. A project separated with an older Cleave keeps its old stems until you choose **Project > Re-separate stems**.
 
-A new 6-stem project starts with six visualizers, one per stem. To change an existing project, choose **Project > Re-separate stems** and pick a split; the project's current one is marked. Cleave asks to save unsaved changes, splits the song again, re-extracts its signals, and reopens the project. Your visualizers stay as they are, except that going from 6 stems to 4 moves guitar and piano visualizers to other and clears their Cleave Effects. Picking the current split simply splits the song again.
+### Separating stems later
+
+In a full mix project, a visualizer's [driving stem](layers.md#driving-stem) list shows every stem, with **(separate…)** after the ones the project does not have. Pick one and Cleave offers to separate the song: into 4 stems for drums, bass, vocals, or other, and 6 for guitar or piano. If the Demucs model for that is not on your computer yet, the dialog says so and downloads it first. Cleave asks to save unsaved changes, separates the song, and opens the project again with the visualizer on the stem you picked. Your other visualizers stay as they were. Choosing a stem in the **Add visualizer** dialog works the same way.
+
+A 4-stem project offers guitar and piano like this too. The six new stems replace the four it has, so clips that follow a stem may move a little.
+
+To separate without picking a stem for a visualizer, choose **Project > Separate stems**. If separating fails, the project opens again as it was. A project that has stems cannot go back to having only the full mix, but any visualizer can use the full mix.
+
+### Splitting again
+
+To change the split of a project that has stems, choose **Project > Re-separate stems** and pick one; the project's current one is marked. Cleave asks to save unsaved changes, splits the song again, re-extracts its signals, and reopens the project. Your visualizers stay as they are, except that going from 6 stems to 4 moves guitar and piano visualizers to other and clears their Cleave Effects. Picking the current split simply splits the song again.
 
 ## Saving
 
@@ -89,7 +102,7 @@ To keep the data folder somewhere else, such as a bigger drive, set the `CLEAVE_
 | Name | What is in it |
 | --- | --- |
 | The audio file | The song you opened. |
-| `stems` | The separated stems. |
+| `stems` | The separated stems, if the project has any. |
 | `project.yaml` | The song's details, song markers, and render settings. |
 | `cleave-viz.yaml` | Your layers, Mixer, split screen, timeline, and Post-FX, as last saved. |
 | `signals.json` | The beats, bars, and other song analysis that drive effects and the timeline. |

@@ -12,7 +12,8 @@ _META_KEYS = frozenset(
     {"version", "sample_rate_hz", "duration_sec", "beat_times", "downbeat_times"}
 )
 SIGNALS_VERSION = 4
-_EXPECTED_STEMS = frozenset({"drums", "bass", "vocals", "other", "full_mix"})
+# A full mix project, which is not separated, has none of these.
+_SEPARATED_STEMS = frozenset({"drums", "bass", "vocals", "other"})
 # A 6-stem project adds both, with the same keys as ``other``.
 _SIX_STEM_EXTRAS = frozenset({"guitar", "piano"})
 _FULL_MIX_KEYS = frozenset({"onset_strength", "rms"})
@@ -118,7 +119,9 @@ def _validate_signals_data(data: dict, stems: dict[str, dict[str, np.ndarray]]) 
             f"re-run: python -m cleave separate <project>"
         )
 
-    missing_stems = _EXPECTED_STEMS - set(stems)
+    missing_stems = {"full_mix"} - set(stems)
+    if set(stems) - {"full_mix"}:
+        missing_stems |= _SEPARATED_STEMS - set(stems)
     if missing_stems:
         missing = ", ".join(sorted(missing_stems))
         raise ValueError(f"signals.json missing stem section(s): {missing}")
@@ -140,7 +143,7 @@ def _validate_signals_data(data: dict, stems: dict[str, dict[str, np.ndarray]]) 
         missing = ", ".join(sorted(_SIX_STEM_EXTRAS - extras))
         raise ValueError(f"signals.json missing stem section(s): {missing}")
 
-    for name in ("other", *sorted(extras)):
+    for name in sorted({"other", *extras} & set(stems)):
         missing_keys = _OTHER_KEYS - set(stems.get(name, {}))
         if missing_keys:
             missing = ", ".join(sorted(missing_keys))

@@ -17,8 +17,8 @@ On first start, the **Welcome to Cleave** step lists the downloads Cleave needs 
 | projectM Classic | About 4,200 presets from earlier projectM releases (about 9 MB). | No |
 | En D | About 50 presets created or remixed by En D (about 3 MB). | No |
 | CUDA Toolkit | Windows with an NVIDIA GPU only. Speeds up stem separation considerably (about 2 GB). | No |
-| Demucs | The model that separates a song into stems. | Yes |
 | BeatThis! | The model that detects beats and downbeats. | Yes |
+| Demucs | The model that separates a song into stems. You need it only for [projects with stems](projects.md#full-mix-or-stems). | No |
 | Demucs 6-stem | The model for 6-stem projects, which adds guitar and piano stems. | No |
 
 The six preset packs are grouped under **Preset packs**, one line each, so you can pick just the ones you want. Cleave Presets is [Cleave's own](preset-library.md#cleaves-own-presets); the projectM project curates the rest. Cleave Presets, Milkdrop Original, and Milkdrop Textures show **Required** instead of Off and On: Cleave needs them, so they always download, even if you choose Skip. If they fail to download, the step comes back the next time Cleave starts. Each download reports its own progress. You can cancel at any point, and anything that fails is listed with a Retry button. Anything you skip is fetched automatically when it is first needed. Later, **File > Download packages** fetches the AI models and the CUDA Toolkit, and **Presets > Download preset packs** fetches the preset packs.
@@ -36,7 +36,7 @@ Click **OK** to run the ones you left on, one after the other: **Measure audio l
 
 ## A good first project
 
-1. Open a song and let Cleave prepare it.
+1. Open a song, choose **Full mix**, and let Cleave prepare it. You start with one visualizer that follows the whole song, and can [add more](layers.md#managing-layers) or [separate stems](projects.md#separating-stems-later) at any time.
 2. Press H, then [browse presets](presets.md#browsing-presets) on each visualizer's **Milkdrop Preset** page until the mix works.
 3. Drop [song markers](song-markers-and-generate.md#song-markers) (Ctrl+Enter) where each section starts as the song plays, then set their types (verse, chorus, drop) on **Timeline > Song Markers**.
 4. Choose [**Generate timeline**](song-markers-and-generate.md#generate-a-whole-timeline) on the **Timeline** page.

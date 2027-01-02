@@ -11,15 +11,15 @@ from dataclasses import replace
 from pathlib import Path
 
 from cleave.open_target import OpenTarget, OpenTargetKind
-from cleave.stems import DEFAULT_STEM_COUNT, StemCount, StemSource
+from cleave.stems import NEW_PROJECT_STEM_COUNT, StemCount, StemSource
 from cleave.viz.file_picker import PickerMode
 from cleave.viz.loading import LoadingWindow
 from cleave.viz.loading_job import run_loading_job
 
 NEW_PROJECT_TITLE = "Creating project"
-"""Progress dialog title while a new project's stems are split."""
-RESEPARATE_PROGRESS_TITLE = "Re-separating stems"
-"""Progress dialog title while an open project's stems are split again."""
+"""Progress dialog title while a new project's song is set up."""
+RESEPARATE_PROGRESS_TITLE = "Separating stems"
+"""Progress dialog title while an open project's song is split."""
 RESTORE_PROGRESS_TITLE = "Restoring project"
 """Progress dialog title while a project backup unpacks."""
 
@@ -56,7 +56,9 @@ def _run_sessions(
     config: Path | None,
     beat_detection_stem: StemSource | None,
 ) -> None:
+    from cleave.config import drive_layer_from_stem
     from cleave.viz import continue_launch
+    from cleave.viz.bootstrap import resolve_config_path
     from cleave.viz.file_picker_host import run_file_picker, show_picker_error
 
     current = target
@@ -83,7 +85,15 @@ def _run_sessions(
             )
             if project_dir is None:
                 return
-            request = continue_launch(window, project_dir, config=config)
+            opening: dict[str, str] = {}
+            if current.stem_pick is not None:
+                slot, stem = current.stem_pick
+                config_path = resolve_config_path(config, project_dir)
+                if config_path is not None and drive_layer_from_stem(
+                    config_path, slot, stem
+                ):
+                    opening["open_layer"] = slot
+            request = continue_launch(window, project_dir, config=config, **opening)
         except (FileNotFoundError, ValueError, RuntimeError) as exc:
             if getattr(window, "video_quit", False) is True:
                 raise
@@ -91,6 +101,10 @@ def _run_sessions(
                 return
             if not show_picker_error(window, str(exc)):
                 return
+            if current.kind is OpenTargetKind.RESEPARATE:
+                # A split that fails leaves the project as it was.
+                current = OpenTarget(current.path, OpenTargetKind.PROJECT)
+                continue
             picker_mode = _picker_mode_after_failure(current)
             current = None
             continue
@@ -173,13 +187,13 @@ def _restore_archive(window: LoadingWindow, target: OpenTarget) -> Path | None:
 def _ask_split(window: LoadingWindow) -> StemCount | None:
     """How many stems to split a new project into, or None when the user cancelled.
 
-    The dialog starts on 4 stems. Without stem split installed there is nothing
-    to choose; the split reports that itself, so the default goes through.
+    The dialog starts on the full mix. Without stem split installed there is nothing
+    to choose; the analysis reports that itself, so the default goes through.
     """
     from cleave.separate import stem_split_available
     from cleave.viz.loading_modal import choose_split
 
-    default = DEFAULT_STEM_COUNT
+    default = NEW_PROJECT_STEM_COUNT
     if not stem_split_available():
         return default
     window.ensure_imgui()
@@ -200,7 +214,6 @@ def _picker_mode_after_failure(target: OpenTarget | None) -> PickerMode:
         return PickerMode.NEW_PROJECT
     if target.kind in (
         OpenTargetKind.PROJECT,
-        OpenTargetKind.RESEPARATE,
         OpenTargetKind.PROJECT_ARCHIVE,
     ):
         return PickerMode.OPEN_PROJECT

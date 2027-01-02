@@ -18,7 +18,9 @@ from cleave.stems import (
     stem_names,
     stem_overlay_header,
     stem_paths,
+    split_count_for,
     stem_sources,
+    unseparated_stems,
     stems_dir,
 )
 
@@ -63,9 +65,15 @@ def test_stems_dir_and_stem_paths(tmp_path: Path) -> None:
 def test_stem_names_and_sources_per_count() -> None:
     assert stem_names(4) == FOUR_STEM_NAMES
     assert stem_names(6) == SIX_STEM_NAMES
-    assert stem_sources(4) == (*FOUR_STEM_NAMES, "full_mix")
-    assert stem_sources(6) == (*SIX_STEM_NAMES, "full_mix")
-    assert set(stem_sources(6)) == set(STEM_SOURCES)
+    assert stem_sources(4) == ("full_mix", *FOUR_STEM_NAMES)
+    assert stem_sources(6) == ("full_mix", *SIX_STEM_NAMES)
+    assert stem_names(0) == ()
+    assert stem_sources(0) == ("full_mix",)
+    assert stem_sources(6) == STEM_SOURCES
+    assert unseparated_stems(stem_sources(0)) == SIX_STEM_NAMES
+    assert unseparated_stems(stem_sources(4)) == ("guitar", "piano")
+    assert split_count_for("vocals") == 4
+    assert split_count_for("piano") == 6
     with pytest.raises(ValueError, match="unsupported stem count"):
         stem_names(5)  # type: ignore[arg-type]
 

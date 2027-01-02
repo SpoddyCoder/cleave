@@ -16,7 +16,7 @@ from pathlib import Path
 from urllib.error import URLError
 
 from cleave.paths import model_cache_dir
-from cleave.stems import StemCount
+from cleave.stems import FULL_MIX_ONLY, StemCount
 
 WeightProgress = Callable[[str, float | None], None]
 
@@ -113,13 +113,17 @@ _MODEL_STEM_COUNTS: dict[str, StemCount] = {
 }
 
 
-def demucs_model_for(stem_count: StemCount) -> str:
-    """Demucs bag for a *stem_count* split."""
+def demucs_model_for(stem_count: StemCount) -> str | None:
+    """Demucs bag for a *stem_count* split; None for a full mix project."""
+    if stem_count == FULL_MIX_ONLY:
+        return None
     return DEMUCS_6S_MODEL if stem_count == 6 else DEMUCS_MODEL
 
 
-def stem_count_for_model(model: str) -> StemCount:
-    """Stem count a Demucs bag *model* writes."""
+def stem_count_for_model(model: str | None) -> StemCount:
+    """Stem count a Demucs bag *model* writes; None is a full mix project."""
+    if model is None:
+        return FULL_MIX_ONLY
     try:
         return _MODEL_STEM_COUNTS[model]
     except KeyError:

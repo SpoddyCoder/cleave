@@ -855,8 +855,12 @@ class VisualizerApp:
                 layout = begin_live_frame(self._runtime)
             draw_live_overlay(self._runtime, t_sec, layout=layout, text=text)
 
-    def run(self, window: LoadingWindow | None = None) -> OpenTarget | None:
+    def run(
+        self, window: LoadingWindow | None = None, *, open_layer: str | None = None
+    ) -> OpenTarget | None:
         """Run one live session on an already-open loading window.
+
+        It starts on the page of the visualizer *open_layer* when given.
 
         Returns the accepted project switch, or None when the session quit.
         The loading compositor and the pygame display stay up for the next session.
@@ -911,6 +915,8 @@ class VisualizerApp:
             if window.quit_requested:
                 return None
             rt.controls.theme_files.show_problems(theme_problems)
+            if open_layer is not None:
+                rt.controls.open_visualizer(open_layer)
 
             # The loop module imports ImGui, which offline render never needs.
             from cleave.viz.live_frame_loop import LiveFrameLoop

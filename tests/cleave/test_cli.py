@@ -607,7 +607,7 @@ def test_bare_file_runs_play(
     run_separate.assert_called_once_with(
         Path(str(audio)),
         force=False,
-        stem_count=4,
+        stem_count=0,
         beat_detection_stem=None,
         on_progress=ANY,
     )
@@ -930,7 +930,7 @@ def test_cmd_play_forwards_beat_detection_stem(
     run_separate.assert_called_once_with(
         audio,
         force=False,
-        stem_count=4,
+        stem_count=0,
         beat_detection_stem="vocals",
         on_progress=ANY,
     )
@@ -1115,7 +1115,7 @@ def test_module_help_lists_subcommands() -> None:
         env=env,
     )
     assert play.stdout.startswith(
-        "usage: cleave play [-h] [--stems {4,6}] "
+        "usage: cleave play [-h] [--stems {0,4,6}] "
         "[-bds {drums,full-mix,bass,vocals,guitar,piano,other}]"
     )
 

@@ -17,7 +17,7 @@ from cleave.placement import (
     PLACEMENT_SIZE_MIN,
 )
 from cleave.preset_library import PRESET_FLAG_MARKERS, BlacklistReason
-from cleave.stems import stem_control_label
+from cleave.stems import StemSource, stem_control_label, unseparated_stems
 from cleave.viz.commands import command_by_id
 from cleave.viz.material_icons import ADD_GLYPH, ARROW_DOWNWARD_GLYPH, ARROW_UPWARD_GLYPH
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
@@ -58,6 +58,7 @@ from cleave.viz.row_specs.common import (
     options_choice,
 )
 from cleave.viz.session import active_stem_sources
+from cleave.viz.stem_count_prompt import prompt_separate_for, unseparated_stem_label
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
 
@@ -714,8 +715,31 @@ def _jump_track_preset_switching_trigger(
         controls.layer_mutations.step_preset_switching_trigger(desc.slot, delta=delta)
 
 def _jump_track_stem(controls: TuningControls, desc: RowDescriptor, delta: int) -> None:
-    if desc.slot is not None:
-        controls.layer_mutations.step_stem(desc.slot, delta=delta)
+    """Choose from the list. A stem the project does not have yet asks to
+    separate the song first."""
+    slot = desc.slot
+    if slot is None:
+        return
+    sources = controls.session.stem_sources
+    choices = (*sources, *unseparated_stems(sources))
+    index = choices.index(controls.session.layers[slot].stem) + delta
+    stem = choices[max(0, min(len(choices) - 1, index))]
+    if stem in sources:
+        controls.layer_mutations.set_stem(slot, stem)
+    else:
+        prompt_separate_for(controls, stem, lambda: slot)
+
+
+def _stem_choices() -> tuple[StemSource, ...]:
+    """The project's stems, then the ones it can be separated to get."""
+    sources = active_stem_sources()
+    return (*sources, *unseparated_stems(sources))
+
+
+def _stem_choice_label(stem: StemSource) -> str:
+    if stem in active_stem_sources():
+        return stem_control_label(stem)
+    return unseparated_stem_label(stem)
 
 def _layer_entry(
     field: str,
@@ -1381,11 +1405,12 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_format_track_stem,
         tooltip=_stem_row_tooltip,
         apply_horizontal=_apply_track_stem,
-        choice=options_choice(active_stem_sources, lambda s, d: _track_block(s, d).runtime.stem, stem_control_label, jump=_jump_track_stem),
+        choice=options_choice(_stem_choices, lambda s, d: _track_block(s, d).runtime.stem, _stem_choice_label, jump=_jump_track_stem),
         help_title="Stem",
-        help_entries=(("Left/Right", "choose stem source"),),
+        help_entries=(("Left/Right", "choose from the stems the project has"),),
         help_description=(
-            "The audio stem this layer reacts to. Changing it resets the layer's Cleave Effects, since their drivers depend on the stem.",
+            "What this layer reacts to: the full mix, which is the whole song, or one stem of it, such as the vocals. Changing it resets the layer's Cleave Effects, since their drivers depend on the stem.",
+            "Stems marked separate… are not in the project yet. Pick one and Cleave offers to separate the song, downloading the model for it first if needed.",
         ),
         repeatable=True,
         parent_group="track",

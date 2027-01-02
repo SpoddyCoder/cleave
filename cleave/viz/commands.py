@@ -167,6 +167,8 @@ class CommandContext:
     page_forward_id: str | None = None
     # An open project and stem split (PyTorch, Demucs) installed.
     can_reseparate: bool = False
+    # The project has stems, not only the full mix.
+    separated: bool = True
     preview_quality: EditorPreviewQuality = "full-quality"
     show_fps: bool = DEFAULT_SHOW_FPS
     timeline_strip_shown: bool = False
@@ -332,6 +334,8 @@ def command_context(controls: TuningControls) -> CommandContext:
             getattr(controls, "project_dir", None) is not None
             and stem_split_installed()
         ),
+        # Command fakes without stems read as separated.
+        separated=len(getattr(controls.session, "stem_sources", ())) != 1,
         preview_quality=controls.cfg.editor.preview_quality,
         show_fps=controls.cfg.editor.show_fps,
         timeline_strip_shown=bool(timeline.panel_open),
@@ -433,22 +437,16 @@ def _reseparate_enabled(ctx: CommandContext) -> bool:
 
 
 def _run_reseparate(controls: TuningControls) -> None:
-    from cleave.viz.stem_count_prompt import (
-        RESEPARATE_BODY,
-        RESEPARATE_TITLE,
-        prompt_split,
-    )
     from cleave.stems import project_stem_count
+    from cleave.viz.stem_count_prompt import prompt_split
 
     project_dir = controls.project_dir
     if project_dir is None or controls.modal_host.active:
         return
     prompt_split(
         controls.modal_host,
-        RESEPARATE_TITLE,
         lambda count: controls.project_switch.request_reseparate(project_dir, count),
         current=project_stem_count(project_dir),
-        body=RESEPARATE_BODY,
     )
 
 
@@ -1157,6 +1155,9 @@ _ABOUT = Command(
 _SEPARATE = Command(
     id="project.separate",
     label="Re-separate stems…",
+    live_label=lambda ctx: (
+        "Re-separate stems…" if ctx.separated else "Separate stems…"
+    ),
     kind="command",
     enabled=_reseparate_enabled,
     run=_when_enabled(_reseparate_enabled, _stops_take(_run_reseparate)),

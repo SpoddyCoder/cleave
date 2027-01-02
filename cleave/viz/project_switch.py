@@ -17,7 +17,7 @@ from pathlib import Path
 import pygame
 
 from cleave.open_target import OpenTarget, OpenTargetKind
-from cleave.stems import StemCount
+from cleave.stems import StemCount, StemSource
 from cleave.viz.config_save import ConfigSaveController
 from cleave.viz.file_picker import (
     CANCEL_LABEL,
@@ -96,8 +96,18 @@ class ProjectSwitchController:
             )
         )
 
-    def request_reseparate(self, project_dir: Path, stem_count: StemCount) -> None:
-        """Leave the session to split *project_dir* into *stem_count* stems, then reopen it."""
+    def request_reseparate(
+        self,
+        project_dir: Path,
+        stem_count: StemCount,
+        *,
+        stem_pick: tuple[str, StemSource] | None = None,
+    ) -> None:
+        """Leave the session to split *project_dir* into *stem_count* stems, then reopen it.
+
+        With *stem_pick*, a visualizer's slot and a stem, it reopens on that
+        visualizer, driven by that stem.
+        """
         if self._modal.active:
             return
         self.cancel()
@@ -107,6 +117,7 @@ class ProjectSwitchController:
                 path=project_dir,
                 kind=OpenTargetKind.RESEPARATE,
                 stem_count=stem_count,
+                stem_pick=stem_pick,
             )
         )
 

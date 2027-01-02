@@ -34,8 +34,8 @@ Close the editor before you restore or reset preset curation, or screen presets.
 | --- | --- |
 | `cleave play` | Opens the editor, where you can browse for a song. |
 | `cleave play <song or project>` | Opens a project, or starts one from an audio file. |
-| `cleave play <song> --stems 6` | Picks the [number of stems](projects.md#4-or-6-stems), 4 or 6, without asking. |
-| `cleave separate <song or project>` | Splits the song and analyses it, then stops. It makes 4 stems unless you add `--stems 6`; giving an existing project a different number splits it again. |
+| `cleave play <song> --stems 0` | Sets the song up with [the full mix or stems](projects.md#full-mix-or-stems) without asking: 0 for the full mix, or 4 or 6 stems. |
+| `cleave separate <song or project>` | Splits the song and analyses it, then stops. It makes 4 stems unless you add `--stems 6`; giving an existing project a different number splits it again. `--stems 0` analyses the song without splitting it, and leaves the stems of a project that has them alone. |
 | `cleave separate <project> --force` | Splits the song again with the same number of stems. |
 
 Two options of `play` are for [testing](settings.md#testing-other-screens-and-a-fresh-install). `--simulated-screen 2560x1440` opens the editor as though the screen were that size, and `--fresh-install` first resets Cleave's settings to a new install's, saving the old ones to the `backups` folder.

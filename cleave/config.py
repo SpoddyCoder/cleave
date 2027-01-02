@@ -33,6 +33,7 @@ from cleave.stems import (
     STEM_COUNTS,
     StemCount,
     StemSource,
+    split_count_for,
     stem_control_label,
     stem_sources,
 )
@@ -220,16 +221,21 @@ from cleave.timeline import TimelineLane
 VIZ_CONFIG_FILENAME = "cleave-viz.yaml"
 
 
-_SIX_STEM_TEMPLATE_FILENAME = "cleave-viz-6.yaml"
+_TEMPLATE_FILENAMES: dict[StemCount, str] = {
+    0: "cleave-viz-mix.yaml",
+    4: VIZ_CONFIG_FILENAME,
+    6: "cleave-viz-6.yaml",
+}
 
 
 def bundled_viz_template_path(stem_count: StemCount = DEFAULT_STEM_COUNT) -> Path:
     """Return the shipped creative YAML template for a *stem_count* project.
 
     The 4-stem template has a layer per stem; the 6-stem one adds guitar and
-    piano layers. Neither is ever an active session.
+    piano layers. A full mix project's has one layer, on the full mix. None
+    is ever an active session.
     """
-    name = _SIX_STEM_TEMPLATE_FILENAME if stem_count == 6 else VIZ_CONFIG_FILENAME
+    name = _TEMPLATE_FILENAMES[stem_count]
     return resource_dir() / "assets" / "project-templates" / name
 
 
@@ -686,6 +692,25 @@ def remap_layers_to_stem_count(project_dir: Path, stem_count: StemCount) -> bool
     return changed
 
 
+def drive_layer_from_stem(config_path: Path, slot: str, stem: StemSource) -> bool:
+    """Drive the visualizer *slot* in the YAML at *config_path* from *stem*.
+
+    As in the editor, its Cleave Effects are cleared, since drivers depend on
+    the stem. False when the file has no such visualizer.
+    """
+    with config_path.open(encoding="utf-8") as fh:
+        data = yaml.safe_load(fh)
+    layers = data.get("layers") if isinstance(data, dict) else None
+    for layer in layers if isinstance(layers, list) else ():
+        if isinstance(layer, dict) and layer.get("id") == slot:
+            layer["stem"] = stem
+            layer.pop("effects", None)
+            with config_path.open("w", encoding="utf-8") as fh:
+                dump_yaml(data, fh)
+            return True
+    return False
+
+
 def _validate_layer_stems(
     layers: Mapping[str, LayerConfig], stem_count: StemCount
 ) -> None:
@@ -694,8 +719,8 @@ def _validate_layer_stems(
         if layer.stem not in allowed:
             raise ValueError(
                 f"layers.{slot}.stem {stem_control_label(layer.stem)!r} is not "
-                f"in this {stem_count}-stem project; use Project > Re-separate "
-                "stems to split it into 6 stems"
+                f"in this project; separate it into "
+                f"{split_count_for(layer.stem)} stems from the Project menu"
             )
 
 

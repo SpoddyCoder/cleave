@@ -200,7 +200,8 @@ class ProjectManifest:
     mix_filename: str
     original_path: str
     separated_at: str
-    demucs_model: str
+    # None while the song has not been separated: a full mix project.
+    demucs_model: str | None
     restored_from: str | None = None
     song_markers: tuple[SongMarker, ...] = ()
     audio_gain: AudioGainSettings | None = None
@@ -224,7 +225,11 @@ class ProjectManifest:
             mix_filename=filename,
             original_path=str(ingest["original_path"]),
             separated_at=str(ingest["separated_at"]),
-            demucs_model=str(ingest["demucs_model"]),
+            demucs_model=(
+                None
+                if ingest["demucs_model"] is None
+                else str(ingest["demucs_model"])
+            ),
             restored_from=restored_from,
             song_markers=_parse_song_markers(data.get("song-markers")),
             audio_gain=_parse_audio_gain(data.get("audio_gain")),
@@ -347,7 +352,7 @@ def write_manifest(
     slug: str,
     mix_filename: str,
     original_path: Path,
-    demucs_model: str,
+    demucs_model: str | None,
     separated_at: datetime | None = None,
     song_markers: Sequence[SongMarker | float] | None = None,
     audio_gain: AudioGainSettings | None = None,

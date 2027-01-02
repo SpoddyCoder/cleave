@@ -571,7 +571,9 @@ def test_stem_row_help() -> None:
     assert description is not None
     assert description.title == "Stem"
     assert section.title == CONTROLS_SECTION_TITLE
-    assert dict(section.entries)["Left/Right"] == "choose stem source"
+    assert dict(section.entries)["Left/Right"] == (
+        "choose from the stems the project has"
+    )
     assert _says(description.lines, "resets the layer's cleave effects")
 
 

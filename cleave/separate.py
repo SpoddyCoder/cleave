@@ -20,11 +20,13 @@ from cleave.config import (
 )
 from cleave.open_target import AUDIO_SUFFIXES, UNSUPPORTED_AUDIO_FORMAT
 from cleave.stems import (
+    FULL_MIX_ONLY,
     SIX_STEM_NAMES,
     STEM_SOURCES,
     StemCount,
     StemSource,
     project_stem_count,
+    split_count_for,
     stem_control_label,
     stem_paths,
     stem_sources,
@@ -56,6 +58,8 @@ SUBSONIC_PASS_HZ = 20.0
 # edge; Demucs leaves inaudible noise above it that is not in the mix.
 BASS_LOWPASS_PASS_HZ = 14000.0
 BASS_LOWPASS_STOP_HZ = 16000.0
+# Where a split writes its stems until all of them are done.
+_PARTIAL_STEMS_DIR = "stems.partial"
 
 
 def project_stems_complete(project_dir: Path) -> bool:
@@ -67,7 +71,13 @@ def project_stems_complete(project_dir: Path) -> bool:
 def target_stem_count(
     project_dir: Path, requested: StemCount | None
 ) -> StemCount:
-    """Explicit *requested* count, else the project's own (4 for a new project)."""
+    """Explicit *requested* count, else the project's own (4 for a new project).
+
+    Every project has the full mix, so asking for only that keeps the stems of
+    one that is already separated.
+    """
+    if requested == FULL_MIX_ONLY and manifest_path(project_dir).is_file():
+        return project_stem_count(project_dir)
     if requested is not None:
         return requested
     return project_stem_count(project_dir)
@@ -77,7 +87,7 @@ def stem_count_change(project_dir: Path, requested: StemCount | None) -> bool:
     """True when an explicit count differs from an already separated project's."""
     if requested is None or not manifest_path(project_dir).is_file():
         return False
-    return requested != project_stem_count(project_dir)
+    return target_stem_count(project_dir, requested) != project_stem_count(project_dir)
 
 
 def signals_complete(project_dir: Path) -> bool:
@@ -143,8 +153,8 @@ def resolve_beat_detection_stem(
 def _require_beat_stem_in(stem_count: StemCount, stem: StemSource | None) -> None:
     if stem is not None and stem not in stem_sources(stem_count):
         raise ValueError(
-            f"beat detection stem {stem_control_label(stem)!r} needs a 6-stem "
-            "project"
+            f"beat detection stem {stem_control_label(stem)!r} needs a "
+            f"{split_count_for(stem)}-stem project"
         )
 
 
@@ -696,7 +706,12 @@ def _run_demucs(
     stem_count: StemCount,
     on_progress: Callable[[str, float | None], None] | None = None,
 ) -> None:
-    """Separate *audio_path* with Demucs and write stems into *project_dir*."""
+    """Write *audio_path*'s mix, its stems, and the manifest into *project_dir*.
+
+    Demucs runs only when *stem_count* has stems. They land in the project
+    once all are written, and the manifest names them after that, so a split
+    that fails leaves the project as it was.
+    """
     audio_path = Path(audio_path)
     _validate_audio_path(audio_path)
 
@@ -709,7 +724,6 @@ def _run_demucs(
 
     project_dir.mkdir(parents=True, exist_ok=True)
     (project_dir / "renders").mkdir(exist_ok=True)
-    stems_dir(project_dir).mkdir(exist_ok=True)
 
     mix_for_demucs, original = _prepare_project_mix(
         audio_path,
@@ -717,6 +731,15 @@ def _run_demucs(
         on_progress=on_progress,
     )
     mix_filename = mix_for_demucs.name
+
+    if model is not None:
+        _split_into(
+            project_dir,
+            mix_for_demucs,
+            stem_paths(project_dir, stem_count),
+            model=model,
+            on_progress=on_progress,
+        )
 
     if force and manifest_path(project_dir).is_file():
         old_manifest = load_manifest(project_dir)
@@ -733,14 +756,26 @@ def _run_demucs(
         demucs_model=model,
     )
 
-    dest_paths = stem_paths(project_dir, stem_count)
-    _write_demucs_stems(
-        mix_for_demucs,
-        dest_paths,
-        model=model,
-        on_progress=on_progress,
-    )
-    _remove_stale_stems(project_dir, dest_paths)
+
+def _split_into(
+    project_dir: Path,
+    mix: Path,
+    dest_paths: Mapping[str, Path],
+    *,
+    model: str,
+    on_progress: Callable[[str, float | None], None] | None,
+) -> None:
+    """Split *mix* to a folder beside the stems, then move them to *dest_paths*."""
+    partial = project_dir / _PARTIAL_STEMS_DIR
+    shutil.rmtree(partial, ignore_errors=True)
+    try:
+        partial_paths = {name: partial / path.name for name, path in dest_paths.items()}
+        _write_demucs_stems(mix, partial_paths, model=model, on_progress=on_progress)
+        stems_dir(project_dir).mkdir(exist_ok=True)
+        for name, path in partial_paths.items():
+            path.replace(dest_paths[name])
+    finally:
+        shutil.rmtree(partial, ignore_errors=True)
 
 
 def _remove_stale_stems(project_dir: Path, kept: Mapping[str, Path]) -> None:
@@ -765,7 +800,8 @@ def run_separate(
 
     *stem_count* ``None`` keeps the project's count (4 for a new project); a
     different count re-separates and moves layers off stems the new split
-    lacks. *beat_detection_stem* is ``None`` when the CLI flag was omitted.
+    lacks. 0 makes a full mix project, which is analysed but not separated,
+    and leaves a project that has stems alone. *beat_detection_stem* is ``None`` when the CLI flag was omitted.
     *on_progress* receives ``(message, fraction)``; ``fraction`` is ``None`` for
     named waits. When omitted, existing stdout messages are unchanged.
     """
@@ -793,11 +829,16 @@ def run_separate(
     if need_analyse:
         require_stem_split()
 
+    # A project that opened before this run has to open after it, even if the
+    # analysis of its new stems fails.
+    openable = stems_complete and signals_done and manifest_path(project_dir).is_file()
+    manifest_before = manifest_path(project_dir).read_bytes() if openable else None
+
     if run_demucs:
         if on_progress is not None:
             if _needs_audio_prepare(audio_path, project_dir):
                 on_progress(_PREPARE_MESSAGE, None)
-            else:
+            elif count != FULL_MIX_ONLY:
                 on_progress("Separating stems…", None)
         _run_demucs(
             audio_path,
@@ -806,7 +847,6 @@ def run_separate(
             stem_count=count,
             on_progress=on_progress,
         )
-        remap_layers_to_stem_count(project_dir, count)
 
     if need_analyse:
         from cleave.analyse import run_analyse
@@ -819,11 +859,20 @@ def run_separate(
                 "Extracting signals (may take a while on longer tracks)…",
                 flush=True,
             )
-        run_analyse(
-            project_dir,
-            beat_detection_stem=source,
-            on_progress=on_progress,
-        )
+        try:
+            run_analyse(
+                project_dir,
+                beat_detection_stem=source,
+                on_progress=on_progress,
+            )
+        except BaseException:
+            if manifest_before is not None:
+                manifest_path(project_dir).write_bytes(manifest_before)
+            raise
+
+    if run_demucs:
+        remap_layers_to_stem_count(project_dir, count)
+        _remove_stale_stems(project_dir, stem_paths(project_dir, count))
 
     _create_viz_config(project_dir, count, on_progress)
     return project_dir

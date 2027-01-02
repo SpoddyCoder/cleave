@@ -33,7 +33,7 @@ BEAT_DETECTION_STEM_CHOICES = (
     "piano",
     "other",
 )
-STEM_COUNT_CHOICES = (4, 6)
+STEM_COUNT_CHOICES = (0, 4, 6)
 
 SIGNALS_FILENAME = "signals.json"
 _TARGET_HELP = "Source audio file or cleave project (path or slug)"
@@ -197,6 +197,7 @@ def cmd_separate(args: argparse.Namespace) -> None:
         signals_complete,
         stem_count_change,
     )
+    from cleave.stems import FULL_MIX_ONLY, project_stem_count
 
     target = Path(args.target)
     stem_count = _optional_stem_count(args)
@@ -225,6 +226,12 @@ def cmd_separate(args: argparse.Namespace) -> None:
         and not stem_count_change(project_dir, stem_count)
         and not beat_detection_stem_mismatch(project_dir, beat_stem)
     ):
+        if project_stem_count(project_dir) == FULL_MIX_ONLY:
+            print(
+                f"project {project_dir} has only the full mix; "
+                "use --stems 4 or --stems 6 to separate it"
+            )
+            return
         print(
             f"project {project_dir} has stems and signals; "
             "use --force to redo separation and analysis"
@@ -255,7 +262,8 @@ def cmd_separate(args: argparse.Namespace) -> None:
     else:
         print(f"Wrote project to {result}")
 
-    print(f"{track_name} audio separated and analysed, in {elapsed}")
+    done = "separated and analysed" if project_stem_count(result) else "analysed"
+    print(f"{track_name} audio {done}, in {elapsed}")
 
 
 def _apply_play_dev_flags(args: argparse.Namespace) -> None:
@@ -846,8 +854,9 @@ def _add_stems_arg(parser: argparse.ArgumentParser, *, editor: bool) -> None:
         choices=STEM_COUNT_CHOICES,
         default=None,
         help=(
-            "Stem count: 4 (drums, bass, vocals, other) or 6 (adds guitar "
-            "and piano). A different count re-separates "
+            "Stem count: 0 (full mix only, no separation), 4 (drums, bass, "
+            "vocals, other), or 6 (adds guitar and piano). A different count "
+            "re-separates; 0 leaves a separated project's stems alone "
             f"(default: {default_help})"
         ),
     )
@@ -892,7 +901,7 @@ def build_parser() -> argparse.ArgumentParser:
     play = subparsers.add_parser(
         "play",
         prog="cleave play",
-        help="Open the editor (separates first if needed)",
+        help="Open the editor (sets up a new song first)",
     )
     play.add_argument(
         "target",

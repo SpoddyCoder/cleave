@@ -11,11 +11,12 @@ from cleave.layer_names import (
     visualizer_name,
 )
 from cleave.config_schema.layers import DEFAULT_NEW_LAYER_STEM
-from cleave.stems import StemSource, stem_control_label
+from cleave.stems import StemSource, stem_control_label, unseparated_stems
 from cleave.viz.clip_presets import row_lock_reason
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.viz.modal import ModalHost, TextAnswer, TextField
 from cleave.viz.session import TuningSession
+from cleave.viz.stem_count_prompt import unseparated_stem_label
 from cleave.viz.strip_rows import row_name
 from cleave.viz.take_waits import (
     ADD_VISUALIZER,
@@ -43,9 +44,14 @@ class LayerLifecycleController:
         on_focus_after_add: Callable[[], None] | None = None,
         on_focus_after_delete: Callable[[str, int | None], None] | None = None,
         before_change: Callable[[], None] = lambda: None,
+        on_separate_for: (
+            Callable[[StemSource, Callable[[], str | None]], None] | None
+        ) = None,
     ) -> None:
         """``before_change`` runs before a visualizer comes or goes, so a move
-        under way is confirmed first."""
+        under way is confirmed first. ``on_separate_for`` offers to separate
+        the song for a stem it does not have yet, then calls back for the slot
+        to drive from it."""
         self.session = session
         self._layer_manager = layer_manager
         self._modal = modal_host
@@ -55,6 +61,7 @@ class LayerLifecycleController:
         self._on_focus_after_add = on_focus_after_add
         self._on_focus_after_delete = on_focus_after_delete
         self._before_change = before_change
+        self._on_separate_for = on_separate_for
         self.removed_layer_index: int | None = None
 
     def apply_preview_resolutions(self) -> None:
@@ -91,11 +98,27 @@ class LayerLifecycleController:
         confirmed."""
         if not self.can_add() or self._waits(ADD_VISUALIZER):
             return
-        stems = {stem_control_label(stem): stem for stem in self.session.stem_sources}
+        sources = self.session.stem_sources
+        stems = {stem_control_label(stem): stem for stem in sources}
+        if self._on_separate_for is not None:
+            stems |= {
+                unseparated_stem_label(stem): stem for stem in unseparated_stems(sources)
+            }
 
         def add(answer: TextAnswer) -> None:
-            name, stem = answer
-            self.add(stems[stem], name)
+            name, label = answer
+            stem = stems[label]
+            if stem in sources:
+                self.add(stem, name)
+                return
+            assert self._on_separate_for is not None
+            # It waits on the full mix, which every project has.
+            self._on_separate_for(
+                stem,
+                lambda: self.add(
+                    DEFAULT_NEW_LAYER_STEM, own_visualizer_name(name, stem)
+                ),
+            )
 
         self._modal.prompt_text_fields(
             "Add visualizer",
@@ -119,13 +142,13 @@ class LayerLifecycleController:
             select_all=True,
         )
 
-    def add(self, stem: StemSource = DEFAULT_NEW_LAYER_STEM, name: str = "") -> None:
+    def add(self, stem: StemSource = DEFAULT_NEW_LAYER_STEM, name: str = "") -> str | None:
         """Add a visualizer behind the others, or to the front of the split screen,
-        driven by *stem*."""
+        driven by *stem*. Returns its slot, or None when it cannot be added."""
         if self._layer_manager is None or not self.can_add():
-            return
+            return None
         if self._waits(ADD_VISUALIZER):
-            return
+            return None
         self._before_change()
         slot = self._layer_manager.add_layer(stem, own_visualizer_name(name, stem))
         if self._on_rebuild_view is not None:
@@ -134,6 +157,7 @@ class LayerLifecycleController:
             self._on_focus_after_add()
         if self._on_notification is not None:
             self._on_notification(f"Added {row_name(self.session, slot)}")
+        return slot
 
     def _rename_refused(self, slot: str) -> bool:
         """Whether the visualizer's lock keeps its name. Says so."""

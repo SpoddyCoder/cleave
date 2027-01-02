@@ -253,25 +253,25 @@ def first_run_items() -> tuple[FirstRunItem, ...]:
         *_pack_items(),
         _cuda_item(),
         _weight_item(
-            FirstRunItemId.DEMUCS,
-            lambda: demucs_weight_spec(DEMUCS_MODEL),
-            name="Demucs",
-            purpose="stem separation AI model by Meta",
-            default_on=True,
-        ),
-        _weight_item(
-            FirstRunItemId.DEMUCS_6S,
-            lambda: demucs_weight_spec(DEMUCS_6S_MODEL),
-            name="Demucs 6-stem",
-            purpose="adds guitar and piano stems",
-            default_on=False,
-        ),
-        _weight_item(
             FirstRunItemId.BEAT_THIS,
             beat_this_weight_spec,
             name="BeatThis!",
             purpose="beat detection AI model by the IoCP",
             default_on=True,
+        ),
+        _weight_item(
+            FirstRunItemId.DEMUCS,
+            lambda: demucs_weight_spec(DEMUCS_MODEL),
+            name="Demucs",
+            purpose="only to separate songs into stems, AI model by Meta",
+            default_on=False,
+        ),
+        _weight_item(
+            FirstRunItemId.DEMUCS_6S,
+            lambda: demucs_weight_spec(DEMUCS_6S_MODEL),
+            name="Demucs 6-stem",
+            purpose="only for 6-stem projects, adds guitar and piano",
+            default_on=False,
         ),
     )
     return tuple(item for item in candidates if item is not None)

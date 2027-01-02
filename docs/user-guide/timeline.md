@@ -4,7 +4,7 @@
 
 The timeline sequences your layers across the song. Visualizers and text come in and drop out on clips: the drums might carry the chorus, then hand back to the vocals for the verse. A layer shows when it is turned on and the playhead is on one of its clips. A layer that is off stays hidden and keeps its clips. This page is mostly about visualizers; for the rows of text, see [Text on the strip](text.md#text-on-the-strip).
 
-In a new project each visualizer [follows its stem](#visualizers-that-follow-their-stems), so Cleave places the clips where the stem plays. Edit those clips, or [generate a timeline](song-markers-and-generate.md#generate-a-whole-timeline), to give the visualizers clips of their own.
+In a new project each visualizer [follows its stem](#visualizers-that-follow-their-stems), so Cleave places the clips where the stem plays. One driven by the full mix has a single clip for the whole song. Edit those clips, or [generate a timeline](song-markers-and-generate.md#generate-a-whole-timeline), to give the visualizers clips of their own.
 
 The **timeline strip** along the bottom of the window shows when each layer plays. **View > Timeline strip** (Ctrl+T) hides or shows it, and Cleave remembers your choice. To have Cleave build an arrangement for you, see [Song markers and Generate timeline](song-markers-and-generate.md).
 

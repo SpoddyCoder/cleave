@@ -1306,8 +1306,8 @@ def test_run_demucs_four_stems_removes_guitar_and_piano(
     for name in ("guitar", "piano"):
         (base / f"{name}.wav").write_bytes(b"wav")
 
-    with _mock_demucs_writes_stems():
-        _run_demucs(mix, project, force=True, stem_count=4)
+    with _mock_demucs_writes_stems(), patch("cleave.analyse.run_analyse"):
+        run_separate("my-track", force=True, stem_count=4)
 
     written = sorted(p.stem for p in base.glob("*.wav"))
     assert written == sorted(FOUR_STEM_NAMES)
@@ -1492,3 +1492,83 @@ def test_write_demucs_stems_leaves_mix_mean_out_of_stems(tmp_path: Path) -> None
     ):
         _write_demucs_stems(tmp_path / "mix.wav", {"bass": dest}, model="htdemucs")
     assert abs(seen["bass"]) < 1e-6
+
+
+def _full_mix_project(tmp_path: Path) -> Path:
+    project = tmp_path / "projects" / "song"
+    project.mkdir(parents=True)
+    (project / "song.wav").write_bytes(b"mix")
+    write_manifest(
+        project,
+        slug="song",
+        mix_filename="song.wav",
+        original_path=tmp_path / "song.wav",
+        demucs_model=None,
+    )
+    (project / "signals.json").write_text('{"version": 4}')
+    (project / VIZ_CONFIG_FILENAME).write_text("layers: []\n")
+    return project
+
+
+def test_full_mix_project_never_loads_demucs_and_gets_one_layer(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("CLEAVE_DATA", str(tmp_path))
+    audio = tmp_path / "song.wav"
+    audio.write_bytes(b"RIFF")
+
+    with (
+        patch("cleave.separate._write_demucs_stems") as demucs,
+        patch("cleave.analyse.run_analyse") as analyse,
+    ):
+        project = run_separate(audio, stem_count=0)
+
+    demucs.assert_not_called()
+    analyse.assert_called_once()
+    assert load_manifest(project).demucs_model is None
+    assert not stems_dir(project).exists()
+    assert project_stems_complete(project)
+    data = yaml.safe_load((project / VIZ_CONFIG_FILENAME).read_text())
+    assert data["render"]["layout"]["mode"] == "stack"
+    assert [
+        (layer["stem"], layer["opacity"])
+        for layer in data["layers"]
+        if layer["type"] == "visualizer"
+    ] == [("full_mix", 1.0)]
+
+
+@pytest.mark.parametrize(
+    "fails", ["cleave.separate._write_demucs_stems", "cleave.analyse.run_analyse"]
+)
+def test_a_split_that_fails_leaves_the_full_mix_project_openable(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fails: str
+) -> None:
+    monkeypatch.setenv("CLEAVE_DATA", str(tmp_path))
+    project = _full_mix_project(tmp_path)
+    before = (project / "project.yaml").read_bytes()
+
+    with (
+        _mock_demucs_writes_stems(),
+        patch("cleave.analyse.run_analyse"),
+        patch(fails, side_effect=RuntimeError("boom")),
+        pytest.raises(RuntimeError, match="boom"),
+    ):
+        run_separate("song", force=True, stem_count=4)
+
+    assert (project / "project.yaml").read_bytes() == before
+    assert project_stems_complete(project)
+    assert not (project / "stems.partial").exists()
+
+
+def test_asking_for_the_full_mix_keeps_a_separated_projects_stems(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("CLEAVE_DATA", str(tmp_path))
+    project, _mix = _six_stem_project(tmp_path)
+    _write_stub_stems(project)
+    (project / "signals.json").write_text('{"version": 4}')
+
+    with patch("cleave.separate._run_demucs") as run_demucs:
+        run_separate("my-track", stem_count=0)
+
+    run_demucs.assert_not_called()

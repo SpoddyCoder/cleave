@@ -1696,7 +1696,7 @@ def test_load_config_rejects_six_stem_layer_in_four_stem_project(
 ) -> None:
     project = tmp_path / "projects" / "song"
     ensure_project_viz_config(project, 6)
-    with pytest.raises(ValueError, match="not in this 4-stem project"):
+    with pytest.raises(ValueError, match="not in this project; separate it into 6 stems"):
         load_config(project_root=project)
 
 

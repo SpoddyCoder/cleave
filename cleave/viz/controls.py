@@ -177,6 +177,7 @@ from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_sections import TEXT_CLIP_EDIT_KINDS
 from cleave.viz.row_spec import section_lock_blocks_mutation
 from cleave.viz.session import TuningSession
+from cleave.viz.stem_count_prompt import prompt_separate_for
 from cleave.viz.strip_rows import (
     is_text_key,
     row_locked,
@@ -301,6 +302,7 @@ class TuningControls:
             on_rebuild_view=self._rebuild_view,
             on_notification=self.show_notification,
             on_focus_after_add=self._focus_added_layer,
+            on_separate_for=lambda stem, slot: prompt_separate_for(self, stem, slot),
             on_focus_after_delete=self._focus_deleted_layer,
             before_change=lambda: self.layer_rows.confirm_move_mode(),
         )
@@ -1574,6 +1576,11 @@ class TuningControls:
             find_text_layer(self.session.text, layer_id) is None
         ):
             self._leave_text_layer(layer_id, None)
+
+    def open_visualizer(self, slot: str) -> None:
+        """Open the page of the visualizer *slot*, if there is one."""
+        if slot in self.session.layers:
+            self._focus_layer_inspector(layer_node_id(slot))
 
     def _focus_added_layer(self) -> None:
         order = self.session.layer_z_order

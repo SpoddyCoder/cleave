@@ -78,18 +78,16 @@ def test_mouse_events_reach_imgui() -> None:
     window.imgui.process_mouse_event.assert_called_once_with(motion)
 
 
-def test_split_prompt_starts_on_four_and_reports_the_pick() -> None:
+def test_new_project_prompt_starts_on_the_full_mix_and_reports_the_pick() -> None:
     from cleave.viz.modal import ModalHost
-    from cleave.viz.stem_count_prompt import NEW_PROJECT_STEMS_TITLE, prompt_split
+    from cleave.viz.stem_count_prompt import prompt_new_project
 
     picked: list[int] = []
     cancelled: list[bool] = []
     host = ModalHost()
 
     def ask() -> None:
-        prompt_split(
-            host, NEW_PROJECT_STEMS_TITLE, picked.append, lambda: cancelled.append(True)
-        )
+        prompt_new_project(host, picked.append, lambda: cancelled.append(True))
 
     def key(code: int) -> None:
         host.handle_keydown(pygame.event.Event(pygame.KEYDOWN, key=code, mod=0))
@@ -97,16 +95,21 @@ def test_split_prompt_starts_on_four_and_reports_the_pick() -> None:
     ask()
     view = host.view_state()
     assert view is not None
-    assert view.options == ("4 stems", "6 stems", "Cancel")
-    assert view.focus_index == 0
+    assert view.options == ("Full mix", "4 stems", "6 stems", "Cancel")
+    assert view.body is not None
+    assert [line.split(":")[0] for line in view.body.splitlines()] == [
+        "Full mix",
+        "4 stems",
+        "6 stems",
+    ]
     key(pygame.K_RETURN)
-    assert picked == [4]
+    assert picked == [0]
     assert not host.active
 
     ask()
     key(pygame.K_RIGHT)
     key(pygame.K_RETURN)
-    assert picked[-1] == 6
+    assert picked[-1] == 4
 
     ask()
     key(pygame.K_ESCAPE)
@@ -114,11 +117,11 @@ def test_split_prompt_starts_on_four_and_reports_the_pick() -> None:
     assert len(picked) == 2
 
 
-def test_split_prompt_starts_on_the_given_default() -> None:
+def test_new_project_prompt_starts_on_the_given_default() -> None:
     from cleave.viz.modal import ModalHost
-    from cleave.viz.stem_count_prompt import prompt_split
+    from cleave.viz.stem_count_prompt import prompt_new_project
 
     host = ModalHost()
-    prompt_split(host, "t", lambda _c: None, default=6)
+    prompt_new_project(host, lambda _c: None, default=6)
     view = host.view_state()
-    assert view is not None and view.focus_index == 1
+    assert view is not None and view.focus_index == 2

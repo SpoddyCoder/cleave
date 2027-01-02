@@ -44,6 +44,7 @@ from cleave.preset_playlist import (
     scan_preset_playlist,
 )
 from cleave.choice import step_choice
+from cleave.stems import StemSource
 from cleave.viz.clip_presets import layers_label
 from cleave.viz.edit_history import EditHistory, placement_scope, preset_list_scope
 from cleave.viz.live_layer_bindings import LiveLayerBindings
@@ -505,8 +506,13 @@ class LayerMutations:
             self.session.layers[slot].edge_softness_pct = clamp_edge_softness_pct(pct)
 
     def step_stem(self, slot: str, *, delta: int) -> None:
+        """Move to the next of the project's stems. Ones it would have to be
+        separated to get are chosen from the list instead."""
         layer = self.session.layers[slot]
-        stem = step_choice(self.session.stem_sources, layer.stem, delta)
+        self.set_stem(slot, step_choice(self.session.stem_sources, layer.stem, delta))
+
+    def set_stem(self, slot: str, stem: StemSource) -> None:
+        layer = self.session.layers[slot]
         if stem == layer.stem:
             return
         gain_changed = set_layer_stem(self.session.project, layer, stem)

@@ -98,15 +98,15 @@ def show_notice(window: LoadingWindow, title: str, message: str) -> bool:
 
 
 def choose_split(window: LoadingWindow, default: StemCount) -> StemCount | None:
-    """Ask how many stems to split a new project into, starting on *default*.
+    """Ask what a new project's song is split into, starting on *default*.
 
     None on Cancel or a closed window.
     """
-    from cleave.viz.stem_count_prompt import NEW_PROJECT_STEMS_TITLE, prompt_split
+    from cleave.viz.stem_count_prompt import prompt_new_project
 
     picked: list[StemCount] = []
     host = ModalHost()
-    prompt_split(host, NEW_PROJECT_STEMS_TITLE, picked.append, default=default)
+    prompt_new_project(host, picked.append, default=default)
     if not run_modal(window, host) or not picked:
         return None
     return picked[0]

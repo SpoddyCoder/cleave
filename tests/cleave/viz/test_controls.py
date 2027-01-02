@@ -4565,11 +4565,11 @@ def test_locked_blocks_preset_dir_enter_and_backspace() -> None:
 
 def test_cycle_stem_to_full_mix() -> None:
     controls = make_controls(("layer_1",))
-    controls.session.layers["layer_1"].stem = "other"
+    controls.session.layers["layer_1"].stem = "drums"
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(RowKind.TRACK_STEM, slot="layer_1")
 
-    press_layer_row(controls, RowDescriptor(RowKind.TRACK_STEM, slot="layer_1"), keydown(pygame.K_RIGHT))
+    press_layer_row(controls, RowDescriptor(RowKind.TRACK_STEM, slot="layer_1"), keydown(pygame.K_LEFT))
     assert controls.session.layers["layer_1"].stem == "full_mix"
 
     view = controls.build_view_state(paused=False)

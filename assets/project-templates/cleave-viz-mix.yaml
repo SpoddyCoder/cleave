@@ -1,0 +1,89 @@
+render:
+  post_fx:
+    fade:
+      enabled: false
+      fade_in:
+        start: 0
+        end: 15
+        type: smoothstep
+      fade_out:
+        start: 4
+        end: 0
+        type: smoothstep
+    bloom:
+      enabled: false
+      threshold_pct: 60
+      radius_pct: 3.0
+      strength_pct: 50
+      blend: screen
+    mirror:
+      enabled: false
+      mode: horizontal
+      flip: false
+      segments: 6
+      rotation_deg: 0
+      spin_deg_per_sec: 0
+      zoom_pct: 100
+    colour:
+      enabled: false
+      brightness_pct: 0
+      contrast_pct: 0
+      saturation_pct: 100
+      hue_deg: 0
+      temperature_pct: 0
+      shadows_pct: 0
+      midtones_pct: 0
+      highlights_pct: 0
+  layout:
+    mode: stack
+    washout_guards: true
+    highlight_rolloff:
+      enabled: true
+      mode: composite
+      curve: rolloff
+      threshold_pct: 82
+      ceiling_pct: 80
+      strength_pct: 70
+      softness_pct: 40
+    chroma_boost:
+      enabled: false
+      mode: composite
+      variant: vibrance
+      amount_pct: 15
+    limiter:
+      enabled: true
+      threshold: 0.45
+      ratio: 2.0
+      release: 1.0
+
+layers:
+  - id: text_1
+    type: text
+    name: Credits
+    enabled: true
+    locked: false
+    clips: []
+
+  # Post-FX applies to the layers below this line.
+  - id: post_fx
+    type: post_fx
+
+  - id: layer_1
+    type: visualizer
+    stem: full_mix
+    preset: presets-milkdrop-original/
+    enabled: true
+    opacity: 1.0
+    blend_mode: colour
+    preset_switching: "on"
+    preset_switching_trigger: projectm
+    preset_duration: 23
+    soft_cut_duration: 2.0
+    hard_cut_enabled: false
+
+timeline:
+  placement_snap: "off"
+  marker_snap: true
+  markers_move_clips: true
+  bar_phase_moves: visualizers
+  bar_phase_moves_off_grid: false

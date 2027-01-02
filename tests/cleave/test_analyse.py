@@ -275,3 +275,34 @@ def test_run_analyse_six_stem_project_writes_guitar_and_piano(
         "other",
     ]
     load_signals(project)
+
+
+@patch("cleave.analyse.extract_mix_rms", return_value=_stub_signal())
+@patch("cleave.analyse.extract_mix_onset", return_value=_stub_signal())
+@patch(
+    "cleave.analyse.extract_beats_downbeats",
+    return_value=(np.array([0.5]), np.array([0.5])),
+)
+@patch("cleave.analyse._stem_duration_sec", return_value=1.0)
+def test_run_analyse_full_mix_project_writes_only_the_mix(
+    _duration: MagicMock,
+    _beats: MagicMock,
+    _onset: MagicMock,
+    _rms: MagicMock,
+    tmp_path: Path,
+) -> None:
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "mix.wav").write_bytes(b"wav")
+    write_manifest(
+        project,
+        slug="p",
+        mix_filename="mix.wav",
+        original_path=project / "mix.wav",
+        demucs_model=None,
+    )
+
+    signals = load_signals(run_analyse(project))
+
+    assert set(signals.stems) == {"full_mix"}
+    assert signals.beat_times == (0.5,)

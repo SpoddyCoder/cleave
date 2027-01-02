@@ -7,23 +7,30 @@ from typing import Literal, cast
 
 from cleave.project import load_manifest, manifest_path, mix_path
 
-StemCount = Literal[4, 6]
-STEM_COUNTS: tuple[StemCount, ...] = (4, 6)
+# 0 is a full mix project: the song is not separated, and has no stem wavs.
+StemCount = Literal[0, 4, 6]
+FULL_MIX_ONLY: StemCount = 0
+STEM_COUNTS: tuple[StemCount, ...] = (0, 4, 6)
+# The counts Demucs can split a song into.
+SPLIT_COUNTS: tuple[StemCount, ...] = (4, 6)
+# What ``cleave separate`` splits a new song into.
 DEFAULT_STEM_COUNT: StemCount = 4
+# What the editor's new project dialog starts on.
+NEW_PROJECT_STEM_COUNT: StemCount = FULL_MIX_ONLY
 
 FOUR_STEM_NAMES = ("drums", "bass", "vocals", "other")
 SIX_STEM_NAMES = ("drums", "bass", "vocals", "guitar", "piano", "other")
 StemSource = Literal[
-    "drums", "bass", "vocals", "guitar", "piano", "other", "full_mix"
+    "full_mix", "drums", "bass", "vocals", "guitar", "piano", "other"
 ]
 STEM_SOURCES: tuple[StemSource, ...] = (
+    "full_mix",
     "drums",
     "bass",
     "vocals",
     "guitar",
     "piano",
     "other",
-    "full_mix",
 )
 BEAT_DETECTION_STEM_CHOICES = (
     "drums",
@@ -43,21 +50,33 @@ def stem_names(count: StemCount) -> tuple[str, ...]:
         return SIX_STEM_NAMES
     if count == 4:
         return FOUR_STEM_NAMES
-    raise ValueError(f"unsupported stem count {count!r}; expected 4 or 6")
+    if count == FULL_MIX_ONLY:
+        return ()
+    raise ValueError(f"unsupported stem count {count!r}; expected 0, 4, or 6")
 
 
 def stem_sources(count: StemCount) -> tuple[StemSource, ...]:
-    """Layer stem choices for a *count*-stem project: its stems plus ``full_mix``."""
-    return (*cast(tuple[StemSource, ...], stem_names(count)), "full_mix")
+    """What can drive a layer in a *count*-stem project: ``full_mix``, then its stems."""
+    return ("full_mix", *cast(tuple[StemSource, ...], stem_names(count)))
+
+
+def unseparated_stems(sources: tuple[StemSource, ...]) -> tuple[StemSource, ...]:
+    """The stems a project with *sources* would have to be separated to get."""
+    return tuple(stem for stem in STEM_SOURCES if stem not in sources)
+
+
+def split_count_for(stem: StemSource) -> StemCount:
+    """The smallest split that has *stem*."""
+    return 4 if stem in FOUR_STEM_NAMES else 6
 
 
 def parse_stem_count(raw: object) -> StemCount:
     """Validate a stem count from the CLI or a file."""
     if raw in STEM_COUNTS and not isinstance(raw, bool):
         return cast(StemCount, raw)
-    if isinstance(raw, str) and raw.strip() in ("4", "6"):
+    if isinstance(raw, str) and raw.strip() in ("0", "4", "6"):
         return cast(StemCount, int(raw.strip()))
-    raise ValueError(f"invalid stem count {raw!r}; expected 4 or 6")
+    raise ValueError(f"invalid stem count {raw!r}; expected 0, 4, or 6")
 
 
 def stem_overlay_header(stem: StemSource) -> str:

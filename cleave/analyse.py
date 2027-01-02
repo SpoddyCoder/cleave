@@ -73,26 +73,27 @@ def run_analyse(
     )
 
     _report_analyse(on_progress, _ANALYSE_FRAC_DRUMS)
-    drums_onset = extract_drums_onset(paths["drums"])
+    separated = bool(paths)
+    drums_onset = extract_drums_onset(paths["drums"]) if separated else None
     _report_analyse(on_progress, _ANALYSE_FRAC_BEATS)
     beats, downbeats = extract_beats_downbeats(
         beat_audio, on_progress=on_progress
     )
-    _report_analyse(on_progress, _ANALYSE_FRAC_BASS)
-    bass = extract_bass(paths["bass"])
-    _report_analyse(on_progress, _ANALYSE_FRAC_VOCALS)
-    vocals = extract_vocals(paths["vocals"])
+    if separated:
+        _report_analyse(on_progress, _ANALYSE_FRAC_BASS)
+        bass = extract_bass(paths["bass"])
+        _report_analyse(on_progress, _ANALYSE_FRAC_VOCALS)
+        vocals = extract_vocals(paths["vocals"])
     # Guitar and piano (6-stem projects) are tonal like ``other``.
     tonal: dict[str, dict] = {}
     for name, fraction in (
         ("guitar", _ANALYSE_FRAC_GUITAR),
         ("piano", _ANALYSE_FRAC_PIANO),
+        ("other", _ANALYSE_FRAC_OTHER),
     ):
         if name in paths:
             _report_analyse(on_progress, fraction)
             tonal[name] = extract_other(paths[name])
-    _report_analyse(on_progress, _ANALYSE_FRAC_OTHER)
-    tonal["other"] = extract_other(paths["other"])
     _report_analyse(on_progress, _ANALYSE_FRAC_MIX_ONSET)
     mix_onset = extract_mix_onset(mix)
     _report_analyse(on_progress, _ANALYSE_FRAC_MIX_RMS)
@@ -111,6 +112,27 @@ def run_analyse(
     else:
         downbeat_times = [float(t) for t in downbeats]
 
+    separated_signals: dict[str, dict] = {}
+    if separated:
+        separated_signals = {
+            "drums": {
+                "onset_strength": resample_to_100hz(
+                    *drums_onset, duration_sec
+                ).tolist(),
+            },
+            "bass": {
+                "rms": resample_to_100hz(*bass["rms"], duration_sec).tolist(),
+                "sub_bass": resample_to_100hz(*bass["sub_bass"], duration_sec).tolist(),
+                "mid_bass": resample_to_100hz(*bass["mid_bass"], duration_sec).tolist(),
+            },
+            "vocals": {
+                "rms": resample_to_100hz(*vocals["rms"], duration_sec).tolist(),
+                "pitch_hz": _nan_to_null(
+                    resample_to_100hz(*vocals["pitch_hz"], duration_sec)
+                ),
+            },
+        }
+
     output: dict = {
         "version": SIGNALS_VERSION,
         "sample_rate_hz": int(TARGET_HZ),
@@ -118,22 +140,7 @@ def run_analyse(
         "beat_detection_stem": beat_detection_stem,
         "beat_times": beat_times,
         "downbeat_times": downbeat_times,
-        "drums": {
-            "onset_strength": resample_to_100hz(
-                *drums_onset, duration_sec
-            ).tolist(),
-        },
-        "bass": {
-            "rms": resample_to_100hz(*bass["rms"], duration_sec).tolist(),
-            "sub_bass": resample_to_100hz(*bass["sub_bass"], duration_sec).tolist(),
-            "mid_bass": resample_to_100hz(*bass["mid_bass"], duration_sec).tolist(),
-        },
-        "vocals": {
-            "rms": resample_to_100hz(*vocals["rms"], duration_sec).tolist(),
-            "pitch_hz": _nan_to_null(
-                resample_to_100hz(*vocals["pitch_hz"], duration_sec)
-            ),
-        },
+        **separated_signals,
         **{
             name: {
                 "spectral_centroid": resample_to_100hz(
@@ -151,9 +158,11 @@ def run_analyse(
 
     _report_analyse(on_progress, _ANALYSE_FRAC_WRITE)
     signals_path = project_dir / "signals.json"
-    with signals_path.open("w", encoding="utf-8") as handle:
+    partial = project_dir / "signals.json.partial"
+    with partial.open("w", encoding="utf-8") as handle:
         json.dump(output, handle, indent=2)
         handle.write("\n")
+    partial.replace(signals_path)
 
     _report_analyse(on_progress, 1.0)
     return signals_path

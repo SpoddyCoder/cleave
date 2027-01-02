@@ -7,6 +7,7 @@ from contextlib import contextmanager
 
 import pygame
 
+from cleave.stems import StemSource
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.shell_inspector import InspectorPanel
 from cleave.viz.value_nudge import centre_pad
@@ -124,13 +125,13 @@ def test_a_jump_pick_changes_the_stem_once() -> None:
     controls = make_controls(("layer_1",))
     changes: list[str] = []
     controls._layer_bindings = None
-    original = controls.layer_mutations.step_stem
+    original = controls.layer_mutations.set_stem
 
-    def counted(slot: str, *, delta: int) -> None:
+    def counted(slot: str, stem: StemSource) -> None:
         changes.append(slot)
-        original(slot, delta=delta)
+        original(slot, stem)
 
-    controls.layer_mutations.step_stem = counted
+    controls.layer_mutations.set_stem = counted
     from cleave.viz.row_spec import apply_field_choice
 
     stem = RowDescriptor(RowKind.TRACK_STEM, slot="layer_1")

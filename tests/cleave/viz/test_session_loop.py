@@ -286,18 +286,52 @@ def test_reseparate_splits_with_force_then_reopens_the_project() -> None:
     launch.assert_called_once_with(window, project_dir, config=None)
 
 
-def test_reseparate_failure_returns_to_open_project_picker() -> None:
+def test_reseparate_failure_reopens_the_project() -> None:
     window = _window()
-    target = OpenTarget(Path("/projects/song"), OpenTargetKind.RESEPARATE, stem_count=4)
+    project = Path("/projects/song")
+    target = OpenTarget(
+        project, OpenTargetKind.RESEPARATE, stem_count=4, stem_pick=("layer_1", "vocals")
+    )
 
     with (
         patch("cleave.separate_job.run_separate_in_child", side_effect=RuntimeError("boom")),
-        patch("cleave.viz.file_picker_host.show_picker_error", return_value=True),
-        patch("cleave.viz.file_picker_host.run_file_picker", return_value=None) as picker,
+        patch("cleave.viz.file_picker_host.show_picker_error", return_value=True) as error,
+        patch("cleave.viz.continue_launch", return_value=None) as launch,
     ):
         run_editor_sessions(window, target, config=None)
 
-    picker.assert_called_once_with(window, mode=PickerMode.OPEN_PROJECT)
+    error.assert_called_once_with(window, "boom")
+    launch.assert_called_once_with(window, project, config=None)
+
+
+def test_a_picked_stem_drives_its_visualizer_when_the_project_reopens(
+    tmp_path: Path,
+) -> None:
+    import yaml
+
+    from cleave.config import VIZ_CONFIG_FILENAME
+
+    config = tmp_path / VIZ_CONFIG_FILENAME
+    config.write_text(
+        yaml.safe_dump(
+            {"layers": [{"id": "layer_1", "stem": "full_mix", "effects": {"pulse": {}}}]}
+        )
+    )
+    target = OpenTarget(
+        tmp_path, OpenTargetKind.RESEPARATE, stem_count=4, stem_pick=("layer_1", "vocals")
+    )
+
+    with (
+        patch("cleave.separate_job.run_separate_in_child", return_value=tmp_path),
+        patch("cleave.viz.continue_launch", return_value=None) as launch,
+    ):
+        window = _window()
+        run_editor_sessions(window, target, config=None)
+
+    launch.assert_called_once_with(window, tmp_path, config=None, open_layer="layer_1")
+    assert yaml.safe_load(config.read_text())["layers"] == [
+        {"id": "layer_1", "stem": "vocals"}
+    ]
 
 
 def test_project_archive_restores_then_opens_the_project() -> None:

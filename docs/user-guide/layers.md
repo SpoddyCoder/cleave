@@ -6,7 +6,7 @@ Everything on the picture is a **layer**. There are two types:
 
 | Type | What it is |
 | --- | --- |
-| **Visualizer** | One Milkdrop visual driven by one stem. A new project starts with one per stem (four, or six for a 6-stem project), and a project can hold from one to eight. |
+| **Visualizer** | One Milkdrop visual driven by the full mix or by one stem. A new full mix project starts with one, and a project with stems with one per stem. A project can hold from one to eight. |
 | **Text** | Words on the video, such as credits, a label, a caption, or a line of lyrics. |
 
 A layer of any type shows when it is turned on and the playhead is on one of its clips on [the timeline](timeline.md). Each has its own on/off switch and lock.
@@ -101,7 +101,7 @@ Three settings under **Audio** on the visualizer's page set what its preset hear
 
 ### Driving stem
 
-**driving stem** lists the project's stems and the full mix; pick the one the visualizer reacts to. Changing it resets the visualizer's [Cleave Effects](#cleave-effects), since what drives them depends on the stem.
+**driving stem** lists the full mix, which is the whole song, and every stem; pick the one the visualizer reacts to. Stems marked **(separate…)** are not in the project yet: pick one and Cleave offers to [separate the song](projects.md#separating-stems-later). Left and Right step through only what the project has. Changing it resets the visualizer's [Cleave Effects](#cleave-effects), since what drives them depends on the stem.
 
 ### Audio gain
 

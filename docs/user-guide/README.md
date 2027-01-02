@@ -1,6 +1,6 @@
 # Cleave User Guide
 
-Cleave turns a song into a music video. It separates the track into **stems** (drums, bass, vocals, and other, or with guitar and piano as well) and gives each one its own **visualizer**, a layer of Milkdrop visuals, so the kick can drive one while the vocal line shapes another. You stack and blend the visualizers, sequence them across the song, add effects, put titles, credits, and lyrics in front as text layers, then render the result to video.
+Cleave turns a song into a music video. The picture is built from **visualizers**, layers of Milkdrop visuals that react to the music. One can follow the whole song, or Cleave can separate the track into **stems** (drums, bass, vocals, and other, or with guitar and piano as well), so the kick can drive one visualizer while the vocal line shapes another. You stack and blend the visualizers, sequence them across the song, add effects, put titles, credits, and lyrics in front as text layers, then render the result to video.
 
 You don't need to read this guide cover to cover before starting. Open a song, press **H**, and the help column will explain whatever you highlight. Come back here for the bigger picture and the workflows that span several pages. New to Cleave? Start with [a good first project](getting-started.md#a-good-first-project).
 
@@ -30,7 +30,7 @@ You don't need to read this guide cover to cover before starting. Open a song, p
   - [The splash screen](getting-started.md#the-splash-screen)
 - **[Projects](projects.md)** - opening, saving, and backing up songs, and where your files live.
   - [Opening a song](projects.md#opening-a-song)
-  - [4 or 6 stems](projects.md#4-or-6-stems)
+  - [Full mix or stems](projects.md#full-mix-or-stems)
   - [Saving](projects.md#saving)
   - [Project settings](projects.md#project-settings)
   - [Backing up a project](projects.md#backing-up-a-project)

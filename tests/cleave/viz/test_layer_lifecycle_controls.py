@@ -88,6 +88,23 @@ def test_the_dialog_asks_for_a_name_and_a_stem() -> None:
     manager.add_layer.assert_called_once_with("drums", "")
 
 
+def test_a_stem_the_project_lacks_adds_on_the_full_mix_once_agreed() -> None:
+    controller, _session, modal, manager = _make_controller()
+    asked: list[tuple[str, object]] = []
+    controller._on_separate_for = lambda stem, slot: asked.append((stem, slot))
+    manager.add_layer.return_value = "layer_1"
+    controller.prompt_add()
+    choice = modal.view_state().text_fields[1].choice
+    modal.set_form_value(1, choice.options.index("piano (separate…)"))
+    modal.activate_text_button(0)
+    manager.add_layer.assert_not_called()
+
+    (stem, slot), = asked
+    assert stem == "piano"
+    assert slot() == "layer_1"
+    manager.add_layer.assert_called_once_with("full_mix", "")
+
+
 def test_a_typed_name_outlasts_the_stem() -> None:
     controller, session, modal, manager = _make_controller()
     controller.prompt_add()

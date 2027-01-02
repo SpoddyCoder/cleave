@@ -66,8 +66,10 @@ def continue_launch(
     project_dir: Path,
     *,
     config: Path | None = None,
+    open_layer: str | None = None,
 ) -> OpenTarget | None:
-    """Finish editor boot into an already-open loading window.
+    """Finish editor boot into an already-open loading window, on the page of
+    the visualizer *open_layer* when it is given.
 
     Returns a switch request, or None when the session quit. Raises
     :class:`LaunchError` when boot fails, so a CLI target can exit while a
@@ -110,7 +112,7 @@ def continue_launch(
         seed = run_loading_job(window, OPENING_TITLE, load, body=LOADING_MESSAGE)
         if seed is None or window.quit_requested:
             return None
-        return VisualizerApp(seed).run(window)
+        return VisualizerApp(seed).run(window, open_layer=open_layer)
     except (
         ProjectMLibraryError,
         PresetLibraryError,
