@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 pygame = pytest.importorskip("pygame")
@@ -9,6 +15,8 @@ from OpenGL.GL import GL_COLOR_BUFFER_BIT, glClear, glFinish  # noqa: E402
 
 from cleave import gl_timer  # noqa: E402
 from cleave.gl_timer import MAX_FRAMES_IN_FLIGHT, GpuTimer  # noqa: E402
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
@@ -34,13 +42,35 @@ def _nested_frame(timer: GpuTimer) -> None:
     timer.end()
 
 
-def test_a_finished_frame_reports_every_section(timer: GpuTimer) -> None:
+def _print_real_times() -> None:
+    """Time one frame and print it as JSON. Run in a process of its own."""
+    pygame.init()
+    pygame.display.set_mode((64, 64), pygame.OPENGL | pygame.DOUBLEBUF | pygame.HIDDEN)
+    timer = GpuTimer(sample_every=1)
     _nested_frame(timer)
     glFinish()
-    finished = timer.end_frame()
-    if not finished:
-        pytest.skip("this driver's timestamps never advance")
-    (times,) = finished
+    print(json.dumps(timer.end_frame()))
+    timer.reset()
+    pygame.quit()
+
+
+def test_a_finished_frame_reports_every_section() -> None:
+    """Real timestamps, from Mesa's software driver where there is Mesa.
+
+    Its D3D12 driver (WSL) has a clock that never moves. Mesa picks a driver
+    once per process, so this needs its own. Other drivers ignore the variable.
+    """
+    code = f"from {__name__} import _print_real_times; _print_real_times()"
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=_REPO_ROOT,
+        env={**os.environ, "GALLIUM_DRIVER": "llvmpipe"},
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+    (times,) = json.loads(result.stdout.splitlines()[-1])
     assert set(times) == {"composite", "mixer_meters"}
     assert all(ms >= 0.0 for ms in times.values())
 

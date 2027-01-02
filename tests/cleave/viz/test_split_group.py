@@ -78,13 +78,21 @@ def test_gathering_goes_to_the_rearmost() -> None:
 GROUPED = Arrangement((A, LINE, V1, V2, V3, B), (V2, V3))
 
 
-@pytest.mark.parametrize("key", [A, B, LINE, SPLIT_SCREEN, V1, V2])
-@pytest.mark.parametrize("can_join", [True, False])
+# Only a visualizer can join the split, and one already in it always can.
+MOVES = [
+    (A, False),
+    (B, False),
+    (LINE, False),
+    (SPLIT_SCREEN, False),
+    (V1, True),
+    (V1, False),
+    (V2, True),
+]
+
+
+@pytest.mark.parametrize(("key", "can_join"), MOVES)
 @pytest.mark.parametrize("group", [(V2, V3), (V2,), ()])
 def test_every_move_keeps_the_rules(key, can_join, group) -> None:
-    can_join = can_join and key in (V1, V2)
-    if key == V2 and not can_join:
-        pytest.skip("a visualizer in the split can join it")
     start = Arrangement(GROUPED.order, group)
     options = moves(start, key, can_join=can_join)
     assert len(set(options)) == len(options)
@@ -385,13 +393,19 @@ def _drag(start, key, path, *, header, can_join=True) -> Arrangement:
 ALL_KEYS = [(A, False), (B, False), (LINE, False), (SPLIT_SCREEN, False), (V1, True), (V2, True), (V3, True)]
 
 
-@pytest.mark.parametrize("header", [True, False])
-@pytest.mark.parametrize("group", [(V2, V3), (V2,), ()])
-@pytest.mark.parametrize(("key", "can_join"), ALL_KEYS)
+# The split screen has a row to drag only with its header shown and a group.
+DRAGS = [
+    (key, can_join, group, header)
+    for key, can_join in ALL_KEYS
+    for group in [(V2, V3), (V2,), ()]
+    for header in (True, False)
+    if key != SPLIT_SCREEN or (header and group)
+]
+
+
+@pytest.mark.parametrize(("key", "can_join", "group", "header"), DRAGS)
 def test_a_drag_never_flickers(key, can_join, group, header) -> None:
     start = Arrangement((A, LINE, V1, V2, V3, B), group)
-    if key == SPLIT_SCREEN and not (header and group):
-        pytest.skip("no row to drag")
     down = [float(y) for y in range(-15, 95)]
     _drag(start, key, down, header=header, can_join=can_join)
     _drag(start, key, down[::-1], header=header, can_join=can_join)
