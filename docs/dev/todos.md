@@ -4,6 +4,18 @@ Must-do items for Cleave. Everything else is iterative enhancements or listed in
 
 ---
 
+## User guide: full mix first
+
+Most people will use Cleave to cut and change Milkdrop presets over a song, with one or two visualizers on the full mix. The guide still mostly reads as if every project has four stems. The pages are correct for full mix projects; what is left is the order and the emphasis.
+
+- Lead with a full mix project and one or two rows on the timeline: clips that turn each visualizer on and off, and a preset for each clip.
+- Put stems after that, as the next step: separating a song later, visualizers that follow their stems, then four or more visualizers and split screen.
+- Check the pages that assume four visualizers or stems, such as Timeline, Song markers and Generate, and Mixer and split screen.
+- Retake the screenshots to match, starting with the editor overview, and add one of the new project dialog. Use the `update-user-guide` skill.
+- Do the same for Getting Started in [README.md](../../README.md). The tagline stays.
+
+**Done when** a new user can follow the guide from opening a song to a finished video without needing stems, and the stem workflows are all still there further on.
+
 ## Lyrics
 
 Lyrics are a text layer with one clip for each line. **Fill with lyrics** turns a clip into a run of evenly timed lines. What is left is a quick way to fit them to the singing. From the [text layers plan](plans-completed/text-layers-plan.md).

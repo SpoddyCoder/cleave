@@ -21,29 +21,32 @@ from cleave.stems import (
     split_count_for,
     stem_control_label,
 )
-from cleave.viz.modal import ButtonRole, ModalHost, ModalLabeledLine, ModalOption
+from cleave.viz.modal import (
+    ButtonRole,
+    InfoTable,
+    ModalHost,
+    ModalLabeledLine,
+    ModalOption,
+)
 
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
 
-NEW_PROJECT_STEMS_TITLE = "What should your visualizers react to?"
+NEW_PROJECT_STEMS_TITLE = "Split the song into stems?"
 SEPARATE_TITLE = "Separate stems"
 RESEPARATE_TITLE = "Re-separate stems"
 SEPARATE_LABEL = "Separate"
 DOWNLOAD_AND_SEPARATE_LABEL = "Download and separate"
-_COUNT_LINES: dict[StemCount, str] = {
-    0: (
-        "Full mix: the whole song. Quickest to set up, and you can separate "
-        "stems later."
-    ),
-    4: (
-        "4 stems: drums, bass, vocals, and other, so each visualizer can follow "
-        "its own part. Separating takes a few minutes."
-    ),
-    6: (
-        "6 stems: adds guitar and piano. Piano separates less cleanly than the "
-        "others."
-    ),
+NEW_PROJECT_BODY = (
+    "With stems, one visualizer can follow the drums and another the vocals.\n"
+    "\n"
+    "Not sure? Choose Full mix. You can split the song later."
+)
+_TABLE_COLUMNS = ("visualizers can follow", "set-up time")
+_COUNT_ROWS: dict[StemCount, tuple[str, str]] = {
+    0: ("full mix only", "quick"),
+    4: ("full mix + drums, bass, vocals, other", "a few minutes"),
+    6: ("full mix + drums, bass, vocals, guitar, piano, other", "a few minutes"),
 }
 # The model each split downloads, by its name in File > Download packages.
 _MODEL_LINES: dict[StemCount, str] = {
@@ -80,6 +83,7 @@ def prompt_new_project(
         default,
         on_pick,
         on_cancel,
+        body=NEW_PROJECT_BODY,
     )
 
 
@@ -102,7 +106,7 @@ def prompt_split(
         on_pick,
         None,
         current=current,
-        intro=RESEPARATE_BODY if separated else SEPARATE_BODY,
+        body=RESEPARATE_BODY if separated else SEPARATE_BODY,
     )
 
 
@@ -114,8 +118,8 @@ def _prompt_counts(
     on_pick: Callable[[StemCount], None],
     on_cancel: Callable[[], None] | None,
     *,
+    body: str,
     current: StemCount | None = None,
-    intro: str | None = None,
 ) -> None:
     def pick(choice: StemCount) -> Callable[[], None]:
         return lambda: on_pick(choice)
@@ -138,8 +142,10 @@ def _prompt_counts(
         options,
         on_dismiss=on_cancel,
         initial_focus_index=counts.index(focus),
-        body="\n".join(
-            (*([intro] if intro else ()), *(_COUNT_LINES[count] for count in counts))
+        body=body,
+        table=InfoTable(
+            rows=tuple((split_label(count), _COUNT_ROWS[count]) for count in counts),
+            columns=_TABLE_COLUMNS,
         ),
     )
 

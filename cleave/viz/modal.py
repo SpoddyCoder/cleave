@@ -90,7 +90,8 @@ class FormField:
 
 @dataclass(frozen=True)
 class InfoTable:
-    """Figures a form shows under its title, such as counts and times.
+    """A dialog's table under its title: a form's counts and times, or what
+    each button of a button dialog means.
 
     Each row is a label, drawn in the label colour, then its values, drawn
     in the value colour; labels and each value column line up. ``columns``
@@ -600,6 +601,8 @@ class ModalRequest:
     body: str | None = None
     # A logo centred under the title.
     banner: Logo | None = None
+    # A button dialog's table, drawn under its body.
+    table: InfoTable | None = None
     # Lines describing a button dialog in the help column.
     help: tuple[str, ...] = ()
 
@@ -809,7 +812,7 @@ class ModalHost:
             form_shown=0 if form is None else form.shown_rows,
             form_count=0 if form is None else len(form.scrolling),
             form_info=None if form is None else form.info,
-            form_table=None if form is None else form.table,
+            form_table=self._request.table if form is None else form.table,
             form_buttons_focused=form is not None and form.field_index is None,
             form_choice=choice_list_view(self._form_choice),
             form_step_held=(
@@ -912,13 +915,15 @@ class ModalHost:
         initial_focus_index: int = 0,
         labeled_lines: Sequence[ModalLabeledLine] = (),
         body: str | None = None,
+        table: InfoTable | None = None,
         banner: Logo | None = None,
         help: Sequence[str] = (),
     ) -> None:
         """Ask with a right-aligned row of buttons, one per option.
 
         Give at most one option a PRIMARY or DANGER role. Esc runs
-        ``on_dismiss``. *banner* draws a logo under the title. *help*
+        ``on_dismiss``. *table* draws under *body*, and does not wrap.
+        *banner* draws a logo under the title. *help*
         describes the dialog in the help column.
         """
         self.prompt(
@@ -930,6 +935,7 @@ class ModalHost:
                 initial_focus_index=initial_focus_index,
                 labeled_lines=tuple(labeled_lines),
                 body=body,
+                table=table,
                 banner=banner,
                 help=tuple(help),
             )

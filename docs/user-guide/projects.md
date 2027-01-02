@@ -13,7 +13,7 @@ Supported formats are wav, mp3, flac, m4a, aac, ogg, aiff, and aif.
 
 In the file picker, click the up arrow beside the folder path to go to the folder above, or press Backspace, Left, or Alt+Up. The `..` row at the top of the list does the same: double-click it, or select it and press Enter. The path takes you further up: hover a folder in it and click to go straight there, or click **Drives** to list your drives. When the path is too long to fit, its first folders fold into an ellipsis; click it to go up one more.
 
-When you open a new song, Cleave first asks what your visualizers should react to: the full mix, or separate stems (see [Full mix or stems](#full-mix-or-stems)). It then analyses the song, with progress shown in a **Creating project** dialog:
+When you open a new song, Cleave first asks whether to split it into stems (see [Full mix or stems](#full-mix-or-stems)). It then analyses the song, with progress shown in a **Creating project** dialog:
 
 1. **Stem separation**, if you chose 4 or 6 stems. This is the slow step; on CPU, a few minutes per song is normal.
 2. **Audio analysis**, which finds the beats, bars, loudness, and pitch that drive the visuals.
@@ -24,10 +24,10 @@ Each song becomes a **project**: a folder holding the song, its stems if it has 
 
 ## Full mix or stems
 
-| Choice | What visualizers can react to | Starts with |
+| Choice | What visualizers can follow | Starts with |
 | --- | --- | --- |
-| **Full mix** (the default) | The whole song. Quickest to set up, with nothing extra to download. | One visualizer, filling the frame |
-| **4 stems** | The full mix, or the drums, bass, vocals, or other on their own. | Four visualizers in a split screen, one per stem |
+| **Full mix** (the default) | The full mix. Quickest to set up, with nothing extra to download. | One visualizer, filling the frame |
+| **4 stems** | The full mix, and the drums, bass, vocals, and other on their own. | Four visualizers in a split screen, one per stem |
 | **6 stems** | As 4 stems, plus guitar and piano. | Six visualizers in a split screen, one per stem |
 
 Choose the full mix to arrange and layer presets over a song. Choose stems when you want one visualizer to follow the drums and another the singer, or visualizers that come and go by themselves [as their stems play](timeline.md#visualizers-that-follow-their-stems). You are not tied to the full mix: see [Separating stems later](#separating-stems-later).

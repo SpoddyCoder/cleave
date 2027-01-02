@@ -96,12 +96,11 @@ def test_new_project_prompt_starts_on_the_full_mix_and_reports_the_pick() -> Non
     view = host.view_state()
     assert view is not None
     assert view.options == ("Full mix", "4 stems", "6 stems", "Cancel")
-    assert view.body is not None
-    assert [line.split(":")[0] for line in view.body.splitlines()] == [
-        "Full mix",
-        "4 stems",
-        "6 stems",
-    ]
+    table = view.form_table
+    assert table is not None
+    assert [label for label, _ in table.rows] == ["Full mix", "4 stems", "6 stems"]
+    # Every choice can follow the full mix.
+    assert all(values[0].startswith("full mix") for _, values in table.rows)
     key(pygame.K_RETURN)
     assert picked == [0]
     assert not host.active
