@@ -615,9 +615,7 @@ def _draw_title_tabs(
         item_id = f"##inspector-title-tab-{tab.page_id}"
         if rects is not None:
             rects[tab.page_id] = box
-        if tab_button(
-            item_id, label, box, active=tab.active, on=tab.on, tooltip=tab.note or None
-        ).pressed:
+        if tab_button(item_id, label, box, active=tab.active).pressed:
             pressed_id = tab.page_id
         x = box[0] + box[2] + icon_gap()
     return pressed_id

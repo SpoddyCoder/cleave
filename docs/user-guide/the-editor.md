@@ -83,7 +83,7 @@ In every mode, a closed section still shows what matters inside it. Layers shows
 
 ## Page tabs
 
-The Mixer, Timeline, Post-FX, and each layer have a row of tabs at the left of the line under the inspector title, so you can move between their pages without going back to the navigator. **Main**, the first tab, is the parent's own page, with its main settings; the rest are the pages under it. When the inspector is too narrow for every tab, **Main** is left out; use the [title link](#title-links) above it instead. The tabs show on the parent's own page and on every page under it. The open page's tab is filled in the colour of the Back and Forward buttons; the others are outlined in it. A dot after the name means the page is switched on, as for a Post-FX effect. Click a tab to open its page, or right-click it for the menu that page has in the navigator:
+The Mixer, Timeline, Post-FX, and each layer have a row of tabs at the left of the line under the inspector title, so you can move between their pages without going back to the navigator. **Main**, the first tab, is the parent's own page, with its main settings; the rest are the pages under it. When the inspector is too narrow for every tab, **Main** is left out; use the [title link](#title-links) above it instead. The tabs show on the parent's own page and on every page under it. The open page's tab is filled in the colour of the Back and Forward buttons; the others are outlined in it. Click a tab to open its page, or right-click it for the menu that page has in the navigator:
 
 - **Mixer**: **Guards** ([Washout Guards](mixer-and-split-screen.md#washout-guards)).
 - **Split Screen**: **Animation** ([how the regions change](mixer-and-split-screen.md#regions)).

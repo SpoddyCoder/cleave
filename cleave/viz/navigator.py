@@ -1278,26 +1278,12 @@ class PageTab:
     """One tab on the inspector title's icon line: a page in the open page's
     group, its short *label*, and whether it is the open page, or holds it. *compact*,
     when set, is a shorter label the title line falls back to, for every
-    tab at once, when the labels do not fit. An empty one drops the tab.
-    *on* marks a page whose own switch is on, and *note* says which way the
-    switch is."""
+    tab at once, when the labels do not fit. An empty one drops the tab."""
 
     page_id: str
     label: str
     active: bool
     compact: str | None = None
-    on: bool = False
-    note: str = ""
-
-
-def _switch_state(session: TuningSession, page: NavPage) -> tuple[bool, str]:
-    """Whether *page*'s own switch is on and acting, and the words for it."""
-    assert page.switch is not None
-    idle = _idle_reason(session, page)
-    if idle:
-        return False, idle
-    on = bool(attrgetter(page.switch)(session))
-    return on, f"{page.label}: {'on' if on else 'off'}"
 
 
 def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
@@ -1309,12 +1295,10 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     Placement pages. A text layer lists its Style, Placement, and Animation
     pages, and so does its clip page, whose Main is the clip. The open page's
     tab is active. Timeline strip rows, Settings, Project, and Presets pages, every page in preset
-    curation, and Layers, whose page lists the layers itself, have none. A page
-    with a switch of its own says on its tab whether it is on.
+    curation, and Layers, whose page lists the layers itself, have none.
     """
     if is_preset_curation_mode(session.settings.editor_mode):
         return ()
-    switches: dict[str, tuple[bool, str]] = {}
     slot = layer_slot_of(node_id)
     text_key = text_key_of(node_id)
     if slot is not None:
@@ -1344,12 +1328,6 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
         pages = () if root is None else tuple(
             (page.id, page.tab_label) for page in root.children
         )
-        if root is not None:
-            switches = {
-                page.id: _switch_state(session, page)
-                for page in root.children
-                if page.switch is not None
-            }
     if not pages:
         return ()
     # A narrow inspector drops Main, whose page the breadcrumb also opens.
@@ -1357,14 +1335,7 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     return (
         main,
         *(
-            PageTab(
-                page_id,
-                label,
-                page_id == node_id,
-                on=on,
-                note=note,
-            )
+            PageTab(page_id, label, page_id == node_id)
             for page_id, label in pages
-            for on, note in (switches.get(page_id, (False, "")),)
         ),
     )

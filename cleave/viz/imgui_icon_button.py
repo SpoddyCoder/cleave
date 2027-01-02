@@ -41,9 +41,6 @@ from cleave.viz.theme import palette
 from cleave.viz.tooltips import show_tooltip
 
 
-# Radius of the dot on the tab of a page that is switched on, in text lines.
-_TAB_DOT_RADIUS = 0.14
-
 # An RGB theme role, or a colour already resolved for ImGui.
 Color = tuple[int, int, int] | imgui.ImVec4
 # Hover text, or a callable that builds it only when hovered.
@@ -330,8 +327,6 @@ def tab_button(
     box: FRect,
     *,
     active: bool,
-    on: bool = False,
-    tooltip: Tooltip = None,
 ) -> IconButtonState:
     """A page tab over *box*, sized by ``icon_button.tab_box``.
 
@@ -343,10 +338,9 @@ def tab_button(
     buttons' hue, so the row catches the eye. Under the pointer it
     takes the violet hover wash and its label turns ``subheading``. Every tab
     rounds its top corners (``icon_button.tab_corner_px``) and keeps its
-    bottom square, so the row reads as tabs. *on* puts a dot in the label's
-    colour in the space after it, so the tab keeps its width.
+    bottom square, so the row reads as tabs.
     """
-    state = box_button(item_id, box, inert=active, tooltip=tooltip)
+    state = box_button(item_id, box, inert=active)
     draw = imgui.get_window_draw_list()
     corner = tab_corner_px()
     if active:
@@ -362,12 +356,6 @@ def tab_button(
             colour = palette().on_tab
     x = glyph_x(box, imgui.calc_text_size(label).x)
     draw.add_text(imgui.ImVec2(x, text_top(box)), _u32(colour), label)
-    if on:
-        label_x1 = x + imgui.calc_text_size(label).x
-        centre = imgui.ImVec2((label_x1 + box[0] + box[2]) * 0.5, box[1] + box[3] * 0.5)
-        draw.add_circle_filled(
-            centre, _TAB_DOT_RADIUS * imgui.get_text_line_height(), _u32(colour)
-        )
     return IconButtonState(
         pressed=state.pressed and not active,
         hovered=state.hovered,
