@@ -35,6 +35,36 @@ Lyrics are a text layer with one clip for each line. **Fill with lyrics** turns 
 - Time lines from the vocal stem. Its loud and quiet parts could suggest line starts without speech recognition.
 - Measure six text layers in a 4K render. Each panel is uploaded on every frame, changed or not, at about 1 ms for a line. If that is too slow, keep a texture for each text layer and upload only when its text changes.
 
+## Third-party licences
+
+The Windows zip and installer ship other people's libraries. projectM is LGPL-2.1, and a projectM maintainer has confirmed what that asks of an app that ships it: load it as a shared library, which Cleave does, and keep our own copy of everything needed to rebuild the DLLs, with directions for getting it from us. Pointing at the upstream repository is not enough, even with no changes.
+
+### projectM, before 0.6.0
+
+- **Check the published releases.** See whether any GitHub Release already has projectM source attached. This has not been looked at.
+- **Put a complete source archive on each release**, next to the zip and installer. GitHub's own archive of the pinned commit is not complete: `vendor/projectm-eval` is a submodule and comes out empty. Ours needs:
+  - projectM at the exact commit the DLLs were built from
+  - the projectm-eval and GLM sources that build used
+  - the [overlay port](../../packaging/windows/vcpkg-overlay/projectm/) and any vcpkg patches
+  - build steps, including the vcpkg commit, which is not recorded today
+- **Tell users where the source is**, in [NOTICE.txt](../../packaging/windows/licenses/libprojectM/NOTICE.txt), the README, and the release notes.
+- **Credit projectM in Help > About Cleave** (`cleave/about.py`). The dialog shows Cleave's copyright, so add projectM's, its licence, and where the licence text is.
+- **Say that the Commons Clause covers Cleave only**, not the third-party parts, in the README and wherever else the licence is described.
+- **Ship the smaller notices.** `licenses/libprojectM/` has only the LGPL text. Add those for the code built into the DLLs, such as hlslparser, projectm-eval, GLM, glad, and stb_image.
+- **Automate it.** The release workflow builds and uploads the source archive, and fails if its commit is not the one recorded for the DLLs. Add the vcpkg commit and the archive to the DLL steps in [dependency-updates.md](releases/dependency-updates.md).
+
+**Done when** a user can get everything needed to rebuild the shipped DLLs from the same release page as the installer, and the installed app tells them so.
+
+### Past releases
+
+- v0.2.0 to v0.5.0 ship three different builds of the DLLs (v0.2.0 and v0.3.0 share one). Attach matching source to each release whose download stays up.
+- The notices in v0.2.0 and v0.3.0 do not name a commit. Trace it, or consider withdrawing those downloads.
+
+### Everything else we ship
+
+- **FFmpeg.** The pinned build is GPLv3 and ships with its licence, but with no directions to its source. GPLv3 lets someone else host the source if clear directions sit beside the download. It must match the exact build and the libraries built into it, such as x264.
+- **Python packages.** pygame-ce, soxr, and lameenc are LGPL, and some packages bundle other LGPL libraries, such as libsndfile. List what the Windows build contains, check that each licence file reaches `dist/cleave/`, and work out what source each one needs.
+
 ## Backlog
 
 Agreed, but not part of the work in hand.
