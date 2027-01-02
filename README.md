@@ -8,7 +8,7 @@
 # Cleave - stem-driven music visualizer and video editor
 
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)](#download--install) [![License](https://img.shields.io/badge/license-Apache%202.0%20%2B%20Commons%20Clause-blue)](LICENSE) [![Powered by projectM](https://img.shields.io/badge/powered%20by-projectM-purple)](https://github.com/projectM-visualizer/projectm)<br>
-[![Version](https://img.shields.io/badge/version-v0.6.0--dev.253-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.5.0...0.6.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml) [![Release build](https://img.shields.io/github/actions/workflow/status/SpoddyCoder/cleave/release.yml?event=push&label=release%20build)](https://github.com/SpoddyCoder/cleave/actions/workflows/release.yml)
+[![Version](https://img.shields.io/badge/version-v0.6.0--dev.254-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.5.0...0.6.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml) [![Release build](https://img.shields.io/github/actions/workflow/status/SpoddyCoder/cleave/release.yml?event=push&label=release%20build)](https://github.com/SpoddyCoder/cleave/actions/workflows/release.yml)
 
 Layer together drums, bass, vocals, guitars - each driving a Milkdrop preset to create your own unique visual masterpieces.
 
@@ -28,7 +28,7 @@ Cleave is in active development. It is very usable, but may not maintain backwar
 
 ## Getting Started
 
-1. **Open a song.** Launch Cleave, pick a music file, and choose **Full mix** to start with one visualizer that follows the whole song, or 4 or 6 stems to give each part of it a visualizer of its own. You can separate stems later too.
+1. **Open a song.** Launch Cleave, pick a music file, and choose **Full mix**. You start with one visualizer that follows the whole song, and can split the song into stems whenever you want them.
 2. **Grab the downloads.** On first launch, Cleave prompts to download additional components and the Milkdrop presets it needs to operate.
    - Beat This!, for automatic beat and bar detection
    - Demucs, to split audio into stems (optional; Cleave offers it when you first want stems)
@@ -36,13 +36,18 @@ Cleave is in active development. It is very usable, but may not maintain backwar
 3. **Set up latency.** The first time the editor opens, Cleave offers to measure your audio latency and calibrate your tap timing, so the visuals and your taps land in time with the music.
 4. **Press `H`.** The help column describes whatever is highlighted, anywhere in the editor, dialogs included.
 
-The picture is built from layers: **visualizers**, each a Milkdrop preset driven by the full mix or a stem, and **text** for titles, credits, and lyrics, in any order you like. Add any of them from the **+** on the **Layers** row.
+Then make the video:
 
-A visualizer can fill the frame or sit in a box anywhere on it, such as an equalizer in a corner over a broader visual. Drag the box on the preview to move or resize it. Or put some of them in a split screen, where they share the frame in regions, with other layers playing over it or showing through from behind.
+1. **Cut it to the music.** On the timeline, split the visualizer's clip where the song changes and give each clip its own preset. Or mark the verses, choruses, and drops, and have **Generate timeline** arrange it all for you.
+2. **Add a second visualizer** for the big moments. Blend the two on the Mixer, put them side by side in a split screen, or drag one into a box on the preview, such as an equalizer in a corner.
+3. **Finish it** with titles, credits, or lyrics, and fades, bloom, mirror, and colour over the whole picture.
+4. **Render** (Ctrl+R).
 
-Each visualizer follows its stem until you give it clips of its own on the timeline. One on the full mix plays for the whole song. One on a stem comes in only while the stem is playing, so a vocal visualizer waits for the singer, with a wipe in split screen or a fade otherwise, on the bar or whenever the stem starts and stops. Edit one of those clips and they become the visualizer's own. The **Follow stem** button on its timeline row switches between the two. You can also record visualizers in and out by hand as the song plays: arm their rows, press R, and use the number keys.
+[A good first project](docs/user-guide/getting-started.md#a-good-first-project) goes through each step.
 
-The [User Guide](docs/user-guide/README.md) covers the rest: layers, the layout and mixer, presets, preset curation, the timeline, text, post-processing, and rendering. It also describes [where your projects and data live](docs/user-guide/projects.md#where-your-files-live) and the [command line](docs/user-guide/command-line.md), for scripts and automation.
+When you want more, split the song into 4 or 6 **stems** and give the drums, bass, or vocals a visualizer of their own. Each one comes in only while its stem is playing, so a vocal visualizer waits for the singer, with a wipe in split screen or a fade otherwise. Edit its clips and they become your own. You can also record visualizers in and out by hand as the song plays: arm their rows, press R, and use the number keys. See [Working with stems](docs/user-guide/stems.md).
+
+The [User Guide](docs/user-guide/README.md) covers the rest: layers, presets, preset curation, the timeline, stems, the Mixer and split screen, text, post-processing, and rendering. It also describes [where your projects and data live](docs/user-guide/projects.md#where-your-files-live) and the [command line](docs/user-guide/command-line.md), for scripts and automation.
 
 ---
 

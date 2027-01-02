@@ -15,8 +15,8 @@ In the file picker, click the up arrow beside the folder path to go to the folde
 
 When you open a new song, Cleave first asks whether to split it into stems (see [Full mix or stems](#full-mix-or-stems)). It then analyses the song, with progress shown in a **Creating project** dialog:
 
-1. **Stem separation**, if you chose 4 or 6 stems. This is the slow step; on CPU, a few minutes per song is normal.
-2. **Audio analysis**, which finds the beats, bars, loudness, and pitch that drive the visuals.
+- **Audio analysis** finds the beats, bars, loudness, and pitch that drive the visuals. It is quick.
+- **Stem separation** comes first if you chose 4 or 6 stems, and is slow: on CPU, a few minutes per song is normal.
 
 This happens once per song; after that, the project opens immediately.
 
@@ -24,29 +24,15 @@ Each song becomes a **project**: a folder holding the song, its stems if it has 
 
 ## Full mix or stems
 
+![The new project dialog](images/new-project.png)
+
 | Choice | What visualizers can follow | Starts with |
 | --- | --- | --- |
 | **Full mix** (the default) | The full mix. Quickest to set up, with nothing extra to download. | One visualizer, filling the frame |
 | **4 stems** | The full mix, and the drums, bass, vocals, and other on their own. | Four visualizers in a split screen, one per stem |
 | **6 stems** | As 4 stems, plus guitar and piano. | Six visualizers in a split screen, one per stem |
 
-Choose the full mix to arrange and layer presets over a song. Choose stems when you want one visualizer to follow the drums and another the singer, or visualizers that come and go by themselves [as their stems play](timeline.md#visualizers-that-follow-their-stems). You are not tied to the full mix: see [Separating stems later](#separating-stems-later).
-
-Six stems gives guitar and piano parts their own visualizers, where four stems folds them into other. Piano separates less cleanly than the rest, so expect some bleed between piano and other.
-
-Cleave cleans each stem as it writes it. It takes out everything below 20 Hz, where nothing is audible, and on the bass stem everything above 16 kHz, where separation leaves hiss that is not in the song. Without that, a stem could read as playing on the Mixer's audio meter, and bring in a visualizer that follows it, while you hear nothing. A project separated with an older Cleave keeps its old stems until you choose **Project > Re-separate stems**.
-
-### Separating stems later
-
-In a full mix project, a visualizer's [driving stem](layers.md#driving-stem) list shows every stem, with **(separate…)** after the ones the project does not have. Pick one and Cleave offers to separate the song: into 4 stems for drums, bass, vocals, or other, and 6 for guitar or piano. If the Demucs model for that is not on your computer yet, the dialog says so and downloads it first. Cleave asks to save unsaved changes, separates the song, and opens the project again with the visualizer on the stem you picked. Your other visualizers stay as they were. Choosing a stem in the **Add visualizer** dialog works the same way.
-
-A 4-stem project offers guitar and piano like this too. The six new stems replace the four it has, so clips that follow a stem may move a little.
-
-To separate without picking a stem for a visualizer, choose **Project > Separate stems**. If separating fails, the project opens again as it was. A project that has stems cannot go back to having only the full mix, but any visualizer can use the full mix.
-
-### Splitting again
-
-To change the split of a project that has stems, choose **Project > Re-separate stems** and pick one; the project's current one is marked. Cleave asks to save unsaved changes, splits the song again, re-extracts its signals, and reopens the project. Your visualizers stay as they are, except that going from 6 stems to 4 moves guitar and piano visualizers to other and clears their Cleave Effects. Picking the current split simply splits the song again.
+Choose the full mix to cut and layer presets over a song, which is all most videos need. Choose stems when you want one visualizer to follow the drums and another the singer. If you are not sure, start with the full mix: you can [separate the song later](stems.md#separating-stems-later) and keep everything you have made. [Working with stems](stems.md) covers the rest.
 
 ## Saving
 

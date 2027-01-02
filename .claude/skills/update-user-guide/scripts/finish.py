@@ -20,6 +20,8 @@ DEST = Path(__file__).resolve().parents[4] / "docs" / "user-guide" / "images"
 FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 24)
 
 CROPS = {
+    "new-project": ("new_project", (488, 377, 1312, 703)),
+    "stems-split-screen": ("stems_split", None),
     "editor-overview": ("overview", None),
     "menu-bar": ("menu_project", (0, 0, 900, 240)),
     "help-follows-focus": ("help_focus", None),
@@ -27,18 +29,18 @@ CROPS = {
     "cleave-effects": ("effects", None),
     "preset-browser": ("browser", None),
     "preset-list-menu": ("preset_list_menu", None),
-    "randomize-presets": ("randomize_dialog", (320, 212, 1212, 868)),
+    "randomize-presets": ("randomize_dialog", (320, 264, 1200, 818)),
     "preset-curation": ("curation", None),
-    "screen-presets": ("screen_dialog", (492, 40, 1800, 890)),
+    "screen-presets": ("screen_dialog", (340, 40, 1800, 890)),
     "timeline-clip-menu": ("clip_menu", (0, 400, 1800, 1080)),
     "song-markers": ("song_markers", None),
-    "mixer": ("mixer", (600, 412, 1800, 1080)),
+    "mixer": ("mixer", (600, 350, 1800, 1080)),
     "text-layer": ("text_layer", None),
     "placement-handles": ("placement_drag", (0, 270, 1200, 860)),
     "preview-menu": ("preview_menu", (0, 270, 700, 760)),
     "render-dialog": ("render_dialog", (672, 40, 1800, 730)),
 }
-BADGES = [(1, 620, 20), (2, 1380, 20), (3, 950, 200), (4, 850, 700), (5, 300, 160), (6, 1745, 60), (7, 1528, 918)]
+BADGES = [(1, 620, 20), (2, 1380, 20), (3, 950, 200), (4, 850, 700), (5, 300, 160), (6, 1745, 60), (7, 1528, 977)]
 
 
 def badge(im: Image.Image) -> None:

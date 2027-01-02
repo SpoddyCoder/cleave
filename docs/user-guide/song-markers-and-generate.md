@@ -53,7 +53,7 @@ A marker also has an **intensity**, so a small first chorus and a huge last one 
 | intense | 2 to 4 | Two visualizers at full, the rest close behind. |
 | very intense | 3 or 4 | Three visualizers at full. The only time most of the stack is. |
 
-These are for four visualizers; with six or more, very intense can use five. In a build, a calm marker lowers the rise for its stretch and the next marker carries on from where the build has got to. With split screen on every visualizer shows at full opacity, so there intensity sets how many visualizers play and how often they change; see [Split screen timelines](#split-screen-timelines).
+These are for four visualizers; with six or more, very intense can use five, and with [one or two](#with-one-or-two-visualizers) Generate uses what you have. In a build, a calm marker lowers the rise for its stretch and the next marker carries on from where the build has got to. With split screen on every visualizer shows at full opacity, so there intensity sets how many visualizers play and how often they change; see [Split screen timelines](#split-screen-timelines).
 
 Set it with the **intensity** dropdown on a marker's row on **Timeline > Song Markers**, by pressing **I** on the row, or from **Intensity** in the marker's right-click menu. It takes effect the next time you generate.
 
@@ -77,9 +77,18 @@ Click the marker and press Delete, or right-click it and choose **Delete marker*
 
 ## Generate a whole timeline
 
-The fastest way to get started is to let Cleave build an arrangement. Choose **Generate timeline** on the Timeline page. You will get much better results if you [mark the song's sections](#song-markers) first.
+The fastest way to a full arrangement is to let Cleave build one, for one visualizer or eight. Choose **Generate timeline** on the Timeline page. You will get much better results if you [mark the song's sections](#song-markers) first.
 
 The dialog groups its settings under five headings: [Arrangement](#arrangement), [Switching](#switching-and-cuts), [Presets](#presets-and-opacity), [Visualizer density](#visualizer-density), and [Clip timing](#clip-timing). Press H in the dialog for a full description of each option.
+
+### With one or two visualizers
+
+Generate uses however many visualizers you have, so the numbers in [Marker types](#marker-types) and [Intensity](#intensity) are for a project with at least that many:
+
+- **One visualizer** plays throughout. Its changes are new presets, at each song marker and every few bars, and small steps in opacity, such as a calm intro that sits back a little.
+- **Two visualizers** take turns to lead. One often has the quieter parts to itself, and both play in the choruses, builds, and drops.
+
+Two is enough for a full video. Give Generate more when you have [stems](stems.md), so that each visualizer has a part of the music to come in on.
 
 ### Arrangement
 
@@ -90,7 +99,7 @@ The dialog groups its settings under five headings: [Arrangement](#arrangement),
 
 It starts on what the project uses now, and Generate turns [split screen](mixer-and-split-screen.md#split-screen) on or off to match your choice. **split screen** arranges only the visualizers in [the split screen](layers.md#the-split-screen-in-the-list), and **layered** the ones outside it too.
 
-The arrangement follows the song, using its audio analysis. A visualizer comes in on the bar its stem does and leaves when the stem drops out, so a vocal visualizer waits for the vocals. A visualizer whose stem is silent stays off, even if the section asks for more visualizers than are playing. Busier stems come in first and quieter ones go out first. If the song has no audio analysis, visualizers take turns instead, and the message after Generate says so.
+The arrangement follows the song, using its audio analysis. Visualizers on the full mix come and go with the sections and the loudness of the song. One on a stem comes in on the bar its stem does and leaves when the stem drops out, so a vocal visualizer waits for the vocals. A visualizer whose stem is silent stays off, even if the section asks for more visualizers than are playing. Busier stems come in first and quieter ones go out first. If the song has no audio analysis, visualizers take turns instead, and the message after Generate says so.
 
 Generated clips leave **blend** alone, so each visualizer keeps the blend mode it has on the [Mixer](mixer-and-split-screen.md#mixer).
 
@@ -142,9 +151,9 @@ Frame fill chooses among the presets in each visualizer's folder, so a folder of
 
 ### What Generate changes
 
-The line under the dialog's settings says how many clips Generate replaces. [Placed visualizers](layers.md#placement) are left out altogether. So are those above [the Post-FX line](layers.md#the-post-fx-line) when you arrange as layered, and those outside [the split screen](layers.md#the-split-screen-in-the-list) when you arrange as split screen. The line names them: they keep their clips and settings, and one that [follows its stem](timeline.md#visualizers-that-follow-their-stems) goes on following it.
+The line under the dialog's settings says how many clips Generate replaces. [Placed visualizers](layers.md#placement) are left out altogether. So are those above [the Post-FX line](layers.md#the-post-fx-line) when you arrange as layered, and those outside [the split screen](layers.md#the-split-screen-in-the-list) when you arrange as split screen. The line names them: they keep their clips and settings, and one that [follows its stem](stems.md#visualizers-that-follow-their-stems) goes on following it.
 
-The visualizers Generate arranges get their own clips and stop [following their stems](timeline.md#visualizers-that-follow-their-stems). It arranges visualizers that are off too, and leaves them off; the message says how many, such as "1 visualizer still off".
+The visualizers Generate arranges get their own clips and stop [following their stems](stems.md#visualizers-that-follow-their-stems). It arranges visualizers that are off too, and leaves them off; the message says how many, such as "1 visualizer still off".
 
 Generate replaces the current timeline and, on visualizers whose presets change on each clip, the whole preset list, including presets you picked by hand and spares. With a new preset list, it replaces the lists of visualizers set to timer or projectM too. The dialog says which visualizers' lists it replaces, and Ctrl+Z undoes it all.
 
@@ -191,4 +200,4 @@ Two more settings show under **Arrangement** in this mode:
 
 ---
 
-Previous: [Editing clips](clips.md) | Next: [Mixer and split screen](mixer-and-split-screen.md)
+Previous: [Editing clips](clips.md) | Next: [Working with stems](stems.md)

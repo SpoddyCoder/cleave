@@ -76,11 +76,11 @@ A visualizer can move through presets on its own. Two settings work together her
 | never | The visualizer keeps its own preset. |
 | timer | The next preset in the list starts after a fixed number of seconds (**duration**), blending in over **soft cut length**; at 0s it cuts straight to it. |
 | projectM | projectM plays the list on its own schedule, with hard cuts on strong beats too when **hard cut** is on. It is live: each play and each render can switch at different moments, so the editor will not match a render exactly. Moving the playhead leaves the playing preset as it is. Use timer or timeline clip when the order and timing must be the same every time. |
-| timeline clip | Every timeline clip on the visualizer holds its own preset. A clip that touches the one before it and has a soft cut in blends into its preset over **soft cut length**; any other clip cuts straight to it. On a visualizer that [follows its stem](timeline.md#visualizers-that-follow-their-stems), each clip the stem makes plays the next preset in the list. See [Presets on clips](clips.md#presets-on-clips). |
+| timeline clip | Every timeline clip on the visualizer holds its own preset. A clip that touches the one before it and has a soft cut in blends into its preset over **soft cut length**; any other clip cuts straight to it. On a visualizer that [follows its stem](stems.md#visualizers-that-follow-their-stems), each clip the stem makes plays the next preset in the list. See [Presets on clips](clips.md#presets-on-clips). |
 
 The timeline strip shows each visualizer's presets on its clips, whichever setting you choose.
 
-The visualizers of a new project start on **projectM**. [Generate timeline](song-markers-and-generate.md#generate-a-whole-timeline) changes them to **timeline clip** unless you choose otherwise in its dialog.
+The visualizers of a new project start on **projectM**, and one you add starts on **never**. To cut from preset to preset yourself, choose **timeline clip** and [split the clips](clips.md#choosing-a-preset-for-each-clip) where you want each change. [Generate timeline](song-markers-and-generate.md#generate-a-whole-timeline) changes them to **timeline clip** unless you choose otherwise in its dialog.
 
 More settings show under **preset switching**, depending on your choice:
 

@@ -6,7 +6,7 @@ Everything on the picture is a **layer**. There are two types:
 
 | Type | What it is |
 | --- | --- |
-| **Visualizer** | One Milkdrop visual driven by the full mix or by one stem. A new full mix project starts with one, and a project with stems with one per stem. A project can hold from one to eight. |
+| **Visualizer** | One Milkdrop visual driven by the full mix, or by one [stem](stems.md). A new full mix project starts with one, and a project with stems with one per stem. A project can hold from one to eight. |
 | **Text** | Words on the video, such as credits, a label, a caption, or a line of lyrics. |
 
 A layer of any type shows when it is turned on and the playhead is on one of its clips on [the timeline](timeline.md). Each has its own on/off switch and lock.
@@ -27,7 +27,7 @@ Each visualizer has these pages in the navigator:
 
 ## Managing layers
 
-- **Add** a layer with the **+** on the Layers row, **Add layer** on the Layers page, or Ctrl+L, then choose **Visualizer** or **Text** from the menu. **Add layer** in the right-click menu of the Layers row, or of any layer, has the same choices. For a visualizer, a dialog asks for its [name](#naming-visualizers) and its [driving stem](#driving-stem), which starts on the full mix. The name is the stem's until you type your own, and Enter twice accepts both as they are. The visualizer [shows only while its stem plays](timeline.md#visualizers-that-follow-their-stems), and goes at the end of the list, behind the others, or at the front of the split screen while it is on. Text [asks for its words](text.md#text-layers). With eight visualizers, or while you [record a take](timeline.md#recording-a-take), you can still add text.
+- **Add** a layer with the **+** on the Layers row, **Add layer** on the Layers page, or Ctrl+L, then choose **Visualizer** or **Text** from the menu. **Add layer** in the right-click menu of the Layers row, or of any layer, has the same choices. For a visualizer, a dialog asks for its [name](#naming-visualizers) and its [driving stem](#driving-stem), which starts on the full mix. The name is the stem's until you type your own, and Enter twice accepts both as they are. On the full mix the visualizer starts with one clip for the whole song, and on a stem it [shows only while the stem plays](stems.md#visualizers-that-follow-their-stems). It goes at the end of the list, behind the others, or at the front of the split screen while it is on. Text [asks for its words](text.md#text-layers). With eight visualizers, or while you [record a take](timeline.md#recording-a-take), you can still add text.
 - **Delete** a layer with **Delete visualizer** or **Delete text layer** on its page, from its context menu, or with the Delete key on its row. Cleave asks first. A locked layer has to be unlocked before you can delete it, and a project keeps at least one visualizer.
 - **Shake up the presets** with **Randomize presets** on the Layers page; see [Randomizing presets](presets.md#randomizing-presets).
 - **Reorder** by dragging the dotted handle in front of a layer's name, in the navigator, on the Layers page, or on the [timeline strip](timeline.md#reading-the-strip), or by pressing M and moving it with Up/Down. **Move up** and **Move down** in its right-click menu do the same. A layer can go anywhere in the list, past layers of the other type and [the Post-FX line](#the-post-fx-line), which counts as one place. A locked layer stays where it is, though others can move past it. Ctrl+Z undoes a move.
@@ -89,9 +89,9 @@ On the timeline strip there is no extra row: a bar at the left joins the rows th
 
 ## Naming visualizers
 
-A visualizer is listed as **VIZ**, its number, and its name, such as **VIZ 1: Drums**, or **V1: Drums** on the timeline strip. The number is its place in the stack, counting visualizers only, and is the key that opens its page and [plays it in a take](timeline.md#recording-a-take). It changes when you reorder them; the name moves with the visualizer.
+A visualizer is listed as **VIZ**, its number, and its name, such as **VIZ 1: Mix**, or **V1: Mix** on the timeline strip. The number is its place in the stack, counting visualizers only, and is the key that opens its page and [plays it in a take](timeline.md#recording-a-take). It changes when you reorder them; the name moves with the visualizer.
 
-The name is the driving stem's until you type your own, so it follows the stem when you change it. Change it in the **layer name** row on the visualizer's page, or right-click its row, in the navigator or on the strip, and choose **Rename**. A name can have up to 9 characters. Clear it to go back to the stem's. Once a visualizer has a name of its own, pointing at it in either place says which stem drives it.
+The name is the driving stem's until you type your own, so it follows the stem when you change it. On the full mix that is **Mix**, so with two visualizers on it, name them for what they do, such as Rings or EQ. Change it in the **layer name** row on the visualizer's page, or right-click its row, in the navigator or on the strip, and choose **Rename**. A name can have up to 9 characters. Clear it to go back to the stem's. Once a visualizer has a name of its own, pointing at it in either place says which stem drives it.
 
 The name is only for the editor. For a text layer's name, see [Naming text](text.md#naming-text).
 
@@ -101,7 +101,7 @@ Three settings under **Audio** on the visualizer's page set what its preset hear
 
 ### Driving stem
 
-**driving stem** lists the full mix, which is the whole song, and every stem; pick the one the visualizer reacts to. Stems marked **(separate…)** are not in the project yet: pick one and Cleave offers to [separate the song](projects.md#separating-stems-later). Left and Right step through only what the project has. Changing it resets the visualizer's [Cleave Effects](#cleave-effects), since what drives them depends on the stem.
+**driving stem** lists the full mix, which is the whole song, and every stem; pick the one the visualizer reacts to. Stems marked **(separate...)** are not in the project yet: pick one and Cleave offers to [separate the song](stems.md#separating-stems-later). Left and Right step through only what the project has. Changing it resets the visualizer's [Cleave Effects](#cleave-effects), since what drives them depends on the stem.
 
 ### Audio gain
 
@@ -111,7 +111,7 @@ Pushing gain above 1.0 can help improve preset reactivity for some audio and pre
 
 ### Mix blend
 
-Presets are written for a whole song, so a stem on its own can leave them short: a vocal stem has almost no bass, and when a stem drops out the preset idles. **mix blend** feeds the preset a share of the full mix on top of the stem, from 0% (the stem alone, the default) to 100% (the stem plus the whole mix). A little, 10 to 30%, fills those gaps while the stem still leads. A visualizer that follows the full mix has nothing to blend.
+Presets are written for a whole song, so a stem on its own can leave them short: a vocal stem has almost no bass, and when a stem drops out the preset idles. **mix blend** feeds the preset a share of the full mix on top of the stem, from 0% (the stem alone, the default) to 100% (the stem plus the whole mix). A little, 10 to 30%, fills those gaps while the stem still leads. A visualizer on the full mix has nothing to blend.
 
 The Mixer's [audio controls](mixer-and-split-screen.md#audio-controls) set gain and mix blend too, while you watch.
 
@@ -203,7 +203,7 @@ The **on screen now** line on a layer's page answers for the playhead: **yes**, 
 | Reason | What to do |
 | --- | --- |
 | layer is off | Turn it on with its on/off icon. |
-| VIZ 1: Drums is solo | End solo on that visualizer. Solo does not hide text. |
+| VIZ 1: Mix is solo | End solo on that visualizer. Solo does not hide text. |
 | next clip at 2:48 | Nothing plays here. Add a clip if you want the layer in now, or move to that time. |
 | no more clips | The layer has played its last clip. |
 | row has no clips | Add clips by hand. A visualizer's row can also be [filled](timeline.md#filling-and-clearing-rows), or recorded in a take. |

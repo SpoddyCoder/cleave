@@ -2,13 +2,13 @@
 
 # The timeline
 
-The timeline sequences your layers across the song. Visualizers and text come in and drop out on clips: the drums might carry the chorus, then hand back to the vocals for the verse. A layer shows when it is turned on and the playhead is on one of its clips. A layer that is off stays hidden and keeps its clips. This page is mostly about visualizers; for the rows of text, see [Text on the strip](text.md#text-on-the-strip).
+The timeline sequences your layers across the song. Visualizers and text come in and drop out on clips: one visualizer might carry the verses, with a second joining it for each chorus. A layer shows when it is turned on and the playhead is on one of its clips. A layer that is off stays hidden and keeps its clips. This page is mostly about visualizers; for the rows of text, see [Text on the strip](text.md#text-on-the-strip).
 
-In a new project each visualizer [follows its stem](#visualizers-that-follow-their-stems), so Cleave places the clips where the stem plays. One driven by the full mix has a single clip for the whole song. Edit those clips, or [generate a timeline](song-markers-and-generate.md#generate-a-whole-timeline), to give the visualizers clips of their own.
+A visualizer driven by the full mix starts with a single clip for the whole song. Split it, trim it, and [give each clip a preset](clips.md#choosing-a-preset-for-each-clip) to make your arrangement; [A good first project](getting-started.md#a-good-first-project) goes through it step by step. Or have Cleave [generate a timeline](song-markers-and-generate.md#generate-a-whole-timeline) for you. In a project with stems, a visualizer can also [follow its stem](stems.md#visualizers-that-follow-their-stems), and Cleave places its clips where the stem plays.
 
-The **timeline strip** along the bottom of the window shows when each layer plays. **View > Timeline strip** (Ctrl+T) hides or shows it, and Cleave remembers your choice. To have Cleave build an arrangement for you, see [Song markers and Generate timeline](song-markers-and-generate.md).
+The **timeline strip** along the bottom of the window shows when each layer plays. **View > Timeline strip** (Ctrl+T) hides or shows it, and Cleave remembers your choice.
 
-In the [screenshot of the editor](the-editor.md), the strip (number 7) has a clip on visualizer 3, Vocals, selected, with its details in the inspector and the strip's keys in the help column. The red lines are song markers, with each section's type on the time ruler.
+In the [screenshot of the editor](the-editor.md), the strip (number 7) shows a full mix project with two visualizers. The first has a clip for each section of the song, each with its own preset, and the second comes in for the chorus, the second build, and the drop. The chorus clip is selected, with its details in the inspector and the strip's keys in the help column. The red lines are song markers, with each section's type on the time ruler.
 
 ## Reading the strip
 
@@ -16,15 +16,15 @@ Each row of the strip is a layer, in the same order as the Layers list in the na
 
 The strip is short of room, so it shortens **VIZ** to **V** and **TXT** to **T**. Each row starts with a dotted handle for [reordering the layers](#reading-the-strip). A text row's header has its number and [name](text.md#naming-text), such as **T1: Credits**, and a power icon. Each visualizer row's header holds:
 
-- the visualizer's **number** and [name](layers.md#naming-visualizers), such as **V1: Drums**; while you [record a take](#recording-a-take), the number of a row in the take becomes a button that shows and hides the visualizer
+- the visualizer's **number** and [name](layers.md#naming-visualizers), such as **V1: Mix**; while you [record a take](#recording-a-take), the number of a row in the take becomes a button that shows and hides the visualizer
 - **arm**, which chooses the visualizer for [recording a take](#recording-a-take); it stays lit until you click it again
-- the **waveform** (Follow stem), lit blue while the visualizer [follows its stem](#visualizers-that-follow-their-stems); click it to follow the stem, or to keep the stem's clips as your own
+- the **waveform** (Follow stem), lit blue while Cleave places the clips: one for the whole song on the full mix, or [where its stem plays](stems.md#visualizers-that-follow-their-stems). Click it to switch between that and clips of your own
 - **S** (solo), to isolate the visualizer; the other visualizers' clips turn grey while it lasts
 - the **power** icon, which turns the visualizer on or off. It is the same switch as the visualizer's on/off icon in the navigator and **M** on the [Mixer](mixer-and-split-screen.md#mixer)
 
 A visualizer that is off has grey clips. A locked row's clips cannot be changed, and neither can any row's while the timeline is locked, text included. The number keys open a visualizer's page, except during a take.
 
-The clips of a visualizer that [follows its stem](#visualizers-that-follow-their-stems) have a muted fill and an outline. Hover one to see which stem placed it. They move by themselves when the stem settings, the bar phase, or a song marker near them changes. The first edit to one makes them the visualizer's own, and so does the waveform button.
+The clips of a visualizer that [follows its stem](stems.md#visualizers-that-follow-their-stems) have a muted fill and an outline. That includes the whole-song clip a visualizer on the full mix starts with. The first edit to one makes them the visualizer's own, and so does the waveform button. Hover one to see which stem placed it. Clips from a separated stem move by themselves when the stem settings, the bar phase, or a song marker near them changes.
 
 Play / pause, record, and grid buttons sit in the top-left corner. Play / pause is lit blue while the song plays, and record flashes red while you record. The grid button opens a menu for showing the beat grid and choosing what clips snap to, and is lit blue while snap is on; see [Snapping](#snapping).
 
@@ -38,7 +38,7 @@ To move around the strip:
 - **When some rows are out of view**, scroll with the pointer over the row headers, use Ctrl+wheel anywhere on the strip, or drag the scrollbar at the right. Up/Down on the strip, and choosing a layer in the navigator, bring its row into view.
 - **Esc** returns focus to the navigator and leaves the strip open. **Ctrl+T** hides the strip, except while you are recording.
 
-A row with no clips says so. If the visualizer follows its stem, it says that the stem has no sound in the song, or is too quiet for the [stem settings](#visualizers-that-follow-their-stems); raise **sensitivity** to bring a quiet one in. Otherwise it says how to add a clip.
+A row with no clips says so, and how to add one. If the visualizer follows a stem, it says instead that the stem has no sound in the song, or is too quiet for the [stem settings](stems.md#visualizers-that-follow-their-stems); raise **sensitivity** to bring a quiet one in.
 
 A right-click on the time ruler offers Drop song marker, Drop section here, Undo, Redo, and a **Timeline** submenu holding Generate timeline, Snap clips, Snap clips to markers, Set visualizer cuts, and Fill all rows.
 
@@ -66,36 +66,11 @@ With the strip focused (click it, or press Tab until it has the blue outline):
 
 Text rows have no opacity, blend, cuts, or arm button, so those keys do nothing there. While you record, some keys change; see [Recording a take](#recording-a-take).
 
-## Visualizers that follow their stems
-
-Every visualizer in a new project follows its stem: it comes in while its stem is playing and goes out while it is quiet, with no timeline to build. A vocal visualizer waits for the singer, and a bass visualizer drops out with the bass. Cleave works out where each stem plays from the song's analysis when the project opens, and places the clips for you. They have a muted fill and an outline on the strip.
-
-To change what a stem does, edit its clips like any others: drag or trim one, split it, delete it, or [record a take](#recording-a-take) over it. The visualizer then keeps all the clips it had as its own, with your change, and stops following its stem. Nothing else in the picture moves, and a message says so, such as **VIZ 3: Vocals now has its own clips**. Clicking a clip only selects it, and Esc during a drag leaves the visualizer following. **Snap clips** and **Set visualizer cuts** do the same to each visualizer they change, though Snap clips leaves it unticked until you choose it.
-
-[Generate timeline](song-markers-and-generate.md#generate-a-whole-timeline) also gives clips to every visualizer it arranges, and so can the commands under [Filling and clearing rows](#filling-and-clearing-rows). One visualizer can follow its stem beside others with their own clips.
-
-To switch a visualizer yourself, click the **Follow stem** button (the waveform) on its row's header. It is lit blue while the visualizer follows its stem. Click it while lit and the visualizer keeps its clips, exactly as they are, as your own. Click it again to go back to following. If that would replace clips you have changed, Cleave asks first. Ctrl+Z undoes either.
-
-In [the split screen](layers.md#the-split-screen-in-the-list) the regions wipe to make room, over the **transition** on [Split Screen > Animation](mixer-and-split-screen.md#regions), so the frame opens up as parts come in and closes down as they drop out. Outside it, or with split screen off, a visualizer fades, so the picture thins and fills with the music: it arrives fully at the change, and fades out from it. The fades are those of a hard cut, 1 beat to start with, set under **Hard cuts** on **Timeline > Visualizer Cuts** (see [Cuts and fades](clips.md#cuts-and-fades)); turn **enabled** off there and visualizers switch at once.
-
-### Tuning where the clips fall
-
-These settings, under **Rows that follow their stems** on the Timeline page, tune where the clips fall. They are dimmed when no visualizer follows its stem, and the timeline's lock holds them:
-
-- **sensitivity:** how little sound counts as playing. Raise it to catch quiet parts, such as a soft vocal; lower it so only the louder parts bring a visualizer in. Each stem is judged against its own loudest moments, so a quiet stem is not left out for being quieter than the drums.
-- **change on:** where a visualizer may come in or go out.
-  - **bar** (the default): on any bar, so changes keep time with the music.
-  - **song marker:** only at your [song markers](song-markers-and-generate.md#song-markers), showing a visualizer for a whole section when its stem plays for most of it. With no markers, visualizers change on the bar.
-  - **any time:** as soon as the stem starts or stops, without waiting for a bar. Use it for music without a steady beat, or when Cleave did not find the song's bars. Pair it with a length set in time: **transition in** on the Split Screen page for visualizers in the split screen, or **fade lengths in** for hard cuts on Visualizer Cuts for the others.
-- **hold:** how long a stem must play, or stay quiet, before its visualizer changes. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines. It counts in bars (1, 2, 4, or 8) when changing on the bar, and in seconds (0.5 to 8) when changing at any time or when the song has no bars. Song markers need no hold, so the row hides.
-
-A visualizer driven by the full mix has one clip for the whole song, and a visualizer whose stem is silent in the song has none. The frame never goes fully dark: when every stem is quiet, the visualizers that were showing stay, or at the start of the song the one closest to playing. Turning a visualizer off (its on/off icon, or M on the [Mixer](mixer-and-split-screen.md#mixer)) still takes it out, and solo still shows only one. To see why a visualizer is out, look at its [on screen now](layers.md#is-a-layer-on-screen) line.
-
 ## Filling and clearing rows
 
-Three commands set all the clips on one visualizer's row. They are in the row's right-click menu, and on the page that opens in the inspector when you click one of its clips, under whether the visualizer is [on screen now](layers.md#is-a-layer-on-screen) and a count of its clips and where they come from, such as **3, from the vocals stem** or **5, your own**.
+Three commands set all the clips on one visualizer's row. They are in the row's right-click menu, and on the page that opens in the inspector when you click one of its clips, under whether the visualizer is [on screen now](layers.md#is-a-layer-on-screen) and a count of its clips and where they come from, such as **5, your own** or **3, from the vocals stem**.
 
-- **Follow stem** has Cleave place the clips where the stem plays. On the page the button reads **Keep as my own** while the visualizer follows its stem, and in the menu Follow stem has a check. The button on the row's header does the same.
+- **Follow stem** has Cleave place the clips where the stem plays, or one for the whole song on the full mix. On the page the button reads **Keep as my own** while the visualizer follows its stem, and in the menu Follow stem has a check. The button on the row's header does the same.
 - **Fill whole song** gives the row one clip from start to end, so the visualizer plays throughout.
 - **Clear row** removes every clip, to start again by hand or with a take. It always asks first.
 
@@ -125,7 +100,7 @@ Cleave detects the beat and bar grid when it first prepares a song. On **Timelin
 - **snap to song markers** catches dragged clips on song markers. It is on in a new project.
 - **move clips with markers** takes clip edges along when you move the song marker they sit on (see [Moving clips with markers](song-markers-and-generate.md#moving-clips-with-markers)). It is on in a new project.
 - **bar phase** shifts the grid by one beat, for when the downbeat has been detected in the wrong place. Set it before you record, if you can, so new clips land on the right bars. Clip edges that sit on a beat or a bar move with it, and any other edge stays exactly where it is, unless **move off-grid edges** is on. An edge on a song marker stays with its marker while **move clips with markers** is on; run **Snap song markers** to bars afterwards to take both to the new bars. A locked layer's own clips stay put, and so does an edge with no room to move. The message says how many edges moved and how many stayed. Ctrl+Z undoes it, clips included.
-- **bar phase moves** chooses whose clips move with the bar phase: **nothing**, **visualizers**, or **all layers**. It starts on visualizers, since [text](text.md) usually follows the singing rather than the beat. Visualizers that [follow their stems](#visualizers-that-follow-their-stems) keep up with the bars whatever you choose.
+- **bar phase moves** chooses whose clips move with the bar phase: **nothing**, **visualizers**, or **all layers**. It starts on visualizers, since [text](text.md) usually follows the singing rather than the beat. Visualizers that [follow their stems](stems.md#visualizers-that-follow-their-stems) keep up with the bars whatever you choose.
 - **move off-grid edges** moves the clip edges between beats as well, on the same layers. They move by the same number of beats and keep their place between them, so an edge halfway between two beats stays halfway. It is off in a new project; turn it on to move a whole arrangement together.
 
 The first four are also in the menu of the strip's grid button (see [Snapping](#snapping)).
@@ -136,7 +111,7 @@ The first four are also in the menu of the strip's grid button (see [Snapping](#
 
 **Snap clips** on this page moves clip edges you have already placed to the nearest beat or bar, or onto song markers. **Snap clips to markers** on the Song Markers page opens the same dialog with song markers chosen.
 
-- **Layers** has a tickbox for each layer, front to back, and only the ticked ones change. Visualizers with their own clips start ticked. [Text layers](text.md) start unticked, since words usually follow the singing. So does a visualizer that [follows its stem](#visualizers-that-follow-their-stems), because snapping its clips makes them its own. A locked layer cannot be ticked. After that, the dialog opens as you last confirmed it, until you close Cleave.
+- **Layers** has a tickbox for each layer, front to back, and only the ticked ones change. Visualizers with their own clips start ticked. [Text layers](text.md) start unticked, since words usually follow the singing. So does a visualizer that [follows its stem](stems.md#visualizers-that-follow-their-stems), because snapping its clips makes them its own. A locked layer cannot be ticked. After that, the dialog opens as you last confirmed it, until you close Cleave.
 - **snap to** chooses beats, bars, or song markers.
 - **per marker**, for song markers, chooses which edges move onto each one: the **closest on each layer**, or only the **closest of all**. An edge already on a marker stays there, and that marker takes no other.
 - **proximity**, for song markers, is how far away an edge can be and still move.
@@ -158,7 +133,7 @@ The rows stay armed, so R starts another take. If you do not like one, Ctrl+Z pu
 
 R, the number keys, and Esc work whichever panel you are in, so you can stay on the page you are working on, and the help column lists them there. If the timeline strip is hidden, it opens when the take starts and stays open. In the preset browser, the filter keeps the keys while you type in it, and Esc closes the browser first. There are no recording keys in Play full screen or preset curation.
 
-Only armed rows are recorded. Press the number of a row that is not armed and nothing changes; a message says to arm it, or to turn on or unlock the visualizer first. The timeline has to be unlocked. Each take is a single undo step. One that changes nothing leaves no step, and says **Nothing recorded**. A visualizer that [follows its stem](#visualizers-that-follow-their-stems) gets its own clips as the take starts, and goes back to following if the take changes nothing.
+Only armed rows are recorded. Press the number of a row that is not armed and nothing changes; a message says to arm it, or to turn on or unlock the visualizer first. The timeline has to be unlocked. Each take is a single undo step. One that changes nothing leaves no step, and says **Nothing recorded**. A visualizer that [follows its stem](stems.md#visualizers-that-follow-their-stems) gets its own clips as the take starts, and goes back to following if the take changes nothing.
 
 Starting a take ends solo, so you can see what you record. The other visualizers look as they do in normal playback. A visualizer in the take shows at its clip's opacity and steps on and off without fades until you stop, so you see each press as you make it. Those visualizers, and the others, cannot be turned on or off until the take stops; text layers can. If your presses land late or early, see [Markers and recorded clips land late](troubleshooting.md#markers-and-recorded-clips-land-late).
 

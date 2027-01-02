@@ -1,6 +1,8 @@
 # Cleave User Guide
 
-Cleave turns a song into a music video. The picture is built from **visualizers**, layers of Milkdrop visuals that react to the music. One can follow the whole song, or Cleave can separate the track into **stems** (drums, bass, vocals, and other, or with guitar and piano as well), so the kick can drive one visualizer while the vocal line shapes another. You stack and blend the visualizers, sequence them across the song, add effects, put titles, credits, and lyrics in front as text layers, then render the result to video.
+Cleave turns a song into a music video. The picture is built from **visualizers**, layers of Milkdrop visuals that react to the music. Start with one that follows the whole song: cut it into clips on the timeline, give each clip a preset, and bring in a second visualizer for the big moments. Add effects, put titles, credits, and lyrics in front as text layers, then render the result to video.
+
+When you want more, Cleave can separate the track into **stems** (drums, bass, vocals, and other, or with guitar and piano as well), so the kick can drive one visualizer while the vocal line shapes another.
 
 You don't need to read this guide cover to cover before starting. Open a song, press **H**, and the help column will explain whatever you highlight. Come back here for the bigger picture and the workflows that span several pages. New to Cleave? Start with [a good first project](getting-started.md#a-good-first-project).
 
@@ -49,7 +51,7 @@ You don't need to read this guide cover to cover before starting. Open a song, p
 
 ### Layers and presets
 
-- **[Layers](layers.md)** - the two types of layer, and the visualizers driven by each stem: audio, effects, colour, and placement.
+- **[Layers](layers.md)** - the two types of layer, and a visualizer's settings: audio, effects, colour, and placement.
   - [Managing layers](layers.md#managing-layers)
   - [The Layers page](layers.md#the-layers-page)
   - [The Post-FX line](layers.md#the-post-fx-line)
@@ -84,9 +86,8 @@ You don't need to read this guide cover to cover before starting. Open a song, p
 
 ### Arranging the song
 
-- **[The timeline](timeline.md)** - when each layer plays: the strip, stems, snapping, and recording a take.
+- **[The timeline](timeline.md)** - when each layer plays: the strip, snapping, and recording a take.
   - [Reading the strip](timeline.md#reading-the-strip)
-  - [Visualizers that follow their stems](timeline.md#visualizers-that-follow-their-stems)
   - [Filling and clearing rows](timeline.md#filling-and-clearing-rows)
   - [Snapping](timeline.md#snapping)
   - [Beats and bars](timeline.md#beats-and-bars)
@@ -98,6 +99,15 @@ You don't need to read this guide cover to cover before starting. Open a song, p
 - **[Song markers and Generate timeline](song-markers-and-generate.md)** - marking the song's sections, and letting Cleave arrange them.
   - [Song markers](song-markers-and-generate.md#song-markers)
   - [Generate a whole timeline](song-markers-and-generate.md#generate-a-whole-timeline)
+
+### Going further with stems
+
+- **[Working with stems](stems.md)** - visualizers that follow the drums, bass, or vocals, and building up to four or more.
+  - [Choosing 4 or 6 stems](stems.md#choosing-4-or-6-stems)
+  - [Separating stems later](stems.md#separating-stems-later)
+  - [Visualizers that follow their stems](stems.md#visualizers-that-follow-their-stems)
+  - [Building up to four visualizers or more](stems.md#building-up-to-four-visualizers-or-more)
+  - [Splitting again](stems.md#splitting-again)
 
 ### The picture
 

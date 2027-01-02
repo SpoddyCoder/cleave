@@ -4,13 +4,14 @@ import pygame
 from common import *
 
 from cleave.placement import Placement
+from cleave.viz.session import set_layer_order
 
-LAYER = "layer_1"   # the top layer, so nothing draws over the box
+LAYER = SECOND
 PRESET = "cleave-presets/Spectrum and Meters/Cleave - LED Bars.milk"
 
 
 def place(rt, loop):
-    """Give LAYER an equalizer in a box near the bottom right."""
+    """Give LAYER an equalizer in a box near the bottom right, in front of the other."""
     controls = rt.controls
     mutations = controls.layer_mutations
     mutations.set_preset_switching_trigger(LAYER, "off")
@@ -18,6 +19,9 @@ def place(rt, loop):
     controls.session.layers[LAYER].placement = Placement(0.66, 0.68, 0.4, 0.3)
     mutations.set_placed(LAYER, True)
     mutations.set_blend(LAYER, "solid")
+    order = [key for key in controls.session.layer_order if key != LAYER]
+    order.insert(order.index(MAIN), LAYER)
+    set_layer_order(controls.session, order)
     controls.session.layers[LAYER].opacity_pct = 100
 
 
@@ -40,7 +44,7 @@ def mouse(kind, x, y):
     return _f
 
 
-STEPS = setup(60.0) + [
+STEPS = full_mix_show(110.0) + [
     ("call", place), *opened(f"layer:{LAYER}:placement"), ("wait", 60), ("call", clear_toast),
     # Into the corner, where it catches on the safe margin both ways. The shot
     # is taken with the button still down, so the guide lines show.

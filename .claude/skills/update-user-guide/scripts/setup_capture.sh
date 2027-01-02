@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Make an isolated capture workspace: a copy of one project and a clean config.
+# Make an isolated capture workspace: two projects of one song, and a clean config.
+# "buttercup" is a full mix project made fresh from the song, which most shots
+# use; the other has the stems of the project named, for the stem shots.
 #
 # Usage: setup_capture.sh <work dir> [project-slug]
 #
 # Presets, textures, models, and themes are symlinked from the real data
-# folder; the project's YAML is copied, so captures never touch the user's
-# project. The config keeps first-run steps done and the user's preferences,
-# but drops panel sizes, sides, navigator choices, theme, and UI scale so shots
+# folder; the stems are linked and everything else is copied or made new, so
+# captures never touch the user's project. The config keeps first-run steps done
+# and the user's preferences, but drops panel sizes, sides, navigator choices, theme, and UI scale so shots
 # show the defaults, sets an 1800 x 1080 window, and turns off the animated splash.
 set -euo pipefail
 
@@ -37,11 +39,8 @@ ln -sfn "$P/stems" "$D/stems"
 for f in "$P"/*.wav "$P"/*.mp3 "$P"/*.flac "$P"/*.m4a "$P"/*.ogg; do
   [ -e "$f" ] && ln -sfn "$f" "$D/$(basename "$f")"
 done
-cp "$P/project.yaml" "$P/cleave-viz.yaml" "$P/signals.json" "$D/"
+cp "$P/project.yaml" "$P/signals.json" "$D/"
 mkdir -p "$D/renders" "$D/captures"
-for d in presets textures; do
-  [ -d "$P/$d" ] && cp -r "$P/$d" "$D/"
-done
 
 "$PY" - "$HOME/.config/cleave/config.yaml" "$WORK/config/cleave/config.yaml" <<'EOF'
 import sys
@@ -63,40 +62,25 @@ cfg.setdefault("first_run", {}).update(
 cfg["window"] = {"width": 1800, "height": 1080, "maximised": False}
 yaml.safe_dump(cfg, open(dst, "w"), sort_keys=False)
 EOF
-# The guide shows a stack of the four stems, each following its stem until a
-# script generates a timeline, and a marked-up song, whatever state the project
-# was left in.
-# Only the copy changes.
-"$PY" - "$D/project.yaml" "$D/cleave-viz.yaml" <<'EOF'
+# The stem project starts as a new one does, from the template: four visualizers in
+# a split screen, each following its stem. The user's own layers are left out.
+(cd "$(dirname "$0")/../../../.." && "$PY" - "$D" <<'EOF'
+import sys
+from pathlib import Path
+
+from cleave.separate import _create_viz_config
+
+_create_viz_config(Path(sys.argv[1]), 4, None)
+EOF
+)
+# Both projects get the same song markers.
+cat > "$WORK/markers.py" <<'EOF'
+"""Mark up the song in the project.yaml given."""
 import sys
 import yaml
 
-project, viz = sys.argv[1:]
-data = yaml.safe_load(open(viz))
-data["render"]["layout"]["mode"] = "stack"
-data.setdefault("mixer", {})["audio_line"] = False
-data["layers"] = [layer for layer in data["layers"] if layer.get("stem") != "full_mix"]
-visualizers = sorted(
-    (layer for layer in data["layers"] if layer["type"] == "visualizer"), key=lambda layer: layer["id"])
-# In slot order, and after the text and the Post-FX line: VIZ 1 to 4 are layer_1 to layer_4.
-data["layers"] = [layer for layer in data["layers"] if layer["type"] != "visualizer"] + visualizers
-for layer, opacity in zip(visualizers, (0.5, 0.6, 0.7, 1.0)):
-    layer["opacity"] = opacity
-    layer["follow_stem"] = True
-    for key in ("baseline", "cues", "in_split", "placed", "placement", "preset_folder", "name", "colour", "effects"):
-        layer.pop(key, None)
-    layer.update(enabled=True, locked=False, blend_mode="colour",
-                 preset="presets-milkdrop-original/Geiss - Inkblot.milk")
-    # A timer plays the list the same way on every run; projectM does not.
-    layer.update(preset_switching="on", preset_switching_trigger="timer")
-# The credits as a new project has them, near enough.
-for layer in data["layers"]:
-    if layer["type"] == "text" and layer["clips"]:
-        layer["clips"][0].update(start=5.0, end=35.0)
-        for clip in layer["clips"]:
-            clip["look"]["animation"]["duration"] = 0.8
-yaml.safe_dump(data, open(viz, "w"), sort_keys=False)
-data = yaml.safe_load(open(project))
+path = sys.argv[1]
+data = yaml.safe_load(open(path))
 data["song-markers"] = [
     {"time": time, "type": kind, "intensity": intensity}
     for time, kind, intensity in (
@@ -111,6 +95,19 @@ data["song-markers"] = [
         (240.5, "outro", "calm"),
     )
 ]
-yaml.safe_dump(data, open(project, "w"), sort_keys=False)
+yaml.safe_dump(data, open(path, "w"), sort_keys=False)
 EOF
-echo "capture workspace ready: $WORK ($SLUG)"
+# The full mix project, as the editor makes one. A real copy of the song: a link
+# would open the stem project it came from.
+SONG=$(find "$P" -maxdepth 1 -name '*.wav' -o -maxdepth 1 -name '*.mp3' -o -maxdepth 1 -name '*.flac' \
+  -o -maxdepth 1 -name '*.m4a' -o -maxdepth 1 -name '*.ogg' | head -1)
+mkdir -p "$WORK/song"
+cp "$SONG" "$WORK/song/buttercup.${SONG##*.}"
+CLEAVE_DATA=$WORK/data XDG_CONFIG_HOME=$WORK/config \
+  "$PY" -m cleave separate "$WORK/song/buttercup.${SONG##*.}" --stems 0
+for project in "$D" "$WORK/data/projects/buttercup"; do
+  "$PY" "$WORK/markers.py" "$project/project.yaml"
+done
+# A second copy under a name with no project, for shot_new_project.py.
+cp "$WORK/song/buttercup.${SONG##*.}" "$WORK/song/new-song.${SONG##*.}"
+echo "capture workspace ready: $WORK (buttercup, and $SLUG for the stem shots)"

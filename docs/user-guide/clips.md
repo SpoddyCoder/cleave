@@ -8,7 +8,7 @@ A clip is a stretch of time when a layer plays. This page covers moving, trimmin
 
 A layer's lock and the timeline's lock each hold its clips, whether it is a visualizer or text. For text that includes how each clip looks and where it sits. With either on you can still select them, but not change them. A locked visualizer that follows its stem still moves with it; to pin its clips, click its waveform button to keep them as your own, then lock it.
 
-Click a clip to select it and edit its details in the inspector. The inspector's title names the visualizer, such as Timeline > VIZ 3: Vocals > Clip, with the clip's start and end under it. Its settings sit under headings: **Preset** (the preset, and what happens to it at the clip's start), **Timing** (start and end), **Cuts** (cut in and cut out), and, on a visualizer outside the split screen, **Mix** (opacity and blend).
+Click a clip to select it and edit its details in the inspector. The inspector's title names the visualizer, such as Timeline > VIZ 1: Mix > Clip, with the clip's start and end under it. Its settings sit under headings: **Preset** (the preset, and what happens to it at the clip's start), **Timing** (start and end), **Cuts** (cut in and cut out), and, on a visualizer outside the split screen, **Mix** (opacity and blend).
 
 | To do this | Do this |
 | --- | --- |
@@ -43,7 +43,7 @@ Select several clips to edit them together, on one visualizer or across visualiz
 
 The clip keys act on every selected clip: `,` and `.` nudge each one's opacity, B, C, and Shift+C set them all to the next blend, cut in, or cut out after the clip you clicked last, Delete deletes them all once you confirm, and Ctrl+K splits each one the playhead crosses. Each is one step for Ctrl+Z. Dragging an end still trims only that clip.
 
-The inspector shows the selection on the page of any visualizer it includes, titled such as Timeline > 6 clips on 3 visualizers (or Timeline > VIZ 2: Bass > 4 clips on one visualizer), with the span from the first clip's start to the last one's end under it. It lists cut in, cut out, and, when one of the visualizers is outside [the split screen](layers.md#the-split-screen-in-the-list), opacity and blend; a setting that differs between the clips reads **mixed**, and changing it sets it on them all. A clip's preset, its start and end, and what happens at its start belong to one clip, so they show only when it is selected on its own. Right-click a selected clip for the items that act on them all: Split at playhead, Cut in, Cut out, and Delete clips.
+The inspector shows the selection on the page of any visualizer it includes, titled such as Timeline > 6 clips on 3 visualizers (or Timeline > VIZ 1: Mix > 4 clips on one visualizer), with the span from the first clip's start to the last one's end under it. It lists cut in, cut out, and, when one of the visualizers is outside [the split screen](layers.md#the-split-screen-in-the-list), opacity and blend; a setting that differs between the clips reads **mixed**, and changing it sets it on them all. A clip's preset, its start and end, and what happens at its start belong to one clip, so they show only when it is selected on its own. Right-click a selected clip for the items that act on them all: Split at playhead, Cut in, Cut out, and Delete clips.
 
 ### Copying and pasting clips
 
@@ -56,13 +56,13 @@ With the strip focused, the clipboard keys act on clips:
 | Ctrl+V | Paste at the playhead, starting on the focused row. |
 | Ctrl+D | Duplicate: put a copy straight after the selection. |
 
-Clips copied from several visualizers paste the same number of visualizers down and the same distance apart, so a run of clips across the drums and bass lands on the same pair of rows when you paste on the drums. If the copy reaches below the bottom visualizer, Paste says so and does nothing. A paste goes over whatever is there: clips under it are cut where it starts and ends, and the parts outside it stay. Afterwards the pasted clips are selected and the playhead sits at their end, so pressing Ctrl+V again lays another copy straight after. With placement snap on, the paste snaps like any clip.
+Clips copied from several visualizers paste the same number of visualizers down and the same distance apart, so a run of clips across the first two visualizers lands on the same pair of rows when you paste on the first. If the copy reaches below the bottom visualizer, Paste says so and does nothing. A paste goes over whatever is there: clips under it are cut where it starts and ends, and the parts outside it stay. Afterwards the pasted clips are selected and the playhead sits at their end, so pressing Ctrl+V again lays another copy straight after. With placement snap on, the paste snaps like any clip.
 
 A pasted clip keeps its opacity, blend, and cuts. On a visualizer whose presets change on each clip it also keeps its preset, which joins that visualizer's preset list; on other visualizers the visualizer's own presets play. Right-click a clip for Cut, Copy, and Duplicate, or a clip or a gap for **Paste here**, which pastes at the time you clicked. **Edit > Cut**, **Copy**, **Paste**, and **Duplicate** do the same while the strip is focused. Each is one step for Ctrl+Z.
 
 ## Presets on clips
 
-Every row shows what its visualizer's presets do, depending on the visualizer's **preset switching** setting:
+To cut from one preset to another, set the visualizer's **preset switching** to **timeline clip**, and [each clip holds its own preset](#choosing-a-preset-for-each-clip). Visualizers can change presets in other ways too, and every row shows what its visualizer's presets do:
 
 | Preset switching | What the row shows |
 | --- | --- |
@@ -92,7 +92,7 @@ The timer follows the song, including while the visualizer is off, so a preset w
 
 ### Choosing a preset for each clip
 
-With **timeline clip**, a clip either starts a new preset or continues the preset of the clip it touches before it. A clip after a gap always starts a new one. Splitting a clip gives the second part the first spare preset. With no spares, the two parts share one preset: the second shows a hooked arrow instead of a name, and the join between them is drawn fainter. Where clips start a new preset, the join is drawn solid.
+Set **preset switching** to **timeline clip** on the visualizer's **Milkdrop Preset** page. Each clip then either starts a new preset or continues the preset of the clip it touches before it. A clip after a gap always starts a new one. Splitting a clip gives the second part the first spare preset. With no spares, the two parts share one preset: the second shows a hooked arrow instead of a name, and the join between them is drawn fainter. Where clips start a new preset, the join is drawn solid.
 
 Select a clip to edit its preset in the inspector:
 
@@ -110,13 +110,13 @@ The clips and the visualizer's Preset List page stay in step:
 - **Too many presets** is fine: the spares wait at the end of the list, marked **spare**, and the visualizer shows an amber warning.
 - **Too few presets** leaves clips without one. They show a red hooked arrow and carry on with the preset before them, and the visualizer shows its red warning.
 
-A visualizer that [follows its stem](timeline.md#visualizers-that-follow-their-stems) plays its list in order, a new preset each time the stem comes in. When the stem's clips move, such as when you change **sensitivity**, the presets keep their order on the new clips. If the stem comes in more often than the list has presets, the last one holds to the end of the song, with no warning; add presets, or use Populate list, which picks one for every clip. To change which preset a clip plays, change the list. You can also choose a preset for the clip itself, which makes the clips the visualizer's own; clips that were holding the last preset then count as having none of their own, though they play on as before.
+A visualizer that [follows its stem](stems.md#visualizers-that-follow-their-stems) plays its list in order, a new preset each time the stem comes in. When the stem's clips move, such as when you change **sensitivity**, the presets keep their order on the new clips. If the stem comes in more often than the list has presets, the last one holds to the end of the song, with no warning; add presets, or use Populate list, which picks one for every clip. To change which preset a clip plays, change the list. You can also choose a preset for the clip itself, which makes the clips the visualizer's own; clips that were holding the last preset then count as having none of their own, though they play on as before.
 
 Populate list and Generate timeline give every clip a preset.
 
 Locks protect both sides. While the timeline is locked, list edits that would change its clips, and switching a visualizer with its own clips to timeline clip, are refused. While a visualizer is locked, its preset list and its clips are both held, and it cannot be armed for recording. A message says which lock to open.
 
-When you choose **timeline clip** on a visualizer set to **timer** (or choose **Convert to timeline clip** from a clip's right-click menu), the row is cut into clips where the timer changes preset, so the same presets play at the same times. Presets the timer never shows stay in the list as spares. From **never** or **projectM**, your clips stay as they are and take the list's presets in order; clips that already hold the start of the list, as when you come back to timeline clip without editing the list, keep what they hold. Changing to or from timeline clip with the arrow keys goes through the settings in between, so to convert a timer visualizer, use the menu or pick timeline clip from the row's list. On a visualizer that [follows its stem](timeline.md#visualizers-that-follow-their-stems), choosing it changes no clips: the stem's clips take the list's presets in order.
+When you choose **timeline clip** on a visualizer set to **timer** (or choose **Convert to timeline clip** from a clip's right-click menu), the row is cut into clips where the timer changes preset, so the same presets play at the same times. Presets the timer never shows stay in the list as spares. From **never** or **projectM**, your clips stay as they are and take the list's presets in order; clips that already hold the start of the list, as when you come back to timeline clip without editing the list, keep what they hold. Changing to or from timeline clip with the arrow keys goes through the settings in between, so to convert a timer visualizer, use the menu or pick timeline clip from the row's list. On a visualizer that [follows its stem](stems.md#visualizers-that-follow-their-stems), choosing it changes no clips: the stem's clips take the list's presets in order.
 
 When choosing timeline clip would cut clips, or replace presets your clips already hold, Cleave first tells you exactly what will change. Cancel leaves everything as it was, and Ctrl+Z puts it back afterwards.
 
@@ -124,7 +124,7 @@ When choosing timeline clip would cut clips, or replace presets your clips alrea
 
 Each clip begins and ends with a **cut**:
 
-- **hard:** a short fade, 1 beat to start with. [Visualizers that follow their stems](timeline.md#visualizers-that-follow-their-stems) come in and go out with it too.
+- **hard:** a short fade, 1 beat to start with. [Visualizers that follow their stems](stems.md#visualizers-that-follow-their-stems) come in and go out with it too.
 - **soft:** a longer, gentler fade, 4 beats to start with, centred on the clip edge.
 - **none:** instant, with no fade.
 

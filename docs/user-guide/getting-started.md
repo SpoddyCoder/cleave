@@ -36,12 +36,45 @@ Click **OK** to run the ones you left on, one after the other: **Measure audio l
 
 ## A good first project
 
-1. Open a song, choose **Full mix**, and let Cleave prepare it. You start with one visualizer that follows the whole song, and can [add more](layers.md#managing-layers) or [separate stems](projects.md#separating-stems-later) at any time.
-2. Press H, then [browse presets](presets.md#browsing-presets) on each visualizer's **Milkdrop Preset** page until the mix works.
-3. Drop [song markers](song-markers-and-generate.md#song-markers) (Ctrl+Enter) where each section starts as the song plays, then set their types (verse, chorus, drop) on **Timeline > Song Markers**.
-4. Choose [**Generate timeline**](song-markers-and-generate.md#generate-a-whole-timeline) on the **Timeline** page.
-5. Refine [clips on the strip](clips.md#selecting-and-changing-clips), change the words of the [credits](text.md#titles-and-credits), and turn on a [fade](post-fx.md#fade) in and out.
-6. Save (Ctrl+S), then [render](preview-and-render.md#rendering-a-video) with **Project > Render** (Ctrl+R).
+This goes from a song to a finished video with one visualizer, then two, both following the whole song. It is all many videos need. Press **H** first, so the help column explains each page as you reach it.
+
+### Open the song
+
+Choose **File > New project** (Ctrl+N), pick your song, and choose **Full mix** when Cleave asks [whether to split it into stems](projects.md#full-mix-or-stems). You start with one visualizer, **VIZ 1: Mix**, playing a shuffled list of Milkdrop presets, and with credits at the start and end.
+
+### Cut between presets
+
+Give each section of the song a preset of its own:
+
+1. Play the song (Space) and press **Ctrl+Enter** where each section starts. Each press drops a [song marker](song-markers-and-generate.md#song-markers), a red line on the timeline strip.
+2. On the visualizer's **Milkdrop Preset** page, set **preset switching** to **timeline clip**, so that each clip on its row holds [its own preset](clips.md#choosing-a-preset-for-each-clip).
+3. The **V1** row of the timeline strip has one clip for the whole song. Click a marker on the time ruler to move the playhead there, click the clip, and press **Ctrl+K** to split it. Each new clip takes the next preset from the visualizer's list. Do the same at the other markers.
+4. Double-click a clip to open the [preset browser](presets.md#browsing-presets), and step through the presets until you find one that suits the section.
+
+To take the visualizer off screen for a while, drag the end of a clip, or delete the clip. An amber mark beside the visualizer only means that its list has more presets than there are clips; the spares wait for the next clip you make.
+
+If you would rather start from a finished arrangement, set each marker's type (verse, chorus, drop) on **Timeline > Song Markers**, then choose [**Generate timeline**](song-markers-and-generate.md#generate-a-whole-timeline) on the **Timeline** page. It makes the clips and picks the presets, and you change what you do not like.
+
+### Add a second visualizer
+
+A second visualizer makes the big moments bigger. Bring it in for the choruses, and the picture changes without losing the first.
+
+1. Click the **+** on the **Layers** row, choose **Visualizer**, and give it a name, such as Rings. Leave its driving stem on the full mix.
+2. Its row also starts with one clip for the whole song. Right-click the row and choose **Clear row**, then double-click where you want it and drag the ends of the new clip to fit. They catch on your song markers.
+3. Choose its preset on its **Milkdrop Preset** page. One that leaves much of the frame black works best, so that the first shows through.
+4. Balance the two on the [Mixer](mixer-and-split-screen.md#mixer) with their opacity and blend mode, or put the second one [in a box](layers.md#placement), such as an equalizer in a corner.
+
+The [screenshot of the editor](the-editor.md) shows a project at this point.
+
+### Finish and render
+
+1. Double-click the credits on the **T1** row to type your own [title and credits](text.md#titles-and-credits).
+2. Turn on [**Post-FX > Fade**](post-fx.md#fade) to fade in from black and out again at the end.
+3. Save (Ctrl+S), then choose **Project > Render** (Ctrl+R) to [make the video](preview-and-render.md#rendering-a-video).
+
+### Where to go next
+
+When you want a visualizer to follow the drums or the singer, [separate the song into stems](stems.md). You can do it in the project you have just made, and your clips and presets stay as they are.
 
 ## Help is always one key away
 

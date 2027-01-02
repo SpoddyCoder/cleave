@@ -79,7 +79,7 @@ With Compact, nothing in the list moves as you go from page to page. To list the
 
 With either, if you have dragged the divider under the navigator, that height becomes the most it takes, and any room it does not need goes to the inspector.
 
-In every mode, a closed section still shows what matters inside it. Layers shows a [problem](layers.md#when-a-visualizer-has-a-problem) icon when one of its visualizers has one, and a red **S** while one is soloed, which you can click to end the solo. Post-FX shows how many of its effects are on, such as **Post-FX: 2 on**. The Mixer says when its Washout Guards are off (**Mixer: guards off**), and a closed visualizer shows how many of its [effects](layers.md#cleave-effects) are on, such as **VIZ 1: Drums, 2 effects**; its Colour settings count as one.
+In every mode, a closed section still shows what matters inside it. Layers shows a [problem](layers.md#when-a-visualizer-has-a-problem) icon when one of its visualizers has one, and a red **S** while one is soloed, which you can click to end the solo. Post-FX shows how many of its effects are on, such as **Post-FX: 2 on**. The Mixer says when its Washout Guards are off (**Mixer: guards off**), and a closed visualizer shows how many of its [effects](layers.md#cleave-effects) are on, such as **VIZ 1: Mix, 2 effects**; its Colour settings count as one.
 
 ## Page tabs
 
@@ -96,7 +96,7 @@ The Layers page has no tabs. It [lists every layer](layers.md#the-layers-page) i
 
 ## Title links
 
-Every part of the inspector title is a link: it lights up when you point at it, and clicking it opens that page. In Layers > VIZ 1: Drums > Milkdrop Preset > Preset List, for example, **Layers** opens the top-level page, **VIZ 1: Drums** the visualizer's own page, and **Milkdrop Preset** the page above the list. The last part is the page you are on, so clicking it keeps you there.
+Every part of the inspector title is a link: it lights up when you point at it, and clicking it opens that page. In Layers > VIZ 1: Mix > Milkdrop Preset > Preset List, for example, **Layers** opens the top-level page, **VIZ 1: Mix** the visualizer's own page, and **Milkdrop Preset** the page above the list. The last part is the page you are on, so clicking it keeps you there.
 
 On a Settings, Project, or Presets page the first part opens the first page in that menu, such as Settings > General. On a timeline clip's page, the visualizer's name opens its page.
 
@@ -122,7 +122,7 @@ The same icons, in the same order, also sit at the right of the icon line under 
 
 ## Undo
 
-**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, bar phase, and timeline commands such as Generate timeline), whether a visualizer [follows its stem](timeline.md#visualizers-that-follow-their-stems), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), Randomize presets, and any change to a visualizer's preset switching setting or its [placement](layers.md#placement), and to [text layers](text.md#text-layers): adding, duplicating, deleting, and the words, times, look, and place of its clips (a quick run of arrow presses is one step). Reordering layers, or moving [the Post-FX line](layers.md#the-post-fx-line), is a step too. A [take](timeline.md#recording-a-take) is one step too, and Undo waits until you stop recording.
+**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, bar phase, and timeline commands such as Generate timeline), whether a visualizer [follows its stem](stems.md#visualizers-that-follow-their-stems), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), Randomize presets, and any change to a visualizer's preset switching setting or its [placement](layers.md#placement), and to [text layers](text.md#text-layers): adding, duplicating, deleting, and the words, times, look, and place of its clips (a quick run of arrow presses is one step). Reordering layers, or moving [the Post-FX line](layers.md#the-post-fx-line), is a step too. A [take](timeline.md#recording-a-take) is one step too, and Undo waits until you stop recording.
 
 The menu item names the step it would undo, and you can go back up to 100 steps.
 

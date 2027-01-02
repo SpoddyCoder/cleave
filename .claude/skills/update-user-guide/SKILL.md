@@ -37,9 +37,9 @@ Run it with `run_in_background: true`. Exit 0 with a `done N frames` line is suc
 ## Steps
 
 1. **Find what changed.** `git log --oneline <last guide screenshot commit>..HEAD` (find it with `git log -3 -- docs/user-guide/images`), and the `## [Unreleased]` section of [CHANGELOG.md](../../../CHANGELOG.md). The guide text is kept current with each change (AGENTS.md), so expect mostly stale screenshots plus some drift; do not rewrite accurate sections. The guide is one page per area; [its README](../../../docs/user-guide/README.md) is the contents.
-2. **Set up the workspace**: `bash $SK/setup_capture.sh <work> buttercup-24`. It copies the project, puts the copy in the state the guide shows (the four stem layers in slot order and stack layout, each following its stem on a preset list, the credits, a marked-up song, no favourites or tags), and makes a config with the default layout and navigator settings, an 1800 x 1080 window, and first-run steps done.
+2. **Set up the workspace**: `bash $SK/setup_capture.sh <work> buttercup-24`. It makes two projects of one song, both marked up: `buttercup`, a new full mix project, which the guide leads with and most scripts open, and `buttercup-24`, a new stem project on the named project's stems, for the stem shots (a script picks it with `PROJECT`). It also makes a config with the default layout and navigator settings, an 1800 x 1080 window, and first-run steps done, and a database with no favourites or tags.
 3. **Tour the editor.** Run `shots_tour.py`, then `python $SK/sheet.py 'tour_*' 'menu_*'` (with `CAPTURE_DIR` set) and read the sheets. Compare each page, tab, menu, and help column with the guide, and note anything the guide gets wrong.
-4. **Capture.** Run `shots_main.py`, `shots_pages.py`, `shots_curation.py`, and `shots_placement.py`, one after another, each in the background under its own `timeout 120`. Review them with `sheet.py`. For curation, copy the best of `curation0` to `curation3` to `out/curation.png`.
+4. **Capture.** Run `shots_main.py`, `shots_pages.py`, `shots_curation.py`, `shots_placement.py`, and `shots_stems.py`, each in the background under its own `timeout 120`. Two can run at once, each on its own copy of `<work>`. For the new project dialog, run `shot_new_project.py` by itself, in place of the harness and its steps file. Review them with `sheet.py`. For curation, copy the best of `curation0` to `curation3` to `out/curation.png`.
 5. **Fix and rerun.** Coordinates in [scripts/common.py](scripts/common.py) and the step scripts assume the current layout; when a shot misses (wrong row, menu closed, nothing selected), take a probe shot, read the new position from it, and rerun only that script. Add a step script for a new screenshot rather than lengthening one past 2 minutes.
 6. **Crop and badge**: `CAPTURE_DIR=<work> python $SK/finish.py` writes every image in `CROPS` to `docs/user-guide/images/`, and draws the numbered badges on `editor-overview.png`. Read the overview to check the badges sit on empty space and match the key under it in [the guide's README](../../../docs/user-guide/README.md) and the numbered list in [the-editor.md](../../../docs/user-guide/the-editor.md); move `BADGES` if not. Add new images to `CROPS`.
 7. **Update the text.** Fix what the tour showed, follow [documentation-style.md](../../rules/documentation-style.md), place new images where they help a reader find something, and update captions and any "in the screenshot" references. Update [README.md](../../../README.md) wherever it describes what changed.
@@ -56,6 +56,7 @@ A steps module sets `STEPS`, a list of tuples (the full list is in the harness d
 | `opened(node_id)` | Select a navigator row and open its page. Ids are listed in its docstring; layer slots (`layer_3`) are the YAML names, not the stack order. |
 | `run(command_id)` | Run a menu or inspector command, such as `project.render` or `timeline.generate` (ids in `cleave/viz/commands.py`). |
 | `menu(name)` | Open a menu bar menu by clicking its title. |
+| `full_mix_show(t)` | `setup(t)`, then the arrangement of "A good first project" in the guide: one visualizer with a preset for each section, and a second for the busy ones. Use it for any shot of the full mix project. |
 | `generate()` | Generate a timeline, with the strip showing. |
 | `strip_open` | Show the strip, in case the saved preference hides it. `generate()` calls it. |
 | `click_clip(slot, sec, button)` | Seek into the clip nearest `sec` on a layer's strip row, whether the clips are its own or its stem's, and click (1) or right-click (3) it. Generated timelines are random, so never click a fixed point on the strip. |
@@ -68,7 +69,8 @@ Prefer a `call` into controls (`run`, `opened`, `seek`) over clicking at coordin
 
 ## Known quirks
 
-- Generate timeline is random, so each `shots_main.py` run gives a different arrangement and preview. `best_of` picks the most colourful of a few clips for the overview; if none looks good, rerun.
+- `build_show` in `common.py` names its presets, from Cream of the Crop, so the shots look alike from run to run. `best_of` picks the most colourful moment.
+- Click a marker on the time ruler and the keys go to the Song Markers page. Click a clip before sending the strip a key such as Ctrl+K.
 - A projectM warning toast from the project's presets can sit over the top of the preview, and a seek that loads a preset can bring it back; `setup()`, `generate()`, and the overview step dismiss it.
 - The project remembers whether the Mixer's audio line shows; check the shot rather than toggling it blindly.
 - Curation mode asks to save when the project has unsaved changes, so `shots_curation.py` makes none before it.

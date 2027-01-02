@@ -9,7 +9,8 @@ Usage (from the repo root, always backgrounded and under a hard limit; see SKILL
 CAPTURE_DIR holds data/ and config/ (made by setup_capture.sh) and receives
 out/<name>.png. The editor quits on its own as soon as the last step runs.
 
-A steps module defines STEPS, a list of tuples:
+A steps module may set PROJECT, the project to open (the full mix one unless it
+does), and defines STEPS, a list of tuples:
   ("wait", frames)
   ("key", "name", ["ctrl", "shift", "alt"])   pygame key name: "h", "f10", "return"
   ("move", x, y)
@@ -180,7 +181,7 @@ lfl.LiveFrameLoop.run_frame = _run_frame
 
 from cleave.viz import launch  # noqa: E402
 
-slug = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("CAPTURE_PROJECT", "buttercup-24")
+slug = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("CAPTURE_PROJECT", getattr(steps_module, "PROJECT", "buttercup"))
 launch(WORK / "data" / "projects" / slug)
 print("launch returned before the steps finished", flush=True)
 os._exit(5)

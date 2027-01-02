@@ -167,3 +167,57 @@ def best_of(name, go, times):
 def preview_cards(rt, loop):
     """Hold the credits on screen, as View > Hold text on screen does."""
     rt.controls.text_layers.set_hold(True)
+
+
+# The full mix show most shots are of: one visualizer cut at each section, and a
+# second that comes in for the busy ones. Times are the markers in setup_capture.sh.
+MAIN = "layer_1"
+SECOND = "layer_2"
+CUTS = (38.5, 77.0, 96.2, 134.7, 173.2, 192.4, 211.7, 240.5)
+SECOND_CLIPS = ((96.2, 134.7), (173.2, 211.7))
+# One preset for each of the nine clips, so none is spare. The chorus
+# has a dark middle, where the second visualizer shows.
+CREAM = "presets-cream-of-the-crop"
+MAIN_PRESETS = (
+    "Fractal/Lattice/va ultramix - 48.milk",
+    "Waveform/Wire Flat Double/Goody's Fatal Color Attraction (pliant reality remix) PS2-0.milk",
+    "Drawing/Trails/Tripgnosis - Astral Chords.milk",
+    "Hypnotic/Radial Warp/suksma - dual duel - bmw.milk",
+    "Geometric/Wire Trace/EoS - pointfield 07 insek.milk",
+    "Waveform/Wire Circular/shifter - spasmic comet neon.milk",
+    "Dancer/Glowsticks Mirror/22.milk",
+    "Particles/Points Trails/117.milk",
+    "Waveform/Wire Circular/Stahlregen & Geiss + TobiasWolfBoi - Space Gelatin (Color Xplosion 2-9).milk",
+)
+# The second visualizer keeps one preset, mostly black so the first shows through.
+SECOND_PRESET = "cleave-presets/Scenes/Cleave - Pulse Rings.milk"
+SECOND_NAME = "Rings"
+
+
+def build_show(rt, loop):
+    """Arrange the project as "A good first project" in the guide does, by the
+    same edits, so a step that stops working shows up here."""
+    from cleave.preset_list_entry import PresetListEntry
+    from cleave.timeline import add_clip
+
+    root = Path(os.environ["CAPTURE_DIR"]) / "data" / "presets"
+    controls = rt.controls
+    session = controls.session
+    mutations = controls.layer_mutations
+    duration = controls.duration_sec
+    session.layers[MAIN].preset_list[:] = [PresetListEntry(root / CREAM / name) for name in MAIN_PRESETS]
+    mutations.set_preset_switching_trigger(MAIN, "timeline")
+    for t in CUTS:
+        assert controls.clip_editor.split_at(MAIN, t), t
+    assert controls.layer_lifecycle.add(name=SECOND_NAME) == SECOND
+    controls.row_fill._fill((SECOND,), "nothing", "Clear row")
+    lane = session.timeline.lanes[SECOND]
+    for start, end in SECOND_CLIPS:
+        lane = add_clip(lane, start, end, 1.0, duration_sec=duration)
+    session.timeline.lanes[SECOND] = lane
+    mutations.browse_to_preset(SECOND, root / SECOND_PRESET)
+
+
+def full_mix_show(t=60.0):
+    """setup(), then build_show() with the strip open."""
+    return [*setup(t), ("call", build_show), ("call", strip_open), ("call", seek(t)), ("wait", 60), ("call", clear_toast), ("wait", 10)]

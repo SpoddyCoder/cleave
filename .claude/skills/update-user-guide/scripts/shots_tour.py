@@ -13,7 +13,7 @@ PAGES = [
 ]
 CONFIG = ["page.project.settings", "page.presets.library", "page.presets.screening",
           "page.settings.general", "page.settings.ui", "page.settings.latency", "page.settings.dev_tools"]
-STEPS = setup()
+STEPS = full_mix_show()
 for p in PAGES:
     STEPS += opened(p) + [("shot", "tour_" + p.replace(":", "_").replace(".", "_"))]
 for p in CONFIG:

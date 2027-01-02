@@ -14,6 +14,7 @@ from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.controls import TuningControls
 from cleave.viz.row_kinds import RowKind
 from cleave.viz.row_spec import ROW_SPECS, apply_field_choice
+from cleave.viz.shell_menu_bar import command_row_view
 from cleave.viz.tuning_view_state import RowDescriptor
 from tests.support.viz import choose_modal_option, make_controls
 
@@ -126,4 +127,4 @@ def test_the_menu_item_follows_the_project(
 ) -> None:
     controls = project_controls(count)
     command = command_by_id("project.separate")
-    assert command.label_in(command_context(controls)) == label
+    assert command_row_view(command, command_context(controls)).label == label

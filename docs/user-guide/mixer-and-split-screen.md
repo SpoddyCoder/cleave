@@ -2,18 +2,18 @@
 
 # Mixer and split screen
 
-The **Mixer** is the first row in the navigator, and the page a project opens on. It balances your visualizers against each other. [Washout Guards](#washout-guards), the page under it, keeps bright ones from piling up to white. [Split Screen](#split-screen), the next row down, gives each visualizer its own part of the frame instead of laying them on top of one another.
+The **Mixer** is the first row in the navigator, and the page a project opens on. It balances your visualizers against each other. [Washout Guards](#washout-guards), the page under it, keeps bright ones from piling up to white. [Split Screen](#split-screen), the next row down, gives each visualizer its own part of the frame instead of laying them on top of one another. All three come into their own with two or more visualizers; with one, there is little to balance.
 
 ## Mixer
 
 The **Mixer** page shows every visualizer on one card, in the same order as the navigator, so you can balance them against each other, then an [Output](#output) card for the finished frame, set off from them by a solid band. The **blend mode** and **opacity** columns are named on a narrow row above the cards, ruled off from them by a line, which stays in view as the cards scroll, with an **audio** button at its right end (see [Audio controls](#audio-controls)), and each visualizer card has two lines:
 
 - A drag handle and the visualizer's number and [name](layers.md#naming-visualizers) (with an icon if it is a [placed visualizer](layers.md#placement)), then its **blend mode** list, then its **opacity** fader, marked with a drop: a thin rail filled in the visualizer's colour (the same as its row on the timeline) with a handle, also in the visualizer's colour, at the current opacity. Hover or drag it to see the percentage. The handle is what tells the fader apart from the meters below it. The visualizer's name dims while the visualizer is not on screen; hover it to see [why](layers.md#is-a-layer-on-screen).
-- **S**, **M**, and **FX**, then two meters: the stem's **audio** level under the blend mode, marked with a speaker, and the **light** the visualizer adds under the fader, marked with a light bulb.
+- **S**, **M**, and **FX**, then two meters: the **audio** level of what drives the visualizer, the full mix or a stem, under the blend mode, marked with a speaker, and the **light** the visualizer adds under the fader, marked with a light bulb.
 
 ![The Mixer with its audio controls showing](images/mixer.png)
 
-**S** (solo) shows only this visualizer; press it again to bring the others back. **M** (mute) turns the visualizer off, and lights yellow while it is off. It is the same switch as the visualizer's power icon in the navigator and on the timeline strip, so a muted visualizer stays out even when its stem plays or it has a clip at the playhead. **FX** opens the visualizer's Effects page, where its Cleave Effects are.
+**S** (solo) shows only this visualizer; press it again to bring the others back. **M** (mute) turns the visualizer off, and lights yellow while it is off. It is the same switch as the visualizer's power icon in the navigator and on the timeline strip, so a muted visualizer stays out even when it has a clip at the playhead. **FX** opens the visualizer's Effects page, where its Cleave Effects are.
 
 To change the visualizer order, drag the handle in front of a card's number (or the number itself) up or down, the same as a visualizer row in the navigator. With split screen on you can also drag it [into the split screen or out of it](#the-mixer-with-split-screen-on). The card lands next to the one it passed, and text layers stay where they are. When there are visualizers on both sides of [the Post-FX line](layers.md#the-post-fx-line), it shows between their cards. Press Esc while dragging to put the visualizer back. A locked visualizer's handle cannot be dragged.
 
@@ -35,13 +35,23 @@ The clip under the playhead can change a visualizer. A yellow tick on the fader 
 
 The Mixer's lock, beside its name in the navigator, and the visualizer's own lock both stop the card being changed. Solo still works while a card is locked.
 
+### Two visualizers together
+
+With a full picture in front and a lighter one behind, or the other way round, a good order to work in is:
+
+1. Put both on screen, and press **S** on each card in turn to see what it brings.
+2. Choose which one leads. Leave it at 100%, and bring the other down until it supports it; 50 to 70% is a good place to start.
+3. If bright parts still run together, choose a preset with more black in it for one of them, or try another [blend mode](#blend-modes): **lighten** never brightens the overlaps, and **cover** puts shapes cleanly in front.
+
+Or give each its own space, with [split screen](#split-screen) or a [placed visualizer](layers.md#placement).
+
 ### Blend modes
 
 **Blend mode** controls how a visualizer combines with everything beneath it. There are eight:
 
 - **colour** (the default) keeps stacked visualizers vivid. Overlaps still glow, but each pixel takes its colour mostly from the strongest, most colourful visualizer there, and a visualizer on its own keeps its exact colour. The other modes work on each colour channel separately, so as visualizers pile up the colours drain towards a pale grey.
 - **screen** is the plain overlay, the classic Milkdrop look: black is see-through and overlaps brighten.
-- **add** gives hotter overlaps that burn out to white. Good for drums.
+- **add** gives hotter overlaps that burn out to white. Good for a visualizer that is mostly black between hits, such as one on the drums.
 - **lighten** keeps whichever visualizer is brighter, so overlaps never get brighter than either visualizer on its own.
 - **multiply** darkens the visualizers beneath it: white leaves them alone and black blacks them out. On the bottom visualizer it shows nothing, since there is nothing beneath it to darken. Lowering its opacity fades the darkening away.
 - **difference** inverts colours where bright visualizers overlap, for a psychedelic look.
@@ -62,7 +72,7 @@ To give every visualizer the same blend mode or opacity at once, click the **ble
 
 The two meters show what the controls are working with.
 
-The **audio** meter (green) is how loud the visualizer's stem reaches its preset at the playhead, with any mix blend added and its [audio gain](layers.md#audio-gain) applied, so you can see which visualizers have something to react to; it empties while playback is paused. Gain is set on the [audio controls](#audio-controls) line or the visualizer's own page, and the meter moves as you change it. When the gain pushes the level past full scale, the meter pins full and its right end lights yellow, staying lit for a second after the level drops back. projectM does not clip, so nothing breaks, but waveforms can grow until they run off the frame; lower the gain if that is not the look you want.
+The **audio** meter (green) is how loud the full mix, or the visualizer's stem, reaches its preset at the playhead, with any mix blend added and its [audio gain](layers.md#audio-gain) applied, so you can see which visualizers have something to react to; it empties while playback is paused. Gain is set on the [audio controls](#audio-controls) line or the visualizer's own page, and the meter moves as you change it. When the gain pushes the level past full scale, the meter pins full and its right end lights yellow, staying lit for a second after the level drops back. projectM does not clip, so nothing breaks, but waveforms can grow until they run off the frame; lower the gain if that is not the look you want.
 
 The **light** meter is how much brightness the visualizer adds to the frame right now: its picture's average brightness times the opacity it is shown at, effects and the timeline included. Two visualizers at the same opacity can add very different amounts of light, and this meter is the quickest way to find the one washing the frame out. A thin tick holds the recent peak for a moment before it falls. A red line marks the highest the meter has read and stays there, so after a playthrough you can see which visualizer hit hardest; right-click the meter (its bulb or its bar) and choose **Reset this peak** or **Reset all peaks** to clear it. The red line keeps its place when you leave the Mixer page and clears only when you reset it; hover the meter to read it, such as `max 87%`.
 
@@ -145,7 +155,9 @@ Each guard has more settings under its switch, such as the limiter's **ratio** (
 **Split Screen**, under the Mixer in the navigator, decides how your visualizers share the frame. It is off or on:
 
 - **off**: visualizers lie on top of one another, front to back in the Layers list. Each visualizer's blend mode and opacity, set on the [Mixer](#mixer), decide how it combines with the ones below.
-- **on** (how a new project with stems starts): the frame is divided into regions, one per visible visualizer in the split screen, using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline, or [visualizers that follow their stems](timeline.md#visualizers-that-follow-their-stems), bring visualizers in and out, the regions resize to make room. Each visualizer fills its own region at full strength, so blend mode and opacity no longer apply to it: they are left off its Mixer card, and the clip rows on the timeline leave them out. Your settings are kept for when you turn split screen off. This is why a project can look brighter with split screen on than with it off, where you may have lowered opacity to keep the visualizers from washing out.
+- **on** (how a new project with stems starts): the frame is divided into regions, one per visible visualizer in the split screen, using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline, or [visualizers that follow their stems](stems.md#visualizers-that-follow-their-stems), bring visualizers in and out, the regions resize to make room. Each visualizer fills its own region at full strength, so blend mode and opacity no longer apply to it: they are left off its Mixer card, and the clip rows on the timeline leave them out. Your settings are kept for when you turn split screen off. This is why a project can look brighter with split screen on than with it off, where you may have lowered opacity to keep the visualizers from washing out.
+
+Two visualizers on the full mix share a split screen as well as four on stems do: a new clip on one wipes it in beside the other.
 
 You choose who is in it. The Layers list has a **Split screen** row with its visualizers under it, and every other layer goes in front of it or behind it: see [The split screen in the list](layers.md#the-split-screen-in-the-list). Each visualizer starts in the split screen, except a [placed visualizer](layers.md#placement), which never is. The split screen as a whole has [a blend mode and opacity](#blending-the-split-screen) that decide how it goes over the layers behind it.
 
@@ -172,4 +184,4 @@ Visualizers outside the split screen, and every visualizer while it is off, fade
 
 ---
 
-Previous: [Song markers and Generate timeline](song-markers-and-generate.md) | Next: [Text](text.md)
+Previous: [Working with stems](stems.md) | Next: [Text](text.md)

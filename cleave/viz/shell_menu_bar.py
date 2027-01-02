@@ -115,7 +115,7 @@ def command_row_view(command: Command, ctx: CommandContext) -> MenuRowView:
     """A menu-bar command as a drawn menu row."""
     return MenuRowView(
         id=command.id,
-        label=command.label,
+        label=command.label_in(ctx),
         enabled=bool(command.enabled(ctx)),
         checked=(
             command.kind == "check"
